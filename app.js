@@ -7,10 +7,22 @@ let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
 
+let isPasswordRecovery = false;
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    isPasswordRecovery = true;
+    appStyles();
+    showResetForm();
+  }
+});
+
 document.addEventListener("DOMContentLoaded", async () => {
   appStyles();
 
   const { data: { session }, error } = await db.auth.getSession();
+
+  if (isPasswordRecovery) return;
 
   if (error) {
     showLogin(error.message);
@@ -22,12 +34,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else {
     showLogin();
   }
-
-  db.auth.onAuthStateChange((event) => {
-    if (event === "PASSWORD_RECOVERY") {
-      showResetForm();
-    }
-  });
 });
 
 function appStyles() {
