@@ -339,6 +339,7 @@ function showForgotForm() {
   `;
 }
 
+
 async function sendResetEmail() {
   const email = document.getElementById("resetEmail").value.trim();
   const message = document.getElementById("message");
@@ -351,13 +352,13 @@ async function sendResetEmail() {
   message.textContent = "Sending reset link...";
 
   const { error } = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin
+    redirectTo: "https://yesboss-luxury-transport.jassarahmad13.workers.dev"
   });
 
   message.textContent = error
     ? error.message
     : "Password reset link sent. Check your email.";
-}
+    }
 
 function showResetForm() {
   document.body.innerHTML = `
