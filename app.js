@@ -792,7 +792,26 @@ async function showBookingDetails(bookingId) {
       <p><strong>Date:</strong> ${escapeText(booking.booking_date || "N/A")}</p>
       <p><strong>Pickup Time:</strong> ${escapeText(booking.pickup_time || "N/A")}</p>
       <p><strong>Status:</strong> ${escapeText(booking.status || "N/A")}</p>
-
+${
+  booking.status === "assigned"
+    ? `
+      <button onclick="driverBookingAction('${booking.id}', 'accepted')">ACCEPT</button>
+      <button class="secondary" onclick="driverBookingAction('${booking.id}', 'rejected')">REJECT</button>
+    `
+    : booking.status === "accepted"
+    ? `
+      <button onclick="driverBookingAction('${booking.id}', 'arrived')">ARRIVED</button>
+    `
+    : booking.status === "arrived"
+    ? `
+      <button onclick="driverBookingAction('${booking.id}', 'guest_received')">GUEST RECEIVED</button>
+    `
+    : booking.status === "guest_received"
+    ? `
+      <button onclick="driverBookingAction('${booking.id}', 'completed')">COMPLETE</button>
+    `
+    : ""
+                                             }
       <button onclick="editBooking('${escapeText(booking.id)}')">
         EDIT BOOKING
       </button>
@@ -803,7 +822,40 @@ async function showBookingDetails(bookingId) {
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+async function driverBookingAction(bookingId, action) {
+  const messages = {
+    accepted: "Accepting booking...",
+    rejected: "Rejecting booking...",
+    arrived: "Updating arrival status...",
+    guest_received: "Updating guest received status...",
+    completed: "Completing booking..."
+  };
 
+  if (!confirm("Are you sure you want to " + action.replace("_", " ") + "?")) {
+    return;
+  }
+
+  const container = document.getElementById("driverBookings");
+
+  if (container) {
+    container.textContent = messages[action] || "Updating booking...";
+  }
+
+  const { data, error } = await db.rpc("yesboss_driver_update", {
+    p_booking_id: bookingId,
+    p_action: action
+  });
+
+  if (error) {
+    alert("Booking Error: " + error.message);
+    await loadDriverBookings();
+    return;
+  }
+
+  alert(data || "Booking updated successfully.");
+
+  await loadDriverBookings();
+}
 function closeBookingDetails() {
   const container = document.getElementById("bookingDetails");
 
