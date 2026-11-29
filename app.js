@@ -281,13 +281,17 @@ async function loadUserProfile(user) {
 
   const role = String(profile.role || "").toLowerCase();
 
+  if (role === "driver") {
+    showDriverDashboard(profile);
+    return;
+  }
+
   if (!["admin", "manager"].includes(role)) {
-    showLogin("This dashboard is for office staff only.");
+    showLogin("Access denied.");
     return;
   }
 
   showDashboard(profile);
-}
 
 function showForgotForm() {
   document.body.innerHTML = `
