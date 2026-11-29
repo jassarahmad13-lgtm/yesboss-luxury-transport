@@ -6,7 +6,6 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
-
 let isPasswordRecovery = false;
 
 db.auth.onAuthStateChange((event) => {
@@ -238,7 +237,8 @@ function showLogin(message = "") {
     </div>
   `;
 
-  document.getElementById("loginForm").addEventListener("submit", loginUser);
+  document.getElementById("loginForm")
+    .addEventListener("submit", loginUser);
 }
 
 async function loginUser(event) {
@@ -273,7 +273,8 @@ async function loadUserProfile(user) {
     .single();
 
   if (error || !profile || !profile.is_active) {
-    showLogin("Profile Error: " + (error?.message || "Profile missing or inactive"));
+    showLogin("Profile Error: " +
+      (error?.message || "Profile missing or inactive"));
     return;
   }
 
@@ -282,7 +283,7 @@ async function loadUserProfile(user) {
   const role = String(profile.role || "").toLowerCase();
 
   if (role === "driver") {
-    showDriverDashboard(profile);
+    await showDriverDashboard(profile);
     return;
   }
 
@@ -291,7 +292,8 @@ async function loadUserProfile(user) {
     return;
   }
 
-  showDashboard(profile);
+  await showDashboard(profile);
+}
 
 function showForgotForm() {
   document.body.innerHTML = `
@@ -340,22 +342,12 @@ function showResetForm() {
       <div class="card">
         <h2>Choose New Password</h2>
 
-        <input
-          id="newPassword"
-          type="password"
-          placeholder="New Password"
-        >
+        <input id="newPassword" type="password" placeholder="New Password">
 
-        <input
-          id="confirmPassword"
-          type="password"
-          placeholder="Confirm New Password"
-        >
+        <input id="confirmPassword" type="password"
+          placeholder="Confirm New Password">
 
-        <button
-          class="full"
-          onclick="saveNewPassword()"
-        >
+        <button class="full" onclick="saveNewPassword()">
           UPDATE PASSWORD
         </button>
 
@@ -525,7 +517,7 @@ async function showDashboard(profile) {
     refreshDashboard(),
     loadActiveDrivers()
   ]);
-    }
+      }
 async function loadActiveDrivers() {
   const select = document.getElementById("assignedDriver");
   const message = document.getElementById("driverMessage");
@@ -692,7 +684,6 @@ async function refreshDashboard() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(10)
-
   ]);
 
   setStat("totalBookings", totalResult);
@@ -751,6 +742,176 @@ async function refreshDashboard() {
   }
 }
 
+async function showDriverDashboard(profile) {
+  document.body.innerHTML = `
+    ${appHeader()}
+
+    <div class="container">
+      <div class="card">
+        <div class="topline">
+          <div>
+            <h2>Driver Dashboard</h2>
+            <p>Welcome, <strong>${escapeText(profile.full_name)}</strong></p>
+            <p class="muted">Account Role: Driver</p>
+          </div>
+
+          <button onclick="logoutUser()">LOGOUT</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="topline">
+          <h3>My Assigned Bookings</h3>
+          <button class="secondary" onclick="loadDriverBookings()">
+            REFRESH
+          </button>
+        </div>
+
+        <div id="driverBookings">Loading bookings...</div>
+      </div>
+
+      <p class="muted">
+        YESBOSS Luxury Transport LLC | Driver Management
+      </p>
+    </div>
+  `;
+
+  await loadDriverBookings();
+}
+
+async function loadDriverBookings() {
+  const container = document.getElementById("driverBookings");
+
+  if (!container || !currentUser) return;
+
+  container.textContent = "Loading your bookings...";
+
+  const { data, error } = await db
+    .from("bookings")
+    .select("*")
+    .eq("assigned_driver", currentUser.id)
+    .order("booking_date", { ascending: true });
+
+  if (error) {
+    container.textContent = "Booking Error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.textContent = "No bookings assigned to you yet.";
+    return;
+  }
+
+  container.innerHTML = data.map(booking => `
+    <div class="card">
+      <h3>${escapeText(booking.booking_reference || "")}</h3>
+
+      <p><strong>Guest:</strong>
+        ${escapeText(booking.guest_name || booking.customer_name || "")}
+      </p>
+
+      <p><strong>Phone:</strong>
+        ${escapeText(booking.guest_phone || "N/A")}
+      </p>
+
+      <p><strong>Trip:</strong>
+        ${escapeText(booking.trip_type || "")}
+      </p>
+
+      <p><strong>Pickup:</strong>
+        ${escapeText(booking.pickup_location || "")}
+      </p>
+
+      <p><strong>Drop-off:</strong>
+        ${escapeText(booking.dropoff_location || "")}
+      </p>
+
+      <p><strong>Date:</strong>
+        ${escapeText(booking.booking_date || "")}
+      </p>
+
+      <p><strong>Time:</strong>
+        ${escapeText(booking.pickup_time || "")}
+      </p>
+
+      <p><strong>Flight:</strong>
+        ${escapeText(booking.flight_number || "N/A")}
+      </p>
+
+      <p><strong>Status:</strong>
+        <span class="status">${escapeText(booking.status || "")}</span>
+      </p>
+
+      ${
+        booking.status === "assigned"
+          ? `
+            <button onclick="driverBookingAction('${escapeText(booking.id)}', 'accepted')">
+              ACCEPT
+            </button>
+            <button class="secondary"
+              onclick="driverBookingAction('${escapeText(booking.id)}', 'rejected')">
+              REJECT
+            </button>
+          `
+          : booking.status === "accepted"
+          ? `
+            <button onclick="driverBookingAction('${escapeText(booking.id)}', 'arrived')">
+              ARRIVED
+            </button>
+          `
+          : booking.status === "arrived"
+          ? `
+            <button onclick="driverBookingAction('${escapeText(booking.id)}', 'guest_received')">
+              GUEST RECEIVED
+            </button>
+          `
+          : booking.status === "guest_received"
+          ? `
+            <button onclick="driverBookingAction('${escapeText(booking.id)}', 'completed')">
+              COMPLETE
+            </button>
+          `
+          : ""
+      }
+    </div>
+  `).join("");
+}
+
+async function driverBookingAction(bookingId, action) {
+  const messages = {
+    accepted: "Accepting booking...",
+    rejected: "Rejecting booking...",
+    arrived: "Updating arrival status...",
+    guest_received: "Updating guest received status...",
+    completed: "Completing booking..."
+  };
+
+  if (!confirm("Are you sure you want to " +
+    action.replace("_", " ") + "?")) {
+    return;
+  }
+
+  const container = document.getElementById("driverBookings");
+
+  if (container) {
+    container.textContent = messages[action] || "Updating booking...";
+  }
+
+  const { data, error } = await db.rpc("yesboss_driver_update", {
+    p_booking_id: bookingId,
+    p_action: action
+  });
+
+  if (error) {
+    alert("Booking Error: " + error.message);
+    await loadDriverBookings();
+    return;
+  }
+
+  alert(data || "Booking updated successfully.");
+
+  await loadDriverBookings();
+    }
 async function showBookingDetails(bookingId) {
   const container = document.getElementById("bookingDetails");
 
@@ -782,87 +943,67 @@ async function showBookingDetails(bookingId) {
     <div class="card">
       <h3>Booking Details</h3>
 
-      <p><strong>Reference:</strong> ${escapeText(booking.booking_reference || "N/A")}</p>
-      <p><strong>Guest:</strong> ${escapeText(booking.guest_name || booking.customer_name || "N/A")}</p>
-      <p><strong>Phone:</strong> ${escapeText(booking.guest_phone || "N/A")}</p>
-      <p><strong>Trip:</strong> ${escapeText(booking.trip_type || booking.booking_type || "N/A")}</p>
-      <p><strong>Pickup:</strong> ${escapeText(booking.pickup_location || "N/A")}</p>
-      <p><strong>Drop-off:</strong> ${escapeText(booking.dropoff_location || "N/A")}</p>
-      <p><strong>Flight:</strong> ${escapeText(booking.flight_number || "N/A")}</p>
-      <p><strong>Date:</strong> ${escapeText(booking.booking_date || "N/A")}</p>
-      <p><strong>Pickup Time:</strong> ${escapeText(booking.pickup_time || "N/A")}</p>
-      <p><strong>Status:</strong> ${escapeText(booking.status || "N/A")}</p>
-${
-  booking.status === "assigned"
-    ? `
-      <button onclick="driverBookingAction('${booking.id}', 'accepted')">ACCEPT</button>
-      <button class="secondary" onclick="driverBookingAction('${booking.id}', 'rejected')">REJECT</button>
-    `
-    : booking.status === "accepted"
-    ? `
-      <button onclick="driverBookingAction('${booking.id}', 'arrived')">ARRIVED</button>
-    `
-    : booking.status === "arrived"
-    ? `
-      <button onclick="driverBookingAction('${booking.id}', 'guest_received')">GUEST RECEIVED</button>
-    `
-    : booking.status === "guest_received"
-    ? `
-      <button onclick="driverBookingAction('${booking.id}', 'completed')">COMPLETE</button>
-    `
-    : ""
-                                             }
+      <p><strong>Reference:</strong>
+        ${escapeText(booking.booking_reference || "N/A")}
+      </p>
+
+      <p><strong>Guest:</strong>
+        ${escapeText(booking.guest_name || booking.customer_name || "N/A")}
+      </p>
+
+      <p><strong>Phone:</strong>
+        ${escapeText(booking.guest_phone || "N/A")}
+      </p>
+
+      <p><strong>Trip:</strong>
+        ${escapeText(booking.trip_type || booking.booking_type || "N/A")}
+      </p>
+
+      <p><strong>Pickup:</strong>
+        ${escapeText(booking.pickup_location || "N/A")}
+      </p>
+
+      <p><strong>Drop-off:</strong>
+        ${escapeText(booking.dropoff_location || "N/A")}
+      </p>
+
+      <p><strong>Flight:</strong>
+        ${escapeText(booking.flight_number || "N/A")}
+      </p>
+
+      <p><strong>Date:</strong>
+        ${escapeText(booking.booking_date || "N/A")}
+      </p>
+
+      <p><strong>Pickup Time:</strong>
+        ${escapeText(booking.pickup_time || "N/A")}
+      </p>
+
+      <p><strong>Status:</strong>
+        ${escapeText(booking.status || "N/A")}
+      </p>
+
       <button onclick="editBooking('${escapeText(booking.id)}')">
         EDIT BOOKING
       </button>
 
-      <button class="secondary" onclick="closeBookingDetails()">CLOSE</button>
+      <button class="secondary" onclick="closeBookingDetails()">
+        CLOSE
+      </button>
     </div>
   `;
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-async function driverBookingAction(bookingId, action) {
-  const messages = {
-    accepted: "Accepting booking...",
-    rejected: "Rejecting booking...",
-    arrived: "Updating arrival status...",
-    guest_received: "Updating guest received status...",
-    completed: "Completing booking..."
-  };
 
-  if (!confirm("Are you sure you want to " + action.replace("_", " ") + "?")) {
-    return;
-  }
-
-  const container = document.getElementById("driverBookings");
-
-  if (container) {
-    container.textContent = messages[action] || "Updating booking...";
-  }
-
-  const { data, error } = await db.rpc("yesboss_driver_update", {
-    p_booking_id: bookingId,
-    p_action: action
-  });
-
-  if (error) {
-    alert("Booking Error: " + error.message);
-    await loadDriverBookings();
-    return;
-  }
-
-  alert(data || "Booking updated successfully.");
-
-  await loadDriverBookings();
-}
 function closeBookingDetails() {
   const container = document.getElementById("bookingDetails");
 
   if (container) {
     container.innerHTML = "";
   }
-    }
+}
+
 async function editBooking(bookingId) {
   const container = document.getElementById("bookingDetails");
 
@@ -925,10 +1066,13 @@ async function editBooking(bookingId) {
 
         <label>Trip Type *</label>
         <select id="editTripType" required>
-          <option value="arrival" ${booking.trip_type === "arrival" ? "selected" : ""}>
+          <option value="arrival"
+            ${booking.trip_type === "arrival" ? "selected" : ""}>
             Arrival
           </option>
-          <option value="departure" ${booking.trip_type === "departure" ? "selected" : ""}>
+
+          <option value="departure"
+            ${booking.trip_type === "departure" ? "selected" : ""}>
             Departure
           </option>
         </select>
@@ -1052,8 +1196,6 @@ async function updateBooking(event, bookingId, oldDriverId) {
       return;
     }
 
-    message.textContent = "Booking updated successfully!";
-
     await refreshDashboard();
     await showBookingDetails(bookingId);
 
@@ -1094,4 +1236,4 @@ async function logoutUser() {
   }
 
   showLogin("You have been logged out.");
-  }
+              }
