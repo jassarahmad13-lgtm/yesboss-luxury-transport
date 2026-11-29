@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
@@ -7,6 +8,20 @@ let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
 let isPasswordRecovery = false;
+
+const recoveryHashParams = new URLSearchParams(
+  window.location.hash.replace(/^#/, "")
+);
+
+const recoverySearchParams = new URLSearchParams(
+  window.location.search
+);
+
+isPasswordRecovery =
+  recoveryHashParams.get("type") === "recovery" ||
+  recoverySearchParams.get("type") === "recovery" ||
+  recoverySearchParams.has("code") ||
+  recoverySearchParams.has("token_hash");
 
 db.auth.onAuthStateChange((event) => {
   if (event === "PASSWORD_RECOVERY") {
@@ -19,9 +34,17 @@ db.auth.onAuthStateChange((event) => {
 document.addEventListener("DOMContentLoaded", async () => {
   appStyles();
 
+  if (isPasswordRecovery) {
+    showResetForm();
+    return;
+  }
+
   const { data: { session }, error } = await db.auth.getSession();
 
-  if (isPasswordRecovery) return;
+  if (isPasswordRecovery) {
+    showResetForm();
+    return;
+  }
 
   if (error) {
     showLogin(error.message);
@@ -34,6 +57,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     showLogin();
   }
 });
+
 
 function appStyles() {
   if (document.getElementById("yesboss-styles")) return;
