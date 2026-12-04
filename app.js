@@ -867,6 +867,15 @@ async function loadDriverBookings() {
         <span class="status">${escapeText(booking.status || "")}</span>
       </p>
 
+      <div class="photo-panel">
+        <h3>Trip Photo Evidence</h3>
+        <p class="muted">${booking.trip_type === "departure" ? "Upload a clear photo of the hotel pickup / meeting point." : "Upload a clear photo of the airport terminal / meeting point."}</p>
+        <input id="photoFile-${escapeText(booking.id)}" type="file" accept="image/jpeg,image/png,image/webp">
+        <button type="button" onclick="uploadBookingPhoto('${escapeText(booking.id)}')">UPLOAD TRIP PHOTO</button>
+        <p class="message" id="photoMessage-${escapeText(booking.id)}"></p>
+        <div id="photoList-${escapeText(booking.id)}" class="muted">Loading uploaded photos...</div>
+      </div>
+
       ${
         booking.status === "assigned"
           ? `
@@ -900,6 +909,138 @@ async function loadDriverBookings() {
       }
     </div>
   `).join("");
+}
+
+
+/* YESBOSS booking photo evidence */
+async function uploadBookingPhoto(bookingId) {
+  const fileInput = document.getElementById("photoFile-" + bookingId);
+  const message = document.getElementById("photoMessage-" + bookingId);
+  const file = fileInput?.files?.[0];
+
+  if (!file) {
+    if (message) message.textContent = "Please choose a photo first.";
+    return;
+  }
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    if (message) message.textContent = "Only JPG, PNG or WEBP photos are allowed.";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    if (message) message.textContent = "Photo must be 5 MB or smaller.";
+    return;
+  }
+
+  if (!currentUser) {
+    if (message) message.textContent = "Please sign in again.";
+    return;
+  }
+
+  const { data: booking, error: bookingError } = await db
+    .from("bookings")
+    .select("id, trip_type, assigned_driver")
+    .eq("id", bookingId)
+    .single();
+
+  if (bookingError || !booking) {
+    if (message) message.textContent = "Could not verify this booking.";
+    return;
+  }
+
+  const role = String(currentProfile?.role || "").toLowerCase();
+  if (role === "driver" && booking.assigned_driver !== currentUser.id) {
+    if (message) message.textContent = "This booking is not assigned to your account.";
+    return;
+  }
+
+  const extension = file.type === "image/png" ? "png" :
+    file.type === "image/webp" ? "webp" : "jpg";
+  const photoType = booking.trip_type === "departure" ? "hotel-pickup" : "airport-meeting-point";
+  const filePath = bookingId + "/" + photoType + "-" + Date.now() + "." + extension;
+
+  if (message) message.textContent = "Uploading photo securely...";
+
+  const { error: uploadError } = await db.storage
+    .from("booking-photos")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false
+    });
+
+  if (uploadError) {
+    if (message) message.textContent = "Upload failed: " + uploadError.message;
+    return;
+  }
+
+  const { error: recordError } = await db
+    .from("booking_photos")
+    .insert({
+      booking_id: bookingId,
+      uploaded_by: currentUser.id,
+      photo_path: filePath,
+      no_photo_reason: null
+    });
+
+  if (recordError) {
+    if (message) message.textContent =
+      "Photo uploaded, but its booking record could not be saved: " + recordError.message;
+    return;
+  }
+
+  if (fileInput) fileInput.value = "";
+  if (message) message.textContent = "Photo uploaded successfully.";
+  await loadBookingPhotoGallery(bookingId, "photoList-" + bookingId);
+}
+
+async function loadBookingPhotoGallery(bookingId, targetId) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+
+  target.textContent = "Loading photo evidence...";
+
+  const { data, error } = await db
+    .from("booking_photos")
+    .select("id, photo_path, no_photo_reason, created_at, uploaded_by")
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    target.textContent = "Photo records unavailable: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    target.textContent = "No trip photos uploaded yet.";
+    return;
+  }
+
+  const photos = await Promise.all(data.map(async photo => {
+    const { data: signed, error: signedError } = await db.storage
+      .from("booking-photos")
+      .createSignedUrl(photo.photo_path, 3600);
+
+    return { photo, url: signedError ? null : signed?.signedUrl };
+  }));
+
+  target.innerHTML = photos.map(({ photo, url }) => {
+    const label = photo.photo_path.split("/").pop() || "Trip photo";
+    if (!url) {
+      return '<p class="muted">Photo link unavailable: ' + escapeText(label) + '</p>';
+    }
+    return `
+      <div class="photo-item" style="margin:12px 0;padding:10px;border:1px solid #596775;border-radius:8px">
+        <p class="muted">${escapeText(label)} · ${escapeText(photo.created_at || "")}</p>
+        <a href="${escapeText(url)}" target="_blank" rel="noopener">
+          <img src="${escapeText(url)}" alt="YESBOSS trip evidence"
+            style="display:block;width:100%;max-width:420px;height:auto;border-radius:8px">
+        </a>
+      </div>
+    `;
+  }).join("");
 }
 
 async function driverBookingAction(bookingId, action) {
@@ -1008,6 +1149,11 @@ async function showBookingDetails(bookingId) {
         ${escapeText(booking.status || "N/A")}
       </p>
 
+      <div id="officeBookingPhotos" class="card">
+        <h3>Booking Photo Evidence</h3>
+        <p class="muted">Loading uploaded photos...</p>
+      </div>
+
       <button onclick="editBooking('${escapeText(booking.id)}')">
         EDIT BOOKING
       </button>
@@ -1019,6 +1165,7 @@ async function showBookingDetails(bookingId) {
   `;
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
+  await loadBookingPhotoGallery(bookingId, "officeBookingPhotos");
 }
 
 function closeBookingDetails() {
