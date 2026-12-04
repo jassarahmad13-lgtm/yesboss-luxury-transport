@@ -1358,6 +1358,12 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus) {
     return;
   }
 
+  const role = String(currentProfile?.role || "").toLowerCase();
+  if (!["admin", "manager"].includes(role)) {
+    message.textContent = "Only authorized office accounts can edit bookings.";
+    return;
+  }
+
   const guestName = document.getElementById("editGuestName").value.trim();
   const guestPhone = document.getElementById("editGuestPhone").value.trim();
   const tripType = document.getElementById("editTripType").value;
