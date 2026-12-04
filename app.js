@@ -1162,6 +1162,12 @@ async function showBookingDetails(bookingId) {
         EDIT BOOKING
       </button>
 
+      ${!["completed", "cancelled"].includes(String(booking.status || "").toLowerCase()) ? `
+        <button class="secondary" onclick="cancelBooking('${escapeText(booking.id)}')">
+          CANCEL BOOKING
+        </button>
+      ` : ""}
+
       <button class="secondary" onclick="closeBookingDetails()">
         CLOSE
       </button>
@@ -1178,6 +1184,36 @@ function closeBookingDetails() {
   if (container) {
     container.innerHTML = "";
   }
+}
+
+async function cancelBooking(bookingId) {
+  if (!currentUser || !["admin", "manager"].includes(
+    String(currentProfile?.role || "").toLowerCase()
+  )) {
+    alert("Only authorized office accounts can cancel bookings.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are you sure you want to cancel this booking? This action will change its status to Cancelled."
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await db
+    .from("bookings")
+    .update({ status: "cancelled" })
+    .eq("id", bookingId)
+    .not("status", "in", '("completed","cancelled")');
+
+  if (error) {
+    alert("Cancellation failed: " + error.message);
+    return;
+  }
+
+  await refreshDashboard();
+  await showBookingDetails(bookingId);
+  alert("Booking cancelled successfully.");
 }
 
 async function editBooking(bookingId) {
