@@ -909,6 +909,10 @@ async function loadDriverBookings() {
       }
     </div>
   `).join("");
+
+  await Promise.all(data.map(booking =>
+    loadBookingPhotoGallery(booking.id, "photoList-" + booking.id)
+  ));
 }
 
 
