@@ -594,6 +594,12 @@ async function createBooking(event) {
     return;
   }
 
+  const role = String(currentProfile?.role || "").toLowerCase();
+  if (!["admin", "manager"].includes(role)) {
+    message.textContent = "Only authorized office accounts can edit bookings.";
+    return;
+  }
+
   const guestName = document.getElementById("guestName").value.trim();
   const guestPhone = document.getElementById("guestPhone").value.trim();
   const tripType = document.getElementById("tripType").value;
@@ -1335,13 +1341,13 @@ async function editBooking(bookingId) {
 
   document.getElementById("editBookingForm")
     .addEventListener("submit", function(event) {
-      updateBooking(event, booking.id, booking.assigned_driver);
+      updateBooking(event, booking.id, booking.assigned_driver, booking.status);
     });
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function updateBooking(event, bookingId, oldDriverId) {
+async function updateBooking(event, bookingId, oldDriverId, oldStatus) {
   event.preventDefault();
 
   const button = document.getElementById("updateBookingButton");
@@ -1375,6 +1381,14 @@ async function updateBooking(event, bookingId, oldDriverId) {
     return;
   }
 
+  const driverChanged = driverId !== (oldDriverId || "");
+  const currentStatus = String(oldStatus || "").toLowerCase();
+
+  if (driverChanged && ["completed", "cancelled"].includes(currentStatus)) {
+    message.textContent = "A completed or cancelled booking cannot be reassigned.";
+    return;
+  }
+
   const updateData = {
     customer_name: guestName,
     guest_name: guestName,
@@ -1389,8 +1403,9 @@ async function updateBooking(event, bookingId, oldDriverId) {
     assigned_driver: driverId || null
   };
 
-  if (driverId !== oldDriverId) {
+  if (driverChanged) {
     updateData.assigned_by = driverId ? currentUser.id : null;
+    updateData.status = driverId ? "assigned" : "pending";
   }
 
   button.disabled = true;
