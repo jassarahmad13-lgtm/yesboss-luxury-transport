@@ -461,28 +461,13 @@ async function showDashboard(profile) {
         </div>
         <form id="vehicleForm">
           <input id="vehicleRecordId" type="hidden">
-          <label>Vehicle Brand *</label>
-          <select id="vehicleBrand" required>
-            <option value="">Select Brand</option>
-            <option>BYD</option><option>Tesla</option><option>Lexus</option>
-            <option>GMC</option><option>Mercedes-Benz</option><option>BMW</option>
-          </select>
-          <label>Model *</label>
-          <input id="vehicleModel" required placeholder="e.g. ES 300h">
-          <label>Vehicle Type *</label>
-          <select id="vehicleType" required>
-            <option value="">Select Type</option>
-            <option value="Sedan">Sedan / Saloon</option>
-            <option value="SUV">SUV</option>
-            <option value="MPV / Van">MPV / Van</option>
-          </select>
-          <label>Color *</label>
-          <select id="vehicleColor" required>
-            <option value="">Select Color</option>
-            <option>Black</option><option>White</option><option>Silver</option>
-            <option>Grey</option><option>Blue</option><option>Brown</option>
-            <option>Other</option>
-          </select>
+          <label>Make / Model (Vehicle Name) *</label>
+          <input id="vehicleMakeModel" required list="vehicleNameOptions" placeholder="e.g. BYD, Lexus, Tesla, Mercedes-Benz, BMW, GMC, Viano">
+          <datalist id="vehicleNameOptions">
+            <option value="BYD"></option><option value="Lexus"></option><option value="Tesla"></option>
+            <option value="Mercedes-Benz"></option><option value="BMW"></option><option value="GMC"></option>
+            <option value="Viano"></option>
+          </datalist>
           <label>Plate Number *</label>
           <input id="vehiclePlate" required placeholder="Enter plate number">
           <label>Assign Driver</label>
@@ -493,8 +478,8 @@ async function showDashboard(profile) {
         </form>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Vehicle</th><th>Type / Color</th><th>Plate</th><th>Driver</th><th>Actions</th></tr></thead>
-            <tbody id="vehicleRows"><tr><td colspan="5">Loading...</td></tr></tbody>
+            <thead><tr><th>Make / Model</th><th>Plate Number</th><th>Driver</th><th>Actions</th></tr></thead>
+            <tbody id="vehicleRows"><tr><td colspan="4">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1524,7 +1509,7 @@ async function logoutUser() {
 /* YESBOSS Vehicle Management: uses the existing five-column vehicles table. */
 function decodeVehicleMakeModel(value) {
   const parts = String(value || "").split(" | ");
-  return { brand: parts[0] || "", model: parts[1] || "", type: parts[2] || "", color: parts[3] || "" };
+  return parts.length > 1 ? [parts[0], parts[1]].filter(Boolean).join(" ") : String(value || "");
 }
 function resetVehicleForm() {
   const form = document.getElementById("vehicleForm");
@@ -1556,17 +1541,15 @@ async function loadVehicles() {
     }
   }
   if (vehicleResult.error) {
-    rows.innerHTML = '<tr><td colspan="5">' + escapeText(vehicleResult.error.message) + '</td></tr>';
+    rows.innerHTML = '<tr><td colspan="4">' + escapeText(vehicleResult.error.message) + '</td></tr>';
     if (message) message.textContent = "Could not load vehicles.";
     return;
   }
   const vehicles = vehicleResult.data || [];
-  if (!vehicles.length) rows.innerHTML = '<tr><td colspan="5">No vehicles added yet.</td></tr>';
+  if (!vehicles.length) rows.innerHTML = '<tr><td colspan="4">No vehicles added yet.</td></tr>';
   else rows.innerHTML = vehicles.map(v => {
-    const info = decodeVehicleMakeModel(v.make_model);
     const driver = activeDrivers.find(d => (d.driver_id || d.id) === v.driver_id);
-    return '<tr><td>' + escapeText(info.brand + " " + info.model) +
-      '</td><td>' + escapeText([info.type, info.color].filter(Boolean).join(" / ")) +
+    return '<tr><td>' + escapeText(decodeVehicleMakeModel(v.make_model)) +
       '</td><td>' + escapeText(v.plate_number || "") +
       '</td><td>' + escapeText(driver?.full_name || (v.driver_id || "Unassigned")) +
       '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\')">EDIT</button>' +
@@ -1578,12 +1561,8 @@ async function editVehicle(vehicleId) {
   const { data, error } = await db.from("vehicles")
     .select("id, driver_id, make_model, plate_number").eq("id", vehicleId).single();
   if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
-  const info = decodeVehicleMakeModel(data.make_model);
   document.getElementById("vehicleRecordId").value = data.id;
-  document.getElementById("vehicleBrand").value = info.brand;
-  document.getElementById("vehicleModel").value = info.model;
-  document.getElementById("vehicleType").value = info.type;
-  document.getElementById("vehicleColor").value = info.color;
+  document.getElementById("vehicleMakeModel").value = decodeVehicleMakeModel(data.make_model);
   document.getElementById("vehiclePlate").value = data.plate_number || "";
   document.getElementById("vehicleDriver").value = data.driver_id || "";
   document.getElementById("saveVehicleButton").textContent = "UPDATE VEHICLE";
@@ -1594,15 +1573,11 @@ async function saveVehicle(event) {
   const msg = document.getElementById("vehicleMessage");
   const button = document.getElementById("saveVehicleButton");
   const recordId = document.getElementById("vehicleRecordId").value;
-  const brand = document.getElementById("vehicleBrand").value;
-  const model = document.getElementById("vehicleModel").value.trim();
-  const type = document.getElementById("vehicleType").value;
-  const color = document.getElementById("vehicleColor").value;
+  const makeModel = document.getElementById("vehicleMakeModel").value.trim();
   const plate = document.getElementById("vehiclePlate").value.trim();
   const driverId = document.getElementById("vehicleDriver").value || null;
-  if (!brand || !model || !type || !color || !plate) { msg.textContent = "Please complete all required vehicle fields."; return; }
+  if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
   if (driverId && !activeDrivers.some(d => (d.driver_id || d.id) === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
-  const makeModel = [brand, model, type, color].join(" | ");
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
   const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate };
