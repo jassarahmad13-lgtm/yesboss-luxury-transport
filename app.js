@@ -512,7 +512,7 @@ async function showDashboard(profile) {
         <p class="message" id="deviceRequestMessage">Loading device requests...</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Driver</th><th>Device ID</th><th>Requested</th><th>Action</th></tr></thead>
+            <thead><tr><th>Driver</th><th>Device ID</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead>
             <tbody id="driverDeviceRows"><tr><td colspan="4">Loading...</td></tr></tbody>
           </table>
         </div>
@@ -1683,22 +1683,22 @@ async function loadDriverDeviceRequests() {
   const message = document.getElementById("deviceRequestMessage");
   if (!rows || !message) return;
 
-  message.textContent = "Loading pending device requests...";
+  message.textContent = "Loading driver device records...";
   const { data: requests, error } = await db
     .from("driver_device_access")
     .select("user_id, device_id, status, requested_at")
-    .eq("status", "pending")
+    .in("status", ["pending", "approved"])
     .order("requested_at", { ascending: true });
 
   if (error) {
-    rows.innerHTML = '<tr><td colspan="4">' + escapeText(error.message) + '</td></tr>';
-    message.textContent = "Could not load device requests.";
+    rows.innerHTML = '<tr><td colspan="5">' + escapeText(error.message) + '</td></tr>';
+    message.textContent = "Could not load device records.";
     return;
   }
 
   if (!requests || requests.length === 0) {
-    rows.innerHTML = '<tr><td colspan="4">No pending device requests.</td></tr>';
-    message.textContent = "No pending approvals.";
+    rows.innerHTML = '<tr><td colspan="5">No device records.</td></tr>';
+    message.textContent = "No device records to display.";
     return;
   }
 
@@ -1709,7 +1709,7 @@ async function loadDriverDeviceRequests() {
     .in("id", ids);
 
   if (profileError) {
-    rows.innerHTML = '<tr><td colspan="4">' + escapeText(profileError.message) + '</td></tr>';
+    rows.innerHTML = '<tr><td colspan="5">' + escapeText(profileError.message) + '</td></tr>';
     message.textContent = "Could not load driver names.";
     return;
   }
@@ -1719,13 +1719,24 @@ async function loadDriverDeviceRequests() {
     const driver = profileMap.get(request.user_id);
     const name = driver?.full_name || "Driver";
     const code = driver?.driver_id ? " (" + driver.driver_id + ")" : "";
+    const action = request.status === "pending"
+      ? '<button type="button" data-device-action="approve" data-user-id="' + escapeText(request.user_id) + '">APPROVE</button>'
+      : '<button type="button" class="secondary" data-device-action="revoke" data-user-id="' + escapeText(request.user_id) + '">REVOKE ACCESS</button>';
     return '<tr><td>' + escapeText(name + code) +
       '</td><td style="overflow-wrap:anywhere">' + escapeText(request.device_id) +
       '</td><td>' + escapeText(request.requested_at ? new Date(request.requested_at).toLocaleString() : "—") +
-      '</td><td><button type="button" onclick="approveDriverDevice(\'' + escapeText(request.user_id) + '\')">APPROVE</button>' +
-      '<button type="button" class="secondary" onclick="revokeDriverDevice(\'' + escapeText(request.user_id) + '\')">REVOKE</button></td></tr>';
+      '</td><td>' + escapeText(request.status.toUpperCase()) +
+      '</td><td>' + action + '</td></tr>';
   }).join("");
-  message.textContent = requests.length + " pending request(s).";
+
+  rows.querySelectorAll("[data-device-action]").forEach(button => {
+    button.addEventListener("click", () => {
+      const userId = button.getAttribute("data-user-id");
+      if (button.getAttribute("data-device-action") === "approve") approveDriverDevice(userId);
+      else revokeDriverDevice(userId);
+    });
+  });
+  message.textContent = requests.length + " driver device record(s).";
 }
 
 async function approveDriverDevice(userId) {
