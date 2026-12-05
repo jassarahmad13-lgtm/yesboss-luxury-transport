@@ -307,6 +307,25 @@ async function loadUserProfile(user) {
   const role = String(profile.role || "").toLowerCase();
 
   if (role === "driver") {
+    const deviceId = getOrCreateDriverDeviceId();
+    const { data: deviceStatus, error: deviceError } = await db.rpc(
+      "yesboss_request_driver_device",
+      { p_device_id: deviceId }
+    );
+
+    if (deviceError) {
+      await db.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      showLogin("Device verification failed: " + deviceError.message);
+      return;
+    }
+
+    if (deviceStatus !== "approved") {
+      showDriverDevicePending(deviceStatus);
+      return;
+    }
+
     await showDriverDashboard(profile);
     return;
   }
@@ -484,6 +503,21 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+      <div class="card" id="driverDeviceManagement">
+        <div class="topline">
+          <h3>Driver Device Approval</h3>
+          <button class="secondary" type="button" onclick="loadDriverDeviceRequests()">REFRESH REQUESTS</button>
+        </div>
+        <p class="muted">Approve one registered phone for each driver account. A different phone will require admin approval.</p>
+        <p class="message" id="deviceRequestMessage">Loading device requests...</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Driver</th><th>Device ID</th><th>Requested</th><th>Action</th></tr></thead>
+            <tbody id="driverDeviceRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <h3>Create New Booking</h3>
         <p class="muted">Enter passenger and trip information.</p>
@@ -574,7 +608,8 @@ async function showDashboard(profile) {
   await Promise.all([
     refreshDashboard(),
     loadActiveDrivers(),
-    loadVehicles()
+    loadVehicles(),
+    loadDriverDeviceRequests()
   ]);
       }
 async function loadActiveDrivers() {
@@ -1610,4 +1645,111 @@ async function removeVehicle(vehicleId) {
   if (error) { alert("Vehicle removal failed: " + error.message); return; }
   await loadVehicles();
   alert("Vehicle record removed.");
+}
+
+
+/* YESBOSS Driver Device Approval */
+function getOrCreateDriverDeviceId() {
+  const key = "yesboss_driver_device_id";
+  let deviceId = localStorage.getItem(key);
+  if (!deviceId) {
+    deviceId = (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : "yb-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    localStorage.setItem(key, deviceId);
+  }
+  return deviceId;
+}
+
+function showDriverDevicePending(status) {
+  const title = status === "blocked" ? "This driver account is already approved on another phone." :
+    status === "revoked" ? "This phone's access was revoked." :
+    "Your phone registration is waiting for office approval.";
+  document.body.innerHTML = `
+    ${appHeader()}
+    <div class="container">
+      <div class="card">
+        <h2>Device Approval Required</h2>
+        <p>${escapeText(title)}</p>
+        <p class="muted">Please contact the YESBOSS office. You can use the driver dashboard after the administrator approves this phone.</p>
+        <button class="full" onclick="logoutUser()">LOGOUT</button>
+      </div>
+    </div>
+  `;
+}
+
+async function loadDriverDeviceRequests() {
+  const rows = document.getElementById("driverDeviceRows");
+  const message = document.getElementById("deviceRequestMessage");
+  if (!rows || !message) return;
+
+  message.textContent = "Loading pending device requests...";
+  const { data: requests, error } = await db
+    .from("driver_device_access")
+    .select("user_id, device_id, status, requested_at")
+    .eq("status", "pending")
+    .order("requested_at", { ascending: true });
+
+  if (error) {
+    rows.innerHTML = '<tr><td colspan="4">' + escapeText(error.message) + '</td></tr>';
+    message.textContent = "Could not load device requests.";
+    return;
+  }
+
+  if (!requests || requests.length === 0) {
+    rows.innerHTML = '<tr><td colspan="4">No pending device requests.</td></tr>';
+    message.textContent = "No pending approvals.";
+    return;
+  }
+
+  const ids = requests.map(item => item.user_id);
+  const { data: profiles, error: profileError } = await db
+    .from("profiles")
+    .select("id, full_name, driver_id")
+    .in("id", ids);
+
+  if (profileError) {
+    rows.innerHTML = '<tr><td colspan="4">' + escapeText(profileError.message) + '</td></tr>';
+    message.textContent = "Could not load driver names.";
+    return;
+  }
+
+  const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+  rows.innerHTML = requests.map(request => {
+    const driver = profileMap.get(request.user_id);
+    const name = driver?.full_name || "Driver";
+    const code = driver?.driver_id ? " (" + driver.driver_id + ")" : "";
+    return '<tr><td>' + escapeText(name + code) +
+      '</td><td style="overflow-wrap:anywhere">' + escapeText(request.device_id) +
+      '</td><td>' + escapeText(request.requested_at ? new Date(request.requested_at).toLocaleString() : "—") +
+      '</td><td><button type="button" onclick="approveDriverDevice(\'' + escapeText(request.user_id) + '\')">APPROVE</button>' +
+      '<button type="button" class="secondary" onclick="revokeDriverDevice(\'' + escapeText(request.user_id) + '\')">REVOKE</button></td></tr>';
+  }).join("");
+  message.textContent = requests.length + " pending request(s).";
+}
+
+async function approveDriverDevice(userId) {
+  if (!confirm("Approve this phone for the selected driver account?")) return;
+  const { error } = await db.rpc("yesboss_approve_driver_device", {
+    p_driver_user_id: userId
+  });
+  if (error) {
+    alert("Approval failed: " + error.message);
+    return;
+  }
+  alert("Driver phone approved. The driver can now log in.");
+  await loadDriverDeviceRequests();
+}
+
+async function revokeDriverDevice(userId) {
+  if (!confirm("Revoke this driver's current phone access? The driver will need a new approval.")) return;
+  const { error } = await db.rpc("yesboss_revoke_driver_device", {
+    p_driver_user_id: userId
+  });
+  if (error) {
+    alert("Revoke failed: " + error.message);
+    return;
+  }
+  alert("Device access revoked.");
+  await loadDriverDeviceRequests();
 }
