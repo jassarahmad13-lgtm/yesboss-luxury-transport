@@ -307,6 +307,25 @@ async function loadUserProfile(user) {
   const role = String(profile.role || "").toLowerCase();
 
   if (role === "driver") {
+    const deviceId = getOrCreateDriverDeviceId();
+    const { data: deviceStatus, error: deviceError } = await db.rpc(
+      "yesboss_request_driver_device",
+      { p_device_id: deviceId }
+    );
+
+    if (deviceError) {
+      await db.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      showLogin("Device verification failed: " + deviceError.message);
+      return;
+    }
+
+    if (deviceStatus !== "approved") {
+      showDriverDevicePending(deviceStatus);
+      return;
+    }
+
     await showDriverDashboard(profile);
     return;
   }
@@ -453,6 +472,52 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+
+      <div class="card" id="vehicleManagement">
+        <div class="topline">
+          <h3>Vehicle Management</h3>
+          <button class="secondary" type="button" onclick="loadVehicles()">REFRESH VEHICLES</button>
+        </div>
+        <form id="vehicleForm">
+          <input id="vehicleRecordId" type="hidden">
+          <label>Make / Model (Vehicle Name) *</label>
+          <input id="vehicleMakeModel" required list="vehicleNameOptions" placeholder="e.g. BYD, Lexus, Tesla, Mercedes-Benz, BMW, GMC, Viano">
+          <datalist id="vehicleNameOptions">
+            <option value="BYD"></option><option value="Lexus"></option><option value="Tesla"></option>
+            <option value="Mercedes-Benz"></option><option value="BMW"></option><option value="GMC"></option>
+            <option value="Viano"></option>
+          </datalist>
+          <label>Plate Number *</label>
+          <input id="vehiclePlate" required placeholder="Enter plate number">
+          <label>Assign Driver</label>
+          <select id="vehicleDriver"><option value="">No Driver Assigned</option></select>
+          <p class="muted" id="vehicleMessage">Loading vehicles...</p>
+          <button type="submit" id="saveVehicleButton" class="full">SAVE VEHICLE</button>
+          <button type="button" class="secondary full" onclick="resetVehicleForm()">CLEAR FORM</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Make / Model</th><th>Plate Number</th><th>Driver</th><th>Actions</th></tr></thead>
+            <tbody id="vehicleRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="driverDeviceManagement">
+        <div class="topline">
+          <h3>Driver Device Approval</h3>
+          <button class="secondary" type="button" onclick="loadDriverDeviceRequests()">REFRESH REQUESTS</button>
+        </div>
+        <p class="muted">Approve one registered phone for each driver account. A different phone will require admin approval.</p>
+        <p class="message" id="deviceRequestMessage">Loading device requests...</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Driver</th><th>Device ID</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="driverDeviceRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <h3>Create New Booking</h3>
         <p class="muted">Enter passenger and trip information.</p>
@@ -538,9 +603,13 @@ async function showDashboard(profile) {
   document.getElementById("bookingForm")
     .addEventListener("submit", createBooking);
 
+  document.getElementById("vehicleForm")?.addEventListener("submit", saveVehicle);
+
   await Promise.all([
     refreshDashboard(),
-    loadActiveDrivers()
+    loadActiveDrivers(),
+    loadVehicles(),
+    loadDriverDeviceRequests()
   ]);
       }
 async function loadActiveDrivers() {
@@ -591,6 +660,12 @@ async function createBooking(event) {
 
   if (!currentUser) {
     message.textContent = "Please sign in again.";
+    return;
+  }
+
+  const role = String(currentProfile?.role || "").toLowerCase();
+  if (!["admin", "manager"].includes(role)) {
+    message.textContent = "Only authorized office accounts can edit bookings.";
     return;
   }
 
@@ -867,6 +942,15 @@ async function loadDriverBookings() {
         <span class="status">${escapeText(booking.status || "")}</span>
       </p>
 
+      <div class="photo-panel">
+        <h3>Trip Photo Evidence</h3>
+        <p class="muted">${booking.trip_type === "departure" ? "Upload a clear photo of the hotel pickup / meeting point." : "Upload a clear photo of the airport terminal / meeting point."}</p>
+        <input id="photoFile-${escapeText(booking.id)}" type="file" accept="image/jpeg,image/png,image/webp">
+        <button type="button" onclick="uploadBookingPhoto('${escapeText(booking.id)}')">UPLOAD TRIP PHOTO</button>
+        <p class="message" id="photoMessage-${escapeText(booking.id)}"></p>
+        <div id="photoList-${escapeText(booking.id)}" class="muted">Loading uploaded photos...</div>
+      </div>
+
       ${
         booking.status === "assigned"
           ? `
@@ -900,6 +984,142 @@ async function loadDriverBookings() {
       }
     </div>
   `).join("");
+
+  await Promise.all(data.map(booking =>
+    loadBookingPhotoGallery(booking.id, "photoList-" + booking.id)
+  ));
+}
+
+
+/* YESBOSS booking photo evidence */
+async function uploadBookingPhoto(bookingId) {
+  const fileInput = document.getElementById("photoFile-" + bookingId);
+  const message = document.getElementById("photoMessage-" + bookingId);
+  const file = fileInput?.files?.[0];
+
+  if (!file) {
+    if (message) message.textContent = "Please choose a photo first.";
+    return;
+  }
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    if (message) message.textContent = "Only JPG, PNG or WEBP photos are allowed.";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    if (message) message.textContent = "Photo must be 5 MB or smaller.";
+    return;
+  }
+
+  if (!currentUser) {
+    if (message) message.textContent = "Please sign in again.";
+    return;
+  }
+
+  const { data: booking, error: bookingError } = await db
+    .from("bookings")
+    .select("id, trip_type, assigned_driver")
+    .eq("id", bookingId)
+    .single();
+
+  if (bookingError || !booking) {
+    if (message) message.textContent = "Could not verify this booking.";
+    return;
+  }
+
+  const role = String(currentProfile?.role || "").toLowerCase();
+  if (role === "driver" && booking.assigned_driver !== currentUser.id) {
+    if (message) message.textContent = "This booking is not assigned to your account.";
+    return;
+  }
+
+  const extension = file.type === "image/png" ? "png" :
+    file.type === "image/webp" ? "webp" : "jpg";
+  const photoType = booking.trip_type === "departure" ? "hotel-pickup" : "airport-meeting-point";
+  const filePath = bookingId + "/" + photoType + "-" + Date.now() + "." + extension;
+
+  if (message) message.textContent = "Uploading photo securely...";
+
+  const { error: uploadError } = await db.storage
+    .from("booking-photos")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false
+    });
+
+  if (uploadError) {
+    if (message) message.textContent = "Upload failed: " + uploadError.message;
+    return;
+  }
+
+  const { error: recordError } = await db
+    .from("booking_photos")
+    .insert({
+      booking_id: bookingId,
+      uploaded_by: currentUser.id,
+      photo_path: filePath,
+      no_photo_reason: null
+    });
+
+  if (recordError) {
+    if (message) message.textContent =
+      "Photo uploaded, but its booking record could not be saved: " + recordError.message;
+    return;
+  }
+
+  if (fileInput) fileInput.value = "";
+  if (message) message.textContent = "Photo uploaded successfully.";
+  await loadBookingPhotoGallery(bookingId, "photoList-" + bookingId);
+}
+
+async function loadBookingPhotoGallery(bookingId, targetId) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+
+  target.textContent = "Loading photo evidence...";
+
+  const { data, error } = await db
+    .from("booking_photos")
+    .select("id, photo_path, no_photo_reason, created_at, uploaded_by")
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    target.textContent = "Photo records unavailable: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    target.textContent = "No trip photos uploaded yet.";
+    return;
+  }
+
+  const photos = await Promise.all(data.map(async photo => {
+    const { data: signed, error: signedError } = await db.storage
+      .from("booking-photos")
+      .createSignedUrl(photo.photo_path, 3600);
+
+    return { photo, url: signedError ? null : signed?.signedUrl };
+  }));
+
+  target.innerHTML = photos.map(({ photo, url }) => {
+    const label = photo.photo_path.split("/").pop() || "Trip photo";
+    if (!url) {
+      return '<p class="muted">Photo link unavailable: ' + escapeText(label) + '</p>';
+    }
+    return `
+      <div class="photo-item" style="margin:12px 0;padding:10px;border:1px solid #596775;border-radius:8px">
+        <p class="muted">${escapeText(label)} · ${escapeText(photo.created_at || "")}</p>
+        <a href="${escapeText(url)}" target="_blank" rel="noopener">
+          <img src="${escapeText(url)}" alt="YESBOSS trip evidence"
+            style="display:block;width:100%;max-width:420px;height:auto;border-radius:8px">
+        </a>
+      </div>
+    `;
+  }).join("");
 }
 
 async function driverBookingAction(bookingId, action) {
@@ -1008,9 +1228,20 @@ async function showBookingDetails(bookingId) {
         ${escapeText(booking.status || "N/A")}
       </p>
 
+      <div id="officeBookingPhotos" class="card">
+        <h3>Booking Photo Evidence</h3>
+        <p class="muted">Loading uploaded photos...</p>
+      </div>
+
       <button onclick="editBooking('${escapeText(booking.id)}')">
         EDIT BOOKING
       </button>
+
+      ${!["completed", "cancelled"].includes(String(booking.status || "").toLowerCase()) ? `
+        <button class="secondary" onclick="cancelBooking('${escapeText(booking.id)}')">
+          CANCEL BOOKING
+        </button>
+      ` : ""}
 
       <button class="secondary" onclick="closeBookingDetails()">
         CLOSE
@@ -1019,6 +1250,7 @@ async function showBookingDetails(bookingId) {
   `;
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
+  await loadBookingPhotoGallery(bookingId, "officeBookingPhotos");
 }
 
 function closeBookingDetails() {
@@ -1027,6 +1259,36 @@ function closeBookingDetails() {
   if (container) {
     container.innerHTML = "";
   }
+}
+
+async function cancelBooking(bookingId) {
+  if (!currentUser || !["admin", "manager"].includes(
+    String(currentProfile?.role || "").toLowerCase()
+  )) {
+    alert("Only authorized office accounts can cancel bookings.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are you sure you want to cancel this booking? This action will change its status to Cancelled."
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await db
+    .from("bookings")
+    .update({ status: "cancelled" })
+    .eq("id", bookingId)
+    .not("status", "in", '("completed","cancelled")');
+
+  if (error) {
+    alert("Cancellation failed: " + error.message);
+    return;
+  }
+
+  await refreshDashboard();
+  await showBookingDetails(bookingId);
+  alert("Booking cancelled successfully.");
 }
 
 async function editBooking(bookingId) {
@@ -1148,13 +1410,13 @@ async function editBooking(bookingId) {
 
   document.getElementById("editBookingForm")
     .addEventListener("submit", function(event) {
-      updateBooking(event, booking.id, booking.assigned_driver);
+      updateBooking(event, booking.id, booking.assigned_driver, booking.status);
     });
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function updateBooking(event, bookingId, oldDriverId) {
+async function updateBooking(event, bookingId, oldDriverId, oldStatus) {
   event.preventDefault();
 
   const button = document.getElementById("updateBookingButton");
@@ -1162,6 +1424,12 @@ async function updateBooking(event, bookingId, oldDriverId) {
 
   if (!currentUser) {
     message.textContent = "Please sign in again.";
+    return;
+  }
+
+  const role = String(currentProfile?.role || "").toLowerCase();
+  if (!["admin", "manager"].includes(role)) {
+    message.textContent = "Only authorized office accounts can edit bookings.";
     return;
   }
 
@@ -1188,6 +1456,14 @@ async function updateBooking(event, bookingId, oldDriverId) {
     return;
   }
 
+  const driverChanged = driverId !== (oldDriverId || "");
+  const currentStatus = String(oldStatus || "").toLowerCase();
+
+  if (driverChanged && ["completed", "cancelled"].includes(currentStatus)) {
+    message.textContent = "A completed or cancelled booking cannot be reassigned.";
+    return;
+  }
+
   const updateData = {
     customer_name: guestName,
     guest_name: guestName,
@@ -1202,8 +1478,9 @@ async function updateBooking(event, bookingId, oldDriverId) {
     assigned_driver: driverId || null
   };
 
-  if (driverId !== oldDriverId) {
+  if (driverChanged) {
     updateData.assigned_by = driverId ? currentUser.id : null;
+    updateData.status = driverId ? "assigned" : "pending";
   }
 
   button.disabled = true;
@@ -1262,3 +1539,228 @@ async function logoutUser() {
 
   showLogin("You have been logged out.");
               }
+
+
+/* YESBOSS Vehicle Management: uses the existing five-column vehicles table. */
+function decodeVehicleMakeModel(value) {
+  const parts = String(value || "").split(" | ");
+  return parts.length > 1 ? [parts[0], parts[1]].filter(Boolean).join(" ") : String(value || "");
+}
+function resetVehicleForm() {
+  const form = document.getElementById("vehicleForm");
+  if (form) form.reset();
+  const id = document.getElementById("vehicleRecordId");
+  if (id) id.value = "";
+  const button = document.getElementById("saveVehicleButton");
+  if (button) button.textContent = "SAVE VEHICLE";
+}
+async function loadVehicles() {
+  const rows = document.getElementById("vehicleRows");
+  const message = document.getElementById("vehicleMessage");
+  const driverSelect = document.getElementById("vehicleDriver");
+  if (!rows) return;
+  if (message) message.textContent = "Loading vehicles...";
+  const [vehicleResult, driverResult] = await Promise.all([
+    db.from("vehicles").select("id, driver_id, make_model, plate_number, created_at").order("created_at", { ascending: false }),
+    db.from("profiles").select("id, full_name, driver_id").eq("role", "driver").eq("is_active", true).order("full_name")
+  ]);
+  if (driverResult.error) {
+    if (message) message.textContent = "Driver list error: " + driverResult.error.message;
+  } else {
+    activeDrivers = driverResult.data || [];
+    if (driverSelect) {
+      driverSelect.innerHTML = '<option value="">No Driver Assigned</option>' +
+        activeDrivers.map(d => '<option value="' + escapeText(d.driver_id || d.id) + '">' +
+          escapeText(d.full_name || "Driver") + (d.driver_id ? " (" + escapeText(d.driver_id) + ")" : "") +
+          '</option>').join("");
+    }
+  }
+  if (vehicleResult.error) {
+    rows.innerHTML = '<tr><td colspan="4">' + escapeText(vehicleResult.error.message) + '</td></tr>';
+    if (message) message.textContent = "Could not load vehicles.";
+    return;
+  }
+  const vehicles = vehicleResult.data || [];
+  if (!vehicles.length) rows.innerHTML = '<tr><td colspan="4">No vehicles added yet.</td></tr>';
+  else rows.innerHTML = vehicles.map(v => {
+    const driver = activeDrivers.find(d => (d.driver_id || d.id) === v.driver_id);
+    return '<tr><td>' + escapeText(decodeVehicleMakeModel(v.make_model)) +
+      '</td><td>' + escapeText(v.plate_number || "") +
+      '</td><td>' + escapeText(driver?.full_name || (v.driver_id || "Unassigned")) +
+      '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\')">EDIT</button>' +
+      '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\')">REMOVE</button></td></tr>';
+  }).join("");
+  if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
+}
+async function editVehicle(vehicleId) {
+  const { data, error } = await db.from("vehicles")
+    .select("id, driver_id, make_model, plate_number").eq("id", vehicleId).single();
+  if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
+  document.getElementById("vehicleRecordId").value = data.id;
+  document.getElementById("vehicleMakeModel").value = decodeVehicleMakeModel(data.make_model);
+  document.getElementById("vehiclePlate").value = data.plate_number || "";
+  document.getElementById("vehicleDriver").value = data.driver_id || "";
+  document.getElementById("saveVehicleButton").textContent = "UPDATE VEHICLE";
+  document.getElementById("vehicleManagement").scrollIntoView({behavior:"smooth"});
+}
+async function saveVehicle(event) {
+  event.preventDefault();
+  const msg = document.getElementById("vehicleMessage");
+  const button = document.getElementById("saveVehicleButton");
+  const recordId = document.getElementById("vehicleRecordId").value;
+  const makeModel = document.getElementById("vehicleMakeModel").value.trim();
+  const plate = document.getElementById("vehiclePlate").value.trim();
+  const driverId = document.getElementById("vehicleDriver").value || null;
+  if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
+  if (driverId && !activeDrivers.some(d => (d.driver_id || d.id) === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
+  button.disabled = true;
+  msg.textContent = "Saving vehicle...";
+  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate };
+  try {
+    let result;
+    if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
+    else result = await db.from("vehicles").insert(payload);
+    if (result.error) { msg.textContent = "Vehicle save error: " + result.error.message; return; }
+    msg.textContent = recordId ? "Vehicle updated successfully." : "Vehicle added successfully.";
+    resetVehicleForm();
+    await loadVehicles();
+  } finally {
+    button.disabled = false;
+    if (button.isConnected) button.textContent = recordId ? "UPDATE VEHICLE" : "SAVE VEHICLE";
+  }
+}
+async function removeVehicle(vehicleId) {
+  const { data: vehicle, error: vehicleError } = await db.from("vehicles")
+    .select("id, driver_id").eq("id", vehicleId).single();
+  if (vehicleError || !vehicle) { alert("Could not verify vehicle: " + (vehicleError?.message || "Not found")); return; }
+  const driver = activeDrivers.find(d => (d.driver_id || d.id) === vehicle.driver_id);
+  if (driver) {
+    const active = await db.from("bookings").select("id", {count:"exact", head:true})
+      .eq("assigned_driver", driver.id).not("status", "in", '("completed","cancelled")');
+    if (active.error) { alert("Safety check failed; vehicle was not removed: " + active.error.message); return; }
+    if ((active.count || 0) > 0) { alert("This driver has active bookings. Reassign or complete them before removing this vehicle."); return; }
+  }
+  if (!confirm("Remove this vehicle record? This cannot be undone.")) return;
+  const { error } = await db.from("vehicles").delete().eq("id", vehicleId);
+  if (error) { alert("Vehicle removal failed: " + error.message); return; }
+  await loadVehicles();
+  alert("Vehicle record removed.");
+}
+
+
+/* YESBOSS Driver Device Approval */
+function getOrCreateDriverDeviceId() {
+  const key = "yesboss_driver_device_id";
+  let deviceId = localStorage.getItem(key);
+  if (!deviceId) {
+    deviceId = (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : "yb-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    localStorage.setItem(key, deviceId);
+  }
+  return deviceId;
+}
+
+function showDriverDevicePending(status) {
+  const title = status === "blocked" ? "This driver account is already approved on another phone." :
+    status === "revoked" ? "This phone's access was revoked." :
+    "Your phone registration is waiting for office approval.";
+  document.body.innerHTML = `
+    ${appHeader()}
+    <div class="container">
+      <div class="card">
+        <h2>Device Approval Required</h2>
+        <p>${escapeText(title)}</p>
+        <p class="muted">Please contact the YESBOSS office. You can use the driver dashboard after the administrator approves this phone.</p>
+        <button class="full" onclick="logoutUser()">LOGOUT</button>
+      </div>
+    </div>
+  `;
+}
+
+async function loadDriverDeviceRequests() {
+  const rows = document.getElementById("driverDeviceRows");
+  const message = document.getElementById("deviceRequestMessage");
+  if (!rows || !message) return;
+
+  message.textContent = "Loading driver device records...";
+  const { data: requests, error } = await db
+    .from("driver_device_access")
+    .select("user_id, device_id, status, requested_at")
+    .in("status", ["pending", "approved"])
+    .order("requested_at", { ascending: true });
+
+  if (error) {
+    rows.innerHTML = '<tr><td colspan="5">' + escapeText(error.message) + '</td></tr>';
+    message.textContent = "Could not load device records.";
+    return;
+  }
+
+  if (!requests || requests.length === 0) {
+    rows.innerHTML = '<tr><td colspan="5">No device records.</td></tr>';
+    message.textContent = "No device records to display.";
+    return;
+  }
+
+  const ids = requests.map(item => item.user_id);
+  const { data: profiles, error: profileError } = await db
+    .from("profiles")
+    .select("id, full_name, driver_id")
+    .in("id", ids);
+
+  if (profileError) {
+    rows.innerHTML = '<tr><td colspan="5">' + escapeText(profileError.message) + '</td></tr>';
+    message.textContent = "Could not load driver names.";
+    return;
+  }
+
+  const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+  rows.innerHTML = requests.map(request => {
+    const driver = profileMap.get(request.user_id);
+    const name = driver?.full_name || "Driver";
+    const code = driver?.driver_id ? " (" + driver.driver_id + ")" : "";
+    const action = request.status === "pending"
+      ? '<button type="button" data-device-action="approve" data-user-id="' + escapeText(request.user_id) + '">APPROVE</button>'
+      : '<button type="button" class="secondary" data-device-action="revoke" data-user-id="' + escapeText(request.user_id) + '">REVOKE ACCESS</button>';
+    return '<tr><td>' + escapeText(name + code) +
+      '</td><td style="overflow-wrap:anywhere">' + escapeText(request.device_id) +
+      '</td><td>' + escapeText(request.requested_at ? new Date(request.requested_at).toLocaleString() : "—") +
+      '</td><td>' + escapeText(request.status.toUpperCase()) +
+      '</td><td>' + action + '</td></tr>';
+  }).join("");
+
+  rows.querySelectorAll("[data-device-action]").forEach(button => {
+    button.addEventListener("click", () => {
+      const userId = button.getAttribute("data-user-id");
+      if (button.getAttribute("data-device-action") === "approve") approveDriverDevice(userId);
+      else revokeDriverDevice(userId);
+    });
+  });
+  message.textContent = requests.length + " driver device record(s).";
+}
+
+async function approveDriverDevice(userId) {
+  if (!confirm("Approve this phone for the selected driver account?")) return;
+  const { error } = await db.rpc("yesboss_approve_driver_device", {
+    p_driver_user_id: userId
+  });
+  if (error) {
+    alert("Approval failed: " + error.message);
+    return;
+  }
+  alert("Driver phone approved. The driver can now log in.");
+  await loadDriverDeviceRequests();
+}
+
+async function revokeDriverDevice(userId) {
+  if (!confirm("Revoke this driver's current phone access? The driver will need a new approval.")) return;
+  const { error } = await db.rpc("yesboss_revoke_driver_device", {
+    p_driver_user_id: userId
+  });
+  if (error) {
+    alert("Revoke failed: " + error.message);
+    return;
+  }
+  alert("Device access revoked.");
+  await loadDriverDeviceRequests();
+}
