@@ -258,6 +258,44 @@ function appStyles() {
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
+
+    /* YESBOSS premium mobile-first visual system */
+    :root { color-scheme: dark; --yb-bg:#0b1219; --yb-panel:#17232e; --yb-panel2:#1d2c38; --yb-line:#344553; --yb-gold:#d6b56d; --yb-gold2:#f0d18a; }
+    body { background: radial-gradient(ellipse at 50% -15%, #243746 0%, #101b25 42%, #0b1219 100%); color:#f5f7f9; letter-spacing:.1px; }
+    .header { background:linear-gradient(135deg,#070c11 0%,#14212b 58%,#0a1016 100%); border-bottom:1px solid rgba(214,181,109,.65); box-shadow:0 8px 28px rgba(0,0,0,.22); }
+    .header h1 { color:var(--yb-gold2); letter-spacing:.45px; text-shadow:0 2px 18px rgba(214,181,109,.12); }
+    .header p { color:#b7c3cc; letter-spacing:1.1px; text-transform:uppercase; font-size:11px; }
+    .container { max-width:1180px; }
+    .card { background:linear-gradient(145deg,rgba(29,44,56,.98),rgba(19,31,41,.98)); border:1px solid rgba(122,145,161,.23); border-radius:16px; box-shadow:0 12px 32px rgba(0,0,0,.18); }
+    .card h2,.card h3 { letter-spacing:.2px; }
+    h2,h3 { color:var(--yb-gold2); }
+    .stat { background:linear-gradient(145deg,#20313e,#15232e); border:1px solid rgba(214,181,109,.35); border-radius:14px; box-shadow:0 8px 22px rgba(0,0,0,.15); }
+    .stat span { color:#bdc8d0; }
+    .stat strong { color:var(--yb-gold2); }
+    input,select,textarea { background:#0e1821; border:1px solid #405463; border-radius:10px; color:#f7f8fa; }
+    input::placeholder,textarea::placeholder { color:#7f909d; }
+    input:focus,select:focus,textarea:focus { border-color:var(--yb-gold); box-shadow:0 0 0 3px rgba(214,181,109,.12); outline:none; }
+    button { background:linear-gradient(135deg,#e2c27d,#bd9850); color:#111a20; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,.16); transition:transform .15s ease,filter .15s ease,box-shadow .15s ease; }
+    button:hover:not(:disabled) { filter:brightness(1.08); transform:translateY(-1px); box-shadow:0 7px 18px rgba(0,0,0,.22); }
+    button.secondary { background:linear-gradient(135deg,#344957,#263744); color:#f2f5f7; border:1px solid #4b606e; box-shadow:none; }
+    button:disabled { filter:saturate(.4); }
+    a { color:var(--yb-gold2); }
+    table { border-collapse:separate; border-spacing:0; }
+    th { background:#172733; color:var(--yb-gold2); }
+    th:first-child { border-radius:8px 0 0 0; }
+    th:last-child { border-radius:0 8px 0 0; }
+    td { color:#e0e6eb; }
+    tr:hover td { background:rgba(214,181,109,.045); }
+    .status { font-weight:700; }
+    .muted { color:#aab8c2; }
+    .message { background:rgba(214,181,109,.08); border-left:3px solid var(--yb-gold); border-radius:7px; padding:10px 12px; }
+    .yesboss-toast { backdrop-filter:blur(14px); background:rgba(27,43,55,.96); }
+    @media(max-width:700px) {
+      .header { padding-top:max(16px,env(safe-area-inset-top)); }
+      .card { box-shadow:0 8px 22px rgba(0,0,0,.16); }
+      button { min-height:48px; }
+    }
+
   `;
 
   document.head.appendChild(style);
