@@ -7,6 +7,8 @@ on:
     paths:
       - "public/**"
       - "app.js"
+      - "index.html"
+      - "style.css"
       - "capacitor.config.json"
       - "package.json"
       - ".github/workflows/android-apk.yml"
@@ -19,10 +21,10 @@ jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout integrated app source
+      - name: Checkout latest feature app source
         uses: actions/checkout@v4
         with:
-          ref: integration/main-with-finance
+          ref: feature/booking-photo-evidence
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
