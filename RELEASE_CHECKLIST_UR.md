@@ -1,0 +1,87 @@
+# YESBOSS Release & Final QA Checklist
+
+This document separates repository checks from live environment checks. A green code check does not prove that Supabase, Cloudflare, or a real Android device is configured correctly.
+
+## Current repository validation
+
+- [x] JavaScript syntax check for app.js, public/app.js, and public/service-worker.js.
+- [x] Mirrored frontend files match (app.js, index.html, style.css).
+- [x] PWA manifest parses and references the app icon.
+- [x] HTML includes manifest and theme metadata.
+- [x] Inline click handlers resolve to declared functions.
+- [x] GitHub Actions validation workflow completed successfully.
+
+## Important database prerequisite
+
+The repository currently contains feature migrations for driver device approval, admin-only driver activation, finance expenses, booking Realtime, and vehicle fields. It does **not** contain a complete initial schema migration for the core tables.
+
+First run the read-only diagnostic `supabase/diagnostics/yesboss_preflight.sql` in Supabase SQL Editor. It reports table/column definitions, RLS and policies, YESBOSS RPC functions, the photo bucket, and Realtime publication status. Share only its result grids (never credentials) so the schema can be checked safely.\n\nBefore applying feature migrations, confirm that the existing Supabase project already has these core objects and compatible columns:
+
+- public.profiles
+- public.bookings
+- public.vehicles
+- public.booking_photos
+- public.booking_events (if the activity/audit trigger is installed)
+- Storage bucket: booking-photos
+
+Do not create replacement tables blindly in a project that already contains live data. Confirm the actual schema and take a database backup first.
+
+## Supabase migration order
+
+Run each SQL file in the Supabase SQL Editor only after confirming the core schema prerequisite above:
+
+1. supabase/migrations/20261205_driver_device_approval.sql
+2. supabase/migrations/20261211_vehicle_management_fields.sql
+3. supabase/migrations/20261211_admin_manager_permissions.sql
+4. supabase/migrations/20261211_finance_expenses.sql
+5. supabase/migrations/20261211_live_booking_notifications.sql
+
+After each migration, inspect the SQL Editor result for errors. Verify RLS is enabled and test using separate Admin, Manager, and Driver accounts. Never use a service-role key in the browser app.
+
+## Live acceptance tests
+
+### Authentication and roles
+- [ ] Admin can sign in; inactive profiles are blocked.
+- [ ] Manager can sign in and access permitted office modules.
+- [ ] Driver can sign in and sees only their assigned bookings.
+- [ ] Driver cannot open office-only finance, reports, or fleet-management actions.
+- [ ] Manager cannot activate/deactivate driver accounts or approve/revoke driver devices.
+- [ ] Admin can activate/deactivate a driver, subject to the active-booking safety check.
+
+### Booking operations
+- [ ] Office creates a booking and sees its reference.
+- [ ] Office assigns/reassigns a driver.
+- [ ] Driver accepts/rejects; accepted trip progresses through arrived, guest received, completed.
+- [ ] Cancellation and invalid status transitions are rejected safely.
+- [ ] Live updates reach the relevant office/driver sessions.
+- [ ] Daily schedule, date filters, reports, and CSV exports show correct values.
+
+### Photos, vehicles, and finance
+- [ ] Driver uploads arrival/departure evidence; office can view signed photo links.
+- [ ] A driver cannot upload evidence to another driver's booking.
+- [ ] Admin/Manager can create and update vehicle records; invalid types/statuses are rejected.
+- [ ] Admin/Manager can add, edit, filter, and delete expenses.
+- [ ] Driver cannot read or mutate expense records.
+- [ ] CSV exports correctly escape commas, quotes, and line breaks.
+
+### Android and release
+- [ ] Deploy the selected branch to the configured Cloudflare Worker.
+- [ ] Open the HTTPS URL in Android Chrome and install YESBOSS from the browser menu.
+- [ ] Verify app icon, standalone launch, login, camera/photo upload, and screen rotation.
+- [ ] Verify offline behavior is limited to the cached app shell; booking data and login require internet.
+- [ ] Test on a small Android phone and a larger phone/tablet.
+- [ ] Build and sign an Android APK/AAB in a configured Android/Capacitor build environment; install and verify the actual artifact before calling it released.
+
+## Deployment reminder
+
+The Worker serves static assets from ./public according to wrangler.jsonc. Deploy from the intended branch/environment with the configured Cloudflare account:
+
+```bash
+npx wrangler deploy
+```
+
+Confirm the deployed URL and test the deployed version. A GitHub commit alone does not deploy the Worker.
+
+## Current release status
+
+Repository-level validation is green. Live Supabase migration status, database permissions, Cloudflare deployment, real-device PWA behavior, and APK/AAB build are not verified from this repository connection. Do not announce production readiness until the acceptance tests above pass.
