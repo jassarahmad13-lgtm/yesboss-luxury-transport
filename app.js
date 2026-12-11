@@ -34,6 +34,13 @@ db.auth.onAuthStateChange((event) => {
 document.addEventListener("DOMContentLoaded", async () => {
   appStyles();
 
+  // Keep the installable app shell fresh; authentication and Supabase data stay network-only.
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+      console.warn("YESBOSS offline shell registration failed:", error);
+    });
+  }
+
   if (isPasswordRecovery) {
     showResetForm();
     return;
@@ -208,10 +215,48 @@ function appStyles() {
       color: #f0c879;
       text-transform: capitalize;
     }
+    #yesbossNotificationHost { position: fixed; top: 12px; right: 12px; z-index: 99999; width: min(360px, calc(100vw - 24px)); }
+    .yesboss-toast { background: #263746; border: 1px solid #d6b56d; border-radius: 10px; padding: 14px; margin-bottom: 9px; box-shadow: 0 8px 28px #0008; color: #fff; }
+    .yesboss-toast strong { color: #f0c879; display: block; margin-bottom: 5px; }
 
-    @media(max-width: 500px) {
-      .header h1 { font-size: 19px; }
-      .container { padding: 10px; }
+
+    /* Mobile-first layout: tuned for Android phones used by drivers and office staff. */
+    html { -webkit-text-size-adjust: 100%; }
+    body { min-height: 100vh; min-height: 100dvh; }
+    button, input, select, textarea { font: inherit; }
+    button, a, input, select { touch-action: manipulation; }
+    button { min-height: 46px; }
+    input, select, textarea { min-height: 46px; }
+    textarea { width: 100%; padding: 13px; margin: 8px 0 15px; border: 1px solid #596775; border-radius: 7px; background: #101820; color: white; font-size: 16px; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f0c879; outline-offset: 2px; }
+    .container { width: min(100%, 1100px); }
+    .card, .stat { min-width: 0; }
+    .table-wrap { max-width: 100%; -webkit-overflow-scrolling: touch; }
+    img, video { max-width: 100%; height: auto; }
+    @media(max-width: 700px) {
+      .header { padding: 16px 12px; }
+      .header h1 { font-size: clamp(18px, 5vw, 22px); line-height: 1.25; }
+      .header p { font-size: 12px; }
+      .container { margin: 12px auto; padding: 10px; }
+      .card { padding: 15px; margin-bottom: 12px; border-radius: 11px; }
+      .topline { align-items: stretch; flex-direction: column; gap: 8px; }
+      .topline > * { max-width: 100%; }
+      .topline button { width: 100%; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stat { padding: 12px; }
+      .stat span { font-size: 12px; line-height: 1.35; }
+      .stat strong { font-size: clamp(21px, 6vw, 27px); overflow-wrap: anywhere; }
+      th, td { padding: 10px 9px; white-space: nowrap; }
+      #yesbossNotificationHost { top: max(8px, env(safe-area-inset-top)); right: 8px; width: min(360px, calc(100vw - 16px)); }
+    }
+    @media(max-width: 360px) {
+      .container { padding: 7px; }
+      .card { padding: 12px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      button { padding: 12px 10px; font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   `;
 
@@ -473,6 +518,85 @@ async function showDashboard(profile) {
       </div>
 
 
+      <div class="card" id="businessReports">
+        <div class="topline">
+          <h3>Business Reports</h3>
+          <button class="secondary" type="button" onclick="loadBusinessReports()">REFRESH REPORTS</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Completed</span><strong id="reportCompleted">—</strong></div>
+          <div class="stat"><span>Cancelled</span><strong id="reportCancelled">—</strong></div>
+          <div class="stat"><span>Assigned</span><strong id="reportAssigned">—</strong></div>
+          <div class="stat"><span>Unassigned</span><strong id="reportUnassigned">—</strong></div>
+        </div>
+        <div class="topline">
+          <div><label for="reportStartDate">From Date</label><input id="reportStartDate" type="date"></div>
+          <div><label for="reportEndDate">To Date</label><input id="reportEndDate" type="date"></div>
+          <div><button type="button" onclick="loadBusinessReports()">GENERATE REPORT</button><button type="button" class="secondary" onclick="exportBusinessReports()">EXPORT CSV</button></div>
+        </div>
+        <p class="muted" id="reportMessage">Loading report...</p>
+        <h3>Booking Status Summary</h3>
+        <div class="table-wrap"><table><thead><tr><th>Status</th><th>Bookings</th></tr></thead><tbody id="reportStatusRows"><tr><td colspan="2">Loading...</td></tr></tbody></table></div>
+        <h3>Driver Workload</h3>
+        <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Assigned Bookings</th><th>Completed</th><th>Cancelled</th></tr></thead><tbody id="reportDriverRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+      </div>
+
+      <div class="card" id="financeManagement">
+        <div class="topline">
+          <h3>Finance & Expense Management</h3>
+          <button class="secondary" type="button" onclick="loadFinanceExpenses()">REFRESH FINANCE</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Total Expenses (AED)</span><strong id="financeTotal">0.00</strong></div>
+          <div class="stat"><span>Expense Records</span><strong id="financeCount">0</strong></div>
+          <div class="stat"><span>Average Expense (AED)</span><strong id="financeAverage">0.00</strong></div>
+        </div>
+        <h3 id="expenseFormTitle">Add Expense</h3>
+        <form id="expenseForm">
+          <input id="expenseRecordId" type="hidden">
+          <label>Expense Category *</label>
+          <select id="expenseCategory" required>
+            <option value="Fuel">Fuel</option><option value="Vehicle Wash">Vehicle Wash</option>
+            <option value="Car Supplies">Car Supplies (Water, Tissue, Perfume)</option>
+            <option value="Salik / Parking">Salik / Parking</option>
+            <option value="Internet / Network / Phone">Internet / Network / Phone</option>
+            <option value="Office / Utility Bills">Office / Utility Bills</option>
+            <option value="Maintenance / Repair">Maintenance / Repair</option>
+            <option value="Insurance / Registration">Insurance / Registration</option>
+            <option value="Other">Other</option>
+          </select>
+          <label>Amount (AED) *</label>
+          <input id="expenseAmount" type="number" min="0.01" step="0.01" required placeholder="e.g. 150.00">
+          <label>Expense Date *</label>
+          <input id="expenseDate" type="date" required>
+          <label>Description *</label>
+          <input id="expenseDescription" maxlength="160" required placeholder="e.g. Fuel refill / car wash">
+          <label>Vendor / Paid To</label>
+          <input id="expenseVendor" maxlength="120" placeholder="Optional">
+          <label>Payment Method</label>
+          <select id="expensePaymentMethod"><option value="Cash">Cash</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option><option value="Other">Other</option></select>
+          <label>Vehicle (Optional)</label>
+          <select id="expenseVehicle"><option value="">Not linked to a vehicle</option></select>
+          <label>Driver (Optional)</label>
+          <select id="expenseDriver"><option value="">Not linked to a driver</option></select>
+          <label>Additional Notes</label>
+          <textarea id="expenseNotes" rows="2" maxlength="500" placeholder="Optional notes"></textarea>
+          <p class="muted" id="expenseMessage">Record business expenses.</p>
+          <button type="submit" id="saveExpenseButton" class="full">SAVE EXPENSE</button>
+          <button type="button" class="secondary full" onclick="resetExpenseForm()">CLEAR FORM</button>
+        </form>
+        <div class="topline">
+          <div><label for="expenseStartDate">From Date</label><input id="expenseStartDate" type="date"></div>
+          <div><label for="expenseEndDate">To Date</label><input id="expenseEndDate" type="date"></div>
+          <div><button type="button" onclick="loadFinanceExpenses()">FILTER</button><button type="button" class="secondary" onclick="exportFinanceExpenses()">EXPORT CSV</button></div>
+        </div>
+        <p class="muted" id="financeMessage">Loading expenses...</p>
+        <div class="table-wrap">
+          <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Vehicle / Driver</th><th>Amount (AED)</th><th>Payment</th><th>Actions</th></tr></thead>
+          <tbody id="financeExpenseRows"><tr><td colspan="7">Loading...</td></tr></tbody></table>
+        </div>
+      </div>
+
       <div class="card" id="vehicleManagement">
         <div class="topline">
           <h3>Vehicle Management</h3>
@@ -487,8 +611,14 @@ async function showDashboard(profile) {
             <option value="Mercedes-Benz"></option><option value="BMW"></option><option value="GMC"></option>
             <option value="Viano"></option>
           </datalist>
+          <label>Vehicle Type *</label>
+          <select id="vehicleType" required><option value="Sedan">Sedan</option><option value="SUV">SUV</option><option value="Van">Van / Family</option></select>
+          <label>Vehicle Color *</label>
+          <input id="vehicleColor" required value="Black" placeholder="e.g. Black">
           <label>Plate Number *</label>
           <input id="vehiclePlate" required placeholder="Enter plate number">
+          <label>Vehicle Status</label>
+          <select id="vehicleStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
           <label>Assign Driver</label>
           <select id="vehicleDriver"><option value="">No Driver Assigned</option></select>
           <p class="muted" id="vehicleMessage">Loading vehicles...</p>
@@ -497,8 +627,22 @@ async function showDashboard(profile) {
         </form>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Make / Model</th><th>Plate Number</th><th>Driver</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Vehicle</th><th>Type</th><th>Color</th><th>Plate Number</th><th>Driver</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="vehicleRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="driverManagement">
+        <div class="topline">
+          <h3>Driver Management</h3>
+          <button class="secondary" type="button" onclick="loadDriverManagement()">REFRESH DRIVERS</button>
+        </div>
+        <p class="muted" id="driverManagementMessage">Loading drivers...</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Driver</th><th>Driver ID</th><th>Account</th><th>Action</th></tr></thead>
+            <tbody id="driverManagementRows"><tr><td colspan="4">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -565,6 +709,22 @@ async function showDashboard(profile) {
         </form>
       </div>
 
+      <div class="card" id="dailySchedule">
+        <div class="topline">
+          <h3>Daily Booking Schedule</h3>
+          <div><button class="secondary" type="button" onclick="loadDailySchedule()">REFRESH SCHEDULE</button><button type="button" onclick="exportDailySchedule()">EXPORT CSV</button></div>
+        </div>
+        <label for="scheduleDate">Select Date</label>
+        <input id="scheduleDate" type="date">
+        <p class="muted" id="scheduleMessage">Choose a date to view all bookings.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Status</th><th>Details</th></tr></thead>
+            <tbody id="dailyScheduleRows"><tr><td colspan="8">Loading schedule...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div id="bookingDetails"></div>
 
       <div class="card">
@@ -600,16 +760,49 @@ async function showDashboard(profile) {
     </div>
   `;
 
+  const officeRole = String(profile.role || "").toLowerCase();
+  const isAdmin = officeRole === "admin";
+  if (!isAdmin) {
+    ["driverManagement", "driverDeviceManagement"].forEach(id => {
+      const section = document.getElementById(id);
+      if (section) section.remove();
+    });
+  }
+
   document.getElementById("bookingForm")
     .addEventListener("submit", createBooking);
 
   document.getElementById("vehicleForm")?.addEventListener("submit", saveVehicle);
+  document.getElementById("expenseForm")?.addEventListener("submit", saveExpense);
+  const expenseToday = new Date().toLocaleDateString("en-CA");
+  const expenseMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA");
+  if (document.getElementById("expenseDate")) document.getElementById("expenseDate").value = expenseToday;
+  if (document.getElementById("expenseStartDate")) document.getElementById("expenseStartDate").value = expenseMonthStart;
+  if (document.getElementById("expenseEndDate")) document.getElementById("expenseEndDate").value = expenseToday;
+
+  const scheduleDate = document.getElementById("scheduleDate");
+  if (scheduleDate) {
+    scheduleDate.value = new Date().toLocaleDateString("en-CA");
+    scheduleDate.addEventListener("change", loadDailySchedule);
+  }
+
+  const reportStart = document.getElementById("reportStartDate");
+  const reportEnd = document.getElementById("reportEndDate");
+  const todayForReport = new Date();
+  const monthStart = new Date(todayForReport.getFullYear(), todayForReport.getMonth(), 1);
+  if (reportStart) reportStart.value = monthStart.toLocaleDateString("en-CA");
+  if (reportEnd) reportEnd.value = todayForReport.toLocaleDateString("en-CA");
+
+  setupBookingNotifications();
 
   await Promise.all([
     refreshDashboard(),
+    loadBusinessReports(),
+    loadFinanceExpenses(),
+    loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
-    loadDriverDeviceRequests()
+    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests()] : [])
   ]);
       }
 async function loadActiveDrivers() {
@@ -748,6 +941,8 @@ async function createBooking(event) {
 }
 
 async function refreshDashboard() {
+  if (!isYesbossOffice()) return;
+
   const message = document.getElementById("bookingMessage");
 
   if (message) {
@@ -876,6 +1071,7 @@ async function showDriverDashboard(profile) {
     </div>
   `;
 
+  setupBookingNotifications();
   await loadDriverBookings();
 }
 
@@ -1163,7 +1359,6 @@ async function driverBookingAction(bookingId, action) {
 
   await loadDriverBookings();
     }
-
 /* YESBOSS Booking Activity Log */
 function bookingEventLabel(eventType) {
   const labels = {
@@ -1317,11 +1512,6 @@ async function showBookingDetails(bookingId) {
         <p class="muted">Loading uploaded photos...</p>
       </div>
 
-      <div class="card">
-        <h3>Booking Activity Log</h3>
-        <div id="officeBookingActivity" class="muted">Loading activity...</div>
-      </div>
-
       <button onclick="editBooking('${escapeText(booking.id)}')">
         EDIT BOOKING
       </button>
@@ -1339,10 +1529,7 @@ async function showBookingDetails(bookingId) {
   `;
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
-  await Promise.all([
-    loadBookingPhotoGallery(bookingId, "officeBookingPhotos"),
-    loadBookingActivity(bookingId, "officeBookingActivity")
-  ]);
+  await loadBookingPhotoGallery(bookingId, "officeBookingPhotos");
 }
 
 function closeBookingDetails() {
@@ -1647,13 +1834,15 @@ function resetVehicleForm() {
   if (button) button.textContent = "SAVE VEHICLE";
 }
 async function loadVehicles() {
+  if (!isYesbossOffice()) return;
+
   const rows = document.getElementById("vehicleRows");
   const message = document.getElementById("vehicleMessage");
   const driverSelect = document.getElementById("vehicleDriver");
   if (!rows) return;
   if (message) message.textContent = "Loading vehicles...";
   const [vehicleResult, driverResult] = await Promise.all([
-    db.from("vehicles").select("id, driver_id, make_model, plate_number, created_at").order("created_at", { ascending: false }),
+    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, created_at").order("created_at", { ascending: false }),
     db.from("profiles").select("id, full_name, driver_id").eq("role", "driver").eq("is_active", true).order("full_name")
   ]);
   if (driverResult.error) {
@@ -1668,17 +1857,20 @@ async function loadVehicles() {
     }
   }
   if (vehicleResult.error) {
-    rows.innerHTML = '<tr><td colspan="4">' + escapeText(vehicleResult.error.message) + '</td></tr>';
+    rows.innerHTML = '<tr><td colspan="7">' + escapeText(vehicleResult.error.message) + '</td></tr>';
     if (message) message.textContent = "Could not load vehicles.";
     return;
   }
   const vehicles = vehicleResult.data || [];
-  if (!vehicles.length) rows.innerHTML = '<tr><td colspan="4">No vehicles added yet.</td></tr>';
+  if (!vehicles.length) rows.innerHTML = '<tr><td colspan="7">No vehicles added yet.</td></tr>';
   else rows.innerHTML = vehicles.map(v => {
     const driver = activeDrivers.find(d => (d.driver_id || d.id) === v.driver_id);
     return '<tr><td>' + escapeText(decodeVehicleMakeModel(v.make_model)) +
+      '</td><td>' + escapeText(v.vehicle_type || "Sedan") +
+      '</td><td>' + escapeText(v.color || "Black") +
       '</td><td>' + escapeText(v.plate_number || "") +
       '</td><td>' + escapeText(driver?.full_name || (v.driver_id || "Unassigned")) +
+      '</td><td>' + escapeText((v.status || "active").toUpperCase()) +
       '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\')">EDIT</button>' +
       '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\')">REMOVE</button></td></tr>';
   }).join("");
@@ -1686,28 +1878,37 @@ async function loadVehicles() {
 }
 async function editVehicle(vehicleId) {
   const { data, error } = await db.from("vehicles")
-    .select("id, driver_id, make_model, plate_number").eq("id", vehicleId).single();
+    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status").eq("id", vehicleId).single();
   if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
   document.getElementById("vehicleRecordId").value = data.id;
   document.getElementById("vehicleMakeModel").value = decodeVehicleMakeModel(data.make_model);
   document.getElementById("vehiclePlate").value = data.plate_number || "";
+  document.getElementById("vehicleType").value = data.vehicle_type || "Sedan";
+  document.getElementById("vehicleColor").value = data.color || "Black";
+  document.getElementById("vehicleStatus").value = data.status || "active";
   document.getElementById("vehicleDriver").value = data.driver_id || "";
   document.getElementById("saveVehicleButton").textContent = "UPDATE VEHICLE";
   document.getElementById("vehicleManagement").scrollIntoView({behavior:"smooth"});
 }
 async function saveVehicle(event) {
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
+
   event.preventDefault();
   const msg = document.getElementById("vehicleMessage");
   const button = document.getElementById("saveVehicleButton");
   const recordId = document.getElementById("vehicleRecordId").value;
   const makeModel = document.getElementById("vehicleMakeModel").value.trim();
   const plate = document.getElementById("vehiclePlate").value.trim();
+  const vehicleType = document.getElementById("vehicleType").value;
+  const color = document.getElementById("vehicleColor").value.trim();
+  const status = document.getElementById("vehicleStatus").value;
   const driverId = document.getElementById("vehicleDriver").value || null;
   if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
   if (driverId && !activeDrivers.some(d => (d.driver_id || d.id) === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
-  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate };
+  if (!color) { msg.textContent = "Please enter vehicle color."; return; }
+  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status };
   try {
     let result;
     if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
@@ -1740,6 +1941,446 @@ async function removeVehicle(vehicleId) {
 }
 
 
+async function exportDailySchedule() {
+  const date = document.getElementById("scheduleDate")?.value;
+  if (!date) { alert("Select a date first."); return; }
+  const { data, error } = await db.from("bookings")
+    .select("booking_reference, guest_name, customer_name, trip_type, pickup_location, dropoff_location, pickup_time, booking_date, flight_number, assigned_driver, status")
+    .eq("booking_date", date).order("pickup_time", { ascending: true });
+  if (error) { alert("Could not export schedule: " + error.message); return; }
+  const records = data || [];
+  const driverIds = [...new Set(records.map(b => b.assigned_driver).filter(Boolean))];
+  let driverMap = new Map();
+  if (driverIds.length) {
+    const result = await db.from("profiles").select("id, full_name, driver_id").in("id", driverIds);
+    if (!result.error) driverMap = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  }
+  const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
+  const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
+  const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "YESBOSS-Daily-Schedule-" + date + ".csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+let yesbossReportBookings = [];
+
+async function loadBusinessReports() {
+  if (!isYesbossOffice()) return;
+
+  const start = document.getElementById("reportStartDate")?.value;
+  const end = document.getElementById("reportEndDate")?.value;
+  const message = document.getElementById("reportMessage");
+  const statusRows = document.getElementById("reportStatusRows");
+  const driverRows = document.getElementById("reportDriverRows");
+  if (!message || !statusRows || !driverRows) return;
+  if (!start || !end || start > end) {
+    message.textContent = "Please choose a valid date range.";
+    return;
+  }
+  message.textContent = "Generating report...";
+  statusRows.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
+  driverRows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
+  const { data, error } = await db.from("bookings")
+    .select("id, booking_reference, guest_name, customer_name, trip_type, booking_date, pickup_time, assigned_driver, status")
+    .gte("booking_date", start).lte("booking_date", end)
+    .order("booking_date", { ascending: true }).order("pickup_time", { ascending: true });
+  if (error) {
+    message.textContent = "Report error: " + error.message;
+    statusRows.innerHTML = '<tr><td colspan="2">Could not load report.</td></tr>';
+    driverRows.innerHTML = '<tr><td colspan="4">Could not load report.</td></tr>';
+    return;
+  }
+  yesbossReportBookings = data || [];
+  const list = yesbossReportBookings;
+  const statusCounts = {};
+  list.forEach(b => { const key = String(b.status || "unknown").toLowerCase(); statusCounts[key] = (statusCounts[key] || 0) + 1; });
+  const completed = list.filter(b => b.status === "completed").length;
+  const cancelled = list.filter(b => b.status === "cancelled").length;
+  const assigned = list.filter(b => !!b.assigned_driver).length;
+  const unassigned = list.length - assigned;
+  document.getElementById("reportCompleted").textContent = completed;
+  document.getElementById("reportCancelled").textContent = cancelled;
+  document.getElementById("reportAssigned").textContent = assigned;
+  document.getElementById("reportUnassigned").textContent = unassigned;
+  const statuses = Object.entries(statusCounts).sort((a,b) => b[1]-a[1]);
+  statusRows.innerHTML = statuses.length ? statuses.map(([name,count]) => '<tr><td class="status">' + escapeText(name) + '</td><td>' + count + '</td></tr>').join("") : '<tr><td colspan="2">No bookings in this period.</td></tr>';
+  const driverIds = [...new Set(list.map(b => b.assigned_driver).filter(Boolean))];
+  let driverMap = new Map();
+  if (driverIds.length) {
+    const result = await db.from("profiles").select("id, full_name, driver_id").in("id", driverIds);
+    if (!result.error) driverMap = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  }
+  const workloads = new Map();
+  list.filter(b => b.assigned_driver).forEach(b => {
+    const key = b.assigned_driver;
+    if (!workloads.has(key)) workloads.set(key, { total: 0, completed: 0, cancelled: 0 });
+    const item = workloads.get(key); item.total++;
+    if (b.status === "completed") item.completed++;
+    if (b.status === "cancelled") item.cancelled++;
+  });
+  const sortedWorkloads = [...workloads.entries()].sort((a,b) => b[1].total-a[1].total);
+  driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(driverMap.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
+  message.textContent = list.length + " booking(s) from " + start + " to " + end + ".";
+}
+
+function exportBusinessReports() {
+  const start = document.getElementById("reportStartDate")?.value;
+  const end = document.getElementById("reportEndDate")?.value;
+  if (!start || !end || start > end) { alert("Choose a valid date range first."); return; }
+  const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
+  const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
+  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url;
+  link.download = "YESBOSS-Booking-Report-" + start + "-to-" + end + ".csv";
+  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+}
+
+let yesbossFinanceExpenses = [];
+
+function resetExpenseForm() {
+  const form = document.getElementById("expenseForm");
+  if (form) form.reset();
+  const id = document.getElementById("expenseRecordId");
+  if (id) id.value = "";
+  const date = document.getElementById("expenseDate");
+  if (date) date.value = new Date().toLocaleDateString("en-CA");
+  const title = document.getElementById("expenseFormTitle");
+  if (title) title.textContent = "Add Expense";
+  const button = document.getElementById("saveExpenseButton");
+  if (button) button.textContent = "SAVE EXPENSE";
+  const message = document.getElementById("expenseMessage");
+  if (message) message.textContent = "Record business expenses.";
+}
+
+async function loadFinanceExpenses() {
+  if (!isYesbossOffice()) return;
+  const rows = document.getElementById("financeExpenseRows");
+  const message = document.getElementById("financeMessage");
+  if (!rows || !message) return;
+  const start = document.getElementById("expenseStartDate")?.value;
+  const end = document.getElementById("expenseEndDate")?.value;
+  if (!start || !end || start > end) {
+    message.textContent = "Please choose a valid expense date range.";
+    return;
+  }
+  message.textContent = "Loading expenses...";
+  rows.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
+  const [expenseResult, vehicleResult, driverResult] = await Promise.all([
+    db.from("expenses").select("id, expense_date, category, amount, description, vendor, payment_method, vehicle_id, driver_id, notes, created_at")
+      .gte("expense_date", start).lte("expense_date", end)
+      .order("expense_date", { ascending: false }).order("created_at", { ascending: false }),
+    db.from("vehicles").select("id, make_model, plate_number").order("created_at", { ascending: false }),
+    db.from("profiles").select("id, full_name, driver_id").eq("role", "driver")
+  ]);
+  if (expenseResult.error) {
+    message.textContent = "Finance error: " + expenseResult.error.message;
+    rows.innerHTML = '<tr><td colspan="7">Could not load expenses. Check that the finance SQL migration has been applied.</td></tr>';
+    return;
+  }
+  if (vehicleResult.error || driverResult.error) {
+    message.textContent = "Could not load vehicle or driver labels.";
+  }
+  const vehicles = vehicleResult.data || [];
+  const drivers = driverResult.data || [];
+  const vehicleMap = new Map(vehicles.map(v => [v.id, (v.make_model || "Vehicle") + (v.plate_number ? " (" + v.plate_number + ")" : "")]));
+  const driverMap = new Map(drivers.map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  const vehicleSelect = document.getElementById("expenseVehicle");
+  const driverSelect = document.getElementById("expenseDriver");
+  const selectedVehicle = vehicleSelect?.value || "";
+  const selectedDriver = driverSelect?.value || "";
+  if (vehicleSelect) vehicleSelect.innerHTML = '<option value="">Not linked to a vehicle</option>' + vehicles.map(v => '<option value="' + escapeText(v.id) + '">' + escapeText(vehicleMap.get(v.id)) + '</option>').join("");
+  if (driverSelect) driverSelect.innerHTML = '<option value="">Not linked to a driver</option>' + drivers.map(d => '<option value="' + escapeText(d.id) + '">' + escapeText(driverMap.get(d.id)) + '</option>').join("");
+  if (vehicleSelect && selectedVehicle) vehicleSelect.value = selectedVehicle;
+  if (driverSelect && selectedDriver) driverSelect.value = selectedDriver;
+  yesbossFinanceExpenses = expenseResult.data || [];
+  const total = yesbossFinanceExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  document.getElementById("financeTotal").textContent = total.toFixed(2);
+  document.getElementById("financeCount").textContent = yesbossFinanceExpenses.length;
+  document.getElementById("financeAverage").textContent = (yesbossFinanceExpenses.length ? total / yesbossFinanceExpenses.length : 0).toFixed(2);
+  rows.innerHTML = yesbossFinanceExpenses.length ? yesbossFinanceExpenses.map(item => {
+    const links = [item.vehicle_id ? vehicleMap.get(item.vehicle_id) : "", item.driver_id ? driverMap.get(item.driver_id) : ""].filter(Boolean).join(" / ") || "—";
+    return '<tr><td>' + escapeText(item.expense_date || "") + '</td><td>' + escapeText(item.category || "") +
+      '</td><td>' + escapeText(item.description || "") + (item.vendor ? '<br><span class="muted">' + escapeText(item.vendor) + '</span>' : '') +
+      '</td><td>' + escapeText(links) + '</td><td>' + Number(item.amount || 0).toFixed(2) +
+      '</td><td>' + escapeText(item.payment_method || "—") +
+      '</td><td><button type="button" data-expense-edit="' + escapeText(item.id) + '">EDIT</button> <button type="button" class="secondary" data-expense-delete="' + escapeText(item.id) + '">DELETE</button></td></tr>';
+  }).join("") : '<tr><td colspan="7">No expenses found for this date range.</td></tr>';
+  rows.querySelectorAll("[data-expense-edit]").forEach(button => button.addEventListener("click", () => editExpense(button.getAttribute("data-expense-edit"))));
+  rows.querySelectorAll("[data-expense-delete]").forEach(button => button.addEventListener("click", () => deleteExpense(button.getAttribute("data-expense-delete"))));
+  message.textContent = yesbossFinanceExpenses.length + " expense record(s) from " + start + " to " + end + ".";
+}
+
+async function saveExpense(event) {
+  event.preventDefault();
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
+  const button = document.getElementById("saveExpenseButton");
+  const message = document.getElementById("expenseMessage");
+  const recordId = document.getElementById("expenseRecordId").value;
+  const amount = Number(document.getElementById("expenseAmount").value);
+  const description = document.getElementById("expenseDescription").value.trim();
+  if (!Number.isFinite(amount) || amount <= 0 || !description) {
+    message.textContent = "Enter a valid amount and description.";
+    return;
+  }
+  const payload = {
+    category: document.getElementById("expenseCategory").value,
+    amount,
+    expense_date: document.getElementById("expenseDate").value,
+    description,
+    vendor: document.getElementById("expenseVendor").value.trim() || null,
+    payment_method: document.getElementById("expensePaymentMethod").value,
+    vehicle_id: document.getElementById("expenseVehicle").value || null,
+    driver_id: document.getElementById("expenseDriver").value || null,
+    notes: document.getElementById("expenseNotes").value.trim() || null
+  };
+  if (!payload.expense_date) { message.textContent = "Choose the expense date."; return; }
+  button.disabled = true;
+  message.textContent = "Saving expense...";
+  try {
+    const result = recordId
+      ? await db.from("expenses").update(payload).eq("id", recordId)
+      : await db.from("expenses").insert({ ...payload, created_by: currentUser.id });
+    if (result.error) { message.textContent = "Save error: " + result.error.message; return; }
+    resetExpenseForm();
+    message.textContent = recordId ? "Expense updated." : "Expense saved.";
+    await loadFinanceExpenses();
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function editExpense(expenseId) {
+  if (!isYesbossOffice()) return;
+  const { data, error } = await db.from("expenses").select("*").eq("id", expenseId).single();
+  if (error || !data) { alert("Could not open expense: " + (error?.message || "Not found")); return; }
+  document.getElementById("expenseRecordId").value = data.id;
+  document.getElementById("expenseCategory").value = data.category;
+  document.getElementById("expenseAmount").value = data.amount;
+  document.getElementById("expenseDate").value = data.expense_date;
+  document.getElementById("expenseDescription").value = data.description || "";
+  document.getElementById("expenseVendor").value = data.vendor || "";
+  document.getElementById("expensePaymentMethod").value = data.payment_method || "Cash";
+  document.getElementById("expenseVehicle").value = data.vehicle_id || "";
+  document.getElementById("expenseDriver").value = data.driver_id || "";
+  document.getElementById("expenseNotes").value = data.notes || "";
+  document.getElementById("expenseFormTitle").textContent = "Edit Expense";
+  document.getElementById("saveExpenseButton").textContent = "UPDATE EXPENSE";
+  document.getElementById("expenseMessage").textContent = "Editing expense record.";
+  document.getElementById("expenseForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteExpense(expenseId) {
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
+  if (!confirm("Delete this expense record? This cannot be undone.")) return;
+  const { error } = await db.from("expenses").delete().eq("id", expenseId);
+  if (error) { alert("Could not delete expense: " + error.message); return; }
+  await loadFinanceExpenses();
+}
+
+function exportFinanceExpenses() {
+  if (!isYesbossOffice()) return;
+  const start = document.getElementById("expenseStartDate")?.value;
+  const end = document.getElementById("expenseEndDate")?.value;
+  if (!start || !end || start > end) { alert("Choose a valid expense date range first."); return; }
+  const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
+  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
+  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url;
+  link.download = "YESBOSS-Expenses-" + start + "-to-" + end + ".csv";
+  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+}
+
+/* YESBOSS daily dispatch schedule */
+async function loadDailySchedule() {
+  if (!isYesbossOffice()) return;
+
+  const dateInput = document.getElementById("scheduleDate");
+  const rows = document.getElementById("dailyScheduleRows");
+  const message = document.getElementById("scheduleMessage");
+  if (!dateInput || !rows || !message) return;
+  const selectedDate = dateInput.value;
+  if (!selectedDate) {
+    message.textContent = "Please select a date.";
+    rows.innerHTML = '<tr><td colspan="8">Select a date to continue.</td></tr>';
+    return;
+  }
+  message.textContent = "Loading bookings for " + selectedDate + "...";
+  rows.innerHTML = '<tr><td colspan="8">Loading...</td></tr>';
+  const { data: bookings, error } = await db.from("bookings")
+    .select("id, booking_reference, guest_name, customer_name, trip_type, pickup_location, pickup_time, booking_date, assigned_driver, status")
+    .eq("booking_date", selectedDate)
+    .order("pickup_time", { ascending: true });
+  if (error) {
+    rows.innerHTML = '<tr><td colspan="8">' + escapeText(error.message) + '</td></tr>';
+    message.textContent = "Could not load the daily schedule.";
+    return;
+  }
+  const list = bookings || [];
+  if (!list.length) {
+    rows.innerHTML = '<tr><td colspan="8">No bookings for this date.</td></tr>';
+    message.textContent = "No bookings scheduled for " + selectedDate + ".";
+    return;
+  }
+  const driverIds = [...new Set(list.map(b => b.assigned_driver).filter(Boolean))];
+  let driverMap = new Map();
+  if (driverIds.length) {
+    const { data: drivers, error: driverError } = await db.from("profiles")
+      .select("id, full_name, driver_id").in("id", driverIds);
+    if (!driverError) driverMap = new Map((drivers || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  }
+  rows.innerHTML = list.map(b => '<tr><td>' + escapeText(b.pickup_time || "—") +
+    '</td><td>' + escapeText(b.booking_reference || "—") +
+    '</td><td>' + escapeText(b.guest_name || b.customer_name || "—") +
+    '</td><td>' + escapeText(b.trip_type || "—") +
+    '</td><td>' + escapeText(b.pickup_location || "—") +
+    '</td><td>' + escapeText(b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned") +
+    '</td><td class="status">' + escapeText(b.status || "—") +
+    '</td><td><button type="button" data-schedule-booking="' + escapeText(b.id) + '">VIEW</button></td></tr>'
+  ).join("");
+  rows.querySelectorAll("[data-schedule-booking]").forEach(button => {
+    button.addEventListener("click", () => showBookingDetails(button.getAttribute("data-schedule-booking")));
+  });
+  message.textContent = list.length + " booking(s) scheduled for " + selectedDate + ".";
+}
+
+/* YESBOSS live booking notifications */
+let yesbossBookingChannel = null;
+function showYesbossToast(title, detail) {
+  let host = document.getElementById("yesbossNotificationHost");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "yesbossNotificationHost";
+    document.body.appendChild(host);
+  }
+  const toast = document.createElement("div");
+  toast.className = "yesboss-toast";
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  const body = document.createElement("span");
+  body.textContent = detail;
+  toast.append(heading, body);
+  host.appendChild(toast);
+  window.setTimeout(() => toast.remove(), 7000);
+}
+function setupBookingNotifications() {
+  if (!currentUser || !db.channel) return;
+  if (yesbossBookingChannel) {
+    db.removeChannel(yesbossBookingChannel);
+    yesbossBookingChannel = null;
+  }
+  const role = String(currentProfile?.role || "").toLowerCase();
+  yesbossBookingChannel = db.channel("yesboss-bookings-" + currentUser.id)
+    .on("postgres_changes", { event: "*", schema: "public", table: "bookings" }, payload => {
+      const booking = payload.new || payload.old || {};
+      const ref = booking.booking_reference || "Booking";
+      if (role === "driver") {
+        if (payload.eventType === "INSERT" && booking.assigned_driver === currentUser.id) {
+          showYesbossToast("New booking assigned", ref + " has been assigned to you.");
+          loadDriverBookings();
+        } else if (payload.eventType === "UPDATE" &&
+          (payload.new?.assigned_driver === currentUser.id || payload.old?.assigned_driver === currentUser.id)) {
+          if (payload.old?.assigned_driver !== payload.new?.assigned_driver &&
+              payload.new?.assigned_driver === currentUser.id) {
+            showYesbossToast("Booking assigned", ref + " is now assigned to you.");
+          } else if (payload.old?.status !== payload.new?.status) {
+            showYesbossToast("Booking update", ref + " status: " + (payload.new?.status || "updated"));
+          }
+          loadDriverBookings();
+        }
+      } else if (["admin", "manager"].includes(role) && payload.eventType === "UPDATE" &&
+          payload.old?.status !== payload.new?.status) {
+        showYesbossToast("Driver booking update", ref + " status: " + (payload.new?.status || "updated"));
+        refreshDashboard();
+      }
+    })
+    .subscribe(status => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        console.warn("YESBOSS live notifications unavailable:", status);
+      }
+    });
+}
+
+/* YESBOSS Driver Management */
+function isYesbossOffice() {
+  return ["admin", "manager"].includes(String(currentProfile?.role || "").toLowerCase()) &&
+    currentProfile?.is_active === true;
+}
+
+function isYesbossAdmin() {
+  return String(currentProfile?.role || "").toLowerCase() === "admin" &&
+    currentProfile?.is_active === true;
+}
+
+async function loadDriverManagement() {
+  if (!isYesbossAdmin()) return;
+  const rows = document.getElementById("driverManagementRows");
+  const message = document.getElementById("driverManagementMessage");
+  if (!rows || !message) return;
+  message.textContent = "Loading drivers...";
+  const { data: drivers, error } = await db.from("profiles")
+    .select("id, full_name, driver_id, is_active")
+    .eq("role", "driver")
+    .order("full_name", { ascending: true });
+  if (error) {
+    rows.innerHTML = '<tr><td colspan="4">' + escapeText(error.message) + '</td></tr>';
+    message.textContent = "Could not load drivers.";
+    return;
+  }
+  const list = drivers || [];
+  if (!list.length) {
+    rows.innerHTML = '<tr><td colspan="4">No driver accounts found.</td></tr>';
+  } else {
+    rows.innerHTML = list.map(driver => {
+      const active = driver.is_active === true;
+      return '<tr><td>' + escapeText(driver.full_name || "Driver") +
+        '</td><td>' + escapeText(driver.driver_id || "—") +
+        '</td><td class="status">' + (active ? "ACTIVE" : "INACTIVE") +
+        '</td><td><button type="button" class="' + (active ? "secondary" : "") +
+        '" data-driver-status-id="' + escapeText(driver.id) +
+        '" data-next-status="' + (!active) + '">' +
+        (active ? "DEACTIVATE" : "ACTIVATE") + '</button></td></tr>';
+    }).join("");
+  }
+  rows.querySelectorAll("[data-driver-status-id]").forEach(button => {
+    button.addEventListener("click", () => {
+      setDriverActiveStatus(
+        button.getAttribute("data-driver-status-id"),
+        button.getAttribute("data-next-status") === "true"
+      );
+    });
+  });
+  message.textContent = list.length + " driver account(s) found.";
+}
+async function setDriverActiveStatus(driverUserId, activate) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
+  const nextLabel = activate ? "activate" : "deactivate";
+  if (!confirm("Are you sure you want to " + nextLabel + " this driver account?")) return;
+  const { error } = await db.rpc("yesboss_set_driver_active_status", {
+    p_driver_user_id: driverUserId,
+    p_is_active: activate
+  });
+  if (error) {
+    alert("Could not update driver status: " + error.message);
+    return;
+  }
+  await Promise.all([loadDriverManagement(), loadActiveDrivers()]);
+  alert("Driver account " + (activate ? "activated" : "deactivated") + ".");
+}
+
 /* YESBOSS Driver Device Approval */
 function getOrCreateDriverDeviceId() {
   const key = "yesboss_driver_device_id";
@@ -1771,6 +2412,7 @@ function showDriverDevicePending(status) {
 }
 
 async function loadDriverDeviceRequests() {
+  if (!isYesbossAdmin()) return;
   const rows = document.getElementById("driverDeviceRows");
   const message = document.getElementById("deviceRequestMessage");
   if (!rows || !message) return;
@@ -1832,6 +2474,7 @@ async function loadDriverDeviceRequests() {
 }
 
 async function approveDriverDevice(userId) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
   if (!confirm("Approve this phone for the selected driver account?")) return;
   const { error } = await db.rpc("yesboss_approve_driver_device", {
     p_driver_user_id: userId
@@ -1845,6 +2488,7 @@ async function approveDriverDevice(userId) {
 }
 
 async function revokeDriverDevice(userId) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
   if (!confirm("Revoke this driver's current phone access? The driver will need a new approval.")) return;
   const { error } = await db.rpc("yesboss_revoke_driver_device", {
     p_driver_user_id: userId
