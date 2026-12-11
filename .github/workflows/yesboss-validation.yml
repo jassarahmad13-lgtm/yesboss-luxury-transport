@@ -2,9 +2,13 @@ name: YESBOSS validation
 on:
   push:
     branches:
+      - main
+      - integration/main-with-finance
       - feature/booking-photo-evidence
   pull_request:
     branches:
+      - main
+      - integration/main-with-finance
       - feature/booking-photo-evidence
 jobs:
   validate:
