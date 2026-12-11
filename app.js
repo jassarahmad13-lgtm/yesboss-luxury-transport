@@ -67,10 +67,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
 function appStyles() {
-  if (document.getElementById("yesboss-styles-v2")) return;
+  if (document.getElementById("yesboss-styles-v3")) return;
 
   const style = document.createElement("style");
-  style.id = "yesboss-styles-v2";
+  style.id = "yesboss-styles-v3";
 
   style.textContent = `
     * { box-sizing: border-box; }
