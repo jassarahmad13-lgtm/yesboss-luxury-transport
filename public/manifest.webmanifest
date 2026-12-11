@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "YESBOSS Luxury Transport LLC",
+  "short_name": "YESBOSS",
+  "description": "Transport booking and fleet management",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#101820",
+  "theme_color": "#080d12",
+  "icons": [
+    { "src": "/yesboss-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
