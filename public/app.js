@@ -592,7 +592,7 @@ async function showDashboard(profile) {
       <div class="card" id="dailySchedule">
         <div class="topline">
           <h3>Daily Booking Schedule</h3>
-          <button class="secondary" type="button" onclick="loadDailySchedule()">REFRESH SCHEDULE</button>
+          <div><button class="secondary" type="button" onclick="loadDailySchedule()">REFRESH SCHEDULE</button><button type="button" onclick="exportDailySchedule()">EXPORT CSV</button></div>
         </div>
         <label for="scheduleDate">Select Date</label>
         <input id="scheduleDate" type="date">
@@ -1708,6 +1708,35 @@ async function removeVehicle(vehicleId) {
   alert("Vehicle record removed.");
 }
 
+
+async function exportDailySchedule() {
+  const date = document.getElementById("scheduleDate")?.value;
+  if (!date) { alert("Select a date first."); return; }
+  const { data, error } = await db.from("bookings")
+    .select("booking_reference, guest_name, customer_name, trip_type, pickup_location, dropoff_location, pickup_time, booking_date, flight_number, assigned_driver, status")
+    .eq("booking_date", date).order("pickup_time", { ascending: true });
+  if (error) { alert("Could not export schedule: " + error.message); return; }
+  const records = data || [];
+  const driverIds = [...new Set(records.map(b => b.assigned_driver).filter(Boolean))];
+  let driverMap = new Map();
+  if (driverIds.length) {
+    const result = await db.from("profiles").select("id, full_name, driver_id").in("id", driverIds);
+    if (!result.error) driverMap = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  }
+  const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
+  const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
+  const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "YESBOSS-Daily-Schedule-" + date + ".csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
 
 /* YESBOSS daily dispatch schedule */
 async function loadDailySchedule() {
