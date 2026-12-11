@@ -259,29 +259,29 @@ function appStyles() {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
 
-    /* Premium YESBOSS finish v2: refreshed navy-and-gold interface. */
-    :root { color-scheme: dark; --yb-gold:#d6b56d; --yb-gold2:#f0d18a; }
+    /* Premium YESBOSS finish v3: navy and electric-blue interface. */
+    :root { color-scheme: dark; --yb-blue:#38bdf8; --yb-blue2:#7dd3fc; }
     body { background: radial-gradient(ellipse at 50% -15%, #1c4260 0%, #0d2236 42%, #071321 100%) !important; color:#f5f7f9 !important; letter-spacing:.1px; }
-    .header { background:linear-gradient(135deg,#070c11 0%,#14212b 58%,#0a1016 100%) !important; border-bottom:1px solid rgba(214,181,109,.65) !important; box-shadow:0 8px 28px rgba(0,0,0,.22); }
-    .header h1 { color:var(--yb-gold2) !important; letter-spacing:.45px; text-shadow:0 2px 18px rgba(214,181,109,.12); }
+    .header { background:linear-gradient(135deg,#070c11 0%,#14212b 58%,#0a1016 100%) !important; border-bottom:1px solid rgba(56,189,248,.72) !important; box-shadow:0 8px 28px rgba(0,0,0,.22); }
+    .header h1 { color:var(--yb-blue2) !important; letter-spacing:.45px; text-shadow:0 2px 18px rgba(56,189,248,.14); }
     .header p { color:#b7c3cc !important; letter-spacing:1.1px; text-transform:uppercase; font-size:11px; }
     .card { background:linear-gradient(145deg,rgba(24,52,73,.99),rgba(13,33,50,.99)) !important; border:1px solid rgba(122,145,161,.23) !important; border-radius:16px !important; box-shadow:0 12px 32px rgba(0,0,0,.18); }
-    .card h2,.card h3,h2,h3 { color:var(--yb-gold2) !important; letter-spacing:.2px; }
-    .stat { background:linear-gradient(145deg,#1d3b52,#10283c) !important; border:1px solid rgba(214,181,109,.35) !important; border-radius:14px !important; box-shadow:0 8px 22px rgba(0,0,0,.15); }
+    .card h2,.card h3,h2,h3 { color:var(--yb-blue2) !important; letter-spacing:.2px; }
+    .stat { background:linear-gradient(145deg,#1d3b52,#10283c) !important; border:1px solid rgba(56,189,248,.34) !important; border-radius:14px !important; box-shadow:0 8px 22px rgba(0,0,0,.15); }
     .stat span { color:#bdc8d0 !important; }
-    .stat strong { color:var(--yb-gold2) !important; }
+    .stat strong { color:var(--yb-blue2) !important; }
     input,select,textarea { background:#0e1821 !important; border:1px solid #405463 !important; border-radius:10px !important; color:#f7f8fa !important; }
     input::placeholder,textarea::placeholder { color:#7f909d; }
-    input:focus,select:focus,textarea:focus { border-color:var(--yb-gold) !important; box-shadow:0 0 0 3px rgba(214,181,109,.12); outline:none; }
-    button { background:linear-gradient(135deg,#e2c27d,#bd9850) !important; color:#111a20 !important; border-radius:10px !important; box-shadow:0 4px 12px rgba(0,0,0,.16); transition:transform .15s ease,filter .15s ease,box-shadow .15s ease; }
+    input:focus,select:focus,textarea:focus { border-color:var(--yb-blue) !important; box-shadow:0 0 0 3px rgba(56,189,248,.14); outline:none; }
+    button { background:linear-gradient(135deg,#7dd3fc,#0284c7) !important; color:#111a20 !important; border-radius:10px !important; box-shadow:0 4px 12px rgba(0,0,0,.16); transition:transform .15s ease,filter .15s ease,box-shadow .15s ease; }
     button:hover:not(:disabled) { filter:brightness(1.08); transform:translateY(-1px); box-shadow:0 7px 18px rgba(0,0,0,.22); }
     button.secondary { background:linear-gradient(135deg,#344957,#263744) !important; color:#f2f5f7 !important; border:1px solid #4b606e !important; box-shadow:none; }
-    th { background:#172733 !important; color:var(--yb-gold2) !important; }
+    th { background:#172733 !important; color:var(--yb-blue2) !important; }
     td { color:#e0e6eb !important; }
-    tr:hover td { background:rgba(214,181,109,.045); }
+    tr:hover td { background:rgba(56,189,248,.055); }
     .status { font-weight:700; }
     .muted { color:#aab8c2 !important; }
-    .message { background:rgba(214,181,109,.08); border-left:3px solid var(--yb-gold); border-radius:7px; padding:10px 12px; }
+    .message { background:rgba(56,189,248,.09); border-left:3px solid var(--yb-blue); border-radius:7px; padding:10px 12px; }
     .yesboss-toast { backdrop-filter:blur(14px); background:rgba(27,43,55,.96) !important; }
     @media(max-width:700px) { .header { padding-top:max(16px,env(safe-area-inset-top)); } .card { box-shadow:0 8px 22px rgba(0,0,0,.16); } button { min-height:48px; } }
   `;
