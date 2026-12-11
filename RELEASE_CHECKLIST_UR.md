@@ -15,7 +15,7 @@ This document separates repository checks from live environment checks. A green 
 
 The repository currently contains feature migrations for driver device approval, admin-only driver activation, finance expenses, booking Realtime, and vehicle fields. It does **not** contain a complete initial schema migration for the core tables.
 
-Before applying feature migrations, confirm that the existing Supabase project already has these core objects and compatible columns:
+First run the read-only diagnostic `supabase/diagnostics/yesboss_preflight.sql` in Supabase SQL Editor. It reports table/column definitions, RLS and policies, YESBOSS RPC functions, the photo bucket, and Realtime publication status. Share only its result grids (never credentials) so the schema can be checked safely.\n\nBefore applying feature migrations, confirm that the existing Supabase project already has these core objects and compatible columns:
 
 - public.profiles
 - public.bookings
