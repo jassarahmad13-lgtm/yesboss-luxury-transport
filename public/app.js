@@ -1596,8 +1596,8 @@ async function loadVehicles() {
       '</td><td>' + escapeText(v.plate_number || "") +
       '</td><td>' + escapeText(driver?.full_name || (v.driver_id || "Unassigned")) +
       '</td><td>' + escapeText((v.status || "active").toUpperCase()) +
-      '</td><td><button type="button" onclick="editVehicle(\\'' + escapeText(v.id) + '\\')">EDIT</button>' +
-      '<button type="button" class="secondary" onclick="removeVehicle(\\'' + escapeText(v.id) + '\\')">REMOVE</button></td></tr>';
+      '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\')">EDIT</button>' +
+      '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\')">REMOVE</button></td></tr>';
   }).join("");
   if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
 }
