@@ -509,6 +509,20 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+      <div class="card" id="driverManagement">
+        <div class="topline">
+          <h3>Driver Management</h3>
+          <button class="secondary" type="button" onclick="loadDriverManagement()">REFRESH DRIVERS</button>
+        </div>
+        <p class="muted" id="driverManagementMessage">Loading drivers...</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Driver</th><th>Driver ID</th><th>Account</th><th>Action</th></tr></thead>
+            <tbody id="driverManagementRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card" id="driverDeviceManagement">
         <div class="topline">
           <h3>Driver Device Approval</h3>
@@ -615,6 +629,7 @@ async function showDashboard(profile) {
     refreshDashboard(),
     loadActiveDrivers(),
     loadVehicles(),
+    loadDriverManagement(),
     loadDriverDeviceRequests()
   ]);
       }
@@ -1663,6 +1678,74 @@ async function removeVehicle(vehicleId) {
   alert("Vehicle record removed.");
 }
 
+
+/* YESBOSS Driver Management */
+async function loadDriverManagement() {
+  const rows = document.getElementById("driverManagementRows");
+  const message = document.getElementById("driverManagementMessage");
+  if (!rows || !message) return;
+  message.textContent = "Loading drivers...";
+  const { data: drivers, error } = await db.from("profiles")
+    .select("id, full_name, driver_id, is_active")
+    .eq("role", "driver")
+    .order("full_name", { ascending: true });
+  if (error) {
+    rows.innerHTML = '<tr><td colspan="4">' + escapeText(error.message) + '</td></tr>';
+    message.textContent = "Could not load drivers.";
+    return;
+  }
+  const list = drivers || [];
+  if (!list.length) {
+    rows.innerHTML = '<tr><td colspan="4">No driver accounts found.</td></tr>';
+  } else {
+    rows.innerHTML = list.map(driver => {
+      const active = driver.is_active === true;
+      return '<tr><td>' + escapeText(driver.full_name || "Driver") +
+        '</td><td>' + escapeText(driver.driver_id || "—") +
+        '</td><td class="status">' + (active ? "ACTIVE" : "INACTIVE") +
+        '</td><td><button type="button" class="' + (active ? "secondary" : "") +
+        '" data-driver-status-id="' + escapeText(driver.id) +
+        '" data-next-status="' + (!active) + '">' +
+        (active ? "DEACTIVATE" : "ACTIVATE") + '</button></td></tr>';
+    }).join("");
+  }
+  rows.querySelectorAll("[data-driver-status-id]").forEach(button => {
+    button.addEventListener("click", () => {
+      setDriverActiveStatus(
+        button.getAttribute("data-driver-status-id"),
+        button.getAttribute("data-next-status") === "true"
+      );
+    });
+  });
+  message.textContent = list.length + " driver account(s) found.";
+}
+async function setDriverActiveStatus(driverUserId, activate) {
+  const nextLabel = activate ? "activate" : "deactivate";
+  if (!confirm("Are you sure you want to " + nextLabel + " this driver account?")) return;
+  if (!activate) {
+    const activeBookings = await db.from("bookings").select("id", { count: "exact", head: true })
+      .eq("assigned_driver", driverUserId)
+      .not("status", "in", '("completed","cancelled")');
+    if (activeBookings.error) {
+      alert("Safety check failed. Driver status was not changed: " + activeBookings.error.message);
+      return;
+    }
+    if ((activeBookings.count || 0) > 0) {
+      alert("This driver has active bookings. Reassign or complete them before deactivation.");
+      return;
+    }
+  }
+  const { error } = await db.from("profiles")
+    .update({ is_active: activate })
+    .eq("id", driverUserId)
+    .eq("role", "driver");
+  if (error) {
+    alert("Could not update driver status: " + error.message);
+    return;
+  }
+  await Promise.all([loadDriverManagement(), loadActiveDrivers()]);
+  alert("Driver account " + (activate ? "activated" : "deactivated") + ".");
+}
 
 /* YESBOSS Driver Device Approval */
 function getOrCreateDriverDeviceId() {
