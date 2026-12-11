@@ -663,6 +663,15 @@ async function showDashboard(profile) {
     </div>
   `;
 
+  const officeRole = String(profile.role || "").toLowerCase();
+  const isAdmin = officeRole === "admin";
+  if (!isAdmin) {
+    ["driverManagement", "driverDeviceManagement"].forEach(id => {
+      const section = document.getElementById(id);
+      if (section) section.remove();
+    });
+  }
+
   document.getElementById("bookingForm")
     .addEventListener("submit", createBooking);
 
@@ -689,8 +698,7 @@ async function showDashboard(profile) {
     loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
-    loadDriverManagement(),
-    loadDriverDeviceRequests()
+    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests()] : [])
   ]);
       }
 async function loadActiveDrivers() {
@@ -1952,7 +1960,13 @@ function setupBookingNotifications() {
 }
 
 /* YESBOSS Driver Management */
+function isYesbossAdmin() {
+  return String(currentProfile?.role || "").toLowerCase() === "admin" &&
+    currentProfile?.is_active === true;
+}
+
 async function loadDriverManagement() {
+  if (!isYesbossAdmin()) return;
   const rows = document.getElementById("driverManagementRows");
   const message = document.getElementById("driverManagementMessage");
   if (!rows || !message) return;
@@ -1992,25 +2006,13 @@ async function loadDriverManagement() {
   message.textContent = list.length + " driver account(s) found.";
 }
 async function setDriverActiveStatus(driverUserId, activate) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
   const nextLabel = activate ? "activate" : "deactivate";
   if (!confirm("Are you sure you want to " + nextLabel + " this driver account?")) return;
-  if (!activate) {
-    const activeBookings = await db.from("bookings").select("id", { count: "exact", head: true })
-      .eq("assigned_driver", driverUserId)
-      .not("status", "in", '("completed","cancelled")');
-    if (activeBookings.error) {
-      alert("Safety check failed. Driver status was not changed: " + activeBookings.error.message);
-      return;
-    }
-    if ((activeBookings.count || 0) > 0) {
-      alert("This driver has active bookings. Reassign or complete them before deactivation.");
-      return;
-    }
-  }
-  const { error } = await db.from("profiles")
-    .update({ is_active: activate })
-    .eq("id", driverUserId)
-    .eq("role", "driver");
+  const { error } = await db.rpc("yesboss_set_driver_active_status", {
+    p_driver_user_id: driverUserId,
+    p_is_active: activate
+  });
   if (error) {
     alert("Could not update driver status: " + error.message);
     return;
@@ -2050,6 +2052,7 @@ function showDriverDevicePending(status) {
 }
 
 async function loadDriverDeviceRequests() {
+  if (!isYesbossAdmin()) return;
   const rows = document.getElementById("driverDeviceRows");
   const message = document.getElementById("deviceRequestMessage");
   if (!rows || !message) return;
@@ -2111,6 +2114,7 @@ async function loadDriverDeviceRequests() {
 }
 
 async function approveDriverDevice(userId) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
   if (!confirm("Approve this phone for the selected driver account?")) return;
   const { error } = await db.rpc("yesboss_approve_driver_device", {
     p_driver_user_id: userId
@@ -2124,6 +2128,7 @@ async function approveDriverDevice(userId) {
 }
 
 async function revokeDriverDevice(userId) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
   if (!confirm("Revoke this driver's current phone access? The driver will need a new approval.")) return;
   const { error } = await db.rpc("yesboss_revoke_driver_device", {
     p_driver_user_id: userId
