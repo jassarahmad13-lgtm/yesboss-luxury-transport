@@ -500,6 +500,62 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Assigned Bookings</th><th>Completed</th><th>Cancelled</th></tr></thead><tbody id="reportDriverRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
       </div>
 
+      <div class="card" id="financeManagement">
+        <div class="topline">
+          <h3>Finance & Expense Management</h3>
+          <button class="secondary" type="button" onclick="loadFinanceExpenses()">REFRESH FINANCE</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Total Expenses (AED)</span><strong id="financeTotal">0.00</strong></div>
+          <div class="stat"><span>Expense Records</span><strong id="financeCount">0</strong></div>
+          <div class="stat"><span>Average Expense (AED)</span><strong id="financeAverage">0.00</strong></div>
+        </div>
+        <h3 id="expenseFormTitle">Add Expense</h3>
+        <form id="expenseForm">
+          <input id="expenseRecordId" type="hidden">
+          <label>Expense Category *</label>
+          <select id="expenseCategory" required>
+            <option value="Fuel">Fuel</option><option value="Vehicle Wash">Vehicle Wash</option>
+            <option value="Car Supplies">Car Supplies (Water, Tissue, Perfume)</option>
+            <option value="Salik / Parking">Salik / Parking</option>
+            <option value="Internet / Network / Phone">Internet / Network / Phone</option>
+            <option value="Office / Utility Bills">Office / Utility Bills</option>
+            <option value="Maintenance / Repair">Maintenance / Repair</option>
+            <option value="Insurance / Registration">Insurance / Registration</option>
+            <option value="Other">Other</option>
+          </select>
+          <label>Amount (AED) *</label>
+          <input id="expenseAmount" type="number" min="0.01" step="0.01" required placeholder="e.g. 150.00">
+          <label>Expense Date *</label>
+          <input id="expenseDate" type="date" required>
+          <label>Description *</label>
+          <input id="expenseDescription" maxlength="160" required placeholder="e.g. Fuel refill / car wash">
+          <label>Vendor / Paid To</label>
+          <input id="expenseVendor" maxlength="120" placeholder="Optional">
+          <label>Payment Method</label>
+          <select id="expensePaymentMethod"><option value="Cash">Cash</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option><option value="Other">Other</option></select>
+          <label>Vehicle (Optional)</label>
+          <select id="expenseVehicle"><option value="">Not linked to a vehicle</option></select>
+          <label>Driver (Optional)</label>
+          <select id="expenseDriver"><option value="">Not linked to a driver</option></select>
+          <label>Additional Notes</label>
+          <textarea id="expenseNotes" rows="2" maxlength="500" placeholder="Optional notes"></textarea>
+          <p class="muted" id="expenseMessage">Record business expenses.</p>
+          <button type="submit" id="saveExpenseButton" class="full">SAVE EXPENSE</button>
+          <button type="button" class="secondary full" onclick="resetExpenseForm()">CLEAR FORM</button>
+        </form>
+        <div class="topline">
+          <div><label for="expenseStartDate">From Date</label><input id="expenseStartDate" type="date"></div>
+          <div><label for="expenseEndDate">To Date</label><input id="expenseEndDate" type="date"></div>
+          <div><button type="button" onclick="loadFinanceExpenses()">FILTER</button><button type="button" class="secondary" onclick="exportFinanceExpenses()">EXPORT CSV</button></div>
+        </div>
+        <p class="muted" id="financeMessage">Loading expenses...</p>
+        <div class="table-wrap">
+          <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Vehicle / Driver</th><th>Amount (AED)</th><th>Payment</th><th>Actions</th></tr></thead>
+          <tbody id="financeExpenseRows"><tr><td colspan="7">Loading...</td></tr></tbody></table>
+        </div>
+      </div>
+
       <div class="card" id="vehicleManagement">
         <div class="topline">
           <h3>Vehicle Management</h3>
@@ -676,6 +732,12 @@ async function showDashboard(profile) {
     .addEventListener("submit", createBooking);
 
   document.getElementById("vehicleForm")?.addEventListener("submit", saveVehicle);
+  document.getElementById("expenseForm")?.addEventListener("submit", saveExpense);
+  const expenseToday = new Date().toLocaleDateString("en-CA");
+  const expenseMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA");
+  if (document.getElementById("expenseDate")) document.getElementById("expenseDate").value = expenseToday;
+  if (document.getElementById("expenseStartDate")) document.getElementById("expenseStartDate").value = expenseMonthStart;
+  if (document.getElementById("expenseEndDate")) document.getElementById("expenseEndDate").value = expenseToday;
 
   const scheduleDate = document.getElementById("scheduleDate");
   if (scheduleDate) {
@@ -695,6 +757,7 @@ async function showDashboard(profile) {
   await Promise.all([
     refreshDashboard(),
     loadBusinessReports(),
+    loadFinanceExpenses(),
     loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
@@ -1856,6 +1919,164 @@ function exportBusinessReports() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
   link.download = "YESBOSS-Booking-Report-" + start + "-to-" + end + ".csv";
+  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+}
+
+let yesbossFinanceExpenses = [];
+
+function resetExpenseForm() {
+  const form = document.getElementById("expenseForm");
+  if (form) form.reset();
+  const id = document.getElementById("expenseRecordId");
+  if (id) id.value = "";
+  const date = document.getElementById("expenseDate");
+  if (date) date.value = new Date().toLocaleDateString("en-CA");
+  const title = document.getElementById("expenseFormTitle");
+  if (title) title.textContent = "Add Expense";
+  const button = document.getElementById("saveExpenseButton");
+  if (button) button.textContent = "SAVE EXPENSE";
+  const message = document.getElementById("expenseMessage");
+  if (message) message.textContent = "Record business expenses.";
+}
+
+async function loadFinanceExpenses() {
+  if (!isYesbossOffice()) return;
+  const rows = document.getElementById("financeExpenseRows");
+  const message = document.getElementById("financeMessage");
+  if (!rows || !message) return;
+  const start = document.getElementById("expenseStartDate")?.value;
+  const end = document.getElementById("expenseEndDate")?.value;
+  if (!start || !end || start > end) {
+    message.textContent = "Please choose a valid expense date range.";
+    return;
+  }
+  message.textContent = "Loading expenses...";
+  rows.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
+  const [expenseResult, vehicleResult, driverResult] = await Promise.all([
+    db.from("expenses").select("id, expense_date, category, amount, description, vendor, payment_method, vehicle_id, driver_id, notes, created_at")
+      .gte("expense_date", start).lte("expense_date", end)
+      .order("expense_date", { ascending: false }).order("created_at", { ascending: false }),
+    db.from("vehicles").select("id, make_model, plate_number").order("created_at", { ascending: false }),
+    db.from("profiles").select("id, full_name, driver_id").eq("role", "driver")
+  ]);
+  if (expenseResult.error) {
+    message.textContent = "Finance error: " + expenseResult.error.message;
+    rows.innerHTML = '<tr><td colspan="7">Could not load expenses. Check that the finance SQL migration has been applied.</td></tr>';
+    return;
+  }
+  if (vehicleResult.error || driverResult.error) {
+    message.textContent = "Could not load vehicle or driver labels.";
+  }
+  const vehicles = vehicleResult.data || [];
+  const drivers = driverResult.data || [];
+  const vehicleMap = new Map(vehicles.map(v => [v.id, (v.make_model || "Vehicle") + (v.plate_number ? " (" + v.plate_number + ")" : "")]));
+  const driverMap = new Map(drivers.map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  const vehicleSelect = document.getElementById("expenseVehicle");
+  const driverSelect = document.getElementById("expenseDriver");
+  const selectedVehicle = vehicleSelect?.value || "";
+  const selectedDriver = driverSelect?.value || "";
+  if (vehicleSelect) vehicleSelect.innerHTML = '<option value="">Not linked to a vehicle</option>' + vehicles.map(v => '<option value="' + escapeText(v.id) + '">' + escapeText(vehicleMap.get(v.id)) + '</option>').join("");
+  if (driverSelect) driverSelect.innerHTML = '<option value="">Not linked to a driver</option>' + drivers.map(d => '<option value="' + escapeText(d.id) + '">' + escapeText(driverMap.get(d.id)) + '</option>').join("");
+  if (vehicleSelect && selectedVehicle) vehicleSelect.value = selectedVehicle;
+  if (driverSelect && selectedDriver) driverSelect.value = selectedDriver;
+  yesbossFinanceExpenses = expenseResult.data || [];
+  const total = yesbossFinanceExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  document.getElementById("financeTotal").textContent = total.toFixed(2);
+  document.getElementById("financeCount").textContent = yesbossFinanceExpenses.length;
+  document.getElementById("financeAverage").textContent = (yesbossFinanceExpenses.length ? total / yesbossFinanceExpenses.length : 0).toFixed(2);
+  rows.innerHTML = yesbossFinanceExpenses.length ? yesbossFinanceExpenses.map(item => {
+    const links = [item.vehicle_id ? vehicleMap.get(item.vehicle_id) : "", item.driver_id ? driverMap.get(item.driver_id) : ""].filter(Boolean).join(" / ") || "—";
+    return '<tr><td>' + escapeText(item.expense_date || "") + '</td><td>' + escapeText(item.category || "") +
+      '</td><td>' + escapeText(item.description || "") + (item.vendor ? '<br><span class="muted">' + escapeText(item.vendor) + '</span>' : '') +
+      '</td><td>' + escapeText(links) + '</td><td>' + Number(item.amount || 0).toFixed(2) +
+      '</td><td>' + escapeText(item.payment_method || "—") +
+      '</td><td><button type="button" data-expense-edit="' + escapeText(item.id) + '">EDIT</button> <button type="button" class="secondary" data-expense-delete="' + escapeText(item.id) + '">DELETE</button></td></tr>';
+  }).join("") : '<tr><td colspan="7">No expenses found for this date range.</td></tr>';
+  rows.querySelectorAll("[data-expense-edit]").forEach(button => button.addEventListener("click", () => editExpense(button.getAttribute("data-expense-edit"))));
+  rows.querySelectorAll("[data-expense-delete]").forEach(button => button.addEventListener("click", () => deleteExpense(button.getAttribute("data-expense-delete"))));
+  message.textContent = yesbossFinanceExpenses.length + " expense record(s) from " + start + " to " + end + ".";
+}
+
+async function saveExpense(event) {
+  event.preventDefault();
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
+  const button = document.getElementById("saveExpenseButton");
+  const message = document.getElementById("expenseMessage");
+  const recordId = document.getElementById("expenseRecordId").value;
+  const amount = Number(document.getElementById("expenseAmount").value);
+  const description = document.getElementById("expenseDescription").value.trim();
+  if (!Number.isFinite(amount) || amount <= 0 || !description) {
+    message.textContent = "Enter a valid amount and description.";
+    return;
+  }
+  const payload = {
+    category: document.getElementById("expenseCategory").value,
+    amount,
+    expense_date: document.getElementById("expenseDate").value,
+    description,
+    vendor: document.getElementById("expenseVendor").value.trim() || null,
+    payment_method: document.getElementById("expensePaymentMethod").value,
+    vehicle_id: document.getElementById("expenseVehicle").value || null,
+    driver_id: document.getElementById("expenseDriver").value || null,
+    notes: document.getElementById("expenseNotes").value.trim() || null
+  };
+  if (!payload.expense_date) { message.textContent = "Choose the expense date."; return; }
+  button.disabled = true;
+  message.textContent = "Saving expense...";
+  try {
+    const result = recordId
+      ? await db.from("expenses").update(payload).eq("id", recordId)
+      : await db.from("expenses").insert({ ...payload, created_by: currentUser.id });
+    if (result.error) { message.textContent = "Save error: " + result.error.message; return; }
+    resetExpenseForm();
+    message.textContent = recordId ? "Expense updated." : "Expense saved.";
+    await loadFinanceExpenses();
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function editExpense(expenseId) {
+  if (!isYesbossOffice()) return;
+  const { data, error } = await db.from("expenses").select("*").eq("id", expenseId).single();
+  if (error || !data) { alert("Could not open expense: " + (error?.message || "Not found")); return; }
+  document.getElementById("expenseRecordId").value = data.id;
+  document.getElementById("expenseCategory").value = data.category;
+  document.getElementById("expenseAmount").value = data.amount;
+  document.getElementById("expenseDate").value = data.expense_date;
+  document.getElementById("expenseDescription").value = data.description || "";
+  document.getElementById("expenseVendor").value = data.vendor || "";
+  document.getElementById("expensePaymentMethod").value = data.payment_method || "Cash";
+  document.getElementById("expenseVehicle").value = data.vehicle_id || "";
+  document.getElementById("expenseDriver").value = data.driver_id || "";
+  document.getElementById("expenseNotes").value = data.notes || "";
+  document.getElementById("expenseFormTitle").textContent = "Edit Expense";
+  document.getElementById("saveExpenseButton").textContent = "UPDATE EXPENSE";
+  document.getElementById("expenseMessage").textContent = "Editing expense record.";
+  document.getElementById("expenseForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteExpense(expenseId) {
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
+  if (!confirm("Delete this expense record? This cannot be undone.")) return;
+  const { error } = await db.from("expenses").delete().eq("id", expenseId);
+  if (error) { alert("Could not delete expense: " + error.message); return; }
+  await loadFinanceExpenses();
+}
+
+function exportFinanceExpenses() {
+  if (!isYesbossOffice()) return;
+  const start = document.getElementById("expenseStartDate")?.value;
+  const end = document.getElementById("expenseEndDate")?.value;
+  if (!start || !end || start > end) { alert("Choose a valid expense date range first."); return; }
+  const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
+  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
+  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url;
+  link.download = "YESBOSS-Expenses-" + start + "-to-" + end + ".csv";
   document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
 }
 
