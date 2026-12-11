@@ -1,0 +1,20 @@
+{
+  "name": "yesboss-luxury-transport",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YESBOSS Luxury Transport LLC mobile application",
+  "scripts": {
+    "web:check": "node --check public/app.js && node --check public/service-worker.js",
+    "mobile:sync": "cap sync",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/android": "7.4.3",
+    "@capacitor/cli": "7.4.3",
+    "@capacitor/ios": "7.4.3"
+  }
+}
