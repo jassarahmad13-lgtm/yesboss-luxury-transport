@@ -208,6 +208,10 @@ function appStyles() {
       color: #f0c879;
       text-transform: capitalize;
     }
+    #yesbossNotificationHost { position: fixed; top: 12px; right: 12px; z-index: 99999; width: min(360px, calc(100vw - 24px)); }
+    .yesboss-toast { background: #263746; border: 1px solid #d6b56d; border-radius: 10px; padding: 14px; margin-bottom: 9px; box-shadow: 0 8px 28px #0008; color: #fff; }
+    .yesboss-toast strong { color: #f0c879; display: block; margin-bottom: 5px; }
+
 
     @media(max-width: 500px) {
       .header h1 { font-size: 19px; }
@@ -625,6 +629,8 @@ async function showDashboard(profile) {
 
   document.getElementById("vehicleForm")?.addEventListener("submit", saveVehicle);
 
+  setupBookingNotifications();
+
   await Promise.all([
     refreshDashboard(),
     loadActiveDrivers(),
@@ -897,6 +903,7 @@ async function showDriverDashboard(profile) {
     </div>
   `;
 
+  setupBookingNotifications();
   await loadDriverBookings();
 }
 
@@ -1678,6 +1685,63 @@ async function removeVehicle(vehicleId) {
   alert("Vehicle record removed.");
 }
 
+
+/* YESBOSS live booking notifications */
+let yesbossBookingChannel = null;
+function showYesbossToast(title, detail) {
+  let host = document.getElementById("yesbossNotificationHost");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "yesbossNotificationHost";
+    document.body.appendChild(host);
+  }
+  const toast = document.createElement("div");
+  toast.className = "yesboss-toast";
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  const body = document.createElement("span");
+  body.textContent = detail;
+  toast.append(heading, body);
+  host.appendChild(toast);
+  window.setTimeout(() => toast.remove(), 7000);
+}
+function setupBookingNotifications() {
+  if (!currentUser || !db.channel) return;
+  if (yesbossBookingChannel) {
+    db.removeChannel(yesbossBookingChannel);
+    yesbossBookingChannel = null;
+  }
+  const role = String(currentProfile?.role || "").toLowerCase();
+  yesbossBookingChannel = db.channel("yesboss-bookings-" + currentUser.id)
+    .on("postgres_changes", { event: "*", schema: "public", table: "bookings" }, payload => {
+      const booking = payload.new || payload.old || {};
+      const ref = booking.booking_reference || "Booking";
+      if (role === "driver") {
+        if (payload.eventType === "INSERT" && booking.assigned_driver === currentUser.id) {
+          showYesbossToast("New booking assigned", ref + " has been assigned to you.");
+          loadDriverBookings();
+        } else if (payload.eventType === "UPDATE" &&
+          (payload.new?.assigned_driver === currentUser.id || payload.old?.assigned_driver === currentUser.id)) {
+          if (payload.old?.assigned_driver !== payload.new?.assigned_driver &&
+              payload.new?.assigned_driver === currentUser.id) {
+            showYesbossToast("Booking assigned", ref + " is now assigned to you.");
+          } else if (payload.old?.status !== payload.new?.status) {
+            showYesbossToast("Booking update", ref + " status: " + (payload.new?.status || "updated"));
+          }
+          loadDriverBookings();
+        }
+      } else if (["admin", "manager"].includes(role) && payload.eventType === "UPDATE" &&
+          payload.old?.status !== payload.new?.status) {
+        showYesbossToast("Driver booking update", ref + " status: " + (payload.new?.status || "updated"));
+        refreshDashboard();
+      }
+    })
+    .subscribe(status => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        console.warn("YESBOSS live notifications unavailable:", status);
+      }
+    });
+}
 
 /* YESBOSS Driver Management */
 async function loadDriverManagement() {
