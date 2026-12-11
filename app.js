@@ -34,6 +34,13 @@ db.auth.onAuthStateChange((event) => {
 document.addEventListener("DOMContentLoaded", async () => {
   appStyles();
 
+  // Keep the installable app shell fresh; authentication and Supabase data stay network-only.
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+      console.warn("YESBOSS offline shell registration failed:", error);
+    });
+  }
+
   if (isPasswordRecovery) {
     showResetForm();
     return;
@@ -213,9 +220,43 @@ function appStyles() {
     .yesboss-toast strong { color: #f0c879; display: block; margin-bottom: 5px; }
 
 
-    @media(max-width: 500px) {
-      .header h1 { font-size: 19px; }
-      .container { padding: 10px; }
+    /* Mobile-first layout: tuned for Android phones used by drivers and office staff. */
+    html { -webkit-text-size-adjust: 100%; }
+    body { min-height: 100vh; min-height: 100dvh; }
+    button, input, select, textarea { font: inherit; }
+    button, a, input, select { touch-action: manipulation; }
+    button { min-height: 46px; }
+    input, select, textarea { min-height: 46px; }
+    textarea { width: 100%; padding: 13px; margin: 8px 0 15px; border: 1px solid #596775; border-radius: 7px; background: #101820; color: white; font-size: 16px; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f0c879; outline-offset: 2px; }
+    .container { width: min(100%, 1100px); }
+    .card, .stat { min-width: 0; }
+    .table-wrap { max-width: 100%; -webkit-overflow-scrolling: touch; }
+    img, video { max-width: 100%; height: auto; }
+    @media(max-width: 700px) {
+      .header { padding: 16px 12px; }
+      .header h1 { font-size: clamp(18px, 5vw, 22px); line-height: 1.25; }
+      .header p { font-size: 12px; }
+      .container { margin: 12px auto; padding: 10px; }
+      .card { padding: 15px; margin-bottom: 12px; border-radius: 11px; }
+      .topline { align-items: stretch; flex-direction: column; gap: 8px; }
+      .topline > * { max-width: 100%; }
+      .topline button { width: 100%; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stat { padding: 12px; }
+      .stat span { font-size: 12px; line-height: 1.35; }
+      .stat strong { font-size: clamp(21px, 6vw, 27px); overflow-wrap: anywhere; }
+      th, td { padding: 10px 9px; white-space: nowrap; }
+      #yesbossNotificationHost { top: max(8px, env(safe-area-inset-top)); right: 8px; width: min(360px, calc(100vw - 16px)); }
+    }
+    @media(max-width: 360px) {
+      .container { padding: 7px; }
+      .card { padding: 12px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      button { padding: 12px 10px; font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   `;
 
