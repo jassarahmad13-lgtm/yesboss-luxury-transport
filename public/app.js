@@ -477,6 +477,29 @@ async function showDashboard(profile) {
       </div>
 
 
+      <div class="card" id="businessReports">
+        <div class="topline">
+          <h3>Business Reports</h3>
+          <button class="secondary" type="button" onclick="loadBusinessReports()">REFRESH REPORTS</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Completed</span><strong id="reportCompleted">—</strong></div>
+          <div class="stat"><span>Cancelled</span><strong id="reportCancelled">—</strong></div>
+          <div class="stat"><span>Assigned</span><strong id="reportAssigned">—</strong></div>
+          <div class="stat"><span>Unassigned</span><strong id="reportUnassigned">—</strong></div>
+        </div>
+        <div class="topline">
+          <div><label for="reportStartDate">From Date</label><input id="reportStartDate" type="date"></div>
+          <div><label for="reportEndDate">To Date</label><input id="reportEndDate" type="date"></div>
+          <div><button type="button" onclick="loadBusinessReports()">GENERATE REPORT</button><button type="button" class="secondary" onclick="exportBusinessReports()">EXPORT CSV</button></div>
+        </div>
+        <p class="muted" id="reportMessage">Loading report...</p>
+        <h3>Booking Status Summary</h3>
+        <div class="table-wrap"><table><thead><tr><th>Status</th><th>Bookings</th></tr></thead><tbody id="reportStatusRows"><tr><td colspan="2">Loading...</td></tr></tbody></table></div>
+        <h3>Driver Workload</h3>
+        <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Assigned Bookings</th><th>Completed</th><th>Cancelled</th></tr></thead><tbody id="reportDriverRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+      </div>
+
       <div class="card" id="vehicleManagement">
         <div class="topline">
           <h3>Vehicle Management</h3>
@@ -651,10 +674,18 @@ async function showDashboard(profile) {
     scheduleDate.addEventListener("change", loadDailySchedule);
   }
 
+  const reportStart = document.getElementById("reportStartDate");
+  const reportEnd = document.getElementById("reportEndDate");
+  const todayForReport = new Date();
+  const monthStart = new Date(todayForReport.getFullYear(), todayForReport.getMonth(), 1);
+  if (reportStart) reportStart.value = monthStart.toLocaleDateString("en-CA");
+  if (reportEnd) reportEnd.value = todayForReport.toLocaleDateString("en-CA");
+
   setupBookingNotifications();
 
   await Promise.all([
     refreshDashboard(),
+    loadBusinessReports(),
     loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
@@ -1736,6 +1767,80 @@ async function exportDailySchedule() {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+let yesbossReportBookings = [];
+
+async function loadBusinessReports() {
+  const start = document.getElementById("reportStartDate")?.value;
+  const end = document.getElementById("reportEndDate")?.value;
+  const message = document.getElementById("reportMessage");
+  const statusRows = document.getElementById("reportStatusRows");
+  const driverRows = document.getElementById("reportDriverRows");
+  if (!message || !statusRows || !driverRows) return;
+  if (!start || !end || start > end) {
+    message.textContent = "Please choose a valid date range.";
+    return;
+  }
+  message.textContent = "Generating report...";
+  statusRows.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
+  driverRows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
+  const { data, error } = await db.from("bookings")
+    .select("id, booking_reference, guest_name, customer_name, trip_type, booking_date, pickup_time, assigned_driver, status")
+    .gte("booking_date", start).lte("booking_date", end)
+    .order("booking_date", { ascending: true }).order("pickup_time", { ascending: true });
+  if (error) {
+    message.textContent = "Report error: " + error.message;
+    statusRows.innerHTML = '<tr><td colspan="2">Could not load report.</td></tr>';
+    driverRows.innerHTML = '<tr><td colspan="4">Could not load report.</td></tr>';
+    return;
+  }
+  yesbossReportBookings = data || [];
+  const list = yesbossReportBookings;
+  const statusCounts = {};
+  list.forEach(b => { const key = String(b.status || "unknown").toLowerCase(); statusCounts[key] = (statusCounts[key] || 0) + 1; });
+  const completed = list.filter(b => b.status === "completed").length;
+  const cancelled = list.filter(b => b.status === "cancelled").length;
+  const assigned = list.filter(b => !!b.assigned_driver).length;
+  const unassigned = list.length - assigned;
+  document.getElementById("reportCompleted").textContent = completed;
+  document.getElementById("reportCancelled").textContent = cancelled;
+  document.getElementById("reportAssigned").textContent = assigned;
+  document.getElementById("reportUnassigned").textContent = unassigned;
+  const statuses = Object.entries(statusCounts).sort((a,b) => b[1]-a[1]);
+  statusRows.innerHTML = statuses.length ? statuses.map(([name,count]) => '<tr><td class="status">' + escapeText(name) + '</td><td>' + count + '</td></tr>').join("") : '<tr><td colspan="2">No bookings in this period.</td></tr>';
+  const driverIds = [...new Set(list.map(b => b.assigned_driver).filter(Boolean))];
+  let driverMap = new Map();
+  if (driverIds.length) {
+    const result = await db.from("profiles").select("id, full_name, driver_id").in("id", driverIds);
+    if (!result.error) driverMap = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  }
+  const workloads = new Map();
+  list.filter(b => b.assigned_driver).forEach(b => {
+    const key = b.assigned_driver;
+    if (!workloads.has(key)) workloads.set(key, { total: 0, completed: 0, cancelled: 0 });
+    const item = workloads.get(key); item.total++;
+    if (b.status === "completed") item.completed++;
+    if (b.status === "cancelled") item.cancelled++;
+  });
+  const sortedWorkloads = [...workloads.entries()].sort((a,b) => b[1].total-a[1].total);
+  driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(driverMap.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
+  message.textContent = list.length + " booking(s) from " + start + " to " + end + ".";
+}
+
+function exportBusinessReports() {
+  const start = document.getElementById("reportStartDate")?.value;
+  const end = document.getElementById("reportEndDate")?.value;
+  if (!start || !end || start > end) { alert("Choose a valid date range first."); return; }
+  const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
+  const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
+  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\\r\\n");
+  const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url;
+  link.download = "YESBOSS-Booking-Report-" + start + "-to-" + end + ".csv";
+  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
 }
 
 /* YESBOSS daily dispatch schedule */
