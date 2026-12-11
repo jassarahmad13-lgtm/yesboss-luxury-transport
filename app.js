@@ -589,6 +589,22 @@ async function showDashboard(profile) {
         </form>
       </div>
 
+      <div class="card" id="dailySchedule">
+        <div class="topline">
+          <h3>Daily Booking Schedule</h3>
+          <button class="secondary" type="button" onclick="loadDailySchedule()">REFRESH SCHEDULE</button>
+        </div>
+        <label for="scheduleDate">Select Date</label>
+        <input id="scheduleDate" type="date">
+        <p class="muted" id="scheduleMessage">Choose a date to view all bookings.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Status</th><th>Details</th></tr></thead>
+            <tbody id="dailyScheduleRows"><tr><td colspan="8">Loading schedule...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div id="bookingDetails"></div>
 
       <div class="card">
@@ -629,10 +645,17 @@ async function showDashboard(profile) {
 
   document.getElementById("vehicleForm")?.addEventListener("submit", saveVehicle);
 
+  const scheduleDate = document.getElementById("scheduleDate");
+  if (scheduleDate) {
+    scheduleDate.value = new Date().toLocaleDateString("en-CA");
+    scheduleDate.addEventListener("change", loadDailySchedule);
+  }
+
   setupBookingNotifications();
 
   await Promise.all([
     refreshDashboard(),
+    loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
     loadDriverManagement(),
@@ -1685,6 +1708,57 @@ async function removeVehicle(vehicleId) {
   alert("Vehicle record removed.");
 }
 
+
+/* YESBOSS daily dispatch schedule */
+async function loadDailySchedule() {
+  const dateInput = document.getElementById("scheduleDate");
+  const rows = document.getElementById("dailyScheduleRows");
+  const message = document.getElementById("scheduleMessage");
+  if (!dateInput || !rows || !message) return;
+  const selectedDate = dateInput.value;
+  if (!selectedDate) {
+    message.textContent = "Please select a date.";
+    rows.innerHTML = '<tr><td colspan="8">Select a date to continue.</td></tr>';
+    return;
+  }
+  message.textContent = "Loading bookings for " + selectedDate + "...";
+  rows.innerHTML = '<tr><td colspan="8">Loading...</td></tr>';
+  const { data: bookings, error } = await db.from("bookings")
+    .select("id, booking_reference, guest_name, customer_name, trip_type, pickup_location, pickup_time, booking_date, assigned_driver, status")
+    .eq("booking_date", selectedDate)
+    .order("pickup_time", { ascending: true });
+  if (error) {
+    rows.innerHTML = '<tr><td colspan="8">' + escapeText(error.message) + '</td></tr>';
+    message.textContent = "Could not load the daily schedule.";
+    return;
+  }
+  const list = bookings || [];
+  if (!list.length) {
+    rows.innerHTML = '<tr><td colspan="8">No bookings for this date.</td></tr>';
+    message.textContent = "No bookings scheduled for " + selectedDate + ".";
+    return;
+  }
+  const driverIds = [...new Set(list.map(b => b.assigned_driver).filter(Boolean))];
+  let driverMap = new Map();
+  if (driverIds.length) {
+    const { data: drivers, error: driverError } = await db.from("profiles")
+      .select("id, full_name, driver_id").in("id", driverIds);
+    if (!driverError) driverMap = new Map((drivers || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  }
+  rows.innerHTML = list.map(b => '<tr><td>' + escapeText(b.pickup_time || "—") +
+    '</td><td>' + escapeText(b.booking_reference || "—") +
+    '</td><td>' + escapeText(b.guest_name || b.customer_name || "—") +
+    '</td><td>' + escapeText(b.trip_type || "—") +
+    '</td><td>' + escapeText(b.pickup_location || "—") +
+    '</td><td>' + escapeText(b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned") +
+    '</td><td class="status">' + escapeText(b.status || "—") +
+    '</td><td><button type="button" data-schedule-booking="' + escapeText(b.id) + '">VIEW</button></td></tr>'
+  ).join("");
+  rows.querySelectorAll("[data-schedule-booking]").forEach(button => {
+    button.addEventListener("click", () => showBookingDetails(button.getAttribute("data-schedule-booking")));
+  });
+  message.textContent = list.length + " booking(s) scheduled for " + selectedDate + ".";
+}
 
 /* YESBOSS live booking notifications */
 let yesbossBookingChannel = null;
