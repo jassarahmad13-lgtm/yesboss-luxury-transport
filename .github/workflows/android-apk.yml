@@ -19,8 +19,10 @@ jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout integrated app source
         uses: actions/checkout@v4
+        with:
+          ref: integration/main-with-finance
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
