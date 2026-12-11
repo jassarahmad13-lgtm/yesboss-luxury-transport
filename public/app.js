@@ -837,6 +837,8 @@ async function createBooking(event) {
 }
 
 async function refreshDashboard() {
+  if (!isYesbossOffice()) return;
+
   const message = document.getElementById("bookingMessage");
 
   if (message) {
@@ -1645,6 +1647,8 @@ function resetVehicleForm() {
   if (button) button.textContent = "SAVE VEHICLE";
 }
 async function loadVehicles() {
+  if (!isYesbossOffice()) return;
+
   const rows = document.getElementById("vehicleRows");
   const message = document.getElementById("vehicleMessage");
   const driverSelect = document.getElementById("vehicleDriver");
@@ -1700,6 +1704,8 @@ async function editVehicle(vehicleId) {
   document.getElementById("vehicleManagement").scrollIntoView({behavior:"smooth"});
 }
 async function saveVehicle(event) {
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
+
   event.preventDefault();
   const msg = document.getElementById("vehicleMessage");
   const button = document.getElementById("saveVehicleButton");
@@ -1780,6 +1786,8 @@ async function exportDailySchedule() {
 let yesbossReportBookings = [];
 
 async function loadBusinessReports() {
+  if (!isYesbossOffice()) return;
+
   const start = document.getElementById("reportStartDate")?.value;
   const end = document.getElementById("reportEndDate")?.value;
   const message = document.getElementById("reportMessage");
@@ -1853,6 +1861,8 @@ function exportBusinessReports() {
 
 /* YESBOSS daily dispatch schedule */
 async function loadDailySchedule() {
+  if (!isYesbossOffice()) return;
+
   const dateInput = document.getElementById("scheduleDate");
   const rows = document.getElementById("dailyScheduleRows");
   const message = document.getElementById("scheduleMessage");
@@ -1960,6 +1970,11 @@ function setupBookingNotifications() {
 }
 
 /* YESBOSS Driver Management */
+function isYesbossOffice() {
+  return ["admin", "manager"].includes(String(currentProfile?.role || "").toLowerCase()) &&
+    currentProfile?.is_active === true;
+}
+
 function isYesbossAdmin() {
   return String(currentProfile?.role || "").toLowerCase() === "admin" &&
     currentProfile?.is_active === true;
