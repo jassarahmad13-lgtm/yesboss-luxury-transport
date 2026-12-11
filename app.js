@@ -1943,10 +1943,10 @@ async function saveVehicle(event) {
   const driverId = document.getElementById("vehicleDriver").value || null;
   if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
   if (driverId && !activeDrivers.some(d => (d.driver_id || d.id) === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
-  button.disabled = true;
-  msg.textContent = "Saving vehicle...";
   if (!color) { msg.textContent = "Please enter vehicle color."; return; }
   const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status };
+  button.disabled = true;
+  msg.textContent = "Saving vehicle...";
   try {
     let result;
     if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
