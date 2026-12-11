@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Keep the installable app shell fresh; authentication and Supabase data stay network-only.
   if ("serviceWorker" in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+    navigator.serviceWorker.register("/service-worker.js", { updateViaCache: "none" }).then((registration) => registration.update()).catch((error) => {
       console.warn("YESBOSS offline shell registration failed:", error);
     });
   }
@@ -67,10 +67,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
 function appStyles() {
-  if (document.getElementById("yesboss-styles")) return;
+  if (document.getElementById("yesboss-styles-v2")) return;
 
   const style = document.createElement("style");
-  style.id = "yesboss-styles";
+  style.id = "yesboss-styles-v2";
 
   style.textContent = `
     * { box-sizing: border-box; }
@@ -259,15 +259,15 @@ function appStyles() {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
 
-    /* Premium YESBOSS finish: overrides legacy test styling injected above. */
+    /* Premium YESBOSS finish v2: refreshed navy-and-gold interface. */
     :root { color-scheme: dark; --yb-gold:#d6b56d; --yb-gold2:#f0d18a; }
-    body { background: radial-gradient(ellipse at 50% -15%, #243746 0%, #101b25 42%, #0b1219 100%) !important; color:#f5f7f9 !important; letter-spacing:.1px; }
+    body { background: radial-gradient(ellipse at 50% -15%, #1c4260 0%, #0d2236 42%, #071321 100%) !important; color:#f5f7f9 !important; letter-spacing:.1px; }
     .header { background:linear-gradient(135deg,#070c11 0%,#14212b 58%,#0a1016 100%) !important; border-bottom:1px solid rgba(214,181,109,.65) !important; box-shadow:0 8px 28px rgba(0,0,0,.22); }
     .header h1 { color:var(--yb-gold2) !important; letter-spacing:.45px; text-shadow:0 2px 18px rgba(214,181,109,.12); }
     .header p { color:#b7c3cc !important; letter-spacing:1.1px; text-transform:uppercase; font-size:11px; }
-    .card { background:linear-gradient(145deg,rgba(29,44,56,.98),rgba(19,31,41,.98)) !important; border:1px solid rgba(122,145,161,.23) !important; border-radius:16px !important; box-shadow:0 12px 32px rgba(0,0,0,.18); }
+    .card { background:linear-gradient(145deg,rgba(24,52,73,.99),rgba(13,33,50,.99)) !important; border:1px solid rgba(122,145,161,.23) !important; border-radius:16px !important; box-shadow:0 12px 32px rgba(0,0,0,.18); }
     .card h2,.card h3,h2,h3 { color:var(--yb-gold2) !important; letter-spacing:.2px; }
-    .stat { background:linear-gradient(145deg,#20313e,#15232e) !important; border:1px solid rgba(214,181,109,.35) !important; border-radius:14px !important; box-shadow:0 8px 22px rgba(0,0,0,.15); }
+    .stat { background:linear-gradient(145deg,#1d3b52,#10283c) !important; border:1px solid rgba(214,181,109,.35) !important; border-radius:14px !important; box-shadow:0 8px 22px rgba(0,0,0,.15); }
     .stat span { color:#bdc8d0 !important; }
     .stat strong { color:var(--yb-gold2) !important; }
     input,select,textarea { background:#0e1821 !important; border:1px solid #405463 !important; border-radius:10px !important; color:#f7f8fa !important; }
