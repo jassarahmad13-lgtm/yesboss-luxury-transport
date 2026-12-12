@@ -143,3 +143,12 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [ ] تازہ Android Debug APK build run 44 مکمل ہونے اور artifact upload ہونے کی تصدیق باقی ہے۔
 - [x] Cloudflare production deploy کے لیے GitHub Actions workflow شامل کیا: `.github/workflows/cloudflare-deploy.yml`۔ یہ خود deploy کرے گا جب repository secrets `CLOUDFLARE_API_TOKEN` اور `CLOUDFLARE_ACCOUNT_ID` موجود ہوں؛ ان کے بغیر deployment نہیں چل سکتی۔
 - [ ] Cloudflare secrets، Auth leaked-password protection، Manager Auth account، signed Android keystore secrets اور حقیقی device tests باقی ہیں۔
+
+
+## فوٹو کیمرہ اور تازہ Android build — 12 دسمبر 2026
+
+- [x] Driver photo evidence input میں rear-camera hint `capture="environment"` شامل؛ اب Android پر تصویر لینے کے لیے back camera کھولنے کی درخواست ہوتی ہے (اصل device پر حتمی تصدیق باقی)۔
+- [x] `app.js` اور `public/app.js` برابر؛ تازہ validation run 95 کامیاب، JavaScript syntax، mirror files اور PWA references سب پاس۔
+- [ ] اسی تازہ camera-enabled source کا Android APK build run 95 (GitHub run ID 48912469505) مکمل ہونے اور artifact کی تصدیق باقی۔
+- [x] Cloudflare workflow اب credentials نہ ہونے پر deploy step کو واضح notice کے ساتھ skip کرے گا؛ deployment کے لیے پھر بھی repository secrets `CLOUDFLARE_API_TOKEN` اور `CLOUDFLARE_ACCOUNT_ID` لازم ہیں۔
+- [ ] Android camera permission/chooser، photo upload اور signed URL display کو حقیقی Android فون پر آزمانا باقی ہے۔
