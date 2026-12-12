@@ -1868,7 +1868,7 @@ async function loadVehicles() {
     activeDrivers = driverResult.data || [];
     if (driverSelect) {
       driverSelect.innerHTML = '<option value="">No Driver Assigned</option>' +
-        activeDrivers.map(d => '<option value="' + escapeText(d.driver_id || d.id) + '">' +
+        activeDrivers.map(d => '<option value="' + escapeText(d.id) + '">' +
           escapeText(d.full_name || "Driver") + (d.driver_id ? " (" + escapeText(d.driver_id) + ")" : "") +
           '</option>').join("");
     }
@@ -1881,7 +1881,7 @@ async function loadVehicles() {
   const vehicles = vehicleResult.data || [];
   if (!vehicles.length) rows.innerHTML = '<tr><td colspan="7">No vehicles added yet.</td></tr>';
   else rows.innerHTML = vehicles.map(v => {
-    const driver = activeDrivers.find(d => (d.driver_id || d.id) === v.driver_id);
+    const driver = activeDrivers.find(d => d.id === v.driver_id);
     return '<tr><td>' + escapeText(decodeVehicleMakeModel(v.make_model)) +
       '</td><td>' + escapeText(v.vehicle_type || "Sedan") +
       '</td><td>' + escapeText(v.color || "Black") +
@@ -1923,10 +1923,10 @@ async function saveVehicle(event) {
   const status = document.getElementById("vehicleStatus").value;
   const driverId = document.getElementById("vehicleDriver").value || null;
   if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
-  if (driverId && !activeDrivers.some(d => (d.driver_id || d.id) === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
+  if (!color) { msg.textContent = "Please enter vehicle color."; return; }
+  if (driverId && !activeDrivers.some(d => d.id === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
-  if (!color) { msg.textContent = "Please enter vehicle color."; return; }
   const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status };
   try {
     let result;
@@ -1936,6 +1936,8 @@ async function saveVehicle(event) {
     msg.textContent = recordId ? "Vehicle updated successfully." : "Vehicle added successfully.";
     resetVehicleForm();
     await loadVehicles();
+  } catch (error) {
+    msg.textContent = "Vehicle save error: " + (error?.message || "Unexpected error");
   } finally {
     button.disabled = false;
     if (button.isConnected) button.textContent = recordId ? "UPDATE VEHICLE" : "SAVE VEHICLE";
@@ -1947,7 +1949,7 @@ async function removeVehicle(vehicleId) {
   const { data: vehicle, error: vehicleError } = await db.from("vehicles")
     .select("id, driver_id").eq("id", vehicleId).single();
   if (vehicleError || !vehicle) { alert("Could not verify vehicle: " + (vehicleError?.message || "Not found")); return; }
-  const driver = activeDrivers.find(d => (d.driver_id || d.id) === vehicle.driver_id);
+  const driver = activeDrivers.find(d => d.id === vehicle.driver_id);
   if (driver) {
     const active = await db.from("bookings").select("id", {count:"exact", head:true})
       .eq("assigned_driver", driver.id).not("status", "in", '("completed","cancelled")');
