@@ -1967,6 +1967,9 @@ async function loadVehicles() {
       '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\\')">EDIT</button>' +
       '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\\')">REMOVE</button></td></tr>';
   }).join("");
+  fleetCards?.querySelectorAll("[data-fleet-edit]").forEach(button => button.addEventListener("click", () => editVehicle(button.dataset.fleetEdit)));
+  rows.querySelectorAll("[data-vehicle-edit]").forEach(button => button.addEventListener("click", () => editVehicle(button.dataset.vehicleEdit)));
+  rows.querySelectorAll("[data-vehicle-remove]").forEach(button => button.addEventListener("click", () => removeVehicle(button.dataset.vehicleRemove)));
   if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
 }
 async function editVehicle(vehicleId) {
