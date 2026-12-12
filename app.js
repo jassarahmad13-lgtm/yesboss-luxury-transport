@@ -2091,7 +2091,7 @@ async function removeVehicle(vehicleId) {
 
   if (!isYesbossOffice()) { alert("Office access required."); return; }
   const { data: vehicle, error: vehicleError } = await db.from("vehicles")
-    .select("id, driver_id").eq("id", vehicleId).single();
+    .select("id, driver_id, image_url").eq("id", vehicleId).single();
   if (vehicleError || !vehicle) { alert("Could not verify vehicle: " + (vehicleError?.message || "Not found")); return; }
   const driver = activeDrivers.find(d => d.id === vehicle.driver_id);
   if (driver) {
@@ -2103,6 +2103,20 @@ async function removeVehicle(vehicleId) {
   if (!confirm("Remove this vehicle record? This cannot be undone.")) return;
   const { error } = await db.from("vehicles").delete().eq("id", vehicleId);
   if (error) { alert("Vehicle removal failed: " + error.message); return; }
+  const photoUrl = safeVehicleImageUrl(vehicle.image_url);
+  if (photoUrl) {
+    try {
+      const photoPath = new URL(photoUrl).pathname;
+      const bucketPrefix = "/storage/v1/object/public/vehicle-photos/";
+      if (photoPath.startsWith(bucketPrefix)) {
+        const storagePath = decodeURIComponent(photoPath.slice(bucketPrefix.length));
+        const cleanup = await db.storage.from("vehicle-photos").remove([storagePath]);
+        if (cleanup.error) console.warn("Vehicle photo cleanup warning:", cleanup.error.message);
+      }
+    } catch (cleanupError) {
+      console.warn("Vehicle photo cleanup warning:", cleanupError?.message || cleanupError);
+    }
+  }
   await loadVehicles();
   alert("Vehicle record removed.");
 }
