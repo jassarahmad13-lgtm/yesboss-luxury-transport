@@ -101,3 +101,17 @@ tr:hover td { background:rgba(214,181,109,.045); }
  .fleet-vehicle-meta span { font-size:10px; padding:4px 6px; }
 }
 @media(max-width:360px) { .fleet-vehicle-grid { grid-template-columns:1fr; } .fleet-vehicle-image { height:150px; } }
+
+
+/* YESBOSS booking list search, filters and status labels */
+.booking-list-tools { display:grid; grid-template-columns:minmax(0,2fr) minmax(170px,1fr); gap:10px; margin:12px 0 14px; }
+.booking-list-tools input,.booking-list-tools select { margin:0; }
+.booking-status-chip { display:inline-flex; align-items:center; padding:6px 9px; border-radius:20px; background:#344957; color:#e7edf1; font-size:11px; font-weight:800; text-transform:capitalize; white-space:nowrap; }
+.booking-status-chip.status-pending { background:#493c24; color:#f4d28b; }
+.booking-status-chip.status-assigned { background:#263e59; color:#b9d8ff; }
+.booking-status-chip.status-accepted { background:#29465a; color:#bce4ff; }
+.booking-status-chip.status-arrived { background:#3c355b; color:#d6caff; }
+.booking-status-chip.status-guest_received { background:#244b43; color:#b9f0dc; }
+.booking-status-chip.status-completed { background:#1d4a35; color:#b6edc9; }
+.booking-status-chip.status-cancelled { background:#542f32; color:#ffc2c2; }
+@media(max-width:560px) { .booking-list-tools { grid-template-columns:1fr; } }
