@@ -81,11 +81,11 @@ jobs:
           test -s "${UNSIGNED_APK}"
           test -s "${KEYSTORE_PATH}"
           "${BUILD_TOOLS}/zipalign" -p 4 "${UNSIGNED_APK}" "${ALIGNED_APK}"
-          "${BUILD_TOOLS}/apksigner" sign \\
-            --ks "${KEYSTORE_PATH}" \\
-            --ks-key-alias "${ANDROID_KEY_ALIAS}" \\
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \\
-            --key-pass env:ANDROID_KEY_PASSWORD \\
+          "${BUILD_TOOLS}/apksigner" sign \
+            --ks "${KEYSTORE_PATH}" \
+            --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
             --out "${SIGNED_APK}" "${ALIGNED_APK}"
           "${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${SIGNED_APK}"
           rm -f "${KEYSTORE_PATH}" "${ALIGNED_APK}"
