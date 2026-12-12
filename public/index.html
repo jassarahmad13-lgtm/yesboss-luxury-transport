@@ -12,12 +12,32 @@
   <link rel="icon" href="/yesboss-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/yesboss-icon.svg">
   <title>YESBOSS Luxury Transport LLC</title>
-  <link rel="stylesheet" href="/style.css?v=20261212-gold-v4">
+  <link rel="stylesheet" href="/style.css?v=20261212-premium-splash-v1">
+  <style>
+    .yb-splash{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:28px 20px;background:radial-gradient(ellipse at 50% 20%,#263b4b 0%,#101b25 48%,#080d12 100%);text-align:center}
+    .yb-splash-inner{width:min(100%,420px);display:flex;flex-direction:column;align-items:center;gap:16px}
+    .yb-splash-logo{width:104px;height:104px;filter:drop-shadow(0 12px 28px rgba(214,181,109,.18))}
+    .yb-splash-name{margin:4px 0 0;color:#f0d18a;font-size:clamp(24px,7vw,32px);font-weight:800;letter-spacing:1.5px}
+    .yb-splash-tagline{margin:0;color:#b9c5ce;font-size:11px;letter-spacing:2.2px;text-transform:uppercase}
+    .yb-splash-rule{width:76px;height:2px;margin:8px 0;background:linear-gradient(90deg,transparent,#d6b56d,transparent)}
+    .yb-splash-status{margin:0;color:#9eabb5;font-size:13px}
+    .yb-splash-loader{width:24px;height:24px;border:2px solid rgba(214,181,109,.22);border-top-color:#e4c47d;border-radius:50%;animation:yb-spin .9s linear infinite}
+    @keyframes yb-spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.yb-splash-loader{animation:none}}
+  </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/app.js?v=20261212-gold-v4" defer></script>
+  <script src="/app.js?v=20261212-premium-splash-v1" defer></script>
 </head>
 <body>
-  <h1>YESBOSS Luxury Transport LLC</h1>
-  <p>Loading application...</p>
+  <main class="yb-splash" aria-label="YESBOSS application loading">
+    <div class="yb-splash-inner">
+      <img class="yb-splash-logo" src="/yesboss-icon.svg" alt="YESBOSS logo">
+      <h1 class="yb-splash-name">YESBOSS</h1>
+      <p class="yb-splash-tagline">Luxury Transport LLC</p>
+      <div class="yb-splash-rule"></div>
+      <div class="yb-splash-loader" role="status" aria-label="Loading"></div>
+      <p class="yb-splash-status">Preparing your workspace…</p>
+    </div>
+  </main>
 </body>
 </html>
