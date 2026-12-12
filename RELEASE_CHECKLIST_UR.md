@@ -15,7 +15,7 @@ This document separates repository checks from live environment checks. A green 
 - [ ] Live role-based acceptance tests remain; current project has one active Admin and one active Driver profile, but no Manager profile yet.
 - [ ] Enable Auth leaked-password protection in Supabase Auth settings.
 - [x] Optimized existing RLS policy auth.uid() checks without changing their authorization logic; revoked API access to unused diagnostic functions.
-- [ ] Signed Android release workflow is ready (`.github/workflows/android-release.yml`). To run it, add repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`, then run **Build YESBOSS signed Android release** from GitHub Actions. Never send the keystore or passwords in chat.
+- [ ] Signed Android release workflow now uses one protected repository Actions secret, `ANDROID_SIGNING_BUNDLE`. A project-specific JKS signing key has been generated and verified; add the contents of the supplied signing-bundle file as that GitHub secret, then run **Build YESBOSS signed Android release**. Keep the keystore backup safe; never send it or its passwords in chat.
 - [x] Added 12 missing foreign-key indexes and removed duplicate permissive photo policies; split vehicle management into explicit INSERT/UPDATE/DELETE policies while retaining the staff/owner SELECT policy. Live migration: 20261212011842.
 - [ ] Remaining Supabase security warning: enable leaked-password protection in Auth settings. Six SECURITY DEFINER RPCs remain intentionally callable by authenticated users because the app requires them; their function bodies enforce active role/ownership checks. Direct anonymous access to internal trigger functions is revoked.
 
@@ -116,7 +116,7 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [ ] Manager کا حقیقی Auth user/profile موجود نہیں؛ الگ Manager login کے بغیر Manager acceptance test ممکن نہیں۔ موجودہ صارف کے بجائے فرضی اکاؤنٹ نہیں بنایا جائے گا۔
 - [ ] Supabase Auth leaked-password protection ابھی بند ہے؛ Dashboard میں مالک کی جانب سے فعال کرنا باقی ہے۔
 - [ ] Cloudflare Worker URL جواب دیتا ہے، لیکن اس commit کی Production deployment کی تصدیق دستیاب نہیں؛ Cloudflare deployment کنٹرول/اکاؤنٹ رسائی درکار ہے۔
-- [ ] Signed APK کے لیے repository Actions secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) درکار ہیں؛ انہیں صرف GitHub Secrets میں محفوظ کیا جائے، چیٹ میں نہیں۔
+- [ ] Signed APK کے لیے ایک GitHub Actions secret `ANDROID_SIGNING_BUNDLE` درکار ہے؛ اس کی فائل دی گئی ہے۔ Keystore backup محفوظ رکھیں؛ secret یا password چیٹ میں نہ بھیجیں۔
 - [ ] اصل Android device، Admin/Manager/Driver role، camera upload، live booking، finance اور offline behavior کی آخری acceptance testing باقی ہے۔
 
 **حیثیت:** repository validation اور تازہ debug APK مکمل؛ مکمل production release ابھی نہیں۔ صرف URL کھلنا یا debug APK بننا 100% production readiness کا ثبوت نہیں۔
@@ -150,7 +150,7 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [x] Driver photo evidence input میں rear-camera hint `capture="environment"` شامل؛ اب Android پر تصویر لینے کے لیے back camera کھولنے کی درخواست ہوتی ہے (اصل device پر حتمی تصدیق باقی)۔
 - [x] `app.js` اور `public/app.js` برابر؛ تازہ validation run 95 کامیاب، JavaScript syntax، mirror files اور PWA references سب پاس۔
 - [ ] اسی تازہ camera-enabled source کا Android APK build run 95 (GitHub run ID 48912469505) مکمل ہونے اور artifact کی تصدیق باقی۔
-- [x] Cloudflare workflow اب credentials نہ ہونے پر deploy step کو واضح notice کے ساتھ skip کرے گا؛ deployment کے لیے پھر بھی repository secrets `CLOUDFLARE_API_TOKEN` اور `CLOUDFLARE_ACCOUNT_ID` لازم ہیں۔
+- [x] Cloudflare workflow اب credentials نہ ہونے پر کامیاب دکھانے کے بجائے واضح failure دیتا ہے؛ deployment کے لیے repository secrets `CLOUDFLARE_API_TOKEN` اور `CLOUDFLARE_ACCOUNT_ID` لازم ہیں۔
 - [ ] Android camera permission/chooser، photo upload اور signed URL display کو حقیقی Android فون پر آزمانا باقی ہے۔
 
 
@@ -161,3 +161,16 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [x] APK SHA-256: `cac74fd29629e59eb7543dfabedda37d3fe74780a508b27d4ee6d5337924037c`
 - [x] Build artifact: `YESBOSS-Android-Debug-APK`، ID `16589465781`، 14 دن تک دستیاب۔
 - [ ] یہ debug APK ہے؛ signed production release نہیں۔ Android device پر install/camera/photo upload testing اور مستقل signing keystore کے ساتھ signed build باقی ہے۔
+
+
+## اصل signed release کی تیاری — 12 دسمبر 2026
+
+- [x] مستقل YESBOSS Android release JKS signing key بنائی گئی؛ alias `yesboss-release`، SHA-256 certificate fingerprint: `E0:A1:C8:52:F4:2F:48:6A:D1:35:93:5A:12:5B:E2:D8:99:ED:CD:56:22:38:18:21:C8:E6:51:F2:6E:B8:98:26`۔
+- [x] Keystore کو keytool سے دوبارہ کھول کر alias اور certificate fingerprint verify کیا گیا۔
+- [x] Android release workflow کو ایک secret `ANDROID_SIGNING_BUNDLE` استعمال کرنے کے لیے تبدیل کیا؛ signing-key preparation اور APK signing الگ steps ہیں، اور apksigner verification لازم ہے۔
+- [x] اگر signing secret موجود نہ ہو تو release job failure دے گا؛ unsigned APK کو release کے طور پر upload نہیں کیا جائے گا۔
+- [x] Cloudflare deploy workflow کو credentials نہ ہونے پر واضح failure دینے کے لیے تبدیل کیا گیا؛ silent skip یا false-success نہیں۔
+- [x] تازہ repository validation run 105 کامیاب؛ JavaScript syntax، mirrored frontend files، vehicle UUID/camera regression checks اور PWA manifest checks پاس۔
+- [ ] GitHub Actions میں `ANDROID_SIGNING_BUNDLE`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` شامل ہونے اور دونوں اصل workflows کے کامیاب ہونے کی تصدیق باقی۔
+- [ ] Supabase Auth leaked-password protection، حقیقی Manager اکاؤنٹ، vehicles/expenses seed data، role-based live acceptance اور حقیقی Android device testing باقی۔
+- [ ] Cloudflare production deployment اور signed APK build کے کامیاب ہونے کے بعد ہی production release لنک جاری کیا جائے۔
