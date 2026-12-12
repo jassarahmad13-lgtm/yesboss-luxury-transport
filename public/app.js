@@ -2054,7 +2054,7 @@ async function saveVehicle(event) {
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
   try {
-    const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, image_url: selectedPhoto ? null : (imageUrl || null) };
+    const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, ...(selectedPhoto ? {} : { image_url: imageUrl || null }) };
     let vehicleId = recordId;
     if (recordId) {
       const result = await db.from("vehicles").update(payload).eq("id", recordId).select("id").single();
