@@ -1,4 +1,5 @@
-// YESBOSS welcome screen and emerald theme release\n
+// YESBOSS welcome screen and emerald theme release
+
 const YESBOSS_PAGE_STARTED_AT = Date.now();
 const YESBOSS_SPLASH_MIN_MS = 2800;
 
