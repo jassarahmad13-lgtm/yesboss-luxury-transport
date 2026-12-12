@@ -1,0 +1,34 @@
+name: YESBOSS validation
+on:
+  push:
+    branches:
+      - feature/booking-photo-evidence
+      - integration/production-ready
+  pull_request:
+    branches:
+      - feature/booking-photo-evidence
+      - main
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check public/app.js
+          node --check public/service-worker.js
+      - name: Check mirrored frontend files
+        run: |
+          cmp app.js public/app.js
+          cmp index.html public/index.html
+          cmp style.css public/style.css
+      - name: Validate PWA manifest and references
+        run: |
+          node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8')); if(m.display!=='standalone'||!m.icons?.length) process.exit(1);"
+          test -f public/yesboss-icon.svg
+          grep -q 'rel="manifest"' public/index.html
+          grep -q 'name="theme-color"' public/index.html
