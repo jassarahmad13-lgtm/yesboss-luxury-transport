@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v11-emerald-welcome";
+const CACHE_NAME = "yesboss-shell-v12-emerald-welcome";
 const APP_SHELL = [
   "/",
   "/index.html",
