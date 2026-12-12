@@ -2,6 +2,16 @@
 
 This document separates repository checks from live environment checks. A green code check does not prove that Supabase, Cloudflare, or a real Android device is configured correctly.
 
+## Progress update — 12 Dec 2026
+
+- [x] Production integration PR #3 merged into `main` (merge commit `81156e4727fd34839198ead8bf2b4486041e1896`).
+- [x] Latest integration-source Android Debug APK built and uploaded as GitHub Actions artifact `YESBOSS-Android-Debug-APK`.
+- [x] Cloudflare Workers build for the merged `main` commit completed successfully as a **preview**.
+- [x] Validation workflow is enabled on `main`.
+- [ ] Cloudflare production branch/deployment is not yet confirmed; the observed build was under the `previews/main` path.
+- [ ] Supabase read-only preflight, backup, and migration state still require access to the live project.
+- [ ] Signed Android release requires a protected signing keystore and GitHub Actions secrets; the current APK is a debug build.
+
 ## Current repository validation
 
 - [x] JavaScript syntax check for app.js, public/app.js, and public/service-worker.js.
