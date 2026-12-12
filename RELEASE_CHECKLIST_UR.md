@@ -204,3 +204,16 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [ ] Supabase Security Advisor اب 7 authenticated-callable SECURITY DEFINER RPCs دکھاتا ہے؛ یہ app کے لازمی RPC endpoints ہیں، ہر ایک کے اندر role/ownership checks موجود ہیں، مگر انہیں الگ الگ live role tests سے verify کرنا باقی ہے۔
 - [ ] Leaked-password protection اب بھی Supabase Auth Dashboard setting ہے۔
 - [ ] Cloudflare production deployment اور اصل Android فون پر signed APK upgrade/runtime tests ابھی باقی ہیں۔
+
+
+## مزید Live سکیورٹی اور Activity Log اصلاحات — 12 دسمبر 2026، 06:50 UTC
+
+- [x] Live migration `yesboss_approve_only_active_drivers`: Device Approval RPC اب صرف Active Admin سے درخواست قبول کرتا ہے اور صرف Active Driver کے pending device request کو approve کرتا ہے۔
+- [x] Live migration `yesboss_revoke_only_driver_devices`: Device Revoke RPC اب صرف حقیقی Driver profile کے device record کو revoke کرتا ہے؛ caller کا Active Admin ہونا لازم ہے۔
+- [x] Live migration `yesboss_audit_manager_booking_actions`: Booking Activity Trigger اب Admin کے ساتھ Manager کے booking create/edit/assign/reassign/cancel actions بھی ریکارڈ کرتا ہے۔
+- [x] Live migration `yesboss_audit_trigger_null_role_guard`: غیر موجود یا inactive profile کی صورت میں trigger fail-closed رہتا ہے؛ trigger function کا direct anon/authenticated EXECUTE بند ہے۔
+- [x] Supabase migration history میں تازہ چاروں migrations درج ہیں؛ موجودہ booking rows یا event rows کو اس کام میں تبدیل/حذف نہیں کیا گیا۔
+- [x] تازہ GitHub validation run 48943653496 کامیاب؛ JavaScript syntax، mirrored files، vehicle/camera checks اور PWA references پاس۔
+- [x] profiles کی direct UPDATE policy موجود نہیں؛ role changes محفوظ Admin RPC سے ہوتے ہیں۔
+- [ ] Supabase Security Advisor کے 7 authenticated SECURITY DEFINER RPC warnings کو ختم کرنے کے لیے blind revoke نہیں کیا جائے گا، کیونکہ app کو ان RPCs کی ضرورت ہے؛ ہر RPC کے اندر role/ownership validation ہے، مگر الگ role-based live acceptance tests باقی ہیں۔
+- [ ] Leaked-password protection، Cloudflare production deployment، Manager Auth login، signed APK کی حقیقی فون پر upgrade/runtime test باقی ہیں۔
