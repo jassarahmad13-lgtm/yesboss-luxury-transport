@@ -2238,8 +2238,7 @@ function exportBusinessReports() {
   const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
   const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
   const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r
-");
+  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\\r\\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
@@ -2397,8 +2396,7 @@ function exportFinanceExpenses() {
   const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
   const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
   const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
-  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r
-");
+  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\\r\\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
