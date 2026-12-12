@@ -44,7 +44,7 @@ jobs:
           cd android
           ./gradlew assembleRelease
 
-      - name: Sign and verify release APK
+      - name: Prepare protected signing key
         env:
           ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
         run: |
@@ -54,7 +54,6 @@ jobs:
             exit 1
           fi
 
-          KEYSTORE_PATH="${RUNNER_TEMP}/yesboss-release.keystore"
           node <<'NODE'
           const fs = require('fs');
           const bundle = JSON.parse(process.env.ANDROID_SIGNING_BUNDLE);
@@ -70,19 +69,23 @@ jobs:
             'ANDROID_KEY_PASSWORD=' + bundle.key_password + '\n');
           NODE
 
+      - name: Sign and verify release APK
+        run: |
+          set -euo pipefail
           BUILD_TOOLS="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          KEYSTORE_PATH="${RUNNER_TEMP}/yesboss-release.keystore"
           UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           ALIGNED_APK="android/app/build/outputs/apk/release/app-release-aligned.apk"
           SIGNED_APK="android/app/build/outputs/apk/release/app-release-signed.apk"
 
           test -s "${UNSIGNED_APK}"
-          printf '%s' "${ANDROID_KEYSTORE_PASSWORD}" >/dev/null
+          test -s "${KEYSTORE_PATH}"
           "${BUILD_TOOLS}/zipalign" -p 4 "${UNSIGNED_APK}" "${ALIGNED_APK}"
-          "${BUILD_TOOLS}/apksigner" sign \
-            --ks "${KEYSTORE_PATH}" \
-            --ks-key-alias "${ANDROID_KEY_ALIAS}" \
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-            --key-pass env:ANDROID_KEY_PASSWORD \
+          "${BUILD_TOOLS}/apksigner" sign \\
+            --ks "${KEYSTORE_PATH}" \\
+            --ks-key-alias "${ANDROID_KEY_ALIAS}" \\
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \\
+            --key-pass env:ANDROID_KEY_PASSWORD \\
             --out "${SIGNED_APK}" "${ALIGNED_APK}"
           "${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${SIGNED_APK}"
           rm -f "${KEYSTORE_PATH}" "${ALIGNED_APK}"
