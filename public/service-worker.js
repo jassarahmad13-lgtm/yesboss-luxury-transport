@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v7-gold-refresh";
+const CACHE_NAME = "yesboss-shell-v8-premium-splash";
 const APP_SHELL = [
   "/",
   "/index.html",
