@@ -618,6 +618,10 @@ async function showDashboard(profile) {
           <input id="vehicleColor" required value="Black" placeholder="e.g. Black">
           <label>Plate Number *</label>
           <input id="vehiclePlate" required placeholder="Enter plate number">
+          <label>Vehicle Photo URL (HTTPS, optional)</label>
+          <input id="vehicleImageUrl" type="url" inputmode="url" placeholder="https://example.com/vehicle-photo.jpg" maxlength="1000">
+          <div id="vehiclePhotoPreview" class="vehicle-photo-preview" hidden aria-live="polite"></div>
+          <p class="muted">Add a clear front or side photo so the office fleet list shows the correct vehicle.</p>
           <label>Vehicle Status</label>
           <select id="vehicleStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
           <label>Assign Driver</label>
@@ -780,6 +784,7 @@ async function showDashboard(profile) {
     .addEventListener("submit", createBooking);
 
   document.getElementById("vehicleForm")?.addEventListener("submit", saveVehicle);
+  document.getElementById("vehicleImageUrl")?.addEventListener("input", event => renderVehiclePhotoPreview(event.target.value));
   document.getElementById("expenseForm")?.addEventListener("submit", saveExpense);
   const expenseToday = new Date().toLocaleDateString("en-CA");
   const expenseMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA");
@@ -1849,6 +1854,22 @@ function resetVehicleForm() {
   if (id) id.value = "";
   const button = document.getElementById("saveVehicleButton");
   if (button) button.textContent = "SAVE VEHICLE";
+  renderVehiclePhotoPreview("");
+}
+function safeVehicleImageUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try { const parsed = new URL(raw); return parsed.protocol === "https:" ? parsed.href : ""; }
+  catch (_) { return ""; }
+}
+function renderVehiclePhotoPreview(value) {
+  const preview = document.getElementById("vehiclePhotoPreview");
+  if (!preview) return;
+  const url = safeVehicleImageUrl(value);
+  preview.hidden = !url;
+  preview.innerHTML = url
+    ? '<img src="' + escapeText(url) + '" alt="Vehicle photo preview" loading="lazy" referrerpolicy="no-referrer"><span>Vehicle photo preview</span>'
+    : "";
 }
 async function loadVehicles() {
   if (!isYesbossOffice()) return;
@@ -1859,7 +1880,7 @@ async function loadVehicles() {
   if (!rows) return;
   if (message) message.textContent = "Loading vehicles...";
   const [vehicleResult, driverResult] = await Promise.all([
-    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, created_at").order("created_at", { ascending: false }),
+    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url, created_at").order("created_at", { ascending: false }),
     db.from("profiles").select("id, full_name, driver_id").eq("role", "driver").eq("is_active", true).order("full_name")
   ]);
   if (driverResult.error) {
@@ -1882,7 +1903,10 @@ async function loadVehicles() {
   if (!vehicles.length) rows.innerHTML = '<tr><td colspan="7">No vehicles added yet.</td></tr>';
   else rows.innerHTML = vehicles.map(v => {
     const driver = activeDrivers.find(d => d.id === v.driver_id);
-    return '<tr><td>' + escapeText(decodeVehicleMakeModel(v.make_model)) +
+    const photo = safeVehicleImageUrl(v.image_url);
+    return '<tr><td><div class="vehicle-table-cell">' +
+      (photo ? '<img class="vehicle-thumb" src="' + escapeText(photo) + '" alt="' + escapeText(decodeVehicleMakeModel(v.make_model)) + '" loading="lazy" referrerpolicy="no-referrer">' : '<div class="vehicle-thumb vehicle-thumb-empty" aria-label="No vehicle photo">CAR</div>') +
+      '<strong>' + escapeText(decodeVehicleMakeModel(v.make_model)) + '</strong></div>' +
       '</td><td>' + escapeText(v.vehicle_type || "Sedan") +
       '</td><td>' + escapeText(v.color || "Black") +
       '</td><td>' + escapeText(v.plate_number || "") +
@@ -1897,13 +1921,15 @@ async function editVehicle(vehicleId) {
 
   if (!isYesbossOffice()) { alert("Office access required."); return; }
   const { data, error } = await db.from("vehicles")
-    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status").eq("id", vehicleId).single();
+    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url").eq("id", vehicleId).single();
   if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
   document.getElementById("vehicleRecordId").value = data.id;
   document.getElementById("vehicleMakeModel").value = decodeVehicleMakeModel(data.make_model);
   document.getElementById("vehiclePlate").value = data.plate_number || "";
   document.getElementById("vehicleType").value = data.vehicle_type || "Sedan";
   document.getElementById("vehicleColor").value = data.color || "Black";
+  document.getElementById("vehicleImageUrl").value = data.image_url || "";
+  renderVehiclePhotoPreview(data.image_url || "");
   document.getElementById("vehicleStatus").value = data.status || "active";
   document.getElementById("vehicleDriver").value = data.driver_id || "";
   document.getElementById("saveVehicleButton").textContent = "UPDATE VEHICLE";
@@ -1920,14 +1946,17 @@ async function saveVehicle(event) {
   const plate = document.getElementById("vehiclePlate").value.trim();
   const vehicleType = document.getElementById("vehicleType").value;
   const color = document.getElementById("vehicleColor").value.trim();
+  const imageUrlInput = document.getElementById("vehicleImageUrl").value.trim();
+  const imageUrl = safeVehicleImageUrl(imageUrlInput);
   const status = document.getElementById("vehicleStatus").value;
   const driverId = document.getElementById("vehicleDriver").value || null;
   if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
   if (!color) { msg.textContent = "Please enter vehicle color."; return; }
+  if (imageUrlInput && !imageUrl) { msg.textContent = "Vehicle photo must use a valid HTTPS URL."; return; }
   if (driverId && !activeDrivers.some(d => d.id === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
-  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status };
+  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, image_url: imageUrl || null };
   try {
     let result;
     if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
