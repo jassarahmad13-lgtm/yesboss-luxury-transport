@@ -115,3 +115,9 @@ tr:hover td { background:rgba(214,181,109,.045); }
 .booking-status-chip.status-completed { background:#1d4a35; color:#b6edc9; }
 .booking-status-chip.status-cancelled { background:#542f32; color:#ffc2c2; }
 @media(max-width:560px) { .booking-list-tools { grid-template-columns:1fr; } }
+
+
+/* YESBOSS direct vehicle photo picker */
+#vehicleImageFile { width:100%; padding:12px; border:1px dashed rgba(214,181,109,.55); border-radius:10px; background:rgba(10,18,25,.45); color:#e8edf0; }
+#vehicleImageFile::file-selector-button { margin-right:12px; padding:9px 12px; border:0; border-radius:7px; background:#d6b56d; color:#17212a; font-weight:800; }
+.vehicle-photo-preview img { max-height:190px; width:100%; object-fit:contain; border-radius:10px; background:#0b141c; }
