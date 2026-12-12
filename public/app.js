@@ -1612,6 +1612,7 @@ async function cancelBooking(bookingId) {
 }
 
 async function editBooking(bookingId) {
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
   const container = document.getElementById("bookingDetails");
 
   if (!container) return;
