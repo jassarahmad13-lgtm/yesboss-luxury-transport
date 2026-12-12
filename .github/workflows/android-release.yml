@@ -65,9 +65,9 @@ jobs:
           if (bytes.length < 1000) throw new Error('Signing keystore data is invalid.');
           fs.writeFileSync(process.env.RUNNER_TEMP + '/yesboss-release.keystore', bytes, { mode: 0o600 });
           fs.appendFileSync(process.env.GITHUB_ENV,
-            'ANDROID_KEYSTORE_PASSWORD=' + bundle.store_password + '\\n' +
-            'ANDROID_KEY_ALIAS=' + bundle.key_alias + '\\n' +
-            'ANDROID_KEY_PASSWORD=' + bundle.key_password + '\\n');
+            'ANDROID_KEYSTORE_PASSWORD=' + bundle.store_password + '\n' +
+            'ANDROID_KEY_ALIAS=' + bundle.key_alias + '\n' +
+            'ANDROID_KEY_PASSWORD=' + bundle.key_password + '\n');
           NODE
 
           BUILD_TOOLS="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
@@ -78,11 +78,11 @@ jobs:
           test -s "${UNSIGNED_APK}"
           printf '%s' "${ANDROID_KEYSTORE_PASSWORD}" >/dev/null
           "${BUILD_TOOLS}/zipalign" -p 4 "${UNSIGNED_APK}" "${ALIGNED_APK}"
-          "${BUILD_TOOLS}/apksigner" sign \\
-            --ks "${KEYSTORE_PATH}" \\
-            --ks-key-alias "${ANDROID_KEY_ALIAS}" \\
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \\
-            --key-pass env:ANDROID_KEY_PASSWORD \\
+          "${BUILD_TOOLS}/apksigner" sign \
+            --ks "${KEYSTORE_PATH}" \
+            --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
             --out "${SIGNED_APK}" "${ALIGNED_APK}"
           "${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${SIGNED_APK}"
           rm -f "${KEYSTORE_PATH}" "${ALIGNED_APK}"
