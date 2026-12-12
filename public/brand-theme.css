@@ -1,0 +1,39 @@
+/* YESBOSS premium emerald & platinum product theme */
+:root {
+  color-scheme: dark;
+  --yb-bg:#0b1115;
+  --yb-panel:#141f24;
+  --yb-panel2:#1b2b30;
+  --yb-line:#31464a;
+  --yb-accent:#38b7a0;
+  --yb-accent-bright:#75dfc8;
+  --yb-text:#f3f7f6;
+  --yb-muted:#a8bab8;
+}
+html,body { background:#0b1115 !important; color:var(--yb-text) !important; }
+body { background:radial-gradient(ellipse at 50% -20%,#193b3a 0%,#101c20 42%,#0b1115 100%) !important; font-family:Inter, "Segoe UI", Arial, sans-serif !important; }
+.header { background:linear-gradient(120deg,#0b1518,#142a2b 55%,#0c171a) !important; border-bottom:1px solid rgba(90,211,187,.55) !important; box-shadow:0 10px 30px rgba(0,0,0,.28) !important; }
+.header h1,h2,h3,.card h2,.card h3 { color:#75dfc8 !important; }
+.header h1 { letter-spacing:.8px !important; font-weight:800 !important; }
+.header p,.muted,label { color:#b0c2c0 !important; }
+.container { max-width:1200px !important; }
+.card { background:linear-gradient(145deg,rgba(25,43,47,.98),rgba(17,29,33,.98)) !important; border:1px solid rgba(101,151,148,.25) !important; border-radius:18px !important; box-shadow:0 14px 36px rgba(0,0,0,.22) !important; }
+.stat,.fleet-vehicle-card { background:linear-gradient(145deg,#1d3436,#142326) !important; border:1px solid rgba(56,183,160,.3) !important; border-radius:15px !important; }
+.stat strong,.fleet-vehicle-content h4,.fleet-vehicle-placeholder strong { color:#8be2d0 !important; }
+input,select,textarea { background:#0c171a !important; color:#f3f7f6 !important; border:1px solid #3b5557 !important; border-radius:11px !important; }
+input:focus,select:focus,textarea:focus { border-color:#55cbb3 !important; box-shadow:0 0 0 3px rgba(56,183,160,.16) !important; }
+button { background:linear-gradient(135deg,#6de0c7,#2da990) !important; color:#08201d !important; border:0 !important; border-radius:11px !important; font-weight:800 !important; box-shadow:0 5px 16px rgba(0,0,0,.2) !important; }
+button.secondary { background:linear-gradient(135deg,#2b4549,#203539) !important; color:#e5f2ef !important; border:1px solid #456367 !important; }
+a { color:#83e4d1 !important; }
+th { background:#183033 !important; color:#83e4d1 !important; }
+td { color:#e1ece9 !important; }
+tr:hover td { background:rgba(56,183,160,.06) !important; }
+.message { background:rgba(56,183,160,.09) !important; border-left:3px solid #38b7a0 !important; color:#dff5ef !important; }
+.booking-status-chip,.fleet-vehicle-meta span { background:#234144 !important; color:#d7f3ed !important; }
+.vehicle-photo-preview { background:#112124 !important; border-color:#3b6664 !important; }
+.yesboss-toast { background:rgba(19,43,43,.97) !important; border:1px solid rgba(91,198,174,.35) !important; }
+@media(max-width:700px) {
+  .header { padding-top:max(18px,env(safe-area-inset-top)) !important; }
+  .card { border-radius:15px !important; }
+  button { min-height:49px !important; }
+}
