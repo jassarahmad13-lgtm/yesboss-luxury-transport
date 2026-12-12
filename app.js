@@ -1164,6 +1164,11 @@ async function loadDriverBookings() {
         <span class="status">${escapeText(booking.status || "")}</span>
       </p>
 
+      <div class="card">
+        <h3>Booking Activity</h3>
+        <div id="driverActivity-${escapeText(booking.id)}" class="muted">Loading activity...</div>
+      </div>
+
       <div class="photo-panel">
         <h3>Trip Photo Evidence</h3>
         <p class="muted">${booking.trip_type === "departure" ? "Upload a clear photo of the hotel pickup / meeting point." : "Upload a clear photo of the airport terminal / meeting point."}</p>
@@ -1207,9 +1212,88 @@ async function loadDriverBookings() {
     </div>
   `).join("");
 
-  await Promise.all(data.map(booking =>
-    loadBookingPhotoGallery(booking.id, "photoList-" + booking.id)
-  ));
+  await Promise.all(data.flatMap(booking => [
+    loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
+    loadBookingActivity(booking.id, "driverActivity-" + booking.id)
+  ]));
+}
+
+
+function bookingEventLabel(eventType) {
+  const labels = {
+    booking_created: "Booking Created",
+    booking_edited: "Booking Details Edited",
+    booking_cancelled: "Booking Cancelled",
+    driver_assigned: "Driver Assigned",
+    driver_reassigned: "Driver Reassigned",
+    driver_unassigned: "Driver Unassigned",
+    accepted: "Booking Accepted",
+    rejected: "Booking Rejected",
+    arrived: "Driver Arrived",
+    guest_received: "Guest Received",
+    completed: "Booking Completed"
+  };
+  return labels[eventType] || String(eventType || "Activity").replace(/_/g, " ");
+}
+
+
+async function loadBookingActivity(bookingId, targetId) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+
+  target.textContent = "Loading activity...";
+
+  const { data: events, error } = await db
+    .from("booking_events")
+    .select("id, event_type, notes, created_at, actor_user_id, driver_id")
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    target.textContent = "Activity log unavailable: " + error.message;
+    return;
+  }
+
+  if (!events || events.length === 0) {
+    target.textContent = "No activity recorded for this booking yet.";
+    return;
+  }
+
+  const profileIds = [...new Set(events.flatMap(event =>
+    [event.actor_user_id, event.driver_id].filter(Boolean)
+  ))];
+
+  let profileMap = new Map();
+  if (profileIds.length) {
+    const { data: profiles, error: profileError } = await db
+      .from("profiles")
+      .select("id, full_name, role")
+      .in("id", profileIds);
+
+    if (!profileError) {
+      profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+    }
+  }
+
+  target.innerHTML = events.map(event => {
+    const actor = profileMap.get(event.actor_user_id);
+    const driver = profileMap.get(event.driver_id);
+    const actorName = actor?.full_name ||
+      (actor?.role === "admin" ? "Admin" : "User");
+    const driverText = driver?.full_name
+      ? '<p class="muted">Driver: ' + escapeText(driver.full_name) + '</p>'
+      : "";
+    const when = event.created_at
+      ? new Date(event.created_at).toLocaleString()
+      : "Time unavailable";
+
+    return '<div style="padding:12px 0;border-bottom:1px solid #394653">' +
+      '<strong>' + escapeText(bookingEventLabel(event.event_type)) + '</strong>' +
+      '<p class="muted">' + escapeText(actorName) + ' · ' + escapeText(when) + '</p>' +
+      (event.notes ? '<p>' + escapeText(event.notes) + '</p>' : '') +
+      driverText +
+      '</div>';
+  }).join("");
 }
 
 
@@ -1455,6 +1539,11 @@ async function showBookingDetails(bookingId) {
         <p class="muted">Loading uploaded photos...</p>
       </div>
 
+      <div class="card">
+        <h3>Booking Activity Log</h3>
+        <div id="officeBookingActivity" class="muted">Loading activity...</div>
+      </div>
+
       <button onclick="editBooking('${escapeText(booking.id)}')">
         EDIT BOOKING
       </button>
@@ -1472,7 +1561,10 @@ async function showBookingDetails(bookingId) {
   `;
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
-  await loadBookingPhotoGallery(bookingId, "officeBookingPhotos");
+  await Promise.all([
+    loadBookingPhotoGallery(bookingId, "officeBookingPhotos"),
+    loadBookingActivity(bookingId, "officeBookingActivity")
+  ]);
 }
 
 function closeBookingDetails() {
