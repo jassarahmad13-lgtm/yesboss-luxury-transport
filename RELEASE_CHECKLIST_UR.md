@@ -231,3 +231,17 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [x] Reviewed seven app RPCs: anonymous execution is revoked; authenticated execution is limited to intended app endpoints; SECURITY DEFINER functions use an empty search_path and perform role/ownership checks. Supabase advisor still flags these seven authenticated-callable functions as warnings by design; do not remove their grants without replacing the app workflows.
 - [x] Driver booking transition RPC restricts updates to the signed-in active driver’s own assigned booking and enforces assigned → accepted/rejected → arrived → guest_received → completed transitions.
 - [x] Driver device request, Admin approval/revocation, active-driver restrictions, Admin-only driver activation, and Manager role grant functions were reviewed for role checks.
+
+
+## Signed release build completed — 12 Dec 2026, 07:03 UTC
+
+- [x] Premium-car-splash source commit d5cca408d562d6037280c510309b29eb60717629 passed the signed Android Release workflow (run 48944240948).
+- [x] Release APK was signed and verified by apksigner: v1, v2, and v3 signatures verified true. Workflow uploaded artifact YESBOSS-Android-Signed-Release (artifact ID 16603752332; 2,876,653-byte ZIP; expires 11 Jan 2027).
+- [x] APK extracted and confirmed as an Android package with APK Signing Block. Release APK SHA-256: 2f6b8616e69cd2c5dbb07efa785b240cfc1d7a39657aea692b5b4bc4ceb1e668.
+- [x] Matching Debug APK workflow run 48944240945 also succeeded and uploaded YESBOSS-Android-Debug-APK (artifact ID 16603968009).
+- [ ] Cloudflare Production deploy run 48944240960 failed at credential verification because CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository Actions secrets are missing; deployment step did not run.
+- [ ] Supabase Auth leaked-password protection remains disabled and must be enabled in Dashboard by the project owner.
+- [ ] Actual Vivo phone install/upgrade and runtime tests (login, splash, camera/photo upload, booking flow, rotation/offline) remain required before declaring production-ready.
+- [ ] Seven authenticated SECURITY DEFINER RPC advisor warnings remain intentional app endpoints with role/ownership checks; do not revoke blindly. Twelve unused-index INFO findings were reviewed; keep potentially useful future indexes until real workload/usage data supports removal.
+
+**Release note:** The new launch screen contains a locally bundled luxury sedan illustration, not a real vehicle photograph. The signed APK is ready for device acceptance testing; it is not yet proof of production deployment or complete acceptance.
