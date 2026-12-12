@@ -46,36 +46,48 @@ jobs:
 
       - name: Sign and verify release APK
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
         run: |
           set -euo pipefail
-          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
-            echo "::error::Release signing secrets are missing. Configure all four ANDROID_KEYSTORE_* repository secrets; refusing to report a successful unsigned release."
+          if [ -z "${ANDROID_SIGNING_BUNDLE}" ]; then
+            echo "::error::ANDROID_SIGNING_BUNDLE repository secret is missing."
             exit 1
           fi
 
-          BUILD_TOOLS="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           KEYSTORE_PATH="${RUNNER_TEMP}/yesboss-release.keystore"
+          node <<'NODE'
+          const fs = require('fs');
+          const bundle = JSON.parse(process.env.ANDROID_SIGNING_BUNDLE);
+          for (const key of ['keystore_base64', 'store_password', 'key_alias', 'key_password']) {
+            if (typeof bundle[key] !== 'string' || !bundle[key]) throw new Error('Signing bundle is missing ' + key);
+          }
+          const bytes = Buffer.from(bundle.keystore_base64, 'base64');
+          if (bytes.length < 1000) throw new Error('Signing keystore data is invalid.');
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/yesboss-release.keystore', bytes, { mode: 0o600 });
+          fs.appendFileSync(process.env.GITHUB_ENV,
+            'ANDROID_KEYSTORE_PASSWORD=' + bundle.store_password + '\\n' +
+            'ANDROID_KEY_ALIAS=' + bundle.key_alias + '\\n' +
+            'ANDROID_KEY_PASSWORD=' + bundle.key_password + '\\n');
+          NODE
+
+          BUILD_TOOLS="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           ALIGNED_APK="android/app/build/outputs/apk/release/app-release-aligned.apk"
           SIGNED_APK="android/app/build/outputs/apk/release/app-release-signed.apk"
 
-          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_PATH}"
+          test -s "${UNSIGNED_APK}"
+          printf '%s' "${ANDROID_KEYSTORE_PASSWORD}" >/dev/null
           "${BUILD_TOOLS}/zipalign" -p 4 "${UNSIGNED_APK}" "${ALIGNED_APK}"
-          "${BUILD_TOOLS}/apksigner" sign \
-            --ks "${KEYSTORE_PATH}" \
-            --ks-key-alias "${ANDROID_KEY_ALIAS}" \
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-            --key-pass env:ANDROID_KEY_PASSWORD \
+          "${BUILD_TOOLS}/apksigner" sign \\
+            --ks "${KEYSTORE_PATH}" \\
+            --ks-key-alias "${ANDROID_KEY_ALIAS}" \\
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \\
+            --key-pass env:ANDROID_KEY_PASSWORD \\
             --out "${SIGNED_APK}" "${ALIGNED_APK}"
           "${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${SIGNED_APK}"
           rm -f "${KEYSTORE_PATH}" "${ALIGNED_APK}"
 
       - name: Upload signed release APK
-        if: ${{ hashFiles('android/app/build/outputs/apk/release/app-release-signed.apk') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: YESBOSS-Android-Signed-Release
