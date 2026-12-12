@@ -1153,7 +1153,7 @@ async function loadDriverBookings() {
       <div class="photo-panel">
         <h3>Trip Photo Evidence</h3>
         <p class="muted">${booking.trip_type === "departure" ? "Upload a clear photo of the hotel pickup / meeting point." : "Upload a clear photo of the airport terminal / meeting point."}</p>
-        <input id="photoFile-${escapeText(booking.id)}" type="file" accept="image/jpeg,image/png,image/webp">
+        <input id="photoFile-${escapeText(booking.id)}" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
         <button type="button" onclick="uploadBookingPhoto('${escapeText(booking.id)}')">UPLOAD TRIP PHOTO</button>
         <p class="message" id="photoMessage-${escapeText(booking.id)}"></p>
         <div id="photoList-${escapeText(booking.id)}" class="muted">Loading uploaded photos...</div>
