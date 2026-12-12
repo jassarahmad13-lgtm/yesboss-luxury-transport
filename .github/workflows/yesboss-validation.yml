@@ -3,9 +3,11 @@ on:
   push:
     branches:
       - feature/booking-photo-evidence
+      - integration/production-ready
   pull_request:
     branches:
       - feature/booking-photo-evidence
+      - main
 jobs:
   validate:
     runs-on: ubuntu-latest
