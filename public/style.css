@@ -1,56 +1,65 @@
-* {
-  box-sizing: border-box;
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: Arial, sans-serif; background: #101820; color: white; }
+.header { background: #080d12; padding: 20px 15px; text-align: center; border-bottom: 2px solid #c9a45c; }
+.header h1 { color: #d6b56d; margin: 0; font-size: 25px; }
+.header p { color: #ccc; margin-bottom: 0; }
+.container { width: min(100%, 1100px); margin: 25px auto; padding: 15px; }
+.card { background: #1b2732; padding: 20px; border-radius: 12px; border: 1px solid #394653; margin-bottom: 18px; }
+h2, h3 { color: #d6b56d; }
+input, select, textarea { width: 100%; min-height: 46px; padding: 13px; margin: 8px 0 15px; border: 1px solid #596775; border-radius: 7px; background: #101820; color: white; font-size: 16px; }
+button { min-height: 46px; padding: 13px 18px; background: #c9a45c; color: #101820; border: none; border-radius: 7px; font-size: 15px; font-weight: bold; cursor: pointer; margin: 5px 0; touch-action: manipulation; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f0c879; outline-offset: 2px; }
+@media(max-width:700px) { .header { padding:16px 12px; } .header h1 { font-size:clamp(18px,5vw,22px); } .container { margin:12px auto; padding:10px; } .card { padding:15px; margin-bottom:12px; } button { width:100%; } }
+
+
+/* YESBOSS premium mobile-first visual system */
+:root { color-scheme: dark; --yb-bg:#0b1219; --yb-panel:#17232e; --yb-panel2:#1d2c38; --yb-line:#344553; --yb-gold:#d6b56d; --yb-gold2:#f0d18a; }
+body { background: radial-gradient(ellipse at 50% -15%, #243746 0%, #101b25 42%, #0b1219 100%); color:#f5f7f9; letter-spacing:.1px; }
+.header { background:linear-gradient(135deg,#070c11 0%,#14212b 58%,#0a1016 100%); border-bottom:1px solid rgba(214,181,109,.65); box-shadow:0 8px 28px rgba(0,0,0,.22); }
+.header h1 { color:var(--yb-gold2); letter-spacing:.45px; text-shadow:0 2px 18px rgba(214,181,109,.12); }
+.header p { color:#b7c3cc; letter-spacing:1.1px; text-transform:uppercase; font-size:11px; }
+.container { max-width:1180px; }
+.card { background:linear-gradient(145deg,rgba(29,44,56,.98),rgba(19,31,41,.98)); border:1px solid rgba(122,145,161,.23); border-radius:16px; box-shadow:0 12px 32px rgba(0,0,0,.18); }
+.card h2,.card h3 { letter-spacing:.2px; }
+h2,h3 { color:var(--yb-gold2); }
+.stat { background:linear-gradient(145deg,#20313e,#15232e); border:1px solid rgba(214,181,109,.35); border-radius:14px; box-shadow:0 8px 22px rgba(0,0,0,.15); }
+.stat span { color:#bdc8d0; }
+.stat strong { color:var(--yb-gold2); }
+input,select,textarea { background:#0e1821; border:1px solid #405463; border-radius:10px; color:#f7f8fa; }
+input::placeholder,textarea::placeholder { color:#7f909d; }
+input:focus,select:focus,textarea:focus { border-color:var(--yb-gold); box-shadow:0 0 0 3px rgba(214,181,109,.12); outline:none; }
+button { background:linear-gradient(135deg,#e2c27d,#bd9850); color:#111a20; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,.16); transition:transform .15s ease,filter .15s ease,box-shadow .15s ease; }
+button:hover:not(:disabled) { filter:brightness(1.08); transform:translateY(-1px); box-shadow:0 7px 18px rgba(0,0,0,.22); }
+button.secondary { background:linear-gradient(135deg,#344957,#263744); color:#f2f5f7; border:1px solid #4b606e; box-shadow:none; }
+button:disabled { filter:saturate(.4); }
+a { color:var(--yb-gold2); }
+table { border-collapse:separate; border-spacing:0; }
+th { background:#172733; color:var(--yb-gold2); }
+th:first-child { border-radius:8px 0 0 0; }
+th:last-child { border-radius:0 8px 0 0; }
+td { color:#e0e6eb; }
+tr:hover td { background:rgba(214,181,109,.045); }
+.status { font-weight:700; }
+.muted { color:#aab8c2; }
+.message { background:rgba(214,181,109,.08); border-left:3px solid var(--yb-gold); border-radius:7px; padding:10px 12px; }
+.yesboss-toast { backdrop-filter:blur(14px); background:rgba(27,43,55,.96); }
+@media(max-width:700px) {
+  .header { padding-top:max(16px,env(safe-area-inset-top)); }
+  .card { box-shadow:0 8px 22px rgba(0,0,0,.16); }
+  button { min-height:48px; }
 }
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #101820;
-  color: white;
-}
-
-.header {
-  background: #080d12;
-  padding: 25px 15px;
-  text-align: center;
-  border-bottom: 2px solid #c9a45c;
-}
-
-.header h1 {
-  color: #d6b56d;
-  margin: 0;
-  font-size: 25px;
-}
-
-.header p {
-  color: #ccc;
-  margin-bottom: 0;
-}
-
-.container {
-  max-width: 500px;
-  margin: 35px auto;
-  padding: 20px;
-}
-
-.card {
-  background: #1b2732;
-  padding: 25px;
-  border-radius: 14px;
-  border: 1px solid #c9a45c;
-}
-
-h2 {
-  color: #d6b56d;
-}
-
-button {
-  width: 100%;
-  padding: 14px;
-  background: #c9a45c;
-  color: #101820;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: bold;
-  }
+/* YESBOSS v3: clear navy + electric-blue identity; no yellow/gold accents. */
+:root { color-scheme: dark; --yb-blue:#38bdf8; --yb-blue2:#7dd3fc; }
+body { background:radial-gradient(ellipse at 50% -15%,#164e73 0%,#0d2236 43%,#071321 100%) !important; color:#f5f9fc !important; }
+.header { background:linear-gradient(135deg,#07111d 0%,#12324a 58%,#081522 100%) !important; border-bottom:2px solid #38bdf8 !important; }
+.header h1,h2,h3,.card h2,.card h3 { color:#7dd3fc !important; }
+.card { background:linear-gradient(145deg,rgba(24,52,73,.99),rgba(13,33,50,.99)) !important; border:1px solid rgba(125,211,252,.24) !important; }
+.stat { background:linear-gradient(145deg,#1d3b52,#10283c) !important; border:1px solid rgba(56,189,248,.38) !important; }
+.stat strong,th,a { color:#7dd3fc !important; }
+input,select,textarea { background:#0e1821 !important; border:1px solid #405f73 !important; color:#f7faff !important; }
+input:focus,select:focus,textarea:focus { border-color:#38bdf8 !important; box-shadow:0 0 0 3px rgba(56,189,248,.14) !important; }
+button { background:linear-gradient(135deg,#7dd3fc,#0284c7) !important; color:#061521 !important; border-radius:10px !important; }
+button.secondary { background:linear-gradient(135deg,#344957,#263744) !important; color:#f2f5f7 !important; border:1px solid #4b7188 !important; }
+.message { background:rgba(56,189,248,.09) !important; border-left:3px solid #38bdf8 !important; }
