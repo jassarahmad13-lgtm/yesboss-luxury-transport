@@ -10,10 +10,11 @@ This document separates repository checks from live environment checks. A green 
 - [x] Validation workflow is enabled on `main`.
 - [x] User confirms Cloudflare Production Branch is already `main`. Still verify that the latest `main` commit is deployed to the production Worker URL; a successful `previews/main` build alone does not prove production deployment.
 - [x] Supabase live schema preflight completed: all seven required tables exist and have RLS enabled; private booking photo bucket exists; bookings Realtime is enabled.
-- [x] Six Supabase migrations are now recorded in migration history, including driver device approval, vehicle fields, admin/manager controls, finance, booking Realtime, and internal-trigger privilege hardening.
+- [x] Seven Supabase migrations are now recorded in migration history, including driver device approval, vehicle fields, admin/manager controls, finance, booking Realtime, internal-trigger privilege hardening, and RLS policy performance/test-function hardening.
 - [x] Existing YESBOSS test data was preserved during migrations (4 bookings, 17 booking events, 3 booking photos; no vehicle or expense rows existed before acceptance testing).
 - [ ] Live role-based acceptance tests remain; current project has one active Admin and one active Driver profile, but no Manager profile yet.
 - [ ] Enable Auth leaked-password protection in Supabase Auth settings.
+- [x] Optimized existing RLS policy auth.uid() checks without changing their authorization logic; revoked API access to unused diagnostic functions.
 - [ ] Signed Android release workflow is ready (`.github/workflows/android-release.yml`). To run it, add repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`, then run **Build YESBOSS signed Android release** from GitHub Actions. Never send the keystore or passwords in chat.
 - [ ] Remaining Supabase warnings: enable leaked-password protection; six SECURITY DEFINER RPCs are intentionally callable by authenticated users and enforce role/ownership checks, while direct anonymous access to internal trigger functions has been revoked.
 
