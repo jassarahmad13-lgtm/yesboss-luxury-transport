@@ -59,3 +59,45 @@ tr:hover td { background:rgba(214,181,109,.045); }
 .vehicle-table-cell strong { color:#f3f5f7; }
 .vehicle-thumb { width:76px; height:54px; flex:0 0 76px; object-fit:cover; border-radius:8px; border:1px solid rgba(214,181,109,.42); background:#101820; }
 .vehicle-thumb-empty { display:grid; place-items:center; color:#d6b56d; font-size:11px; font-weight:800; letter-spacing:1px; }
+
+
+/* YESBOSS fleet overview dashboard */
+.fleet-overview-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:14px 0 22px; }
+.fleet-overview-stats .stat { min-width:0; padding:14px 12px; }
+.fleet-overview-stats .stat span { display:block; font-size:12px; }
+.fleet-overview-stats .stat strong { display:block; margin-top:5px; font-size:25px; }
+.fleet-section-title { margin:8px 0 12px; }
+.fleet-vehicle-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-bottom:22px; }
+.fleet-vehicle-card { min-width:0; overflow:hidden; border:1px solid rgba(214,181,109,.25); border-radius:14px; background:linear-gradient(150deg,#1c2b36,#111d26); box-shadow:0 8px 22px rgba(0,0,0,.16); }
+.fleet-vehicle-image { height:142px; position:relative; overflow:hidden; background:#0b141c; }
+.fleet-vehicle-image img { width:100%; height:100%; display:block; object-fit:cover; }
+.fleet-vehicle-placeholder { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:15px; text-align:center; background:radial-gradient(ellipse at center,#354654,#101a23 72%); }
+.fleet-vehicle-placeholder span { color:#d6b56d; font-size:10px; letter-spacing:3px; font-weight:800; }
+.fleet-vehicle-placeholder strong { color:#f3e3bd; font-size:19px; }
+.fleet-status { position:absolute; top:10px; right:10px; padding:5px 9px; border-radius:20px; font-size:10px; font-weight:800; letter-spacing:.5px; }
+.fleet-status.is-active { background:#173e32; color:#a7edca; border:1px solid #34765c; }
+.fleet-status.is-inactive { background:#442b2b; color:#ffc0b6; border:1px solid #805050; }
+.fleet-vehicle-content { padding:13px; }
+.fleet-vehicle-content h4 { margin:0; color:#f2d99e; font-size:17px; }
+.fleet-plate { margin:5px 0 12px; color:#d2dbe1; font-size:13px; letter-spacing:1px; }
+.fleet-vehicle-meta { display:flex; flex-wrap:wrap; gap:7px; }
+.fleet-vehicle-meta span { padding:5px 8px; border-radius:7px; background:#263844; color:#dce4e9; font-size:11px; }
+.fleet-driver-label { margin:14px 0 3px; color:#91a2ae; font-size:10px; font-weight:800; letter-spacing:1.2px; }
+.fleet-driver-name { display:block; color:#f4f6f7; font-size:13px; }
+.fleet-edit-button { width:100%; margin-top:13px; }
+.fleet-empty { grid-column:1/-1; padding:22px 15px; text-align:center; border:1px dashed #536575; border-radius:12px; color:#aebdc7; background:rgba(8,15,21,.28); }
+.fleet-form-heading { margin-top:8px; padding-top:8px; border-top:1px solid rgba(214,181,109,.2); }
+.fleet-form-heading h3 { margin-bottom:4px; }
+.fleet-form-heading p { margin-top:0; }
+@media(max-width:560px) {
+ .fleet-overview-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+ .fleet-overview-stats .stat { padding:12px 10px; }
+ .fleet-overview-stats .stat strong { font-size:22px; }
+ .fleet-vehicle-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+ .fleet-vehicle-image { height:112px; }
+ .fleet-vehicle-content { padding:10px; }
+ .fleet-vehicle-content h4 { font-size:14px; }
+ .fleet-vehicle-meta { gap:5px; }
+ .fleet-vehicle-meta span { font-size:10px; padding:4px 6px; }
+}
+@media(max-width:360px) { .fleet-vehicle-grid { grid-template-columns:1fr; } .fleet-vehicle-image { height:150px; } }
