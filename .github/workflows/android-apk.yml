@@ -3,6 +3,7 @@ name: Build YESBOSS Android APK
 on:
   push:
     branches:
+      - main
       - feature/booking-photo-evidence
       - integration/production-ready
     paths:
