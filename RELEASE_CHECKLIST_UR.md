@@ -8,11 +8,12 @@ This document separates repository checks from live environment checks. A green 
 - [x] Latest integration-source Android Debug APK built and uploaded as GitHub Actions artifact `YESBOSS-Android-Debug-APK`.
 - [x] Cloudflare Workers build for the merged `main` commit completed successfully as a **preview**.
 - [x] Validation workflow is enabled on `main`.
-- [ ] Cloudflare production branch/deployment is not yet confirmed; the observed build was under the `previews/main` path.
+- [ ] Cloudflare Production Branch is still configured as `feature/booking-photo-evidence` (per the last confirmed dashboard setting). Change it to `main` in Workers & Pages → yesboss-luxury-transport → Settings → Builds, then verify the production deployment. The observed GitHub-triggered build for `main` was a preview, not production.
 - [x] Supabase live schema preflight completed: all seven required tables exist and have RLS enabled; private booking photo bucket exists; bookings Realtime is enabled.
 - [x] Six Supabase migrations are now recorded in migration history, including driver device approval, vehicle fields, admin/manager controls, finance, booking Realtime, and internal-trigger privilege hardening.
 - [x] Existing YESBOSS test data was preserved during migrations (4 bookings, 17 booking events, 3 booking photos; no vehicle or expense rows existed before acceptance testing).
-- [ ] Live role-based acceptance tests and Auth leaked-password protection setting remain to be verified.
+- [ ] Live role-based acceptance tests remain; current project has one active Admin and one active Driver profile, but no Manager profile yet.
+- [ ] Enable Auth leaked-password protection in Supabase Auth settings.
 - [ ] Signed Android release workflow is ready (`.github/workflows/android-release.yml`). To run it, add repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`, then run **Build YESBOSS signed Android release** from GitHub Actions. Never send the keystore or passwords in chat.
 - [ ] Remaining Supabase warnings: enable leaked-password protection; six SECURITY DEFINER RPCs are intentionally callable by authenticated users and enforce role/ownership checks, while direct anonymous access to internal trigger functions has been revoked.
 
