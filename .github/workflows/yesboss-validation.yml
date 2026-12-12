@@ -27,6 +27,27 @@ jobs:
           cmp app.js public/app.js
           cmp index.html public/index.html
           cmp style.css public/style.css
+      - name: Check vehicle driver IDs and photo capture
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const source = fs.readFileSync('public/app.js', 'utf8');
+          const vehicleSaveStart = source.indexOf('async function saveVehicle');
+          const vehicleSaveEnd = source.indexOf('async function removeVehicle', vehicleSaveStart);
+          const vehicleSave = source.slice(vehicleSaveStart, vehicleSaveEnd);
+          if (!source.includes('activeDrivers.map(d => \'<option value="\' + escapeText(d.id)')) {
+            throw new Error('Vehicle driver selector must store the profile UUID.');
+          }
+          if (!source.includes('activeDrivers.find(d => d.id === v.driver_id)')) {
+            throw new Error('Vehicle list must match assigned drivers by profile UUID.');
+          }
+          if (!source.includes('capture="environment"')) {
+            throw new Error('Booking photo input must request rear-camera capture on supported devices.');
+          }
+          if (vehicleSave.indexOf('if (!color)') > vehicleSave.indexOf('button.disabled = true;')) {
+            throw new Error('Vehicle form must validate color before disabling the save button.');
+          }
+          NODE
       - name: Validate PWA manifest and references
         run: |
           node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8')); if(m.display!=='standalone'||!m.icons?.length) process.exit(1);"
