@@ -53,8 +53,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
-            echo "::notice::Release signing secrets are not configured. No signed APK was produced."
-            exit 0
+            echo "::error::Release signing secrets are missing. Configure all four ANDROID_KEYSTORE_* repository secrets; refusing to report a successful unsigned release."
+            exit 1
           fi
 
           BUILD_TOOLS="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
