@@ -47,6 +47,15 @@ jobs:
           if (vehicleSave.indexOf('if (!color)') > vehicleSave.indexOf('button.disabled = true;')) {
             throw new Error('Vehicle form must validate color before disabling the save button.');
           }
+          if (!vehicleSave.includes('db.storage.from("vehicle-photos").upload')) {
+            throw new Error('Vehicle form must upload selected photos to the protected vehicle-photos bucket.');
+          }
+          if (!vehicleSave.includes('5 * 1024 * 1024') || !vehicleSave.includes('image/webp')) {
+            throw new Error('Vehicle photo upload must enforce the supported image types and 5 MB limit.');
+          }
+          if (!source.includes('staffRoleManagement') || !source.includes('yesboss_set_profile_role')) {
+            throw new Error('Admin manager-access controls must be present in the app.');
+          }
           NODE
       - name: Validate PWA manifest and references
         run: |
