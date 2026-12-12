@@ -10,13 +10,14 @@ This document separates repository checks from live environment checks. A green 
 - [x] Validation workflow is enabled on `main`.
 - [x] User confirms Cloudflare Production Branch is already `main`. Still verify that the latest `main` commit is deployed to the production Worker URL; a successful `previews/main` build alone does not prove production deployment.
 - [x] Supabase live schema preflight completed: all seven required tables exist and have RLS enabled; private booking photo bucket exists; bookings Realtime is enabled.
-- [x] Seven Supabase migrations are now recorded in migration history, including driver device approval, vehicle fields, admin/manager controls, finance, booking Realtime, internal-trigger privilege hardening, and RLS policy performance/test-function hardening.
+- [x] Eight Supabase migrations are now recorded in live migration history, including driver device approval, vehicle fields, admin/manager controls, finance, booking Realtime, internal-trigger privilege hardening, RLS policy performance/test-function hardening, and foreign-key indexes/photo+vehicle policy cleanup.
 - [x] Existing YESBOSS test data was preserved during migrations (4 bookings, 17 booking events, 3 booking photos; no vehicle or expense rows existed before acceptance testing).
 - [ ] Live role-based acceptance tests remain; current project has one active Admin and one active Driver profile, but no Manager profile yet.
 - [ ] Enable Auth leaked-password protection in Supabase Auth settings.
 - [x] Optimized existing RLS policy auth.uid() checks without changing their authorization logic; revoked API access to unused diagnostic functions.
 - [ ] Signed Android release workflow is ready (`.github/workflows/android-release.yml`). To run it, add repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`, then run **Build YESBOSS signed Android release** from GitHub Actions. Never send the keystore or passwords in chat.
-- [ ] Remaining Supabase warnings: enable leaked-password protection; six SECURITY DEFINER RPCs are intentionally callable by authenticated users and enforce role/ownership checks, while direct anonymous access to internal trigger functions has been revoked.
+- [x] Added 12 missing foreign-key indexes and removed duplicate permissive photo policies; split vehicle management into explicit INSERT/UPDATE/DELETE policies while retaining the staff/owner SELECT policy. Live migration: 20261212011842.
+- [ ] Remaining Supabase security warning: enable leaked-password protection in Auth settings. Six SECURITY DEFINER RPCs remain intentionally callable by authenticated users because the app requires them; their function bodies enforce active role/ownership checks. Direct anonymous access to internal trigger functions is revoked.
 
 ## Current repository validation
 
@@ -119,3 +120,15 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [ ] اصل Android device، Admin/Manager/Driver role، camera upload، live booking، finance اور offline behavior کی آخری acceptance testing باقی ہے۔
 
 **حیثیت:** repository validation اور تازہ debug APK مکمل؛ مکمل production release ابھی نہیں۔ صرف URL کھلنا یا debug APK بننا 100% production readiness کا ثبوت نہیں۔
+
+
+## تازہ ترین کام — 12 دسمبر 2026، 01:20 UTC
+
+- [x] Live Supabase migration `20261212011842_yesboss_foreign_key_indexes_and_policy_cleanup` کامیابی سے لاگو ہوئی۔
+- [x] 12 foreign-key indexes شامل کیے گئے؛ موجودہ data rows تبدیل یا حذف نہیں کیے گئے۔
+- [x] booking_photos کی دو duplicate permissive policies ہٹائی گئیں؛ زیادہ واضح uploader/assigned-driver/staff policies برقرار رکھی گئیں۔
+- [x] vehicles کی ایک ALL policy کو الگ INSERT/UPDATE/DELETE policies میں تقسیم کیا؛ موجودہ staff/owner SELECT policy برقرار ہے۔
+- [x] اسی migration کی SQL فائل repository میں محفوظ کی گئی۔
+- [x] دوبارہ تصدیق: ساتوں public tables پر RLS فعال ہے؛ ایک Admin اور ایک Driver profile موجود ہیں۔
+- [ ] Auth leaked-password protection ابھی Dashboard setting ہے؛ connector اسے تبدیل نہیں کر سکتا۔
+- [ ] Manager login، Cloudflare production deployment، signed APK اور حقیقی Android device acceptance tests ابھی باقی ہیں۔
