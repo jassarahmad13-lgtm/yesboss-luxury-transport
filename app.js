@@ -1932,7 +1932,7 @@ async function loadVehicles() {
         '<p class="fleet-plate">' + escapeText(v.plate_number || "Plate not set") + '</p>' +
         '<div class="fleet-vehicle-meta"><span>' + escapeText(v.vehicle_type || "Sedan") + '</span><span>' + escapeText(v.color || "Black") + '</span></div>' +
         '<p class="fleet-driver-label">DRIVER</p><strong class="fleet-driver-name">' + escapeText(driver?.full_name || (v.driver_id ? "Assigned driver" : "Unassigned")) + '</strong>' +
-        '<button type="button" class="secondary fleet-edit-button" onclick="editVehicle(\\'' + escapeText(v.id) + '\\')">EDIT VEHICLE</button></div></article>';
+        '<button type="button" class="secondary fleet-edit-button" onclick="editVehicle(\'' + escapeText(v.id) + '\\')">EDIT VEHICLE</button></div></article>';
     }).join("") : '<div class="fleet-empty">No vehicles in the fleet yet. Add the first vehicle below.</div>';
   }
   if (!vehicles.length) rows.innerHTML = '<tr><td colspan="7">No vehicles added yet.</td></tr>';
@@ -1947,8 +1947,8 @@ async function loadVehicles() {
       '</td><td>' + escapeText(v.plate_number || "") +
       '</td><td>' + escapeText(driver?.full_name || (v.driver_id || "Unassigned")) +
       '</td><td>' + escapeText((v.status || "active").toUpperCase()) +
-      '</td><td><button type="button" onclick="editVehicle(\\'' + escapeText(v.id) + '\\')">EDIT</button>' +
-      '<button type="button" class="secondary" onclick="removeVehicle(\\'' + escapeText(v.id) + '\\')">REMOVE</button></td></tr>';
+      '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\\')">EDIT</button>' +
+      '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\\')">REMOVE</button></td></tr>';
   }).join("");
   if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
 }
