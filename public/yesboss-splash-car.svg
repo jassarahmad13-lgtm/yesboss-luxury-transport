@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="title desc">
+<title id="title">YESBOSS luxury executive sedan</title>
+<desc id="desc">A black luxury executive sedan with gold detailing on a dark studio background.</desc>
+<defs>
+ <linearGradient id="body" x1="0" y1="0" x2="0.15" y2="1"><stop stop-color="#52616b"/><stop offset=".28" stop-color="#18232b"/><stop offset=".7" stop-color="#080d12"/><stop offset="1" stop-color="#27343d"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#607b8b"/><stop offset=".45" stop-color="#172b38"/><stop offset="1" stop-color="#09131b"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#8e6b35"/><stop offset=".5" stop-color="#f2d28a"/><stop offset="1" stop-color="#9a753e"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#d6b56d" stop-opacity=".24"/><stop offset="1" stop-color="#d6b56d" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="-20%" y="-30%" width="140%" height="180%"><feGaussianBlur stdDeviation="15"/></filter>
+</defs>
+<ellipse cx="480" cy="350" rx="360" ry="35" fill="#000" opacity=".72" filter="url(#shadow)"/>
+<ellipse cx="490" cy="310" rx="420" ry="125" fill="url(#glow)" opacity=".7"/>
+<path d="M115 274l31-57c17-31 48-51 83-58l120-23 93-77c18-15 40-23 63-23h112c29 0 55 13 72 36l60 81 75 28c28 11 47 36 51 66l7 48-42 34H157z" fill="url(#body)" stroke="#687680" stroke-width="4"/>
+<path d="M372 148l82-67c13-11 30-17 47-17h112c21 0 40 9 53 26l49 65z" fill="url(#glass)" stroke="#8b9aa2" stroke-opacity=".5" stroke-width="3"/>
+<path d="M514 66l-3 89M658 67l53 88" fill="none" stroke="#a7b4bb" stroke-opacity=".35" stroke-width="3"/>
+<path d="M145 218l103-19 98-4-25 64H132z" fill="#111b22" opacity=".65"/>
+<path d="M721 184l73 24 25 31-103-6z" fill="#111a21"/>
+<path d="M129 270l40-8 26 17-8 23h-64zM823 268l38-8 13 25-9 18h-49z" fill="#f5e5bb"/>
+<path d="M126 302h739" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
+<path d="M345 160l-22 103M740 158l38 105" stroke="#b3c0c7" stroke-opacity=".25" stroke-width="3"/>
+<path d="M399 266h125" stroke="#d6b56d" stroke-width="3" opacity=".8"/>
+<path d="M178 300c0-45 37-82 82-82s82 37 82 82M644 300c0-45 37-82 82-82s82 37 82 82" fill="#080d12" stroke="#52616b" stroke-width="9"/>
+<circle cx="260" cy="300" r="48" fill="#101820" stroke="url(#gold)" stroke-width="5"/>
+<circle cx="260" cy="300" r="25" fill="#26343e" stroke="#81909a" stroke-width="4"/>
+<circle cx="726" cy="300" r="48" fill="#101820" stroke="url(#gold)" stroke-width="5"/>
+<circle cx="726" cy="300" r="25" fill="#26343e" stroke="#81909a" stroke-width="4"/>
+<path d="M240 300h40m-20-20v40M706 300h40m-20-20v40" stroke="#aab5bc" stroke-width="3" opacity=".7"/>
+<path d="M157 268l44-7M797 258l44 9" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+<path d="M454 174h95" stroke="#d6b56d" stroke-width="3" opacity=".55"/>
+</svg>
