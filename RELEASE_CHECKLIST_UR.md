@@ -9,8 +9,12 @@ This document separates repository checks from live environment checks. A green 
 - [x] Cloudflare Workers build for the merged `main` commit completed successfully as a **preview**.
 - [x] Validation workflow is enabled on `main`.
 - [ ] Cloudflare production branch/deployment is not yet confirmed; the observed build was under the `previews/main` path.
-- [ ] Supabase read-only preflight, backup, and migration state still require access to the live project.
+- [x] Supabase live schema preflight completed: all seven required tables exist and have RLS enabled; private booking photo bucket exists; bookings Realtime is enabled.
+- [x] Six Supabase migrations are now recorded in migration history, including driver device approval, vehicle fields, admin/manager controls, finance, booking Realtime, and internal-trigger privilege hardening.
+- [x] Existing YESBOSS test data was preserved during migrations (4 bookings, 17 booking events, 3 booking photos; no vehicle or expense rows existed before acceptance testing).
+- [ ] Live role-based acceptance tests and Auth leaked-password protection setting remain to be verified.
 - [ ] Signed Android release requires a protected signing keystore and GitHub Actions secrets; the current APK is a debug build.
+- [ ] Remaining Supabase warnings: enable leaked-password protection; six SECURITY DEFINER RPCs are intentionally callable by authenticated users and enforce role/ownership checks, while direct anonymous access to internal trigger functions has been revoked.
 
 ## Current repository validation
 
