@@ -1918,6 +1918,8 @@ async function loadVehicles() {
   if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
 }
 async function editVehicle(vehicleId) {
+
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
   const { data, error } = await db.from("vehicles")
     .select("id, driver_id, make_model, plate_number, vehicle_type, color, status").eq("id", vehicleId).single();
   if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
@@ -1964,6 +1966,8 @@ async function saveVehicle(event) {
   }
 }
 async function removeVehicle(vehicleId) {
+
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
   const { data: vehicle, error: vehicleError } = await db.from("vehicles")
     .select("id, driver_id").eq("id", vehicleId).single();
   if (vehicleError || !vehicle) { alert("Could not verify vehicle: " + (vehicleError?.message || "Not found")); return; }
