@@ -795,6 +795,12 @@ async function showDashboard(profile) {
     });
   }
 
+  // Admin-only panels are hidden entirely for manager accounts.
+  if (!isYesbossAdmin()) {
+    document.getElementById("driverManagement")?.remove();
+    document.getElementById("driverDeviceManagement")?.remove();
+  }
+
   document.getElementById("bookingForm")
     .addEventListener("submit", createBooking);
 
