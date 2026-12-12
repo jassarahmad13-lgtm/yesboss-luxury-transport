@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/booking-photo-evidence
+      - integration/production-ready
     paths:
       - "public/**"
       - "app.js"
@@ -24,7 +25,7 @@ jobs:
       - name: Checkout latest feature app source
         uses: actions/checkout@v4
         with:
-          ref: feature/booking-photo-evidence
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
