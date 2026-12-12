@@ -750,6 +750,19 @@ async function showDashboard(profile) {
         </div>
 
         <p class="muted" id="bookingMessage">Loading bookings...</p>
+        <div class="booking-list-tools">
+          <input id="bookingSearch" type="search" placeholder="Search guest, reference, pickup..." aria-label="Search bookings" oninput="renderRecentBookings()">
+          <select id="bookingStatusFilter" aria-label="Filter bookings by status" onchange="renderRecentBookings()">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="assigned">Assigned</option>
+            <option value="accepted">Accepted</option>
+            <option value="arrived">Arrived</option>
+            <option value="guest_received">Guest Received</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
 
         <div class="table-wrap">
           <table>
@@ -1001,7 +1014,7 @@ async function refreshDashboard() {
     db.from("bookings")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(10)
+      .limit(50)
   ]);
 
   setStat("totalBookings", totalResult);
@@ -1024,40 +1037,44 @@ async function refreshDashboard() {
     return;
   }
 
-  const bookings = recentResult.data || [];
+  yesbossRecentBookingCache = recentResult.data || [];
+  renderRecentBookings();
+}
 
-  if (bookings.length === 0) {
-    tbody.innerHTML = `
-      <tr><td colspan="7">No bookings found.</td></tr>
-    `;
-
-    if (message) message.textContent = "No recent bookings.";
+let yesbossRecentBookingCache = [];
+function renderRecentBookings() {
+  const tbody = document.getElementById("recentBookings");
+  const message = document.getElementById("bookingMessage");
+  if (!tbody) return;
+  const filter = document.getElementById("bookingStatusFilter")?.value || "all";
+  const search = String(document.getElementById("bookingSearch")?.value || "").trim().toLowerCase();
+  const bookings = yesbossRecentBookingCache.filter(booking => {
+    const status = String(booking.status || "").toLowerCase();
+    const matchesStatus = filter === "all" || status === filter;
+    const searchable = [booking.booking_reference, booking.guest_name, booking.customer_name, booking.pickup_location, booking.dropoff_location, booking.flight_number]
+      .filter(Boolean).join(" ").toLowerCase();
+    return matchesStatus && (!search || searchable.includes(search));
+  });
+  if (!bookings.length) {
+    tbody.innerHTML = '<tr><td colspan="7">No bookings match this filter.</td></tr>';
+    if (message) message.textContent = "0 bookings match your search.";
     return;
   }
-
   tbody.innerHTML = bookings.map(booking => {
     const guest = booking.guest_name || booking.customer_name || "N/A";
-
-    return `
-      <tr>
-        <td>${escapeText(booking.booking_reference || "N/A")}</td>
-        <td>${escapeText(guest)}</td>
-        <td>${escapeText(booking.trip_type || "N/A")}</td>
-        <td>${escapeText(booking.pickup_location || "N/A")}</td>
-        <td>${escapeText(booking.booking_date || "N/A")}</td>
-        <td class="status">${escapeText(booking.status || "N/A")}</td>
-        <td>
-          <button onclick="showBookingDetails('${escapeText(booking.id)}')">
-            VIEW DETAILS
-          </button>
-        </td>
-      </tr>
-    `;
+    const status = String(booking.status || "pending").toLowerCase();
+    const label = status.replace(/_/g, " ");
+    return '<tr>' +
+      '<td>' + escapeText(booking.booking_reference || "N/A") + '</td>' +
+      '<td>' + escapeText(guest) + '</td>' +
+      '<td>' + escapeText(booking.trip_type || "N/A") + '</td>' +
+      '<td>' + escapeText(booking.pickup_location || "N/A") + '</td>' +
+      '<td>' + escapeText(booking.booking_date || "N/A") + '</td>' +
+      '<td><span class="booking-status-chip status-' + escapeText(status.replace(/[^a-z_]/g, "")) + '">' + escapeText(label) + '</span></td>' +
+      '<td><button type="button" onclick="showBookingDetails(\'' + escapeText(booking.id) + '\')">VIEW DETAILS</button></td>' +
+      '</tr>';
   }).join("");
-
-  if (message) {
-    message.textContent = "Showing latest " + bookings.length + " bookings.";
-  }
+  if (message) message.textContent = "Showing " + bookings.length + " of " + yesbossRecentBookingCache.length + " recent bookings.";
 }
 
 async function showDriverDashboard(profile) {
