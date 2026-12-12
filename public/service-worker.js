@@ -6,7 +6,8 @@ const APP_SHELL = [
   "/style.css",
   "/manifest.webmanifest",
   "/yesboss-icon.svg",
-  "/yesboss-splash-car.svg",\n  "/brand-theme.css"
+  "/yesboss-splash-car.svg",
+  "/brand-theme.css"
 ];
 
 self.addEventListener("install", (event) => {
