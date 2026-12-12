@@ -629,10 +629,12 @@ async function showDashboard(profile) {
           <input id="vehicleColor" required value="Black" placeholder="e.g. Black">
           <label>Plate Number *</label>
           <input id="vehiclePlate" required placeholder="Enter plate number">
-          <label>Vehicle Photo URL (HTTPS, optional)</label>
+          <label>Upload Vehicle Photo (JPG, PNG or WEBP, max 5 MB)</label>
+          <input id="vehicleImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+          <label>Or use an existing HTTPS Photo URL</label>
           <input id="vehicleImageUrl" type="url" inputmode="url" placeholder="https://example.com/vehicle-photo.jpg" maxlength="1000">
           <div id="vehiclePhotoPreview" class="vehicle-photo-preview" hidden aria-live="polite"></div>
-          <p class="muted">Add a clear front or side photo so the office fleet list shows the correct vehicle.</p>
+          <p class="muted">Take a photo or choose one from your phone. Uploaded vehicle photos are saved securely to YESBOSS Storage.</p>
           <label>Vehicle Status</label>
           <select id="vehicleStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
           <label>Assign Driver</label>
@@ -808,7 +810,25 @@ async function showDashboard(profile) {
     .addEventListener("submit", createBooking);
 
   document.getElementById("vehicleForm")?.addEventListener("submit", saveVehicle);
-  document.getElementById("vehicleImageUrl")?.addEventListener("input", event => renderVehiclePhotoPreview(event.target.value));
+  document.getElementById("vehicleImageUrl")?.addEventListener("input", event => {
+    const file = document.getElementById("vehicleImageFile")?.files?.[0];
+    if (!file) renderVehiclePhotoPreview(event.target.value);
+  });
+  document.getElementById("vehicleImageFile")?.addEventListener("change", event => {
+    const file = event.target.files?.[0];
+    if (!file) { renderVehiclePhotoPreview(document.getElementById("vehicleImageUrl")?.value || ""); return; }
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      event.target.value = "";
+      alert("Choose a JPG, PNG or WEBP photo up to 5 MB.");
+      return;
+    }
+    const localUrl = URL.createObjectURL(file);
+    const preview = document.getElementById("vehiclePhotoPreview");
+    if (preview) {
+      preview.hidden = false;
+      preview.innerHTML = '<img src="' + escapeText(localUrl) + '" alt="Selected vehicle photo preview"><span>Selected photo</span>';
+    }
+  });
   document.getElementById("expenseForm")?.addEventListener("submit", saveExpense);
   const expenseToday = new Date().toLocaleDateString("en-CA");
   const expenseMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA");
@@ -1882,6 +1902,8 @@ function resetVehicleForm() {
   if (id) id.value = "";
   const button = document.getElementById("saveVehicleButton");
   if (button) button.textContent = "SAVE VEHICLE";
+  const fileInput = document.getElementById("vehicleImageFile");
+  if (fileInput) fileInput.value = "";
   renderVehiclePhotoPreview("");
 }
 function safeVehicleImageUrl(value) {
@@ -1984,6 +2006,8 @@ async function editVehicle(vehicleId) {
   document.getElementById("vehicleType").value = data.vehicle_type || "Sedan";
   document.getElementById("vehicleColor").value = data.color || "Black";
   document.getElementById("vehicleImageUrl").value = data.image_url || "";
+  const fileInput = document.getElementById("vehicleImageFile");
+  if (fileInput) fileInput.value = "";
   renderVehiclePhotoPreview(data.image_url || "");
   document.getElementById("vehicleStatus").value = data.status || "active";
   document.getElementById("vehicleDriver").value = data.driver_id || "";
@@ -1992,7 +2016,6 @@ async function editVehicle(vehicleId) {
 }
 async function saveVehicle(event) {
   if (!isYesbossOffice()) { alert("Office access required."); return; }
-
   event.preventDefault();
   const msg = document.getElementById("vehicleMessage");
   const button = document.getElementById("saveVehicleButton");
@@ -2002,21 +2025,43 @@ async function saveVehicle(event) {
   const vehicleType = document.getElementById("vehicleType").value;
   const color = document.getElementById("vehicleColor").value.trim();
   const imageUrlInput = document.getElementById("vehicleImageUrl").value.trim();
+  const selectedPhoto = document.getElementById("vehicleImageFile")?.files?.[0] || null;
   const imageUrl = safeVehicleImageUrl(imageUrlInput);
   const status = document.getElementById("vehicleStatus").value;
   const driverId = document.getElementById("vehicleDriver").value || null;
   if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
   if (!color) { msg.textContent = "Please enter vehicle color."; return; }
-  if (imageUrlInput && !imageUrl) { msg.textContent = "Vehicle photo must use a valid HTTPS URL."; return; }
+  if (imageUrlInput && !imageUrl) { msg.textContent = "Vehicle photo URL must use HTTPS."; return; }
+  if (selectedPhoto && (!["image/jpeg","image/png","image/webp"].includes(selectedPhoto.type) || selectedPhoto.size > 5 * 1024 * 1024)) {
+    msg.textContent = "Choose a JPG, PNG or WEBP photo up to 5 MB."; return;
+  }
   if (driverId && !activeDrivers.some(d => d.id === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
-  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, image_url: imageUrl || null };
   try {
-    let result;
-    if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
-    else result = await db.from("vehicles").insert(payload);
-    if (result.error) { msg.textContent = "Vehicle save error: " + result.error.message; return; }
+    const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, image_url: selectedPhoto ? null : (imageUrl || null) };
+    let vehicleId = recordId;
+    if (recordId) {
+      const result = await db.from("vehicles").update(payload).eq("id", recordId).select("id").single();
+      if (result.error) throw result.error;
+      vehicleId = result.data.id;
+    } else {
+      const result = await db.from("vehicles").insert(payload).select("id").single();
+      if (result.error) throw result.error;
+      vehicleId = result.data.id;
+    }
+    if (selectedPhoto) {
+      msg.textContent = "Uploading vehicle photo...";
+      const extension = selectedPhoto.type === "image/png" ? "png" : selectedPhoto.type === "image/webp" ? "webp" : "jpg";
+      const storagePath = "fleet/" + vehicleId + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,8) + "." + extension;
+      const upload = await db.storage.from("vehicle-photos").upload(storagePath, selectedPhoto, {
+        cacheControl: "3600", contentType: selectedPhoto.type, upsert: false
+      });
+      if (upload.error) throw upload.error;
+      const publicUrl = db.storage.from("vehicle-photos").getPublicUrl(storagePath).data.publicUrl;
+      const photoUpdate = await db.from("vehicles").update({ image_url: publicUrl }).eq("id", vehicleId);
+      if (photoUpdate.error) throw photoUpdate.error;
+    }
     msg.textContent = recordId ? "Vehicle updated successfully." : "Vehicle added successfully.";
     resetVehicleForm();
     await loadVehicles();
