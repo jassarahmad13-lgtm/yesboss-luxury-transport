@@ -5,7 +5,12 @@ on:
   push:
     branches: [main]
     paths:
+      - 'app.js'
+      - 'index.html'
+      - 'style.css'
+      - 'public/**'
       - 'capacitor.config.json'
+      - 'package.json'
       - '.github/workflows/android-release.yml'
 
 permissions:
