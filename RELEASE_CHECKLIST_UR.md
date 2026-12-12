@@ -192,3 +192,15 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [ ] گاڑیوں اور اخراجات کی live lists خالی ہیں؛ business data صرف کمپنی کے اصل ریکارڈ سے درج کیا جائے۔
 
 **احتیاط:** Signed APK کی کامیاب build/signature production readiness یا حقیقی فون پر کامیاب runtime test کے برابر نہیں۔ موجودہ پرانا app حذف نہ کریں جب تک نئے APK کا install/upgrade اور login عملی طور پر verify نہ ہو۔
+
+
+## تازہ سکیورٹی اصلاح — 12 دسمبر 2026، 06:45 UTC
+
+- [x] Live migration `yesboss_lock_profile_role_updates` کامیابی سے لاگو اور repository میں محفوظ۔
+- [x] `profiles_staff_update` کی عام authenticated UPDATE policy ہٹا دی گئی؛ اب Data API کے ذریعے براہِ راست profile role تبدیل کرنے کا راستہ بند ہے۔
+- [x] `yesboss_set_profile_role(uuid,text)` کو SECURITY DEFINER کے ساتھ محفوظ Admin checks کے تحت منتقل کیا؛ `search_path` خالی، anon/PUBLIC execute revoked، authenticated execute صرف RPC کے لیے granted۔
+- [x] تصدیق: profiles پر صرف read policy باقی ہے؛ role-grant RPC کا anon execute بند اور authenticated execute فعال ہے۔
+- [x] تازہ repository validation run 48942624870 کامیاب۔
+- [ ] Supabase Security Advisor اب 7 authenticated-callable SECURITY DEFINER RPCs دکھاتا ہے؛ یہ app کے لازمی RPC endpoints ہیں، ہر ایک کے اندر role/ownership checks موجود ہیں، مگر انہیں الگ الگ live role tests سے verify کرنا باقی ہے۔
+- [ ] Leaked-password protection اب بھی Supabase Auth Dashboard setting ہے۔
+- [ ] Cloudflare production deployment اور اصل Android فون پر signed APK upgrade/runtime tests ابھی باقی ہیں۔
