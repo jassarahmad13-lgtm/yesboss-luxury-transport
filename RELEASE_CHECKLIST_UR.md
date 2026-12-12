@@ -152,3 +152,12 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [ ] اسی تازہ camera-enabled source کا Android APK build run 95 (GitHub run ID 48912469505) مکمل ہونے اور artifact کی تصدیق باقی۔
 - [x] Cloudflare workflow اب credentials نہ ہونے پر deploy step کو واضح notice کے ساتھ skip کرے گا؛ deployment کے لیے پھر بھی repository secrets `CLOUDFLARE_API_TOKEN` اور `CLOUDFLARE_ACCOUNT_ID` لازم ہیں۔
 - [ ] Android camera permission/chooser، photo upload اور signed URL display کو حقیقی Android فون پر آزمانا باقی ہے۔
+
+
+## تازہ Android APK — 12 دسمبر 2026، 01:25 UTC
+
+- [x] Camera-enabled source کا Android Debug APK کامیابی سے build اور artifact سے نکالا گیا۔
+- [x] APK میں rear-camera capture attribute کی موجودگی archive کے اندر bundled `public/app.js` سے verify کی گئی۔
+- [x] APK SHA-256: `cac74fd29629e59eb7543dfabedda37d3fe74780a508b27d4ee6d5337924037c`
+- [x] Build artifact: `YESBOSS-Android-Debug-APK`، ID `16589465781`، 14 دن تک دستیاب۔
+- [ ] یہ debug APK ہے؛ signed production release نہیں۔ Android device پر install/camera/photo upload testing اور مستقل signing keystore کے ساتھ signed build باقی ہے۔
