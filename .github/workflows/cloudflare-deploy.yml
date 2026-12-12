@@ -12,7 +12,6 @@ on:
       - "public/**"
       - "wrangler.jsonc"
       - "package.json"
-      - ".github/workflows/cloudflare-deploy.yml"
 
 permissions:
   contents: read
