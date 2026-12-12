@@ -8,7 +8,7 @@ This document separates repository checks from live environment checks. A green 
 - [x] Latest integration-source Android Debug APK built and uploaded as GitHub Actions artifact `YESBOSS-Android-Debug-APK`.
 - [x] Cloudflare Workers build for the merged `main` commit completed successfully as a **preview**.
 - [x] Validation workflow is enabled on `main`.
-- [ ] Cloudflare Production Branch is still configured as `feature/booking-photo-evidence` (per the last confirmed dashboard setting). Change it to `main` in Workers & Pages → yesboss-luxury-transport → Settings → Builds, then verify the production deployment. The observed GitHub-triggered build for `main` was a preview, not production.
+- [x] User confirms Cloudflare Production Branch is already `main`. Still verify that the latest `main` commit is deployed to the production Worker URL; a successful `previews/main` build alone does not prove production deployment.
 - [x] Supabase live schema preflight completed: all seven required tables exist and have RLS enabled; private booking photo bucket exists; bookings Realtime is enabled.
 - [x] Six Supabase migrations are now recorded in migration history, including driver device approval, vehicle fields, admin/manager controls, finance, booking Realtime, and internal-trigger privilege hardening.
 - [x] Existing YESBOSS test data was preserved during migrations (4 bookings, 17 booking events, 3 booking photos; no vehicle or expense rows existed before acceptance testing).
