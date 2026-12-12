@@ -2158,8 +2158,7 @@ async function exportDailySchedule() {
   const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
   const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
   const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r
-");
+  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
