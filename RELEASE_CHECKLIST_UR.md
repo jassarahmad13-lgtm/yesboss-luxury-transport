@@ -174,3 +174,21 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [ ] GitHub Actions میں `ANDROID_SIGNING_BUNDLE`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` شامل ہونے اور دونوں اصل workflows کے کامیاب ہونے کی تصدیق باقی۔
 - [ ] Supabase Auth leaked-password protection، حقیقی Manager اکاؤنٹ، vehicles/expenses seed data، role-based live acceptance اور حقیقی Android device testing باقی۔
 - [ ] Cloudflare production deployment اور signed APK build کے کامیاب ہونے کے بعد ہی production release لنک جاری کیا جائے۔
+
+
+## تصدیق شدہ تازہ صورتحال — 12 دسمبر 2026، 06:40 UTC
+
+- [x] Signed Android Release workflow run 48941726141 کامیاب؛ تمام build، signing، apksigner verification اور artifact upload steps کامیاب۔
+- [x] Artifact `YESBOSS-Android-Signed-Release`، ID `16601804684`، APK فائل archive سے نکال کر Android package اور APK Signing Block کی موجودگی verify کی گئی۔ APK SHA-256: `893aa39f2ec320b95b41cc332ee45b235b8b86fc135f1087c566380c8c64c84b`۔ اصل فون پر install/upgrade اور runtime acceptance ابھی باقی ہے۔
+- [x] Manager grant function کو migration `20261212063622_yesboss_manager_role_grant` کے ذریعے live database migration history میں محفوظ کیا؛ function SECURITY INVOKER ہے، صرف active Admin کو active Driver کو Manager بنانے دیتا ہے، Admin promotion/self-change/demotion نہیں کرتا۔
+- [x] اسی migration کی SQL فائل repository میں `supabase/migrations/20261212014000_yesboss_manager_role_grant.sql` کے طور پر محفوظ ہے۔
+- [x] تازہ live database check: ساتوں بنیادی public tables پر RLS enabled۔
+- [x] موجودہ live row counts: 1 active Admin، 1 active Driver، 0 Manager، 0 Vehicles، 0 Expenses، 5 Bookings، 19 Booking Events، 3 Booking Photos، 1 Driver Device Access۔ کوئی فرضی vehicle، expense یا Manager login نہیں بنایا گیا۔
+- [x] Storage buckets: `booking-photos` private، `vehicle-photos` public؛ دونوں پر 5 MB limit اور JPEG/PNG/WEBP MIME allowlist۔
+- [ ] Cloudflare Production deploy ابھی blocked: GitHub Actions secrets `CLOUDFLARE_API_TOKEN` اور `CLOUDFLARE_ACCOUNT_ID` غائب ہیں؛ deploy run 48941726103 واضح طور پر اسی وجہ سے ناکام ہوا۔
+- [ ] Supabase Auth leaked-password protection ابھی disabled ہے؛ Supabase Dashboard میں مالک کو فعال کرنا ہوگا۔
+- [ ] Live Manager login test ممکن نہیں کیونکہ ابھی کوئی Manager Auth user/profile نہیں۔
+- [ ] حقیقی Android فون پر تازہ signed APK install/upgrade، camera/photo upload، login، booking status، offline اور screen rotation کی acceptance test باقی ہے۔
+- [ ] گاڑیوں اور اخراجات کی live lists خالی ہیں؛ business data صرف کمپنی کے اصل ریکارڈ سے درج کیا جائے۔
+
+**احتیاط:** Signed APK کی کامیاب build/signature production readiness یا حقیقی فون پر کامیاب runtime test کے برابر نہیں۔ موجودہ پرانا app حذف نہ کریں جب تک نئے APK کا install/upgrade اور login عملی طور پر verify نہ ہو۔
