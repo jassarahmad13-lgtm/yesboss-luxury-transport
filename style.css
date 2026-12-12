@@ -49,17 +49,3 @@ tr:hover td { background:rgba(214,181,109,.045); }
   .card { box-shadow:0 8px 22px rgba(0,0,0,.16); }
   button { min-height:48px; }
 }
-
-/* YESBOSS v3: clear navy + electric-blue identity; no yellow/gold accents. */
-:root { color-scheme: dark; --yb-blue:#38bdf8; --yb-blue2:#7dd3fc; }
-body { background:radial-gradient(ellipse at 50% -15%,#164e73 0%,#0d2236 43%,#071321 100%) !important; color:#f5f9fc !important; }
-.header { background:linear-gradient(135deg,#07111d 0%,#12324a 58%,#081522 100%) !important; border-bottom:2px solid #38bdf8 !important; }
-.header h1,h2,h3,.card h2,.card h3 { color:#7dd3fc !important; }
-.card { background:linear-gradient(145deg,rgba(24,52,73,.99),rgba(13,33,50,.99)) !important; border:1px solid rgba(125,211,252,.24) !important; }
-.stat { background:linear-gradient(145deg,#1d3b52,#10283c) !important; border:1px solid rgba(56,189,248,.38) !important; }
-.stat strong,th,a { color:#7dd3fc !important; }
-input,select,textarea { background:#0e1821 !important; border:1px solid #405f73 !important; color:#f7faff !important; }
-input:focus,select:focus,textarea:focus { border-color:#38bdf8 !important; box-shadow:0 0 0 3px rgba(56,189,248,.14) !important; }
-button { background:linear-gradient(135deg,#7dd3fc,#0284c7) !important; color:#061521 !important; border-radius:10px !important; }
-button.secondary { background:linear-gradient(135deg,#344957,#263744) !important; color:#f2f5f7 !important; border:1px solid #4b7188 !important; }
-.message { background:rgba(56,189,248,.09) !important; border-left:3px solid #38bdf8 !important; }
