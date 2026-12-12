@@ -665,6 +665,21 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+      <div class="card" id="staffRoleManagement">
+        <div class="topline">
+          <h3>Manager Access</h3>
+          <button class="secondary" type="button" onclick="loadStaffRoleManagement()">REFRESH STAFF</button>
+        </div>
+        <p class="muted">Assign Manager access to an existing active account. A login account must already exist before it can be assigned here.</p>
+        <p class="muted" id="staffRoleMessage">Loading staff accounts...</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Mobile</th><th>Current Role</th><th>Set Role</th><th>Action</th></tr></thead>
+            <tbody id="staffRoleRows"><tr><td colspan="5">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card" id="driverDeviceManagement">
         <div class="topline">
           <h3>Driver Device Approval</h3>
@@ -794,7 +809,7 @@ async function showDashboard(profile) {
   const officeRole = String(profile.role || "").toLowerCase();
   const isAdmin = officeRole === "admin";
   if (!isAdmin) {
-    ["driverManagement", "driverDeviceManagement"].forEach(id => {
+    ["driverManagement", "driverDeviceManagement", "staffRoleManagement"].forEach(id => {
       const section = document.getElementById(id);
       if (section) section.remove();
     });
@@ -858,7 +873,7 @@ async function showDashboard(profile) {
     loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
-    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests()] : [])
+    ...(isAdmin ? [loadDriverManagement(), loadStaffRoleManagement(), loadDriverDeviceRequests()] : [])
   ]);
       }
 async function loadActiveDrivers() {
@@ -2517,6 +2532,64 @@ async function loadDriverManagement() {
   });
   message.textContent = list.length + " driver account(s) found.";
 }
+
+async function loadStaffRoleManagement() {
+  if (!isYesbossAdmin()) return;
+  const rows = document.getElementById("staffRoleRows");
+  const message = document.getElementById("staffRoleMessage");
+  if (!rows || !message) return;
+  message.textContent = "Loading active accounts...";
+  const { data, error } = await db.from("profiles")
+    .select("id, full_name, mobile, role, is_active")
+    .eq("is_active", true)
+    .order("full_name", { ascending: true });
+  if (error) {
+    rows.innerHTML = '<tr><td colspan="5">' + escapeText(error.message) + '</td></tr>';
+    message.textContent = "Could not load staff accounts.";
+    return;
+  }
+  const accounts = (data || []).filter(p => p.id !== currentUser?.id && ["driver","manager"].includes(String(p.role || "").toLowerCase()));
+  if (!accounts.length) {
+    rows.innerHTML = '<tr><td colspan="5">No eligible active accounts. Create the user login and profile first.</td></tr>';
+  } else {
+    rows.innerHTML = accounts.map(p => {
+      const role = String(p.role || "driver").toLowerCase();
+      return '<tr><td>' + escapeText(p.full_name || "Account") + '</td>' +
+        '<td>' + escapeText(p.mobile || "—") + '</td>' +
+        '<td><span class="booking-status-chip">' + escapeText(role) + '</span></td>' +
+        '<td><select data-staff-role-select="' + escapeText(p.id) + '" aria-label="Role for ' + escapeText(p.full_name || "account") + '">' +
+          '<option value="driver"' + (role === "driver" ? " selected" : "") + '>Driver</option>' +
+          '<option value="manager"' + (role === "manager" ? " selected" : "") + '>Manager</option>' +
+        '</select></td>' +
+        '<td><button type="button" data-staff-role-save="' + escapeText(p.id) + '">SAVE ROLE</button></td></tr>';
+    }).join("");
+  }
+  rows.querySelectorAll("[data-staff-role-save]").forEach(button => {
+    button.addEventListener("click", () => {
+      const id = button.getAttribute("data-staff-role-save");
+      const select = rows.querySelector('[data-staff-role-select="' + id + '"]');
+      if (select) updateStaffRole(id, select.value);
+    });
+  });
+  message.textContent = accounts.length + " active account(s) available for role assignment.";
+}
+
+async function updateStaffRole(profileId, role) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
+  if (!["driver","manager"].includes(String(role).toLowerCase())) { alert("Invalid role."); return; }
+  if (!confirm("Change this account role to " + role.toUpperCase() + "?")) return;
+  const { data, error } = await db.rpc("yesboss_set_profile_role", {
+    p_target_profile_id: profileId,
+    p_new_role: role
+  });
+  if (error) {
+    alert("Could not update role: " + error.message);
+    return;
+  }
+  alert("Role updated to " + String(data?.role || role).toUpperCase() + ".");
+  await Promise.all([loadStaffRoleManagement(), loadDriverManagement(), loadActiveDrivers()]);
+}
+
 async function setDriverActiveStatus(driverUserId, activate) {
   if (!isYesbossAdmin()) { alert("Admin access required."); return; }
   const nextLabel = activate ? "activate" : "deactivate";
