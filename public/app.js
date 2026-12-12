@@ -1,4 +1,5 @@
 // YESBOSS welcome screen and emerald theme release
+// Final QA source revision
 
 const YESBOSS_PAGE_STARTED_AT = Date.now();
 const YESBOSS_SPLASH_MIN_MS = 2800;
