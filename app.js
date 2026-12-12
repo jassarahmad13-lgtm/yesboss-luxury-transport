@@ -1,5 +1,5 @@
 
-const SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
+const YESBOSS_PAGE_STARTED_AT = Date.now();\nconst YESBOSS_SPLASH_MIN_MS = 2800;\n\nconst SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
