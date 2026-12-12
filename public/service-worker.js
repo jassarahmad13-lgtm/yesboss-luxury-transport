@@ -1,11 +1,11 @@
-const CACHE_NAME = "yesboss-shell-v9-fleet-manager-upload";
+const CACHE_NAME = "yesboss-shell-v10-premium-car-splash";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/app.js",
   "/style.css",
   "/manifest.webmanifest",
-  "/yesboss-icon.svg"
+  "/yesboss-icon.svg",\n  "/yesboss-splash-car.svg"
 ];
 
 self.addEventListener("install", (event) => {
