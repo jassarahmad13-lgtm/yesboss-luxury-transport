@@ -2554,29 +2554,25 @@ async function loadStaffRoleManagement() {
   } else {
     rows.innerHTML = accounts.map(p => {
       const role = String(p.role || "driver").toLowerCase();
+      const action = role === "manager"
+        ? '<span class="booking-status-chip status-completed">MANAGER ACTIVE</span>'
+        : '<button type="button" data-staff-role-save="' + escapeText(p.id) + '">GRANT MANAGER</button>';
       return '<tr><td>' + escapeText(p.full_name || "Account") + '</td>' +
         '<td>' + escapeText(p.mobile || "—") + '</td>' +
         '<td><span class="booking-status-chip">' + escapeText(role) + '</span></td>' +
-        '<td><select data-staff-role-select="' + escapeText(p.id) + '" aria-label="Role for ' + escapeText(p.full_name || "account") + '">' +
-          '<option value="driver"' + (role === "driver" ? " selected" : "") + '>Driver</option>' +
-          '<option value="manager"' + (role === "manager" ? " selected" : "") + '>Manager</option>' +
-        '</select></td>' +
-        '<td><button type="button" data-staff-role-save="' + escapeText(p.id) + '">SAVE ROLE</button></td></tr>';
+        '<td>' + (role === "manager" ? "Manager access enabled" : "Driver account") + '</td>' +
+        '<td>' + action + '</td></tr>';
     }).join("");
   }
   rows.querySelectorAll("[data-staff-role-save]").forEach(button => {
-    button.addEventListener("click", () => {
-      const id = button.getAttribute("data-staff-role-save");
-      const select = rows.querySelector('[data-staff-role-select="' + id + '"]');
-      if (select) updateStaffRole(id, select.value);
-    });
+    button.addEventListener("click", () => updateStaffRole(button.getAttribute("data-staff-role-save"), "manager"));
   });
   message.textContent = accounts.length + " active account(s) available for role assignment.";
 }
 
 async function updateStaffRole(profileId, role) {
   if (!isYesbossAdmin()) { alert("Admin access required."); return; }
-  if (!["driver","manager"].includes(String(role).toLowerCase())) { alert("Invalid role."); return; }
+  if (String(role).toLowerCase() !== "manager") { alert("Only Manager access can be granted here."); return; }
   if (!confirm("Change this account role to " + role.toUpperCase() + "?")) return;
   const { data, error } = await db.rpc("yesboss_set_profile_role", {
     p_target_profile_id: profileId,
