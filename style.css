@@ -49,3 +49,13 @@ tr:hover td { background:rgba(214,181,109,.045); }
   .card { box-shadow:0 8px 22px rgba(0,0,0,.16); }
   button { min-height:48px; }
 }
+
+
+/* YESBOSS fleet photo cards */
+.vehicle-photo-preview { display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:10px; border:1px solid rgba(214,181,109,.35); border-radius:12px; background:rgba(8,14,19,.45); color:#dce4e9; font-size:13px; }
+.vehicle-photo-preview[hidden] { display:none; }
+.vehicle-photo-preview img { width:112px; height:76px; object-fit:cover; border-radius:8px; border:1px solid #526371; }
+.vehicle-table-cell { display:flex; align-items:center; gap:10px; min-width:150px; }
+.vehicle-table-cell strong { color:#f3f5f7; }
+.vehicle-thumb { width:76px; height:54px; flex:0 0 76px; object-fit:cover; border-radius:8px; border:1px solid rgba(214,181,109,.42); background:#101820; }
+.vehicle-thumb-empty { display:grid; place-items:center; color:#d6b56d; font-size:11px; font-weight:800; letter-spacing:1px; }
