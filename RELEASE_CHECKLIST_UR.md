@@ -217,3 +217,17 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [x] profiles کی direct UPDATE policy موجود نہیں؛ role changes محفوظ Admin RPC سے ہوتے ہیں۔
 - [ ] Supabase Security Advisor کے 7 authenticated SECURITY DEFINER RPC warnings کو ختم کرنے کے لیے blind revoke نہیں کیا جائے گا، کیونکہ app کو ان RPCs کی ضرورت ہے؛ ہر RPC کے اندر role/ownership validation ہے، مگر الگ role-based live acceptance tests باقی ہیں۔
 - [ ] Leaked-password protection، Cloudflare production deployment، Manager Auth login، signed APK کی حقیقی فون پر upgrade/runtime test باقی ہیں۔
+
+
+## Latest continuation — 12 Dec 2026
+
+- [x] Premium YESBOSS launch screen now includes the company logo/name, gold/black visual identity, and a locally bundled luxury executive sedan illustration (public/yesboss-splash-car.svg).
+- [x] Root and public HTML launch files are mirrored; service-worker cache bumped to yesboss-shell-v10-premium-car-splash and includes the new vehicle artwork.
+- [x] Latest validation run 160 passed JavaScript syntax, mirrored frontend, vehicle/photo checks, and PWA manifest/reference checks (commit d5cca408d562d6037280c510309b29eb60717629).
+- [ ] Signed Android release workflow run 38 is rebuilding the APK with the new launch screen; wait for signing verification and artifact upload before replacing the previously supplied APK.
+- [ ] Cloudflare production deploy remains blocked because repository Actions secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are missing.
+- [ ] Supabase Auth leaked-password protection remains a Dashboard setting to enable.
+- [ ] Live role-based tests and installation/upgrade test on the actual Vivo Android phone remain outstanding.
+- [x] Reviewed seven app RPCs: anonymous execution is revoked; authenticated execution is limited to intended app endpoints; SECURITY DEFINER functions use an empty search_path and perform role/ownership checks. Supabase advisor still flags these seven authenticated-callable functions as warnings by design; do not remove their grants without replacing the app workflows.
+- [x] Driver booking transition RPC restricts updates to the signed-in active driver’s own assigned booking and enforces assigned → accepted/rejected → arrived → guest_received → completed transitions.
+- [x] Driver device request, Admin approval/revocation, active-driver restrictions, Admin-only driver activation, and Manager role grant functions were reviewed for role checks.
