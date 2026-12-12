@@ -132,3 +132,14 @@ Repository-level validation is green. Live Supabase migration status, database p
 - [x] دوبارہ تصدیق: ساتوں public tables پر RLS فعال ہے؛ ایک Admin اور ایک Driver profile موجود ہیں۔
 - [ ] Auth leaked-password protection ابھی Dashboard setting ہے؛ connector اسے تبدیل نہیں کر سکتا۔
 - [ ] Manager login، Cloudflare production deployment، signed APK اور حقیقی Android device acceptance tests ابھی باقی ہیں۔
+
+
+## تازہ ترین ایپ/ریلیز بہتری — 12 دسمبر 2026
+
+- [x] Vehicle management میں driver selector اب `profiles.id` UUID محفوظ کرتا ہے، نہ کہ دکھانے والا `driver_id` code؛ list/edit/remove میں بھی UUID matching درست کی گئی۔
+- [x] گاڑی کا رنگ خالی ہونے پر Save بٹن disable نہیں رہتا؛ validation پہلے ہوتی ہے، اور unexpected save errors واضح طور پر دکھائے جاتے ہیں۔
+- [x] `app.js` اور `public/app.js` دوبارہ ایک جیسے verify کیے گئے۔
+- [x] GitHub validation workflow تازہ code پر کامیاب (run 90)۔
+- [ ] تازہ Android Debug APK build run 44 مکمل ہونے اور artifact upload ہونے کی تصدیق باقی ہے۔
+- [x] Cloudflare production deploy کے لیے GitHub Actions workflow شامل کیا: `.github/workflows/cloudflare-deploy.yml`۔ یہ خود deploy کرے گا جب repository secrets `CLOUDFLARE_API_TOKEN` اور `CLOUDFLARE_ACCOUNT_ID` موجود ہوں؛ ان کے بغیر deployment نہیں چل سکتی۔
+- [ ] Cloudflare secrets، Auth leaked-password protection، Manager Auth account، signed Android keystore secrets اور حقیقی device tests باقی ہیں۔
