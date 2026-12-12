@@ -1,5 +1,8 @@
 
-const YESBOSS_PAGE_STARTED_AT = Date.now();\nconst YESBOSS_SPLASH_MIN_MS = 2800;\n\nconst SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
+const YESBOSS_PAGE_STARTED_AT = Date.now();
+const YESBOSS_SPLASH_MIN_MS = 2800;
+
+const SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -2139,7 +2142,8 @@ async function exportDailySchedule() {
   const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
   const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
   const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r\n");
+  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r
+");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -2219,7 +2223,8 @@ function exportBusinessReports() {
   const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
   const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
   const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n");
+  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r
+");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
@@ -2377,7 +2382,8 @@ function exportFinanceExpenses() {
   const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
   const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
   const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
-  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r\n");
+  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r
+");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
