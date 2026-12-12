@@ -49,6 +49,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
+  await holdWelcomeScreen();
+
   const { data: { session }, error } = await db.auth.getSession();
 
   if (isPasswordRecovery) {
@@ -68,6 +70,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 });
 
+
+
+function holdWelcomeScreen() {
+  const splash = document.querySelector(".yb-splash");
+  if (!splash) return Promise.resolve();
+  const elapsed = Date.now() - YESBOSS_PAGE_STARTED_AT;
+  const remaining = Math.max(0, YESBOSS_SPLASH_MIN_MS - elapsed);
+  return new Promise(resolve => {
+    window.setTimeout(() => {
+      splash.classList.add("yb-splash-exit");
+      window.setTimeout(resolve, 430);
+    }, remaining);
+  });
+}
 
 function appStyles() {
   if (document.getElementById("yesboss-styles-v3")) return;
