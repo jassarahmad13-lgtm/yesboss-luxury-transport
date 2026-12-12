@@ -13,7 +13,7 @@ This document separates repository checks from live environment checks. A green 
 - [x] Six Supabase migrations are now recorded in migration history, including driver device approval, vehicle fields, admin/manager controls, finance, booking Realtime, and internal-trigger privilege hardening.
 - [x] Existing YESBOSS test data was preserved during migrations (4 bookings, 17 booking events, 3 booking photos; no vehicle or expense rows existed before acceptance testing).
 - [ ] Live role-based acceptance tests and Auth leaked-password protection setting remain to be verified.
-- [ ] Signed Android release requires a protected signing keystore and GitHub Actions secrets; the current APK is a debug build.
+- [ ] Signed Android release workflow is ready (`.github/workflows/android-release.yml`). To run it, add repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`, then run **Build YESBOSS signed Android release** from GitHub Actions. Never send the keystore or passwords in chat.
 - [ ] Remaining Supabase warnings: enable leaked-password protection; six SECURITY DEFINER RPCs are intentionally callable by authenticated users and enforce role/ownership checks, while direct anonymous access to internal trigger functions has been revoked.
 
 ## Current repository validation
@@ -79,6 +79,7 @@ After each migration, inspect the SQL Editor result for errors. Verify RLS is en
 - [ ] CSV exports correctly escape commas, quotes, and line breaks.
 
 ### Android and release
+- [x] Main-branch debug APK build workflow and opt-in signed-release workflow are committed.
 - [ ] Deploy the selected branch to the configured Cloudflare Worker.
 - [ ] Open the HTTPS URL in Android Chrome and install YESBOSS from the browser menu.
 - [ ] Verify app icon, standalone launch, login, camera/photo upload, and screen rotation.
