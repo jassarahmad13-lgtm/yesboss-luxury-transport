@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v10-premium-car-splash";
+const CACHE_NAME = "yesboss-shell-v11-emerald-welcome";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -6,7 +6,7 @@ const APP_SHELL = [
   "/style.css",
   "/manifest.webmanifest",
   "/yesboss-icon.svg",
-  "/yesboss-splash-car.svg"
+  "/yesboss-splash-car.svg",\n  "/brand-theme.css"
 ];
 
 self.addEventListener("install", (event) => {
