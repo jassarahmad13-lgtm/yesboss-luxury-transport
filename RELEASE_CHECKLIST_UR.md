@@ -102,3 +102,20 @@ Confirm the deployed URL and test the deployed version. A GitHub commit alone do
 ## Current release status
 
 Repository-level validation is green. Live Supabase migration status, database permissions, Cloudflare deployment, real-device PWA behavior, and APK/AAB build are not verified from this repository connection. Do not announce production readiness until the acceptance tests above pass.
+
+
+## تازہ ترین پیش رفت — 12 دسمبر 2026، بعد ازاں
+
+- [x] پیلا/کالا YESBOSS ڈیزائن زبردستی نیلا کرنے والا اضافی CSS override دونوں mirrored app.js فائلوں سے ہٹا دیا گیا؛ root اور public فائلیں ہم آہنگ ہیں۔
+- [x] تازہ commit: fdaeaa38a6be982e0f4da1bf9c3c9e70a39689f9۔
+- [x] اسی commit کی GitHub validation کامیاب ہوئی۔
+- [x] اسی commit سے Android Debug APK کامیابی سے بنا؛ artifact ID 16588698922، نام YESBOSS-Android-Debug-APK۔ یہ debug build ہے، signed production release نہیں۔
+- [x] APK SHA-256: b1e83e3d84b07e6ff2ea7b6b9f5400394472a9da6da2024be086c84e54f8509d۔
+- [x] Live Supabase میں سات migrations موجود؛ موجودہ ڈیٹا برقرار: 4 bookings، 17 events، 3 photos؛ دو active profiles (Admin اور Driver)۔
+- [ ] Manager کا حقیقی Auth user/profile موجود نہیں؛ الگ Manager login کے بغیر Manager acceptance test ممکن نہیں۔ موجودہ صارف کے بجائے فرضی اکاؤنٹ نہیں بنایا جائے گا۔
+- [ ] Supabase Auth leaked-password protection ابھی بند ہے؛ Dashboard میں مالک کی جانب سے فعال کرنا باقی ہے۔
+- [ ] Cloudflare Worker URL جواب دیتا ہے، لیکن اس commit کی Production deployment کی تصدیق دستیاب نہیں؛ Cloudflare deployment کنٹرول/اکاؤنٹ رسائی درکار ہے۔
+- [ ] Signed APK کے لیے repository Actions secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) درکار ہیں؛ انہیں صرف GitHub Secrets میں محفوظ کیا جائے، چیٹ میں نہیں۔
+- [ ] اصل Android device، Admin/Manager/Driver role، camera upload، live booking، finance اور offline behavior کی آخری acceptance testing باقی ہے۔
+
+**حیثیت:** repository validation اور تازہ debug APK مکمل؛ مکمل production release ابھی نہیں۔ صرف URL کھلنا یا debug APK بننا 100% production readiness کا ثبوت نہیں۔
