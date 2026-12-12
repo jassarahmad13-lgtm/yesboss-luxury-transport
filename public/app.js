@@ -603,6 +603,17 @@ async function showDashboard(profile) {
           <h3>Vehicle Management</h3>
           <button class="secondary" type="button" onclick="loadVehicles()">REFRESH VEHICLES</button>
         </div>
+        <div class="fleet-overview-stats">
+          <div class="stat"><span>Total Fleet</span><strong id="fleetTotal">0</strong></div>
+          <div class="stat"><span>Active</span><strong id="fleetActive">0</strong></div>
+          <div class="stat"><span>Inactive</span><strong id="fleetInactive">0</strong></div>
+          <div class="stat"><span>Assigned</span><strong id="fleetAssigned">0</strong></div>
+        </div>
+        <h3 class="fleet-section-title">Fleet Overview</h3>
+        <div id="fleetVehicleCards" class="fleet-vehicle-grid" aria-live="polite">
+          <div class="fleet-empty">Fleet vehicles will appear here.</div>
+        </div>
+        <div class="fleet-form-heading"><h3>Add / Update Vehicle</h3><p class="muted">Keep vehicle details and driver assignments up to date.</p></div>
         <form id="vehicleForm">
           <input id="vehicleRecordId" type="hidden">
           <label>Make / Model (Vehicle Name) *</label>
@@ -1900,6 +1911,30 @@ async function loadVehicles() {
     return;
   }
   const vehicles = vehicleResult.data || [];
+  const activeCount = vehicles.filter(v => String(v.status || "active").toLowerCase() === "active").length;
+  const assignedCount = vehicles.filter(v => !!v.driver_id).length;
+  const setFleetValue = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = String(value); };
+  setFleetValue("fleetTotal", vehicles.length);
+  setFleetValue("fleetActive", activeCount);
+  setFleetValue("fleetInactive", vehicles.length - activeCount);
+  setFleetValue("fleetAssigned", assignedCount);
+  const fleetCards = document.getElementById("fleetVehicleCards");
+  if (fleetCards) {
+    fleetCards.innerHTML = vehicles.length ? vehicles.map(v => {
+      const driver = activeDrivers.find(d => d.id === v.driver_id);
+      const photo = safeVehicleImageUrl(v.image_url);
+      const active = String(v.status || "active").toLowerCase() === "active";
+      return '<article class="fleet-vehicle-card">' +
+        '<div class="fleet-vehicle-image">' +
+          (photo ? '<img src="' + escapeText(photo) + '" alt="' + escapeText(decodeVehicleMakeModel(v.make_model)) + '" loading="lazy" referrerpolicy="no-referrer">' : '<div class="fleet-vehicle-placeholder"><span>YESBOSS</span><strong>' + escapeText(decodeVehicleMakeModel(v.make_model) || "VEHICLE") + '</strong></div>') +
+          '<span class="fleet-status ' + (active ? 'is-active' : 'is-inactive') + '">' + (active ? 'ACTIVE' : 'INACTIVE') + '</span>' +
+        '</div><div class="fleet-vehicle-content"><h4>' + escapeText(decodeVehicleMakeModel(v.make_model)) + '</h4>' +
+        '<p class="fleet-plate">' + escapeText(v.plate_number || "Plate not set") + '</p>' +
+        '<div class="fleet-vehicle-meta"><span>' + escapeText(v.vehicle_type || "Sedan") + '</span><span>' + escapeText(v.color || "Black") + '</span></div>' +
+        '<p class="fleet-driver-label">DRIVER</p><strong class="fleet-driver-name">' + escapeText(driver?.full_name || (v.driver_id ? "Assigned driver" : "Unassigned")) + '</strong>' +
+        '<button type="button" class="secondary fleet-edit-button" onclick="editVehicle(\'' + escapeText(v.id) + '\\')">EDIT VEHICLE</button></div></article>';
+    }).join("") : '<div class="fleet-empty">No vehicles in the fleet yet. Add the first vehicle below.</div>';
+  }
   if (!vehicles.length) rows.innerHTML = '<tr><td colspan="7">No vehicles added yet.</td></tr>';
   else rows.innerHTML = vehicles.map(v => {
     const driver = activeDrivers.find(d => d.id === v.driver_id);
@@ -1912,8 +1947,8 @@ async function loadVehicles() {
       '</td><td>' + escapeText(v.plate_number || "") +
       '</td><td>' + escapeText(driver?.full_name || (v.driver_id || "Unassigned")) +
       '</td><td>' + escapeText((v.status || "active").toUpperCase()) +
-      '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\')">EDIT</button>' +
-      '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\')">REMOVE</button></td></tr>';
+      '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\\')">EDIT</button>' +
+      '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\\')">REMOVE</button></td></tr>';
   }).join("");
   if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
 }
