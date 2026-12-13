@@ -116,3 +116,23 @@ async function loadCustomerBookingRequests() {
   target.querySelectorAll("[data-customer-call]").forEach(button => button.addEventListener("click", () => { location.href = "tel:" + button.dataset.customerCall; }));
   message.textContent = data.length + " customer request(s).";
 }
+
+function yesbossExportExcel(filename, sheetName, headers, rows) {
+  if (!Array.isArray(headers) || !Array.isArray(rows)) {
+    alert("There is no report data to export.");
+    return;
+  }
+  if (typeof XLSX === "undefined") {
+    alert("Excel export library is unavailable. Check your internet connection and try again.");
+    return;
+  }
+  const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  sheet["!autofilter"] = { ref: XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(rows.length,1),c:headers.length-1}}) };
+  sheet["!cols"] = headers.map((header, index) => ({
+    wch: Math.min(34, Math.max(14, String(header).length + 3,
+      ...rows.slice(0,100).map(row => String(row[index] ?? "").length + 2)))
+  }));
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, String(sheetName || "Report").slice(0,31));
+  XLSX.writeFile(book, filename, { compression: true });
+}
