@@ -624,7 +624,7 @@ async function showDashboard(profile) {
 
       <div class="card" id="businessReports">
         <div class="topline">
-          <h3>Business Reports</h3>
+          <h3>Daily & Periodic Business Reports</h3>
           <button class="secondary" type="button" onclick="loadBusinessReports()">REFRESH REPORTS</button>
         </div>
         <div class="stats">
@@ -633,6 +633,7 @@ async function showDashboard(profile) {
           <div class="stat"><span>Assigned</span><strong id="reportAssigned">—</strong></div>
           <div class="stat"><span>Unassigned</span><strong id="reportUnassigned">—</strong></div>
         </div>
+        <p class="muted">Today's report is generated automatically when the office dashboard loads. Choose a date range to review weekly or monthly performance and export the results.</p>
         <div class="topline">
           <div><label for="reportStartDate">From Date</label><input id="reportStartDate" type="date"></div>
           <div><label for="reportEndDate">To Date</label><input id="reportEndDate" type="date"></div>
@@ -946,8 +947,7 @@ Date: 13-DEC-2026"></textarea>
   const reportStart = document.getElementById("reportStartDate");
   const reportEnd = document.getElementById("reportEndDate");
   const todayForReport = new Date();
-  const monthStart = new Date(todayForReport.getFullYear(), todayForReport.getMonth(), 1);
-  if (reportStart) reportStart.value = monthStart.toLocaleDateString("en-CA");
+  if (reportStart) reportStart.value = todayForReport.toLocaleDateString("en-CA");
   if (reportEnd) reportEnd.value = todayForReport.toLocaleDateString("en-CA");
 
   setupBookingNotifications();
