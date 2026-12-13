@@ -47,6 +47,38 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Generate YESBOSS Android launcher icons
+        run: |
+          npm install --no-save sharp@0.34.5
+          node <<'NODE'
+          const sharp = require('sharp');
+          const fs = require('fs');
+          const path = require('path');
+          const density = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+          (async () => {
+            for (const [name, scale] of Object.entries(density)) {
+              const dir = path.join('android/app/src/main/res', 'mipmap-' + name + '-v4');
+              fs.mkdirSync(dir, { recursive: true });
+              const iconSize = Math.round(48 * scale);
+              const foregroundSize = Math.round(108 * scale);
+              await sharp('public/yesboss-icon.svg').resize(iconSize, iconSize).png().toFile(path.join(dir, 'ic_launcher.png'));
+              await sharp('public/yesboss-icon.svg').resize(iconSize, iconSize).png().toFile(path.join(dir, 'ic_launcher_round.png'));
+              await sharp('public/yesboss-foreground.svg').resize(foregroundSize, foregroundSize).png().toFile(path.join(dir, 'ic_launcher_foreground.png'));
+            }
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          cat > android/app/src/main/res/values/yesboss_colors.xml <<'XML'
+          <resources><color name="yesboss_icon_background">#071522</color></resources>
+          XML
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/yesboss_icon_background"/>
+            <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
       - name: Sync Capacitor assets
         run: npx cap sync android
 
