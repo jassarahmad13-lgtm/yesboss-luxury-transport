@@ -79,6 +79,26 @@ function appStyles() {
     html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
     body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% -18%,#24445b 0%,#0c2031 46%,#06111d 100%);color:#edf3f7;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.1px}
     .header{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 14px 15px;background:linear-gradient(135deg,#050d16,#132b3c 55%,#07131f);border-bottom:1px solid rgba(216,189,134,.62);box-shadow:0 8px 28px #0004}
+    .brand-home-button{border:0;background:transparent;padding:0;margin:0;min-height:0;color:inherit;cursor:pointer}
+    .brand-home-button:focus-visible{outline:2px solid var(--yb-gold);outline-offset:5px}
+    .yb-brand-experience{position:fixed;inset:0;z-index:100000;background:#030a12;display:grid;place-items:center;padding:16px;animation:ybFadeIn .35s ease}
+    .yb-experience-scene{position:relative;overflow:hidden;width:min(100%,900px);min-height:min(680px,92vh);border:1px solid #b99b6155;border-radius:26px;background:radial-gradient(ellipse at 50% 25%,#28485b 0%,#102536 42%,#050d17 100%);display:grid;place-items:center;text-align:center}
+    .yb-experience-glow{position:absolute;width:65vw;height:65vw;max-width:520px;max-height:520px;border-radius:50%;background:#d8bd8610;filter:blur(25px);animation:ybPulse 4s ease-in-out infinite}
+    .yb-experience-copy{position:relative;z-index:3;padding:30px 18px 150px}
+    .yb-experience-mark{width:82px;height:82px;margin:0 auto 24px;border:2px solid #d8bd86;border-radius:22px 7px 22px 7px;display:grid;place-items:center;color:#e8d2a6;font:700 58px Georgia,serif;box-shadow:0 0 40px #d8bd8630}
+    .yb-experience-copy h1{font-size:clamp(28px,6vw,52px);letter-spacing:3px;margin:12px 0;color:#f4ead5}
+    .yb-experience-copy h1 span{color:#dfc28d}
+    .yb-experience-copy>p:not(.eyebrow){color:#c0d0da;letter-spacing:3px}
+    .yb-experience-copy button{margin-top:24px;min-width:180px}
+    .yb-experience-close{position:absolute;right:16px;top:14px;z-index:5;background:#183348;color:#fff;border:1px solid #7890a0;font-size:25px;min-width:44px}
+    .yb-experience-road{position:absolute;bottom:0;left:0;right:0;height:180px;background:linear-gradient(180deg,#142a38,#050a10);clip-path:polygon(35% 0,65% 0,100% 100%,0 100%)}
+    .yb-road-lines{position:absolute;left:49%;top:35px;width:3px;height:145px;background:repeating-linear-gradient(to bottom,#d8bd86 0 22px,transparent 22px 42px);opacity:.8;animation:ybRoadMove 1.2s linear infinite}
+    .yb-experience-car{position:absolute;z-index:2;bottom:74px;left:50%;width:230px;height:62px;transform:translateX(-50%);border:1px solid #d8bd86;border-radius:55px 70px 18px 18px;background:linear-gradient(160deg,#d7e0e5,#5f7481 45%,#162a38 80%);box-shadow:0 14px 36px #000b;animation:ybCarArrive 2.4s cubic-bezier(.2,.7,.2,1) both}
+    .yb-car-window{position:absolute;left:56px;top:7px;width:115px;height:25px;border-radius:50px 55px 5px 5px;background:linear-gradient(120deg,#a9c1ce,#172e40);border:1px solid #d6c18e}
+    .yb-car-wheel{position:absolute;bottom:-10px;width:34px;height:34px;border-radius:50%;background:#080d12;border:5px solid #778894}
+    .yb-car-wheel.one{left:34px}.yb-car-wheel.two{right:34px}
+    @keyframes ybFadeIn{from{opacity:0}to{opacity:1}}@keyframes ybPulse{50%{transform:scale(1.12);opacity:.55}}@keyframes ybRoadMove{to{background-position:0 42px}}@keyframes ybCarArrive{from{transform:translate(-50%,70px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+
     .brand-lockup{display:flex;align-items:center;gap:12px}
     .brand-mark{width:46px;height:46px;border:1.5px solid var(--yb-gold);border-radius:14px 5px 14px 5px;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#1b3a50,#091724);box-shadow:0 5px 20px #0005,inset 0 0 15px #d8bd861c}
     .brand-mark span{font-family:Georgia,serif;font-size:29px;font-weight:700;line-height:1;color:var(--yb-gold);transform:translateY(-1px)}
@@ -116,6 +136,16 @@ function appStyles() {
     .empty-state{text-align:center;padding:28px 16px;color:#d9e4eb;background:#0b1c2a;border:1px dashed #526b7c;border-radius:14px}
     .empty-state p{color:#aebfca;margin-bottom:0}
     .driver-welcome{border-color:#d8bd8655}
+    .driver-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+    .driver-category-grid button{display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;align-items:center;text-align:left;gap:2px 10px;min-height:76px;margin:0;padding:12px;background:linear-gradient(120deg,#17364c,#0d2233);border:1px solid #476175;color:#eaf0f4}
+    .driver-category-grid button>span{grid-row:1/3;font-size:24px;color:#e0c48f}
+    .driver-category-grid button strong{font-size:13px}
+    .driver-category-grid button small{font-size:10px;color:#aec1ce;font-weight:400}
+    .driver-tools-row{display:flex;gap:8px;margin-bottom:12px}
+    .driver-tools-row input{flex:1;min-width:0;margin:0}
+    .driver-tools-row button{margin:0}
+    @media(max-width:700px){.driver-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.driver-tools-row button{padding:8px;font-size:11px}}
+
     .driver-nav{margin-bottom:14px}
     #bookingFormCard{scroll-margin-top:12px}
     #yesbossNotificationHost{position:fixed;top:12px;right:12px;z-index:99999;width:min(360px,calc(100vw - 24px))}
@@ -129,13 +159,35 @@ function appStyles() {
 function appHeader() {
   return `
     <div class="header">
-      <div class="brand-lockup">
-        <div class="brand-mark" aria-label="YESBOSS logo"><span>Y</span><i></i></div>
+      <button type="button" class="brand-lockup brand-home-button" onclick="showBrandExperience()" aria-label="Open YESBOSS welcome experience">
+        <div class="brand-mark"><span>Y</span><i></i></div>
         <div class="brand-copy"><h1>YESBOSS</h1><p>LUXURY TRANSPORT LLC</p></div>
-      </div>
+      </button>
       <div class="brand-tagline">PREMIUM FLEET & CHAUFFEUR MANAGEMENT</div>
     </div>
   `;
+}
+
+function showBrandExperience() {
+  if (document.getElementById("yesbossBrandExperience")) return;
+  const layer = document.createElement("div");
+  layer.id = "yesbossBrandExperience";
+  layer.className = "yb-brand-experience";
+  layer.innerHTML = `
+    <div class="yb-experience-scene">
+      <button type="button" class="yb-experience-close" aria-label="Close welcome screen" onclick="document.getElementById('yesbossBrandExperience')?.remove()">×</button>
+      <div class="yb-experience-glow"></div>
+      <div class="yb-experience-road"><div class="yb-road-lines"></div></div>
+      <div class="yb-experience-car" aria-hidden="true"><div class="yb-car-window"></div><div class="yb-car-wheel one"></div><div class="yb-car-wheel two"></div></div>
+      <div class="yb-experience-copy">
+        <div class="yb-experience-mark">Y</div>
+        <p class="eyebrow">PREMIUM MOBILITY · FLEET · CHAUFFEUR</p>
+        <h1>WELCOME TO <span>YESBOSS</span></h1>
+        <p>Luxury Transport LLC</p>
+        <button type="button" onclick="document.getElementById('yesbossBrandExperience')?.remove()">CONTINUE</button>
+      </div>
+    </div>`;
+  document.body.appendChild(layer);
 }
 
 function escapeText(value) {
@@ -1453,14 +1505,13 @@ async function showDriverDashboard(profile) {
           <button class="secondary" onclick="logoutUser()">LOGOUT</button>
         </div>
       </div>
-      <div class="quick-nav driver-nav">
-        <button type="button" onclick="setDriverBookingFilter('upcoming')">◷ Upcoming</button>
-        <button type="button" onclick="setDriverBookingFilter('today')">▣ Today</button>
-        <button type="button" onclick="setDriverBookingFilter('history')">✓ History</button>
-        <button type="button" onclick="setDriverBookingFilter('all')">▤ All Trips</button>
-        <button type="button" onclick="loadDriverBookings()">↻ Refresh</button>
+      <div class="driver-category-grid">
+        <button type="button" onclick="setDriverBookingFilter('upcoming')"><span>◷</span><strong>Upcoming Trips</strong><small>Next assigned journeys</small></button>
+        <button type="button" onclick="setDriverBookingFilter('today')"><span>▣</span><strong>Today's Schedule</strong><small>Today's pickups</small></button>
+        <button type="button" onclick="setDriverBookingFilter('history')"><span>✓</span><strong>Trip History</strong><small>Completed & past trips</small></button>
+        <button type="button" onclick="setDriverBookingFilter('all')"><span>▤</span><strong>All Assignments</strong><small>Your full trip list</small></button>
       </div>
-      <input id="myTripSearch" type="search" placeholder="Search my bookings, guest, reference or location" oninput="loadDriverBookings()">
+      <div class="driver-tools-row"><input id="myTripSearch" type="search" placeholder="Search my bookings, guest, reference or location" oninput="loadDriverBookings()"><button type="button" class="secondary" onclick="loadDriverBookings()">↻ REFRESH</button></div>
       <div class="stats driver-stats">
         <div class="stat"><span>My Assigned Trips</span><strong id="driverTripCount">—</strong></div>
         <div class="stat"><span>Next Pickup</span><strong id="driverNextTrip">—</strong></div>
