@@ -504,11 +504,13 @@ function showOfficeSection(id) {
 function openBookingForm() {
   const panel = document.getElementById("bookingFormCard");
   if (!panel) return;
+  showOfficeSection("bookingFormCard");
   panel.style.display = "block";
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
   document.getElementById("guestName")?.focus({ preventScroll: true });
 }
 function closeBookingForm() {
+  showOfficeSection("officeOverview");
   const panel = document.getElementById("bookingFormCard");
   if (panel) panel.style.display = "none";
 }
@@ -752,7 +754,7 @@ Transfer: Arrival
 Pickup time: 6:45 PM
 Date: 13-DEC-2026"></textarea>
         <label><input id="bulkAutoAssign" type="checkbox" checked> Automatically assign available drivers (basic schedule + workload balancing)</label>
-        <p class="muted">The first version checks active drivers and avoids bookings within 90 minutes of another trip. It does not yet calculate live road distance or traffic. If no driver is available, the booking stays Pending.</p>
+        <p class="muted">Dispatch checks active drivers, matching active vehicle class (Sedan / SUV / Van), existing driver and vehicle schedules, a 90-minute buffer, and balances daily / recent workload. Live GPS, road distance, traffic and flight API tracking are future integrations. If no suitable driver + vehicle is available, the booking stays Pending.</p>
         <button type="button" onclick="previewBulkBookings()">PREVIEW BOOKINGS</button>
         <div id="bulkBookingPreview" class="muted"></div>
         <button type="button" id="bulkImportButton" class="full" onclick="importBulkBookings()" disabled>IMPORT & ASSIGN BOOKINGS</button>
@@ -771,6 +773,12 @@ Date: 13-DEC-2026"></textarea>
           <select id="tripType" required>
             <option value="arrival">Arrival</option>
             <option value="departure">Departure</option>
+          </select>
+          <label>Required Vehicle Class *</label>
+          <select id="requiredVehicleType" required>
+            <option value="Sedan">Sedan / Standard</option>
+            <option value="SUV">SUV / Premium Family</option>
+            <option value="Van">Van / Large Family & Luggage</option>
           </select>
 
           <label>Pickup Location *</label>
@@ -995,7 +1003,11 @@ function parseOneBulkBooking(block) {
     if (driverMatch && !/vehicle|details/i.test(driverMatch[1])) driverName = driverMatch[1].trim();
   }
   const tripText = transfer.toLowerCase();
-  const tripType = /depart|drop.?off|hotel to airport/i.test(tripText) ? "departure" : "arrival";
+  let tripType = "";
+  if (/depart|drop.?off|hotel to airport|hotel pickup/i.test(tripText)) tripType = "departure";
+  else if (/arriv|airport to hotel|airport pickup/i.test(tripText)) tripType = "arrival";
+  const vehicleText = (bulkFindValue(block, ["vehicle type","car type","vehicle category"]) || block.match(/\\b(SUV|Sedan|Van|Viano|Family Van)\\b/i)?.[0] || "Sedan").toLowerCase();
+  const requiredVehicleType = /suv/i.test(vehicleText) ? "SUV" : /van|viano|family/i.test(vehicleText) ? "Van" : "Sedan";
   const date = bulkNormalizeDate(rawDate);
   const time = bulkNormalizeTime(rawTime);
   const errors = [];
@@ -1004,6 +1016,7 @@ function parseOneBulkBooking(block) {
   if (!dropoff) errors.push("To / drop-off missing");
   if (!date) errors.push("Date missing or unsupported");
   if (!time) errors.push("Pickup time missing or unsupported");
+  if (!transfer || !tripType) errors.push("Transfer must clearly say Arrival or Departure");
   let assignedDriver = "";
   if (driverName) {
     const match = activeDrivers.find(d => String(d.full_name || "").trim().toLowerCase() === driverName.toLowerCase()
@@ -1015,6 +1028,7 @@ function parseOneBulkBooking(block) {
     guest_name: guest, guest_phone: phone, trip_type: tripType,
     pickup_location: pickup, dropoff_location: dropoff,
     flight_number: flight, booking_date: date, pickup_time: time,
+    required_vehicle_type: requiredVehicleType,
     source_reference: reference, assigned_driver: assignedDriver,
     _driver_name: driverName, _errors: errors
   };
@@ -1042,11 +1056,12 @@ function previewBulkBookings() {
   const invalid = bulkParsedBookings.filter(x => x._errors.length).length;
   preview.innerHTML = `
     <p><strong>${bulkParsedBookings.length} booking(s) detected.</strong> ${invalid} need correction.</p>
-    <div class="table-wrap"><table><thead><tr><th>#</th><th>Guest</th><th>Pickup → Drop-off</th><th>Date / Time</th><th>Driver</th><th>Validation</th></tr></thead>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Guest</th><th>Pickup → Drop-off</th><th>Date / Time</th><th>Vehicle</th><th>Driver</th><th>Validation</th></tr></thead>
     <tbody>${bulkParsedBookings.map((b,i) => `
       <tr><td>${i+1}</td><td>${escapeText(b.guest_name || "—")}</td>
       <td>${escapeText(b.pickup_location || "—")} → ${escapeText(b.dropoff_location || "—")}</td>
       <td>${escapeText(b.booking_date || "—")} / ${escapeText(b.pickup_time || "—")}</td>
+      <td>${escapeText(b.required_vehicle_type || "Sedan")}</td>
       <td>${escapeText(b._driver_name || (document.getElementById("bulkAutoAssign").checked ? "Auto assign" : "Unassigned"))}</td>
       <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div>`;
   button.disabled = invalid > 0;
@@ -1117,6 +1132,7 @@ async function createBooking(event) {
   const bookingDate = document.getElementById("bookingDate").value;
   const pickupTime = document.getElementById("pickupTime").value;
   const driverId = document.getElementById("assignedDriver").value;
+  const requiredVehicleType = document.getElementById("requiredVehicleType").value;
 
   if (!guestName || !pickup || !dropoff || !bookingDate || !pickupTime) {
     message.textContent = "Please complete all required fields.";
@@ -1129,6 +1145,22 @@ async function createBooking(event) {
   if (!validDriver) {
     message.textContent = "Please select a valid active driver.";
     return;
+  }
+
+  let assignedVehicleId = null;
+  if (driverId) {
+    const vehicleResult = await db.from("vehicles")
+      .select("id, vehicle_type")
+      .eq("driver_id", driverId)
+      .eq("status", "active")
+      .eq("vehicle_type", requiredVehicleType)
+      .limit(1)
+      .maybeSingle();
+    if (vehicleResult.error || !vehicleResult.data) {
+      message.textContent = "This driver does not have an active " + requiredVehicleType + " assigned. Choose another driver or vehicle class.";
+      return;
+    }
+    assignedVehicleId = vehicleResult.data.id;
   }
 
   const datePart = bookingDate.replace(/-/g, "");
@@ -1149,6 +1181,8 @@ async function createBooking(event) {
     booking_date: bookingDate,
     pickup_time: pickupTime,
     assigned_driver: driverId || null,
+    assigned_vehicle_id: assignedVehicleId,
+    required_vehicle_type: requiredVehicleType,
     status: driverId ? "assigned" : "pending",
     created_by: currentUser.id,
     assigned_by: driverId ? currentUser.id : null
@@ -1299,8 +1333,11 @@ async function showDriverDashboard(profile) {
         </div>
       </div>
       <div class="quick-nav driver-nav">
-        <button type="button" onclick="document.getElementById('driverBookings')?.scrollIntoView({behavior:'smooth'})">▤ My Trips</button>
-        <button type="button" onclick="loadDriverBookings()">↻ Refresh Trips</button>
+        <button type="button" onclick="setDriverBookingFilter('upcoming')">◷ Upcoming</button>
+        <button type="button" onclick="setDriverBookingFilter('today')">▣ Today</button>
+        <button type="button" onclick="setDriverBookingFilter('history')">✓ History</button>
+        <button type="button" onclick="setDriverBookingFilter('all')">▤ All Trips</button>
+        <button type="button" onclick="loadDriverBookings()">↻ Refresh</button>
       </div>
       <div class="stats driver-stats">
         <div class="stat"><span>My Assigned Trips</span><strong id="driverTripCount">—</strong></div>
@@ -1327,6 +1364,12 @@ async function showDriverDashboard(profile) {
   await loadDriverBookings();
 }
 
+let driverBookingFilter = "upcoming";
+function setDriverBookingFilter(filter) {
+  driverBookingFilter = ["upcoming","today","history","all"].includes(filter) ? filter : "upcoming";
+  loadDriverBookings();
+}
+
 async function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
 
@@ -1345,17 +1388,26 @@ async function loadDriverBookings() {
     return;
   }
 
+  const allBookings = data || [];
+  const today = new Date().toLocaleDateString("en-CA");
+  const terminal = item => ["completed","cancelled","rejected"].includes(String(item.status || "").toLowerCase());
   const countNode = document.getElementById("driverTripCount");
   const nextNode = document.getElementById("driverNextTrip");
-  if (countNode) countNode.textContent = String(data?.length || 0);
-  const nextBooking = (data || []).find(item => !["completed","cancelled","rejected"].includes(String(item.status || "").toLowerCase()));
-  if (nextNode) nextNode.textContent = nextBooking?.pickup_time || "—";
-  if (!data || data.length === 0) {
-    container.innerHTML = '<div class="empty-state"><strong>No trips assigned yet</strong><p>Your new assignments will appear here.</p></div>';
+  if (countNode) countNode.textContent = String(allBookings.filter(item => !terminal(item)).length);
+  const nextBooking = allBookings.find(item => !terminal(item) && item.booking_date >= today);
+  if (nextNode) nextNode.textContent = nextBooking ? (nextBooking.booking_date + " " + String(nextBooking.pickup_time || "").slice(0,5)) : "—";
+  const visibleBookings = allBookings.filter(item => {
+    if (driverBookingFilter === "today") return item.booking_date === today && !terminal(item);
+    if (driverBookingFilter === "history") return terminal(item) || item.booking_date < today;
+    if (driverBookingFilter === "upcoming") return item.booking_date >= today && !terminal(item);
+    return true;
+  });
+  if (!visibleBookings.length) {
+    container.innerHTML = '<div class="empty-state"><strong>No trips in this view</strong><p>New assignments and trip updates will appear here.</p></div>';
     return;
   }
 
-  container.innerHTML = data.map(booking => `
+  container.innerHTML = visibleBookings.map(booking => `
     <div class="card">
       <h3>${escapeText(booking.booking_reference || "")}</h3>
 
