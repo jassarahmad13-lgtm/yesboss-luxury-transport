@@ -98,6 +98,25 @@ function appStyles() {
     .yb-car-wheel{position:absolute;bottom:-10px;width:34px;height:34px;border-radius:50%;background:#080d12;border:5px solid #778894}
     .yb-car-wheel.one{left:34px}.yb-car-wheel.two{right:34px}
     @keyframes ybFadeIn{from{opacity:0}to{opacity:1}}@keyframes ybPulse{50%{transform:scale(1.12);opacity:.55}}@keyframes ybRoadMove{to{background-position:0 42px}}@keyframes ybCarArrive{from{transform:translate(-50%,70px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+    .yb-postlogin{background:#030a12}.yb-cinematic-scene{background:linear-gradient(180deg,#173449,#0b1d2d 53%,#050b12);isolation:isolate}
+    .yb-cinematic-horizon{position:absolute;inset:12% 0 35%;background:radial-gradient(ellipse at 50% 75%,#d8bd8628,transparent 58%);animation:ybHorizon 5s ease-in-out infinite alternate}
+    .yb-cinematic-road{position:absolute;bottom:-2px;left:0;right:0;height:48%;background:linear-gradient(180deg,#172a36,#03070c);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);overflow:hidden}
+    .yb-cinematic-road i{position:absolute;left:50%;width:4px;height:35%;background:#e7d3a1;transform:translateX(-50%);animation:ybRoadDash 1.1s linear infinite}
+    .yb-cinematic-road i:nth-child(1){top:8%}.yb-cinematic-road i:nth-child(2){top:48%;animation-delay:-.35s}.yb-cinematic-road i:nth-child(3){top:88%;animation-delay:-.7s}
+    .yb-fleet-car{position:absolute;z-index:2;bottom:18%;left:50%;border-radius:60% 55% 18% 18%;transform:translateX(-50%);box-shadow:0 18px 35px #000a}
+    .yb-fleet-car-front{width:min(46vw,300px);height:80px;background:linear-gradient(155deg,#edf1f0,#788995 45%,#172a38 82%);border:1px solid #d8bd86;animation:ybFleetArrive 2s cubic-bezier(.16,.7,.2,1) both}
+    .yb-fleet-car-front span{position:absolute;left:24%;top:8px;width:52%;height:29px;border-radius:60% 60% 8px 8px;background:linear-gradient(110deg,#b9d0d9,#172d40);border:1px solid #d7c18e}
+    .yb-fleet-car-front i,.yb-fleet-car-front b{position:absolute;bottom:-9px;width:34px;height:34px;border:5px solid #82919a;border-radius:50%;background:#080d12}
+    .yb-fleet-car-front i{left:13%}.yb-fleet-car-front b{right:13%}
+    .yb-fleet-car-back{width:min(36vw,235px);height:56px;bottom:25%;left:23%;opacity:.55;background:linear-gradient(150deg,#c6d1d6,#314b5d);animation:ybFleetBack 3s ease-out both}
+    .yb-cinematic-copy{position:relative;z-index:4;text-align:center;padding:55px 18px 210px}
+    .yb-cinematic-copy h1{font:700 clamp(36px,8vw,68px) Georgia,serif;letter-spacing:8px;margin:8px 0;color:#f2e6cc}.yb-cinematic-copy h1 span{color:#d8bd86}
+    .yb-role-line{color:#f1d9a9;font-size:clamp(14px,3vw,20px);letter-spacing:3px;font-weight:800;margin:18px 0 8px}
+    .yb-role-tagline{color:#c7d5de;letter-spacing:2px;font-size:12px}.yb-cinematic-copy small{display:block;color:#a8bbc8;letter-spacing:2px;margin-top:18px}
+    .yb-skip-intro{position:absolute;z-index:8;right:18px;top:18px;background:#10283acc;border:1px solid #d8bd8670;color:#f1e4c8;font-size:11px;min-height:38px}
+    .yb-intro-progress{position:absolute;z-index:8;bottom:0;left:0;right:0;height:3px;background:#ffffff18}.yb-intro-progress i{display:block;width:100%;height:100%;background:#d8bd86;transform-origin:left;animation:ybIntroProgress 12s linear forwards}
+    @keyframes ybHorizon{to{opacity:.45;transform:scale(1.1)}}@keyframes ybRoadDash{to{transform:translate(0,150px)}}@keyframes ybFleetArrive{from{transform:translate(-50%,80px) scale(.7);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}@keyframes ybFleetBack{from{transform:translateX(-70px);opacity:0}to{transform:translateX(0);opacity:.55}}@keyframes ybIntroProgress{to{transform:scaleX(0)}}
+
 
     .brand-lockup{display:flex;align-items:center;gap:12px}
     .brand-mark{width:46px;height:46px;border:1.5px solid var(--yb-gold);border-radius:14px 5px 14px 5px;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#1b3a50,#091724);box-shadow:0 5px 20px #0005,inset 0 0 15px #d8bd861c}
@@ -188,6 +207,48 @@ function showBrandExperience() {
       </div>
     </div>`;
   document.body.appendChild(layer);
+}
+
+function showRoleWelcome(profile) {
+  return new Promise(resolve => {
+    const role = String(profile?.role || "team").toLowerCase();
+    const scenes = {
+      admin: ["WELCOME BACK", "YOUR FLEET. YOUR CONTROL.", "YESBOSS ADMIN"],
+      manager: ["WELCOME BACK", "EVERY JOURNEY, IN SYNC.", "YESBOSS OPERATIONS"],
+      driver: ["READY FOR THE ROAD?", "YOUR NEXT JOURNEY STARTS HERE.", "YESBOSS CHAUFFEUR"],
+      customer: ["WELCOME TO YESBOSS", "YOUR RIDE, MADE PREMIUM.", "YESBOSS CUSTOMER"],
+      company: ["WELCOME TO YESBOSS", "MOVE YOUR BUSINESS FORWARD.", "YESBOSS CORPORATE"]
+    };
+    const copy = scenes[role] || scenes.manager;
+    const layer = document.createElement("div");
+    layer.id = "yesbossPostLoginWelcome";
+    layer.className = "yb-brand-experience yb-postlogin";
+    layer.innerHTML = `
+      <div class="yb-experience-scene yb-cinematic-scene">
+        <div class="yb-experience-glow"></div><div class="yb-cinematic-horizon"></div>
+        <div class="yb-cinematic-road"><i></i><i></i><i></i></div>
+        <div class="yb-fleet-car yb-fleet-car-back" aria-hidden="true"></div>
+        <div class="yb-fleet-car yb-fleet-car-front" aria-hidden="true"><span></span><i></i><b></b></div>
+        <div class="yb-cinematic-copy">
+          <div class="yb-experience-mark">Y</div><p class="eyebrow">LUXURY TRANSPORT LLC</p>
+          <h1>YES<span>BOSS</span></h1><p class="yb-role-line">${copy[0]}</p>
+          <p class="yb-role-tagline">${copy[1]}</p><small>${copy[2]}</small>
+        </div>
+        <button type="button" class="yb-skip-intro" id="ybSkipIntro">SKIP INTRO&nbsp; ›</button>
+        <div class="yb-intro-progress"><i></i></div>
+      </div>`;
+    document.body.appendChild(layer);
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(timer);
+      layer.remove();
+      resolve();
+    };
+    const timer = window.setTimeout(finish, 12000);
+    layer.querySelector("#ybSkipIntro").addEventListener("click", finish);
+  });
 }
 
 function escapeText(value) {
@@ -462,6 +523,7 @@ async function loadUserProfile(user) {
       return;
     }
 
+    await showRoleWelcome(profile);
     await showDriverDashboard(profile);
     return;
   }
@@ -471,6 +533,7 @@ async function loadUserProfile(user) {
     return;
   }
 
+  await showRoleWelcome(profile);
   await showDashboard(profile);
 }
 
