@@ -4,6 +4,102 @@ const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+let yesbossPushReady = false;
+
+function getPushDeviceId() {
+  const key = "yesboss_push_device_id";
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : "yb-push-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
+async function openYesbossBookingFromPush(data = {}) {
+  const bookingId = String(data.booking_id || "");
+  const bookingReference = String(data.booking_reference || "");
+  if (currentProfile?.role === "driver") {
+    const search = document.getElementById("myTripSearch");
+    if (search && bookingReference) search.value = bookingReference;
+    if (typeof loadDriverBookings === "function") await loadDriverBookings();
+    return;
+  }
+  if (bookingId && document.getElementById("bookingDetails") &&
+      typeof showBookingDetails === "function") {
+    await showBookingDetails(bookingId);
+  }
+}
+
+async function registerYesbossPushNotifications(user, role) {
+  if (yesbossPushReady) return;
+  const plugin = window.Capacitor?.Plugins?.PushNotifications;
+  const isNative = !!window.Capacitor?.isNativePlatform?.();
+  if (!isNative || !plugin || !user?.id) return;
+
+  try {
+    await plugin.addListener("registration", async (tokenResult) => {
+      const token = tokenResult?.value || tokenResult?.token;
+      if (!token) return;
+      const now = new Date().toISOString();
+      const { error } = await db.from("push_device_tokens").upsert({
+        user_id: user.id,
+        device_id: getPushDeviceId(),
+        fcm_token: token,
+        platform: "android",
+        is_active: true,
+        updated_at: now,
+        last_seen_at: now
+      }, { onConflict: "user_id,device_id" });
+      if (error) console.error("YESBOSS push token save failed:", error.message);
+    });
+
+    await plugin.addListener("registrationError", (error) => {
+      console.error("YESBOSS push registration failed:", error);
+    });
+
+    await plugin.addListener("pushNotificationReceived", (notification) => {
+      window.dispatchEvent(new CustomEvent("yesboss:push-received", { detail: notification }));
+    });
+
+    await plugin.addListener("pushNotificationActionPerformed", async (action) => {
+      const data = action?.notification?.data || {};
+      await openYesbossBookingFromPush(data);
+    });
+
+    if (role === "android" || role === "driver" || role === "admin" || role === "manager") {
+      try {
+        await plugin.createChannel({
+          id: "yesboss-bookings",
+          name: "YESBOSS Bookings",
+          description: "New bookings and trip status updates",
+          importance: 5,
+          sound: "default",
+          vibration: true
+        });
+      } catch (channelError) {
+        console.warn("YESBOSS notification channel setup:", channelError);
+      }
+    }
+
+    let permission = await plugin.checkPermissions();
+    if (permission.receive !== "granted") {
+      permission = await plugin.requestPermissions();
+    }
+    if (permission.receive !== "granted") {
+      console.warn("YESBOSS notifications are disabled by the device user.");
+      return;
+    }
+
+    await plugin.register();
+    yesbossPushReady = true;
+  } catch (error) {
+    console.error("YESBOSS push setup failed:", error);
+  }
+}
+
 let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
@@ -79,6 +175,45 @@ function appStyles() {
     html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
     body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% -18%,#24445b 0%,#0c2031 46%,#06111d 100%);color:#edf3f7;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.1px}
     .header{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 14px 15px;background:linear-gradient(135deg,#050d16,#132b3c 55%,#07131f);border-bottom:1px solid rgba(216,189,134,.62);box-shadow:0 8px 28px #0004}
+    .brand-home-button{border:0;background:transparent;padding:0;margin:0;min-height:0;color:inherit;cursor:pointer}
+    .brand-home-button:focus-visible{outline:2px solid var(--yb-gold);outline-offset:5px}
+    .yb-brand-experience{position:fixed;inset:0;z-index:100000;background:#030a12;display:grid;place-items:center;padding:16px;animation:ybFadeIn .35s ease}
+    .yb-experience-scene{position:relative;overflow:hidden;width:min(100%,900px);min-height:min(680px,92vh);border:1px solid #b99b6155;border-radius:26px;background:radial-gradient(ellipse at 50% 25%,#28485b 0%,#102536 42%,#050d17 100%);display:grid;place-items:center;text-align:center}
+    .yb-experience-glow{position:absolute;width:65vw;height:65vw;max-width:520px;max-height:520px;border-radius:50%;background:#d8bd8610;filter:blur(25px);animation:ybPulse 4s ease-in-out infinite}
+    .yb-experience-copy{position:relative;z-index:3;padding:30px 18px 150px}
+    .yb-experience-mark{width:82px;height:82px;margin:0 auto 24px;border:2px solid #d8bd86;border-radius:22px 7px 22px 7px;display:grid;place-items:center;color:#e8d2a6;font:700 58px Georgia,serif;box-shadow:0 0 40px #d8bd8630}
+    .yb-experience-copy h1{font-size:clamp(28px,6vw,52px);letter-spacing:3px;margin:12px 0;color:#f4ead5}
+    .yb-experience-copy h1 span{color:#dfc28d}
+    .yb-experience-copy>p:not(.eyebrow){color:#c0d0da;letter-spacing:3px}
+    .yb-experience-copy button{margin-top:24px;min-width:180px}
+    .yb-experience-close{position:absolute;right:16px;top:14px;z-index:5;background:#183348;color:#fff;border:1px solid #7890a0;font-size:25px;min-width:44px}
+    .yb-experience-road{position:absolute;bottom:0;left:0;right:0;height:180px;background:linear-gradient(180deg,#142a38,#050a10);clip-path:polygon(35% 0,65% 0,100% 100%,0 100%)}
+    .yb-road-lines{position:absolute;left:49%;top:35px;width:3px;height:145px;background:repeating-linear-gradient(to bottom,#d8bd86 0 22px,transparent 22px 42px);opacity:.8;animation:ybRoadMove 1.2s linear infinite}
+    .yb-experience-car{position:absolute;z-index:2;bottom:74px;left:50%;width:230px;height:62px;transform:translateX(-50%);border:1px solid #d8bd86;border-radius:55px 70px 18px 18px;background:linear-gradient(160deg,#d7e0e5,#5f7481 45%,#162a38 80%);box-shadow:0 14px 36px #000b;animation:ybCarArrive 2.4s cubic-bezier(.2,.7,.2,1) both}
+    .yb-car-window{position:absolute;left:56px;top:7px;width:115px;height:25px;border-radius:50px 55px 5px 5px;background:linear-gradient(120deg,#a9c1ce,#172e40);border:1px solid #d6c18e}
+    .yb-car-wheel{position:absolute;bottom:-10px;width:34px;height:34px;border-radius:50%;background:#080d12;border:5px solid #778894}
+    .yb-car-wheel.one{left:34px}.yb-car-wheel.two{right:34px}
+    @keyframes ybFadeIn{from{opacity:0}to{opacity:1}}@keyframes ybPulse{50%{transform:scale(1.12);opacity:.55}}@keyframes ybRoadMove{to{background-position:0 42px}}@keyframes ybCarArrive{from{transform:translate(-50%,70px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+    .yb-postlogin{background:#030a12}.yb-cinematic-scene{background:linear-gradient(180deg,#173449,#0b1d2d 53%,#050b12);isolation:isolate}
+    .yb-cinematic-horizon{position:absolute;inset:12% 0 35%;background:radial-gradient(ellipse at 50% 75%,#d8bd8628,transparent 58%);animation:ybHorizon 5s ease-in-out infinite alternate}
+    .yb-cinematic-road{position:absolute;bottom:-2px;left:0;right:0;height:48%;background:linear-gradient(180deg,#172a36,#03070c);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);overflow:hidden}
+    .yb-cinematic-road i{position:absolute;left:50%;width:4px;height:35%;background:#e7d3a1;transform:translateX(-50%);animation:ybRoadDash 1.1s linear infinite}
+    .yb-cinematic-road i:nth-child(1){top:8%}.yb-cinematic-road i:nth-child(2){top:48%;animation-delay:-.35s}.yb-cinematic-road i:nth-child(3){top:88%;animation-delay:-.7s}
+    .yb-fleet-car{position:absolute;z-index:2;bottom:18%;left:50%;border-radius:60% 55% 18% 18%;transform:translateX(-50%);box-shadow:0 18px 35px #000a}
+    .yb-fleet-car-front{width:min(46vw,300px);height:80px;background:linear-gradient(155deg,#edf1f0,#788995 45%,#172a38 82%);border:1px solid #d8bd86;animation:ybFleetArrive 2s cubic-bezier(.16,.7,.2,1) both}
+    .yb-fleet-car-front span{position:absolute;left:24%;top:8px;width:52%;height:29px;border-radius:60% 60% 8px 8px;background:linear-gradient(110deg,#b9d0d9,#172d40);border:1px solid #d7c18e}
+    .yb-fleet-car-front i,.yb-fleet-car-front b{position:absolute;bottom:-9px;width:34px;height:34px;border:5px solid #82919a;border-radius:50%;background:#080d12}
+    .yb-fleet-car-front i{left:13%}.yb-fleet-car-front b{right:13%}
+    .yb-fleet-car-back{width:min(36vw,235px);height:56px;bottom:25%;left:23%;opacity:.55;background:linear-gradient(150deg,#c6d1d6,#314b5d);animation:ybFleetBack 3s ease-out both}
+    .yb-cinematic-copy{position:relative;z-index:4;text-align:center;padding:55px 18px 210px}
+    .yb-cinematic-copy h1{font:700 clamp(36px,8vw,68px) Georgia,serif;letter-spacing:8px;margin:8px 0;color:#f2e6cc}.yb-cinematic-copy h1 span{color:#d8bd86}
+    .yb-role-line{color:#f1d9a9;font-size:clamp(14px,3vw,20px);letter-spacing:3px;font-weight:800;margin:18px 0 8px}
+    .yb-role-tagline{color:#c7d5de;letter-spacing:2px;font-size:12px}.yb-cinematic-copy small{display:block;color:#a8bbc8;letter-spacing:2px;margin-top:18px}
+    .yb-skip-intro{position:absolute;z-index:8;right:18px;top:18px;background:#10283acc;border:1px solid #d8bd8670;color:#f1e4c8;font-size:11px;min-height:38px}
+    .yb-intro-progress{position:absolute;z-index:8;bottom:0;left:0;right:0;height:3px;background:#ffffff18}.yb-intro-progress i{display:block;width:100%;height:100%;background:#d8bd86;transform-origin:left;animation:ybIntroProgress 12s linear forwards}
+    @keyframes ybHorizon{to{opacity:.45;transform:scale(1.1)}}@keyframes ybRoadDash{to{transform:translate(0,150px)}}@keyframes ybFleetArrive{from{transform:translate(-50%,80px) scale(.7);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}@keyframes ybFleetBack{from{transform:translateX(-70px);opacity:0}to{transform:translateX(0);opacity:.55}}@keyframes ybIntroProgress{to{transform:scaleX(0)}}
+
+
     .brand-lockup{display:flex;align-items:center;gap:12px}
     .brand-mark{width:46px;height:46px;border:1.5px solid var(--yb-gold);border-radius:14px 5px 14px 5px;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#1b3a50,#091724);box-shadow:0 5px 20px #0005,inset 0 0 15px #d8bd861c}
     .brand-mark span{font-family:Georgia,serif;font-size:29px;font-weight:700;line-height:1;color:var(--yb-gold);transform:translateY(-1px)}
@@ -116,6 +251,16 @@ function appStyles() {
     .empty-state{text-align:center;padding:28px 16px;color:#d9e4eb;background:#0b1c2a;border:1px dashed #526b7c;border-radius:14px}
     .empty-state p{color:#aebfca;margin-bottom:0}
     .driver-welcome{border-color:#d8bd8655}
+    .driver-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+    .driver-category-grid button{display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;align-items:center;text-align:left;gap:2px 10px;min-height:76px;margin:0;padding:12px;background:linear-gradient(120deg,#17364c,#0d2233);border:1px solid #476175;color:#eaf0f4}
+    .driver-category-grid button>span{grid-row:1/3;font-size:24px;color:#e0c48f}
+    .driver-category-grid button strong{font-size:13px}
+    .driver-category-grid button small{font-size:10px;color:#aec1ce;font-weight:400}
+    .driver-tools-row{display:flex;gap:8px;margin-bottom:12px}
+    .driver-tools-row input{flex:1;min-width:0;margin:0}
+    .driver-tools-row button{margin:0}
+    @media(max-width:700px){.driver-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.driver-tools-row button{padding:8px;font-size:11px}}
+
     .driver-nav{margin-bottom:14px}
     #bookingFormCard{scroll-margin-top:12px}
     #yesbossNotificationHost{position:fixed;top:12px;right:12px;z-index:99999;width:min(360px,calc(100vw - 24px))}
@@ -129,13 +274,77 @@ function appStyles() {
 function appHeader() {
   return `
     <div class="header">
-      <div class="brand-lockup">
-        <div class="brand-mark" aria-label="YESBOSS logo"><span>Y</span><i></i></div>
+      <button type="button" class="brand-lockup brand-home-button" onclick="showBrandExperience()" aria-label="Open YESBOSS welcome experience">
+        <div class="brand-mark"><span>Y</span><i></i></div>
         <div class="brand-copy"><h1>YESBOSS</h1><p>LUXURY TRANSPORT LLC</p></div>
-      </div>
+      </button>
       <div class="brand-tagline">PREMIUM FLEET & CHAUFFEUR MANAGEMENT</div>
     </div>
   `;
+}
+
+function showBrandExperience() {
+  if (document.getElementById("yesbossBrandExperience")) return;
+  const layer = document.createElement("div");
+  layer.id = "yesbossBrandExperience";
+  layer.className = "yb-brand-experience";
+  layer.innerHTML = `
+    <div class="yb-experience-scene">
+      <button type="button" class="yb-experience-close" aria-label="Close welcome screen" onclick="document.getElementById('yesbossBrandExperience')?.remove()">×</button>
+      <div class="yb-experience-glow"></div>
+      <div class="yb-experience-road"><div class="yb-road-lines"></div></div>
+      <div class="yb-experience-car" aria-hidden="true"><div class="yb-car-window"></div><div class="yb-car-wheel one"></div><div class="yb-car-wheel two"></div></div>
+      <div class="yb-experience-copy">
+        <div class="yb-experience-mark">Y</div>
+        <p class="eyebrow">PREMIUM MOBILITY · FLEET · CHAUFFEUR</p>
+        <h1>WELCOME TO <span>YESBOSS</span></h1>
+        <p>Luxury Transport LLC</p>
+        <button type="button" onclick="document.getElementById('yesbossBrandExperience')?.remove()">CONTINUE</button>
+      </div>
+    </div>`;
+  document.body.appendChild(layer);
+}
+
+function showRoleWelcome(profile) {
+  return new Promise(resolve => {
+    const role = String(profile?.role || "team").toLowerCase();
+    const scenes = {
+      admin: ["WELCOME BACK", "YOUR FLEET. YOUR CONTROL.", "YESBOSS ADMIN"],
+      manager: ["WELCOME BACK", "EVERY JOURNEY, IN SYNC.", "YESBOSS OPERATIONS"],
+      driver: ["READY FOR THE ROAD?", "YOUR NEXT JOURNEY STARTS HERE.", "YESBOSS CHAUFFEUR"],
+      customer: ["WELCOME TO YESBOSS", "YOUR RIDE, MADE PREMIUM.", "YESBOSS CUSTOMER"],
+      company: ["WELCOME TO YESBOSS", "MOVE YOUR BUSINESS FORWARD.", "YESBOSS CORPORATE"]
+    };
+    const copy = scenes[role] || scenes.manager;
+    const layer = document.createElement("div");
+    layer.id = "yesbossPostLoginWelcome";
+    layer.className = "yb-brand-experience yb-postlogin";
+    layer.innerHTML = `
+      <div class="yb-experience-scene yb-cinematic-scene">
+        <div class="yb-experience-glow"></div><div class="yb-cinematic-horizon"></div>
+        <div class="yb-cinematic-road"><i></i><i></i><i></i></div>
+        <div class="yb-fleet-car yb-fleet-car-back" aria-hidden="true"></div>
+        <div class="yb-fleet-car yb-fleet-car-front" aria-hidden="true"><span></span><i></i><b></b></div>
+        <div class="yb-cinematic-copy">
+          <div class="yb-experience-mark">Y</div><p class="eyebrow">LUXURY TRANSPORT LLC</p>
+          <h1>YES<span>BOSS</span></h1><p class="yb-role-line">${copy[0]}</p>
+          <p class="yb-role-tagline">${copy[1]}</p><small>${copy[2]}</small>
+        </div>
+        <button type="button" class="yb-skip-intro" id="ybSkipIntro">SKIP INTRO&nbsp; ›</button>
+        <div class="yb-intro-progress"><i></i></div>
+      </div>`;
+    document.body.appendChild(layer);
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(timer);
+      layer.remove();
+      resolve();
+    };
+    const timer = window.setTimeout(finish, 12000);
+    layer.querySelector("#ybSkipIntro").addEventListener("click", finish);
+  });
 }
 
 function escapeText(value) {
@@ -220,7 +429,7 @@ function showSignup(message = "") {
         <label>Email Address *</label><input id="signupEmail" type="email" required placeholder="Your email">
         <label>Create Password *</label><input id="signupPassword" type="password" minlength="8" required placeholder="At least 8 characters">
         <label>Account Type *</label>
-        <select id="signupRole" required><option value="manager">Office / Manager</option><option value="driver">Driver</option></select>
+        <select id="signupRole" required><option value="customer">Customer</option><option value="manager">Office / Manager</option><option value="driver">Driver</option></select>
         <button class="full" type="submit" id="signupButton">REGISTER ACCOUNT</button>
       </form>
       <p class="message" id="signupMessage">${escapeText(message)}</p>
@@ -237,7 +446,7 @@ async function registerCompanyAccount(event) {
   const email = document.getElementById("signupEmail").value.trim();
   const password = document.getElementById("signupPassword").value;
   const requestedRole = document.getElementById("signupRole").value;
-  if (!fullName || !email || password.length < 8 || !["manager","driver"].includes(requestedRole)) {
+  if (!fullName || !email || password.length < 8 || !["manager","driver","customer"].includes(requestedRole)) {
     message.textContent = "Enter valid details. Password must be at least 8 characters.";
     return;
   }
@@ -277,7 +486,7 @@ async function handleUnapprovedAccount(user) {
   const metadata = user?.user_metadata || {};
   const requestedRole = metadata.yesboss_requested_role;
   const fullName = metadata.full_name;
-  if (["manager","driver"].includes(requestedRole) && fullName) {
+  if (["manager","driver","customer"].includes(requestedRole) && fullName) {
     await createOwnAccessRequest(user, fullName, requestedRole);
     return;
   }
@@ -410,7 +619,14 @@ async function loadUserProfile(user) {
       return;
     }
 
+    await registerYesbossPushNotifications(user, role);
+    await showRoleWelcome(profile);
     await showDriverDashboard(profile);
+    return;
+  }
+
+  if (role === "customer") {
+    await showCustomerDashboard(profile);
     return;
   }
 
@@ -419,6 +635,8 @@ async function loadUserProfile(user) {
     return;
   }
 
+  await registerYesbossPushNotifications(user, role);
+  await showRoleWelcome(profile);
   await showDashboard(profile);
 }
 
@@ -517,8 +735,16 @@ async function saveNewPassword() {
 }
 
 
+function toggleOfficeMenu(force) {
+  const menu = document.getElementById("officeSidebar");
+  const backdrop = document.getElementById("officeMenuBackdrop");
+  if (!menu || !backdrop) return;
+  const shouldOpen = typeof force === "boolean" ? force : !menu.classList.contains("open");
+  menu.classList.toggle("open", shouldOpen);
+  backdrop.classList.toggle("open", shouldOpen);
+}
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -529,6 +755,7 @@ function showOfficeSection(id) {
     const recent = document.getElementById("recentBookingsCard");
     if (recent) recent.style.display = "";
   }
+  toggleOfficeMenu(false);
   const target = document.getElementById(id);
   target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -550,6 +777,33 @@ async function showDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
 
+    <style>
+      .office-toolbar{display:flex;align-items:center;gap:13px;padding:12px 15px;margin:0 0 14px;border:1px solid #35536a;border-radius:14px;background:#0b1d2c;position:sticky;top:0;z-index:30}
+      .office-searchbar{display:flex;align-items:center;gap:9px;padding:8px 12px;margin:0 0 14px;border:1px solid #35536a;border-radius:14px;background:#0b1d2c}
+      .office-searchbar>span{font-size:24px;color:#d8bd86}
+      .office-searchbar input{flex:1;min-width:0;margin:0;min-height:42px;border:0;background:transparent}
+      .office-searchbar button{min-height:40px;margin:0}
+      .dashboard-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+      .dashboard-actions button{min-height:58px;margin:0;white-space:normal}
+      .dashboard-actions .secondary{background:linear-gradient(135deg,#29465a,#1b3447);color:#e6edf2;border:1px solid #526b7c}
+      @media(max-width:700px){.dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.office-searchbar{gap:5px;padding:7px}.office-searchbar button{padding:8px;font-size:11px}}
+      .office-menu-toggle{font-size:23px;min-width:46px;min-height:44px;padding:6px 12px}
+      .office-toolbar small,.office-sidebar small{display:block;color:#a9bdcc;font-size:11px;margin-top:3px}
+      .office-toolbar-user{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px}
+      .office-sidebar{position:fixed;z-index:51;top:0;bottom:0;left:0;width:min(310px,86vw);padding:18px 14px;background:#081827;border-right:1px solid #496176;box-shadow:12px 0 40px #0008;overflow-y:auto;transform:translateX(-110%);transition:transform .22s ease}
+      .office-sidebar.open{transform:translateX(0)}
+      .office-menu-backdrop{display:none;position:fixed;inset:0;background:#0009;z-index:50}
+      .office-menu-backdrop.open{display:block}
+      .office-sidebar-brand{padding:6px 9px 17px;border-bottom:1px solid #294258}
+      .office-sidebar-brand strong{display:block;color:#e4c995;font-size:20px;letter-spacing:2px}
+      .office-profile{display:flex;align-items:center;gap:11px;padding:16px 8px}
+      .office-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#24465c;color:#f1d8a8;font-size:19px;font-weight:700}
+      .office-menu-group{padding:13px 9px 6px;color:#d5b77f;font-size:10px;font-weight:800;letter-spacing:1.4px}
+      .office-sidebar>button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:3px 0;padding:11px 12px;min-height:43px;background:transparent;border:1px solid transparent;color:#e8f0f5;border-radius:9px;font-size:13px}
+      .office-sidebar>button:hover{background:#17334a;border-color:#35536a}
+      .office-sidebar>button span{flex:1}
+      .office-sidebar .office-sidebar-logout{margin-top:18px;border-top:1px solid #294258;border-radius:0;padding-top:17px}
+    </style>
     <div class="container">
 
       <div class="card">
@@ -565,18 +819,42 @@ async function showDashboard(profile) {
         </div>
       </div>
 
-      <div class="quick-nav" aria-label="Office navigation">
-        <button type="button" onclick="showOfficeSection('officeOverview')">⌂ Overview</button>
-        <button type="button" onclick="openBookingForm()">＋ Create Booking</button>
-        <button type="button" onclick="showOfficeSection('recentBookingsCard')">▤ Recent Bookings</button>
-        <button type="button" onclick="showOfficeSection('globalSearchCard')">⌕ Global Search</button>
-        <button type="button" onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ Live Drivers</button>
-        <button type="button" onclick="showOfficeSection('dailySchedule')">▦ Dispatch Board</button>
-        <button type="button" onclick="showOfficeSection('bulkBookingImport')">⇧ Bulk Import</button>
-        <button type="button" onclick="showOfficeSection('vehicleManagement')">◇ Fleet</button>
-        <button type="button" onclick="showOfficeSection('addDriverAccountCard')">♙ Driver Accounts</button>
-        ${String(profile.role || "").toLowerCase() === "admin" ? `<button type="button" onclick="showOfficeSection('driverManagement')">♙ Drivers</button><button type="button" onclick="showOfficeSection('driverDeviceManagement')">▣ Device Approval</button><button type="button" onclick="showOfficeSection('businessReports')">▥ Reports</button><button type="button" onclick="showOfficeSection('financeManagement')">＄ Finance</button><button type="button" onclick="showOfficeSection('accessRequestsCard')">✓ Approvals</button>` : ""}
+      <div class="office-toolbar">
+        <button type="button" class="office-menu-toggle" onclick="toggleOfficeMenu()" aria-label="Open menu">☰</button>
+        <div><strong>YESBOSS OFFICE</strong><small>Operations Control Center</small></div>
+        <div class="office-toolbar-user"><span>${escapeText(profile.full_name || 'Staff')}</span><button type="button" class="secondary" onclick="logoutUser()">LOGOUT</button></div>
       </div>
+      <div class="office-searchbar" role="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="officeTopSearch" type="search" placeholder="Search bookings, guests, drivers, vehicles or plate number" aria-label="Search all YESBOSS records"
+          onfocus="showOfficeSection('globalSearchCard')"
+          oninput="const target=document.getElementById('globalSearchInput'); if(target){target.value=this.value;runGlobalSearch();}">
+        <button type="button" class="secondary" onclick="showOfficeSection('globalSearchCard');document.getElementById('globalSearchInput')?.focus()">SEARCH</button>
+      </div>
+      <div id="officeMenuBackdrop" class="office-menu-backdrop" onclick="toggleOfficeMenu(false)"></div>
+      <aside id="officeSidebar" class="office-sidebar" aria-label="Office sections">
+        <div class="office-sidebar-brand"><strong>YESBOSS</strong><span>Luxury Transport LLC</span></div>
+        <div class="office-profile"><div class="office-avatar">${escapeText((profile.full_name || 'U').trim().charAt(0).toUpperCase())}</div><div><strong>${escapeText(profile.full_name || 'User')}</strong><small>${escapeText(String(profile.role || 'staff').toUpperCase())}</small></div></div>
+        <div class="office-menu-group">WORKSPACE</div>
+        <button onclick="showOfficeSection('officeOverview')">⌂ <span>Dashboard Overview</span></button>
+        <button onclick="openBookingForm()">＋ <span>Create New Booking</span></button>
+        <button onclick="showOfficeSection('recentBookingsCard')">▤ <span>Recent Bookings</span></button>
+        <button onclick="showOfficeSection('dailySchedule')">▦ <span>Dispatch Board / Schedule</span></button>
+        <button onclick="showOfficeSection('bulkBookingImport')">⇧ <span>Bulk Booking Import</span></button>
+        <button onclick="showOfficeSection('globalSearchCard')">⌕ <span>Global Search</span></button>
+        <div class="office-menu-group">FLEET & PEOPLE</div>
+        <button onclick="showOfficeSection('addDriverAccountCard')">♙ <span>Driver Accounts</span></button>
+        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('driverManagement')">♙ <span>All Drivers & Profiles</span></button>` : ''}
+        <button onclick="showOfficeSection('vehicleManagement')">◇ <span>Vehicles / Fleet</span></button>
+        <button onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ <span>Live Driver Location</span></button>
+        <div class="office-menu-group">MANAGEMENT</div>
+        <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
+        <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
+        <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
+        <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
+        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
+        <button class="office-sidebar-logout" onclick="logoutUser()">↪ <span>Logout</span></button>
+      </aside>
 
       ${String(profile.role || "").toLowerCase() === "admin" ? `
       <div class="card" id="accessRequestsCard">
@@ -620,7 +898,15 @@ async function showDashboard(profile) {
           <strong id="pendingBookings">...</strong>
         </div>
       </div>
-
+      <div class="dashboard-actions" aria-label="Quick actions">
+        <button type="button" onclick="openBookingForm()">＋ NEW BOOKING</button>
+        <button type="button" class="secondary" onclick="showOfficeSection('dailySchedule')">⇄ DISPATCH BOARD</button>
+        <button type="button" class="secondary" onclick="showOfficeSection('vehicleManagement')">◇ ADD / VIEW VEHICLES</button>
+        <button type="button" class="secondary" onclick="showOfficeSection('driverManagement')">♙ DRIVER DIRECTORY</button>
+      </div>
+      <div class="card" style="padding:14px 17px">
+        <div class="topline"><div><p class="eyebrow">OPERATIONS AT A GLANCE</p><strong>Welcome to YESBOSS Luxury Transport LLC</strong><p class="muted">Monitor today's work, find any record, and manage your fleet from one workspace.</p></div><button class="secondary" type="button" onclick="refreshDashboard()">↻ REFRESH</button></div>
+      </div>
 
       <div class="card" id="businessReports">
         <div class="topline">
@@ -644,6 +930,12 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Status</th><th>Bookings</th></tr></thead><tbody id="reportStatusRows"><tr><td colspan="2">Loading...</td></tr></tbody></table></div>
         <h3>Driver Workload</h3>
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Assigned Bookings</th><th>Completed</th><th>Cancelled</th></tr></thead><tbody id="reportDriverRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+      </div>
+
+      <div class="card" id="customerRequestsCard">
+        <div class="topline"><h3>Customer Ride Requests</h3><button class="secondary" type="button" onclick="loadCustomerBookingRequests()">REFRESH</button></div>
+        <p class="muted" id="customerRequestMessage">Customer self-service requests appear here.</p>
+        <div class="table-wrap"><table><thead><tr><th>Customer / Contact</th><th>Date</th><th>Journey</th><th>Vehicle</th><th>Notes</th><th>Status</th><th>Action</th></tr></thead><tbody id="customerRequestRows"><tr><td colspan="7">Open this section to load requests.</td></tr></tbody></table></div>
       </div>
 
       <div class="card" id="financeManagement">
@@ -700,6 +992,39 @@ async function showDashboard(profile) {
           <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Vehicle / Driver</th><th>Amount (AED)</th><th>Payment</th><th>Actions</th></tr></thead>
           <tbody id="financeExpenseRows"><tr><td colspan="7">Loading...</td></tr></tbody></table>
         </div>
+      </div>
+
+      <div class="card" id="financeLedgerCard">
+        <div class="topline"><h3>Finance Ledger & Fleet Costs</h3><button class="secondary" type="button" onclick="loadFinanceLedger();loadFleetCostLogs()">REFRESH</button></div>
+        <div class="stats"><div class="stat"><span>Income (AED)</span><strong id="ledgerIncome">0.00</strong></div><div class="stat"><span>Outgoing (AED)</span><strong id="ledgerOutgoing">0.00</strong></div><div class="stat"><span>Net (AED)</span><strong id="ledgerNet">0.00</strong></div></div>
+        <div class="form-grid"><div><label>From</label><input id="ledgerStart" type="date"></div><div><label>To</label><input id="ledgerEnd" type="date"></div><div><button type="button" onclick="loadFinanceLedger()">FILTER</button><button class="secondary" type="button" id="ledgerExport">EXPORT EXCEL</button></div></div>
+        <p class="muted" id="ledgerMessage">Income, bills, refunds and driver payouts.</p>
+        <h3>Add Income / Bill / Payment</h3>
+        <form id="ledgerForm" onsubmit="saveFinanceTransaction(event)">
+          <div class="form-grid"><div><label>Date *</label><input id="ledgerDate" type="date" required></div><div><label>Type *</label><select id="ledgerType"><option value="income">Income</option><option value="bill">Bill / Company Expense</option><option value="driver_payout">Driver Payout</option><option value="refund">Refund</option><option value="other">Other</option></select></div></div>
+          <div class="form-grid"><div><label>Category *</label><input id="ledgerCategory" required placeholder="Trip revenue, monthly bill, salary..."></div><div><label>Amount AED *</label><input id="ledgerAmount" type="number" min="0.01" step="0.01" required></div></div>
+          <label>Description *</label><input id="ledgerDescription" required maxlength="500">
+          <div class="form-grid"><div><label>Customer / Vendor / Driver</label><input id="ledgerCounterparty"></div><div><label>Payment Method</label><select id="ledgerPayment"><option>Cash</option><option>Card</option><option>Bank Transfer</option><option>Online</option><option>Other</option></select></div></div>
+          <label>Invoice / Reference Number</label><input id="ledgerReference">
+          <button type="submit">SAVE FINANCE ENTRY</button><p class="message" id="ledgerFormMessage"></p>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Counterparty</th><th>Amount</th><th>Payment</th></tr></thead><tbody id="ledgerRows"><tr><td colspan="7">Select a date range.</td></tr></tbody></table></div>
+        <hr><h3>Fuel Logs</h3>
+        <form id="fuelForm" onsubmit="saveFuelLog(event)">
+          <div class="form-grid"><div><label>Date</label><input id="fuelDate" type="date" required></div><div><label>Vehicle</label><select id="fuelVehicle" required><option value="">Select vehicle</option></select></div></div>
+          <div class="form-grid"><div><label>Driver</label><select id="fuelDriver"><option value="">Select driver</option></select></div><div><label>Litres</label><input id="fuelLiters" type="number" min="0.01" step="0.01"></div><div><label>Amount AED</label><input id="fuelAmount" type="number" min="0.01" step="0.01" required></div></div>
+          <div class="form-grid"><div><label>Odometer KM</label><input id="fuelOdometer" type="number" min="0"></div><div><label>Fuel Station</label><input id="fuelStation"></div><div><label>Payment</label><select id="fuelPayment"><option>Card</option><option>Cash</option><option>Company Account</option></select></div></div>
+          <button type="submit">SAVE FUEL LOG</button><p class="message" id="fuelMessage"></p>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Litres</th><th>Amount AED</th><th>Station</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
+        <hr><h3>Vehicle Maintenance</h3>
+        <form id="serviceForm" onsubmit="saveMaintenanceRecord(event)">
+          <div class="form-grid"><div><label>Service Date</label><input id="serviceDate" type="date" required></div><div><label>Vehicle</label><select id="serviceVehicle" required><option value="">Select vehicle</option></select></div><div><label>Service Type</label><input id="serviceType" required placeholder="Oil, tyres, repair..."></div></div>
+          <div class="form-grid"><div><label>Amount AED</label><input id="serviceAmount" type="number" min="0" step="0.01" value="0"></div><div><label>Odometer KM</label><input id="serviceOdometer" type="number" min="0"></div><div><label>Workshop</label><input id="serviceWorkshop"></div></div>
+          <div class="form-grid"><div><label>Next Service Date</label><input id="serviceNextDate" type="date"></div><div><label>Notes</label><input id="serviceNotes"></div></div>
+          <button type="submit">SAVE MAINTENANCE RECORD</button><p class="message" id="serviceMessage"></p>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Amount</th><th>Workshop</th><th>Next Due</th></tr></thead><tbody id="maintenanceRows"></tbody></table></div>
       </div>
 
       <div class="card" id="vehicleManagement">
@@ -1387,14 +1712,13 @@ async function showDriverDashboard(profile) {
           <button class="secondary" onclick="logoutUser()">LOGOUT</button>
         </div>
       </div>
-      <div class="quick-nav driver-nav">
-        <button type="button" onclick="setDriverBookingFilter('upcoming')">◷ Upcoming</button>
-        <button type="button" onclick="setDriverBookingFilter('today')">▣ Today</button>
-        <button type="button" onclick="setDriverBookingFilter('history')">✓ History</button>
-        <button type="button" onclick="setDriverBookingFilter('all')">▤ All Trips</button>
-        <button type="button" onclick="loadDriverBookings()">↻ Refresh</button>
+      <div class="driver-category-grid">
+        <button type="button" onclick="setDriverBookingFilter('upcoming')"><span>◷</span><strong>Upcoming Trips</strong><small>Next assigned journeys</small></button>
+        <button type="button" onclick="setDriverBookingFilter('today')"><span>▣</span><strong>Today's Schedule</strong><small>Today's pickups</small></button>
+        <button type="button" onclick="setDriverBookingFilter('history')"><span>✓</span><strong>Trip History</strong><small>Completed & past trips</small></button>
+        <button type="button" onclick="setDriverBookingFilter('all')"><span>▤</span><strong>All Assignments</strong><small>Your full trip list</small></button>
       </div>
-      <input id="myTripSearch" type="search" placeholder="Search my bookings, guest, reference or location" oninput="loadDriverBookings()">
+      <div class="driver-tools-row"><input id="myTripSearch" type="search" placeholder="Search my bookings, guest, reference or location" oninput="loadDriverBookings()"><button type="button" class="secondary" onclick="loadDriverBookings()">↻ REFRESH</button></div>
       <div class="stats driver-stats">
         <div class="stat"><span>My Assigned Trips</span><strong id="driverTripCount">—</strong></div>
         <div class="stat"><span>Next Pickup</span><strong id="driverNextTrip">—</strong></div>
@@ -1476,9 +1800,10 @@ async function loadDriverBookings() {
         ${escapeText(booking.guest_name || booking.customer_name || "")}
       </p>
 
-      <p><strong>Phone:</strong>
-        ${escapeText(booking.guest_phone || "N/A")}
+      <p><strong>Customer phone:</strong>
+        ${booking.guest_phone ? '<a class="contact-phone" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+\\d]/g, "")) + '">' + escapeText(booking.guest_phone) + '</a>' : "N/A"}
       </p>
+      ${booking.guest_phone ? '<div class="quick-nav" aria-label="Customer contact"><a class="button-link" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+\\d]/g, "")) + '">CALL CUSTOMER</a><a class="button-link secondary" target="_blank" rel="noopener" href="https://wa.me/' + escapeText(String(booking.guest_phone).replace(/\\D/g, "")) + '">WHATSAPP</a></div>' : ""}
 
       <p><strong>Trip:</strong>
         ${escapeText(booking.trip_type || "")}
@@ -1677,7 +2002,7 @@ async function openTripNavigation(bookingId, destinationType, provider) {
   if(!destination){alert("This booking has no saved destination.");return;}
   const encoded=encodeURIComponent(destination);
   const url=provider==="waze"?"https://waze.com/ul?q="+encoded+"&navigate=yes":
-    "https://www.google.com/maps/dir/?api=1&destination="+encoded+"&travelmode=driving";
+    "https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent("My Location")+"&destination="+encoded+"&travelmode=driving";
   window.location.href=url;
 }
 async function startDriverLocationSharing(bookingId) {
@@ -2524,17 +2849,7 @@ async function exportDailySchedule() {
   }
   const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
   const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
-  const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "YESBOSS-Daily-Schedule-" + date + ".csv";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  yesbossExportExcel("YESBOSS-Daily-Schedule-" + date + ".xlsx", "Daily Schedule", columns, values);
 }
 
 let yesbossReportBookings = [];
@@ -2604,13 +2919,7 @@ function exportBusinessReports() {
   if (!start || !end || start > end) { alert("Choose a valid date range first."); return; }
   const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
   const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a"); link.href = url;
-  link.download = "YESBOSS-Booking-Report-" + start + "-to-" + end + ".csv";
-  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  yesbossExportExcel("YESBOSS-Booking-Report-" + start + "-to-" + end + ".xlsx", "Bookings", columns, rows);
 }
 
 let yesbossFinanceExpenses = [];
@@ -2761,14 +3070,8 @@ function exportFinanceExpenses() {
   const end = document.getElementById("expenseEndDate")?.value;
   if (!start || !end || start > end) { alert("Choose a valid expense date range first."); return; }
   const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
   const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
-  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a"); link.href = url;
-  link.download = "YESBOSS-Expenses-" + start + "-to-" + end + ".csv";
-  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  yesbossExportExcel("YESBOSS-Expenses-" + start + "-to-" + end + ".xlsx", "Expenses", columns, data);
 }
 
 /* YESBOSS daily dispatch schedule */
