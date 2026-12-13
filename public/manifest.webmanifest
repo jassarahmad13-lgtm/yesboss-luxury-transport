@@ -2,14 +2,14 @@
   "id": "/",
   "name": "YESBOSS Luxury Transport LLC",
   "short_name": "YESBOSS",
-  "description": "Transport booking and fleet management",
+  "description": "Premium chauffeur booking, dispatch and fleet management",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#101820",
-  "theme_color": "#080d12",
+  "background_color": "#071522",
+  "theme_color": "#071522",
   "icons": [
-    { "src": "/yesboss-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/yesboss-icon.svg?v=20261213-premium", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
