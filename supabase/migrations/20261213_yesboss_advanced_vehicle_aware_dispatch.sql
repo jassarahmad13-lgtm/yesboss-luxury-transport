@@ -128,3 +128,8 @@ $function$;
 revoke all on function public.yesboss_bulk_create_bookings(jsonb,boolean) from public;
 revoke all on function public.yesboss_bulk_create_bookings(jsonb,boolean) from anon;
 grant execute on function public.yesboss_bulk_create_bookings(jsonb,boolean) to authenticated;
+
+-- Pending is a real dispatch state when no compatible driver/vehicle is available.
+alter table public.bookings drop constraint if exists bookings_status_check;
+alter table public.bookings add constraint bookings_status_check
+  check (status in ('pending','assigned','accepted','rejected','arrived','guest_received','completed','cancelled'));
