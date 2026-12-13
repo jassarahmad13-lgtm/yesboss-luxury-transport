@@ -542,7 +542,7 @@ async function showDashboard(profile) {
         <button type="button" onclick="showOfficeSection('bulkBookingImport')">⇧ Bulk Import</button>
         <button type="button" onclick="showOfficeSection('vehicleManagement')">◇ Fleet</button>
         <button type="button" onclick="showOfficeSection('addDriverAccountCard')">♙ Driver Accounts</button>
-        ${String(profile.role || "").toLowerCase() === "admin" ? `<button type="button" onclick="showOfficeSection('driverManagement')">♙ Drivers</button><button type="button" onclick="showOfficeSection('businessReports')">▥ Reports</button><button type="button" onclick="showOfficeSection('financeManagement')">＄ Finance</button><button type="button" onclick="showOfficeSection('accessRequestsCard')">✓ Approvals</button>` : ""}
+        ${String(profile.role || "").toLowerCase() === "admin" ? `<button type="button" onclick="showOfficeSection('driverManagement')">♙ Drivers</button><button type="button" onclick="showOfficeSection('driverDeviceManagement')">▣ Device Approval</button><button type="button" onclick="showOfficeSection('businessReports')">▥ Reports</button><button type="button" onclick="showOfficeSection('financeManagement')">＄ Finance</button><button type="button" onclick="showOfficeSection('accessRequestsCard')">✓ Approvals</button>` : ""}
       </div>
 
       ${String(profile.role || "").toLowerCase() === "admin" ? `
@@ -822,7 +822,7 @@ Date: 13-DEC-2026"></textarea>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Vehicle</th><th>Status</th><th>Details</th></tr></thead>
-            <tbody id="dailyScheduleRows"><tr><td colspan="8">Loading schedule...</td></tr></tbody>
+            <tbody id="dailyScheduleRows"><tr><td colspan="9">Loading schedule...</td></tr></tbody>
           </table>
         </div>
       </div>
