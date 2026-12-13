@@ -1566,10 +1566,110 @@ async function runGlobalSearch() {
   const input = document.getElementById("globalSearchInput");
   const target = document.getElementById("globalSearchResults");
   if (!input || !target || !isYesbossOffice()) return;
-  const q = input.value.trim();
-  if (q.length < 2) { target.textContent = "Type at least 2 characters."; return; }
+  const q = input.value.trim().replace(/[^a-zA-Z0-9@.+ -]/g, "");
+  if (q.length < 2) { target.textContent = "Type at least 2 letters or numbers."; return; }
   target.textContent = "Searching permitted company records...";
-  const pattern = "%" + q.replace(/[%_]/g, "\\
+  const pattern = "%" + q + "%";
+  const [drivers, vehicles, refs, guests, phones, pickups, dropoffs] = await Promise.all([
+    db.from("profiles").select("id,full_name,driver_id,mobile,is_active").eq("role","driver").ilike("full_name",pattern).limit(30),
+    db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type").ilike("plate_number",pattern).limit(30),
+    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("booking_reference",pattern).limit(20),
+    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("guest_name",pattern).limit(20),
+    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("guest_phone",pattern).limit(20),
+    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("pickup_location",pattern).limit(20),
+    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("dropoff_location",pattern).limit(20)
+  ]);
+  const errors=[drivers.error,vehicles.error,refs.error,guests.error,phones.error,pickups.error,dropoffs.error].filter(Boolean);
+  if(errors.length){target.textContent="Search error: "+errors[0].message;return;}
+  const items=[];
+  (drivers.data||[]).forEach(x=>items.push('<div class="message"><strong>Driver:</strong> '+escapeText(x.full_name)+' · '+escapeText(x.driver_id||"")+' <button type="button" class="secondary" data-open-driver="'+escapeText(x.id)+'">OPEN PROFILE</button></div>'));
+  (vehicles.data||[]).forEach(x=>items.push('<div class="message"><strong>Vehicle:</strong> '+escapeText(x.make_model)+' · '+escapeText(x.plate_number)+' · '+escapeText(x.color)+'</div>'));
+  const bookingMap=new Map();
+  [refs.data,guests.data,phones.data,pickups.data,dropoffs.data].forEach(group=>(group||[]).forEach(x=>bookingMap.set(x.id,x)));
+  Array.from(bookingMap.values()).forEach(x=>items.push('<div class="message"><strong>Booking:</strong> '+escapeText(x.booking_reference)+' · '+escapeText(x.guest_name||x.customer_name)+' · '+escapeText(x.booking_date)+' · '+escapeText(x.status)+' <button type="button" class="secondary" data-open-booking="'+escapeText(x.id)+'">OPEN</button></div>'));
+  target.innerHTML=items.length?items.join(""):'<div class="empty-state">No matching records found.</div>';
+  target.querySelectorAll("[data-open-driver]").forEach(b=>b.addEventListener("click",()=>showDriverProfile(b.dataset.openDriver)));
+  target.querySelectorAll("[data-open-booking]").forEach(b=>b.addEventListener("click",()=>showBookingDetails(b.dataset.openBooking)));
+}
+function filterDriverDirectory() {
+  const q=(document.getElementById("driverDirectorySearch")?.value||"").trim().toLowerCase();
+  const rows=document.getElementById("driverManagementRows");
+  if(!rows)return;
+  rows.querySelectorAll("tr").forEach(row=>row.style.display=!q||row.textContent.toLowerCase().includes(q)?"":"none");
+}
+async function showDriverProfile(driverId) {
+  const host=document.getElementById("bookingDetails");
+  if(!host)return;
+  host.innerHTML='<div class="card">Loading driver profile...</div>';
+  const [profile,privateResult,vehicle,trips]=await Promise.all([
+    db.from("profiles").select("id,full_name,driver_id,mobile,is_active,created_at,vehicle_id").eq("id",driverId).single(),
+    isYesbossAdmin()?db.from("driver_private_profiles").select("*").eq("driver_user_id",driverId).maybeSingle():Promise.resolve({data:null,error:null}),
+    db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type,status").eq("driver_id",driverId).maybeSingle(),
+    db.from("bookings").select("id,status,booking_date").eq("assigned_driver",driverId)
+  ]);
+  if(profile.error){host.innerHTML='<div class="card">Could not load driver: '+escapeText(profile.error.message)+'</div>';return;}
+  const privateInfo=privateResult.data||{};
+  const all=trips.data||[];
+  const completed=all.filter(x=>x.status==="completed").length;
+  const cancelled=all.filter(x=>x.status==="cancelled").length;
+  let privateHtml="";
+  if(isYesbossAdmin()){
+    privateHtml='<h3>Private HR & Document Expiry Details</h3><p class="muted">Only last 4 characters are stored here. Full passport and Emirates ID numbers or document scans are not stored in this table.</p>'+
+      '<form id="driverPrivateProfileForm" onsubmit="saveDriverPrivateProfile(event,\''+escapeText(driverId)+'\')">'+
+      '<label>Passport — last 4 characters</label><input id="dpPassportLast4" maxlength="4" value="'+escapeText(privateInfo.passport_last4||"")+'" pattern="[A-Za-z0-9]{4}" placeholder="Last 4 only">'+
+      '<label>Passport Expiry</label><input id="dpPassportExpiry" type="date" value="'+escapeText(privateInfo.passport_expiry||"")+'">'+
+      '<label>Emirates ID — last 4 characters</label><input id="dpEidLast4" maxlength="4" value="'+escapeText(privateInfo.emirates_id_last4||"")+'" pattern="[A-Za-z0-9]{4}" placeholder="Last 4 only">'+
+      '<label>Emirates ID Expiry</label><input id="dpEidExpiry" type="date" value="'+escapeText(privateInfo.emirates_id_expiry||"")+'">'+
+      '<label>Driving Licence — last 4 characters</label><input id="dpLicenceLast4" maxlength="4" value="'+escapeText(privateInfo.driving_license_last4||"")+'" pattern="[A-Za-z0-9]{4}" placeholder="Last 4 only">'+
+      '<label>Driving Licence Expiry</label><input id="dpLicenceExpiry" type="date" value="'+escapeText(privateInfo.driving_license_expiry||"")+'">'+
+      '<label>Visa Expiry</label><input id="dpVisaExpiry" type="date" value="'+escapeText(privateInfo.visa_expiry||"")+'">'+
+      '<label>Emergency Contact Name</label><input id="dpEmergencyName" maxlength="100" value="'+escapeText(privateInfo.emergency_contact_name||"")+'">'+
+      '<label>Emergency Contact Phone</label><input id="dpEmergencyPhone" type="tel" maxlength="30" value="'+escapeText(privateInfo.emergency_contact_phone||"")+'">'+
+      '<label>Employment Status</label><select id="dpEmploymentStatus"><option value="active" '+(privateInfo.employment_status==="active"?"selected":"")+'>Active</option><option value="on_leave" '+(privateInfo.employment_status==="on_leave"?"selected":"")+'>On Leave</option><option value="suspended" '+(privateInfo.employment_status==="suspended"?"selected":"")+'>Suspended</option><option value="inactive" '+(privateInfo.employment_status==="inactive"?"selected":"")+'>Inactive</option></select>'+
+      '<label>Joining Date</label><input id="dpJoinedOn" type="date" value="'+escapeText(privateInfo.joined_on||"")+'">'+
+      '<button type="submit" class="full">SAVE PRIVATE HR DETAILS</button><p id="dpSaveMessage" class="message"></p></form>';
+  }
+  host.innerHTML='<div class="card"><div class="topline"><h3>Driver Profile · '+escapeText(profile.data.full_name)+'</h3><button class="secondary" onclick="closeBookingDetails()">CLOSE</button></div>'+
+    '<p><strong>Driver ID:</strong> '+escapeText(profile.data.driver_id||"—")+'</p><p><strong>Mobile:</strong> '+escapeText(profile.data.mobile||"—")+'</p>'+
+    '<p><strong>Account:</strong> '+(profile.data.is_active?"ACTIVE":"INACTIVE")+'</p>'+
+    '<h3>Assigned Vehicle</h3><p>'+escapeText(vehicle.data?vehicle.data.make_model+" · "+vehicle.data.plate_number+" · "+vehicle.data.color+" · "+vehicle.data.vehicle_type:"No vehicle assigned")+'</p>'+
+    '<h3>Work Summary</h3><div class="stats"><div class="stat"><span>Total Trips</span><strong>'+all.length+'</strong></div><div class="stat"><span>Completed</span><strong>'+completed+'</strong></div><div class="stat"><span>Cancelled</span><strong>'+cancelled+'</strong></div></div>'+privateHtml+'</div>';
+  host.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function saveDriverPrivateProfile(event,driverId) {
+  event.preventDefault();
+  if(!isYesbossAdmin()){alert("Admin access required.");return;}
+  const message=document.getElementById("dpSaveMessage");
+  const last4=id=>(document.getElementById(id)?.value||"").trim().toUpperCase()||null;
+  const payload={
+    driver_user_id:driverId,
+    passport_last4:last4("dpPassportLast4"),
+    passport_expiry:document.getElementById("dpPassportExpiry").value||null,
+    emirates_id_last4:last4("dpEidLast4"),
+    emirates_id_expiry:document.getElementById("dpEidExpiry").value||null,
+    driving_license_last4:last4("dpLicenceLast4"),
+    driving_license_expiry:document.getElementById("dpLicenceExpiry").value||null,
+    visa_expiry:document.getElementById("dpVisaExpiry").value||null,
+    emergency_contact_name:document.getElementById("dpEmergencyName").value.trim()||null,
+    emergency_contact_phone:document.getElementById("dpEmergencyPhone").value.trim()||null,
+    employment_status:document.getElementById("dpEmploymentStatus").value,
+    joined_on:document.getElementById("dpJoinedOn").value||null,
+    updated_at:new Date().toISOString()
+  };
+  message.textContent="Saving private HR details...";
+  const {error}=await db.from("driver_private_profiles").upsert(payload,{onConflict:"driver_user_id"});
+  message.textContent=error?"Save failed: "+error.message:"Private HR details saved. Only Admin can access this record.";
+}
+async function openTripNavigation(bookingId, destinationType, provider) {
+  const {data,error}=await db.from("bookings").select("pickup_location,dropoff_location").eq("id",bookingId).single();
+  if(error){alert("Could not load trip location: "+error.message);return;}
+  const destination=destinationType==="pickup"?data.pickup_location:data.dropoff_location;
+  if(!destination){alert("This booking has no saved destination.");return;}
+  const encoded=encodeURIComponent(destination);
+  const url=provider==="waze"?"https://waze.com/ul?q="+encoded+"&navigate=yes":
+    "https://www.google.com/maps/dir/?api=1&destination="+encoded+"&travelmode=driving";
+  window.location.href=url;
+}
 async function startDriverLocationSharing(bookingId) {
   if(!currentUser || !navigator.geolocation){alert("Location is not available on this device.");return;}
   const {data:booking,error}=await db.from("bookings").select("id,status,assigned_driver").eq("id",bookingId).single();
