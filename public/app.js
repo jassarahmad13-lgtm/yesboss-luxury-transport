@@ -674,6 +674,18 @@ async function showDashboard(profile) {
         <p class="muted" id="accessRequestMessage">Review company staff and driver account requests.</p>
         <div class="table-wrap"><table><thead><tr><th>Name</th><th>Requested Role</th><th>Requested</th><th>Action</th></tr></thead><tbody id="accessRequestRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
       </div>` : ""}
+      <div class="card" id="addDriverAccountCard">
+        <h3>Add Driver Account</h3>
+        <p class="muted">Create a separate driver login and send an invitation to the driver's email. Your Admin password is never shared.</p>
+        <form id="addDriverAccountForm" onsubmit="createDriverAccount(event)">
+          <label>Driver Full Name *</label><input id="newDriverName" required maxlength="100" placeholder="Driver full name">
+          <label>Driver Email *</label><input id="newDriverEmail" type="email" required placeholder="driver@example.com">
+          <label>Mobile Number</label><input id="newDriverMobile" type="tel" placeholder="Driver mobile">
+          <label>Driver ID (optional)</label><input id="newDriverCode" maxlength="40" placeholder="Leave blank for automatic ID">
+          <button class="full" id="addDriverAccountButton" type="submit">CREATE DRIVER & SEND INVITE</button>
+          <p class="message" id="addDriverAccountMessage"></p>
+        </form>
+      </div>
       <div class="stats">
         <div class="stat">
           <span>Total Bookings</span>
@@ -2511,6 +2523,44 @@ function isYesbossOffice() {
 function isYesbossAdmin() {
   return String(currentProfile?.role || "").toLowerCase() === "admin" &&
     currentProfile?.is_active === true;
+}
+
+
+async function createDriverAccount(event) {
+  event.preventDefault();
+  if (!currentUser || !["admin","manager"].includes(String(currentProfile?.role || "").toLowerCase())) {
+    alert("Office account required.");
+    return;
+  }
+  const button = document.getElementById("addDriverAccountButton");
+  const message = document.getElementById("addDriverAccountMessage");
+  const payload = {
+    full_name: document.getElementById("newDriverName").value.trim(),
+    email: document.getElementById("newDriverEmail").value.trim(),
+    mobile: document.getElementById("newDriverMobile").value.trim(),
+    driver_id: document.getElementById("newDriverCode").value.trim()
+  };
+  if (!payload.full_name || !payload.email) {
+    message.textContent = "Driver name and email are required.";
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "SENDING INVITATION...";
+  message.textContent = "Creating driver account and sending email invitation...";
+  try {
+    const { data, error } = await db.functions.invoke("yesboss-create-driver", { body: payload });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || "Driver account could not be created.");
+    message.textContent = "Invitation sent. Driver ID: " + data.driver_id + ". The driver must accept the email, set a password, then request phone approval.";
+    document.getElementById("addDriverAccountForm").reset();
+    await loadActiveDrivers();
+    if (typeof loadDriverManagement === "function" && isYesbossAdmin()) await loadDriverManagement();
+  } catch (error) {
+    message.textContent = "Could not create driver: " + (error.message || String(error));
+  } finally {
+    button.disabled = false;
+    button.textContent = "CREATE DRIVER & SEND INVITE";
+  }
 }
 
 async function loadDriverManagement() {
