@@ -287,14 +287,54 @@ function appStyles() {
     @media(max-width:700px) { .header { padding-top:max(16px,env(safe-area-inset-top)); } .card { box-shadow:0 8px 22px rgba(0,0,0,.16); } button { min-height:48px; } }
   `;
 
+
+    /* YESBOSS signature identity: midnight navy, champagne and cool silver-blue. */
+    :root { --yb-navy:#071522; --yb-panel:#10263a; --yb-gold:#d8bd86; --yb-silver:#dce7ef; --yb-accent:#77c7df; }
+    body { background:radial-gradient(ellipse at 50% -18%,#24445b 0%,#0c2031 46%,#06111d 100%) !important; color:#edf3f7 !important; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif !important; }
+    .header { display:flex; flex-direction:column; align-items:center; gap:8px; padding:18px 14px 15px !important; background:linear-gradient(135deg,#050d16,#132b3c 55%,#07131f) !important; border-bottom:1px solid rgba(216,189,134,.62) !important; }
+    .brand-lockup { display:flex; align-items:center; gap:12px; }
+    .brand-mark { width:46px;height:46px;border:1.5px solid var(--yb-gold);border-radius:14px 5px 14px 5px;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#1b3a50,#091724);box-shadow:0 5px 20px #0005,inset 0 0 15px #d8bd861c; }
+    .brand-mark span { font-family:Georgia,serif;font-size:29px;font-weight:700;line-height:1;color:var(--yb-gold);transform:translateY(-1px); }
+    .brand-mark i { position:absolute;width:19px;height:1px;background:var(--yb-accent);bottom:8px;right:7px;transform:rotate(-35deg); }
+    .brand-copy h1 { margin:0;color:#f1e4c8 !important;font-size:23px !important;letter-spacing:3px !important;font-weight:750; }
+    .brand-copy p { margin:3px 0 0 !important;color:#b8c8d4 !important;font-size:9px !important;letter-spacing:2px !important; }
+    .brand-tagline { color:#9eb3c2;font-size:9px;letter-spacing:1.7px;text-align:center; }
+    .card { background:linear-gradient(145deg,rgba(20,46,66,.98),rgba(10,28,43,.99)) !important;border:1px solid rgba(164,190,205,.17) !important;border-radius:18px !important;box-shadow:0 12px 30px #0003 !important; }
+    h2,h3,.card h2,.card h3 { color:#e7d5ad !important; }
+    .stat { background:linear-gradient(145deg,#18384e,#10283b) !important;border:1px solid rgba(216,189,134,.28) !important;border-radius:15px !important; }
+    .stat strong { color:#e5d2a8 !important; }
+    .stat span,.muted { color:#b4c4cf !important; }
+    input,select,textarea { background:#081724 !important;border:1px solid #40596a !important;border-radius:11px !important;color:#f4f7f9 !important; }
+    input:focus,select:focus,textarea:focus { border-color:var(--yb-accent) !important;box-shadow:0 0 0 3px #77c7df20 !important; }
+    button { background:linear-gradient(135deg,#e4d0a4,#b99b61) !important;color:#142331 !important;border-radius:11px !important;font-weight:750; }
+    button.secondary { background:linear-gradient(135deg,#29465a,#1b3447) !important;color:#e6edf2 !important;border:1px solid #526b7c !important; }
+    .quick-nav { display:flex;gap:9px;overflow-x:auto;padding:3px 1px 12px;margin:0 0 12px;scrollbar-width:thin; }
+    .quick-nav button { flex:0 0 auto;min-height:42px;padding:10px 14px;font-size:12px;white-space:nowrap; }
+    .driver-welcome { border-color:#d8bd8655 !important; }
+    .eyebrow { color:#9fc5d4;font-size:10px;letter-spacing:2px;font-weight:700; }
+    .empty-state { text-align:center;padding:28px 16px;color:#d9e4eb;background:#0b1c2a;border:1px dashed #526b7c;border-radius:14px; }
+    .empty-state p { color:#aebfca;margin-bottom:0; }
+    .container { padding-bottom:30px; }
+    #bookingFormCard { scroll-margin-top:12px; }
+    @media(max-width:700px) {
+      .brand-copy h1 { font-size:21px !important; }
+      .brand-mark { width:42px;height:42px; }
+      .quick-nav { margin-left:-2px;margin-right:-2px; }
+      .quick-nav button { min-height:42px; }
+      .driver-stats { margin-top:8px; }
+    }
+
   document.head.appendChild(style);
 }
 
 function appHeader() {
   return `
     <div class="header">
-      <h1>YESBOSS Luxury Transport LLC</h1>
-      <p>Transport Management System</p>
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-label="YESBOSS logo"><span>Y</span><i></i></div>
+        <div class="brand-copy"><h1>YESBOSS</h1><p>LUXURY TRANSPORT LLC</p></div>
+      </div>
+      <div class="brand-tagline">PREMIUM FLEET & CHAUFFEUR MANAGEMENT</div>
     </div>
   `;
 }
@@ -648,6 +688,23 @@ async function saveNewPassword() {
   }, 1500);
 }
 
+
+function showOfficeSection(id) {
+  const target = document.getElementById(id);
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function openBookingForm() {
+  const panel = document.getElementById("bookingFormCard");
+  if (!panel) return;
+  panel.style.display = "block";
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById("guestName")?.focus({ preventScroll: true });
+}
+function closeBookingForm() {
+  const panel = document.getElementById("bookingFormCard");
+  if (panel) panel.style.display = "none";
+}
+
 async function showDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
@@ -664,6 +721,15 @@ async function showDashboard(profile) {
 
           <button onclick="logoutUser()">LOGOUT</button>
         </div>
+      </div>
+
+      <div class="quick-nav" aria-label="Office navigation">
+        <button type="button" onclick="showOfficeSection('officeOverview')">⌂ Overview</button>
+        <button type="button" onclick="openBookingForm()">＋ Create Booking</button>
+        <button type="button" onclick="showOfficeSection('recentBookingsCard')">▤ Recent Bookings</button>
+        <button type="button" onclick="showOfficeSection('dailySchedule')">▦ Dispatch Board</button>
+        <button type="button" onclick="showOfficeSection('vehicleManagement')">◇ Fleet</button>
+        ${String(profile.role || "").toLowerCase() === "admin" ? `<button type="button" onclick="showOfficeSection('driverManagement')">♙ Drivers</button>` : ""}
       </div>
 
       ${String(profile.role || "").toLowerCase() === "admin" ? `
@@ -687,7 +753,7 @@ async function showDashboard(profile) {
           <p class="message" id="addDriverAccountMessage"></p>
         </form>
       </div>
-      <div class="stats">
+      <div class="stats" id="officeOverview">
         <div class="stat">
           <span>Total Bookings</span>
           <strong id="totalBookings">...</strong>
@@ -881,10 +947,8 @@ Date: 13-DEC-2026"></textarea>
         <button type="button" id="bulkImportButton" class="full" onclick="importBulkBookings()" disabled>IMPORT & ASSIGN BOOKINGS</button>
         <p class="message" id="bulkBookingMessage"></p>
       </div>
-      <div class="card">
-        <h3>Create New Booking</h3>
-        <p class="muted">Enter passenger and trip information.</p>
-
+      <div class="card" id="bookingFormCard" style="display:none">
+        <div class="topline"><div><h3>Create New Booking</h3><p class="muted">Enter passenger and trip information.</p></div><button class="secondary" type="button" onclick="closeBookingForm()">CLOSE</button></div>
         <form id="bookingForm">
           <label>Guest Name *</label>
           <input id="guestName" type="text" required placeholder="Enter guest name">
@@ -946,7 +1010,7 @@ Date: 13-DEC-2026"></textarea>
 
       <div id="bookingDetails"></div>
 
-      <div class="card">
+      <div class="card" id="recentBookingsCard">
         <div class="topline">
           <h3>Recent Bookings</h3>
           <button class="secondary" onclick="refreshDashboard()">REFRESH</button>
@@ -1412,18 +1476,24 @@ async function showDriverDashboard(profile) {
     ${appHeader()}
 
     <div class="container">
-      <div class="card">
+      <div class="card driver-welcome">
         <div class="topline">
           <div>
-            <h2>Driver Dashboard</h2>
-            <p>Welcome, <strong>${escapeText(profile.full_name)}</strong></p>
-            <p class="muted">Account Role: Driver</p>
+            <p class="eyebrow">CHAUFFEUR WORKSPACE</p>
+            <h2>Good day, ${escapeText((profile.full_name || "Driver").split(" ")[0])}</h2>
+            <p class="muted">Your trips, schedule and service updates in one place.</p>
           </div>
-
-          <button onclick="logoutUser()">LOGOUT</button>
+          <button class="secondary" onclick="logoutUser()">LOGOUT</button>
         </div>
       </div>
-
+      <div class="quick-nav driver-nav">
+        <button type="button" onclick="document.getElementById('driverBookings')?.scrollIntoView({behavior:'smooth'})">▤ My Trips</button>
+        <button type="button" onclick="loadDriverBookings()">↻ Refresh Trips</button>
+      </div>
+      <div class="stats driver-stats">
+        <div class="stat"><span>My Assigned Trips</span><strong id="driverTripCount">—</strong></div>
+        <div class="stat"><span>Next Pickup</span><strong id="driverNextTrip">—</strong></div>
+      </div>
       <div class="card">
         <div class="topline">
           <h3>My Assigned Bookings</h3>
@@ -1463,8 +1533,13 @@ async function loadDriverBookings() {
     return;
   }
 
+  const countNode = document.getElementById("driverTripCount");
+  const nextNode = document.getElementById("driverNextTrip");
+  if (countNode) countNode.textContent = String(data?.length || 0);
+  const nextBooking = (data || []).find(item => !["completed","cancelled","rejected"].includes(String(item.status || "").toLowerCase()));
+  if (nextNode) nextNode.textContent = nextBooking?.pickup_time || "—";
   if (!data || data.length === 0) {
-    container.textContent = "No bookings assigned to you yet.";
+    container.innerHTML = '<div class="empty-state"><strong>No trips assigned yet</strong><p>Your new assignments will appear here.</p></div>';
     return;
   }
 
