@@ -63,3 +63,25 @@ input:focus,select:focus,textarea:focus { border-color:#38bdf8 !important; box-s
 button { background:linear-gradient(135deg,#7dd3fc,#0284c7) !important; color:#061521 !important; border-radius:10px !important; }
 button.secondary { background:linear-gradient(135deg,#344957,#263744) !important; color:#f2f5f7 !important; border:1px solid #4b7188 !important; }
 .message { background:rgba(56,189,248,.09) !important; border-left:3px solid #38bdf8 !important; }
+
+
+/* YESBOSS signature premium theme override: midnight navy, champagne and silver-blue. */
+:root{--yb-navy:#071522;--yb-gold:#d8bd86;--yb-silver:#dce7ef;--yb-accent:#77c7df}
+body{background:radial-gradient(ellipse at 50% -18%,#24445b 0%,#0c2031 46%,#06111d 100%)!important;color:#edf3f7!important}
+.header{background:linear-gradient(135deg,#050d16,#132b3c 55%,#07131f)!important;border-bottom:1px solid rgba(216,189,134,.72)!important}
+.header h1,.brand-copy h1{color:#f1e4c8!important;letter-spacing:3px!important}
+.header p,.brand-copy p{color:#b8c8d4!important}
+.card{background:linear-gradient(145deg,rgba(20,46,66,.98),rgba(10,28,43,.99))!important;border:1px solid rgba(164,190,205,.2)!important;border-radius:18px!important}
+h2,h3,.card h2,.card h3{color:#e7d5ad!important}
+.stat{background:linear-gradient(145deg,#18384e,#10283b)!important;border:1px solid rgba(216,189,134,.32)!important;border-radius:15px!important}
+.stat strong{color:#e5d2a8!important}
+.stat span,.muted{color:#b4c4cf!important}
+input,select,textarea{background:#081724!important;border:1px solid #40596a!important;color:#f4f7f9!important;border-radius:11px!important}
+input:focus,select:focus,textarea:focus{border-color:#77c7df!important;box-shadow:0 0 0 3px #77c7df20!important}
+button{background:linear-gradient(135deg,#e4d0a4,#b99b61)!important;color:#142331!important;border-radius:11px!important;font-weight:750!important}
+button.secondary{background:linear-gradient(135deg,#29465a,#1b3447)!important;color:#e6edf2!important;border:1px solid #526b7c!important}
+th{background:#142d40!important;color:#e7d5ad!important}
+td{color:#e0e6eb!important}
+.message{background:#77c7df12!important;border-left:3px solid #77c7df!important}
+.quick-nav button{white-space:nowrap!important}
+@media(max-width:700px){.header{padding-top:max(16px,env(safe-area-inset-top))!important}.card{border-radius:16px!important}}
