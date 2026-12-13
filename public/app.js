@@ -328,12 +328,153 @@ function showLogin(message = "") {
 
         <p class="message" id="message">${escapeText(message)}</p>
         <button class="secondary full" onclick="showForgotForm()">Forgot Password?</button>
+        <button class="secondary full" type="button" onclick="showSignup()">CREATE COMPANY ACCOUNT</button>
+        <p class="muted">New accounts require administrator approval. Never share the Admin password.</p>
       </div>
     </div>
   `;
 
   document.getElementById("loginForm")
     .addEventListener("submit", loginUser);
+}
+
+
+/* YESBOSS account registration: all roles except Admin require approval */
+function showSignup(message = "") {
+  document.body.innerHTML = `
+    ${appHeader()}
+    <div class="container"><div class="card">
+      <h2>Create Company Account</h2>
+      <p class="muted">Register with your own email. Admin approval is required before using YESBOSS.</p>
+      <form id="signupForm">
+        <label>Full Name *</label><input id="signupName" required maxlength="100" placeholder="Your full name">
+        <label>Email Address *</label><input id="signupEmail" type="email" required placeholder="Your email">
+        <label>Create Password *</label><input id="signupPassword" type="password" minlength="8" required placeholder="At least 8 characters">
+        <label>Account Type *</label>
+        <select id="signupRole" required><option value="manager">Office / Manager</option><option value="driver">Driver</option></select>
+        <button class="full" type="submit" id="signupButton">REGISTER ACCOUNT</button>
+      </form>
+      <p class="message" id="signupMessage">${escapeText(message)}</p>
+      <button class="secondary full" type="button" onclick="showLogin()">BACK TO LOGIN</button>
+    </div></div>`;
+  document.getElementById("signupForm").addEventListener("submit", registerCompanyAccount);
+}
+
+async function registerCompanyAccount(event) {
+  event.preventDefault();
+  const message = document.getElementById("signupMessage");
+  const button = document.getElementById("signupButton");
+  const fullName = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
+  const password = document.getElementById("signupPassword").value;
+  const requestedRole = document.getElementById("signupRole").value;
+  if (!fullName || !email || password.length < 8 || !["manager","driver"].includes(requestedRole)) {
+    message.textContent = "Enter valid details. Password must be at least 8 characters.";
+    return;
+  }
+  button.disabled = true;
+  message.textContent = "Creating your account...";
+  const { data, error } = await db.auth.signUp({
+    email, password,
+    options: { data: { full_name: fullName, yesboss_requested_role: requestedRole } }
+  });
+  if (error) {
+    message.textContent = error.message;
+    button.disabled = false;
+    return;
+  }
+  if (data.session && data.user) {
+    await createOwnAccessRequest(data.user, fullName, requestedRole);
+    return;
+  }
+  message.textContent = "Account created. Check your email to confirm it. After confirmation, log in with your own email and password; your access request will be submitted automatically.";
+  button.disabled = false;
+}
+
+async function createOwnAccessRequest(user, fullName, requestedRole) {
+  const { error } = await db.from("office_access_requests").insert({
+    user_id: user.id,
+    full_name: fullName || user.user_metadata?.full_name || "YESBOSS User",
+    requested_role: requestedRole || user.user_metadata?.yesboss_requested_role || "driver"
+  });
+  if (error && !String(error.message || "").toLowerCase().includes("duplicate")) {
+    showLogin("Account created, but request submission failed: " + error.message);
+    return;
+  }
+  showAccessPending();
+}
+
+async function handleUnapprovedAccount(user) {
+  const metadata = user?.user_metadata || {};
+  const requestedRole = metadata.yesboss_requested_role;
+  const fullName = metadata.full_name;
+  if (["manager","driver"].includes(requestedRole) && fullName) {
+    await createOwnAccessRequest(user, fullName, requestedRole);
+    return;
+  }
+  const { data: request } = await db.from("office_access_requests")
+    .select("status, requested_role").eq("user_id", user.id).maybeSingle();
+  if (request) {
+    showAccessPending(request.status);
+    return;
+  }
+  await db.auth.signOut();
+  currentUser = null;
+  showLogin("This account has no approved YESBOSS profile. Register or contact the administrator.");
+}
+
+function showAccessPending(status = "pending") {
+  const heading = status === "rejected" ? "Access Request Not Approved" : "Waiting for Admin Approval";
+  const detail = status === "rejected"
+    ? "Your request was not approved. Contact the YESBOSS administrator."
+    : "Your account is created, but access is locked until the YESBOSS Admin approves your role.";
+  document.body.innerHTML = `
+    ${appHeader()}<div class="container"><div class="card">
+      <h2>${heading}</h2><p>${detail}</p>
+      <p class="muted">Use your own email and password. Do not ask for or use the Admin password.</p>
+      <button class="full" onclick="logoutUser()">LOGOUT</button>
+    </div></div>`;
+}
+
+async function loadAccessRequests() {
+  if (!isYesbossAdmin()) return;
+  const rows = document.getElementById("accessRequestRows");
+  const message = document.getElementById("accessRequestMessage");
+  if (!rows || !message) return;
+  message.textContent = "Loading pending account requests...";
+  const { data, error } = await db.from("office_access_requests")
+    .select("id, full_name, requested_role, created_at")
+    .eq("status", "pending").order("created_at", { ascending: true });
+  if (error) {
+    message.textContent = "Could not load requests: " + error.message;
+    return;
+  }
+  if (!data?.length) {
+    rows.innerHTML = '<tr><td colspan="4">No pending account requests.</td></tr>';
+    message.textContent = "No pending requests.";
+    return;
+  }
+  rows.innerHTML = data.map(item => `
+    <tr><td>${escapeText(item.full_name)}</td><td>${escapeText(item.requested_role.toUpperCase())}</td>
+    <td>${escapeText(new Date(item.created_at).toLocaleString())}</td>
+    <td><button type="button" data-approve-request="${escapeText(item.id)}">APPROVE</button>
+    <button type="button" class="secondary" data-reject-request="${escapeText(item.id)}">REJECT</button></td></tr>`).join("");
+  rows.querySelectorAll("[data-approve-request]").forEach(btn => btn.addEventListener("click", () => reviewAccessRequest(btn.dataset.approveRequest,"approve")));
+  rows.querySelectorAll("[data-reject-request]").forEach(btn => btn.addEventListener("click", () => reviewAccessRequest(btn.dataset.rejectRequest,"reject")));
+  message.textContent = data.length + " pending request(s).";
+}
+
+async function reviewAccessRequest(requestId, decision) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
+  if (!confirm((decision === "approve" ? "Approve" : "Reject") + " this account request?")) return;
+  const { data, error } = await db.rpc("yesboss_review_access_request", {
+    p_request_id: requestId, p_decision: decision, p_driver_id: null
+  });
+  if (error) { alert("Could not process request: " + error.message); return; }
+  await loadAccessRequests();
+  alert(decision === "approve"
+    ? "Account approved. The user can now log in with their own email and password."
+    : "Account request rejected.");
 }
 
 async function loginUser(event) {
@@ -367,9 +508,12 @@ async function loadUserProfile(user) {
     .eq("id", user.id)
     .single();
 
-  if (error || !profile || !profile.is_active) {
-    showLogin("Profile Error: " +
-      (error?.message || "Profile missing or inactive"));
+  if (error || !profile) {
+    await handleUnapprovedAccount(user);
+    return;
+  }
+  if (!profile.is_active) {
+    showLogin("This account is inactive. Contact the YESBOSS administrator.");
     return;
   }
 
@@ -521,6 +665,15 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+      ${String(profile.role || "").toLowerCase() === "admin" ? `
+      <div class="card" id="accessRequestsCard">
+        <div class="topline">
+          <h3>New Account Approval</h3>
+          <button class="secondary" type="button" onclick="loadAccessRequests()">REFRESH</button>
+        </div>
+        <p class="muted" id="accessRequestMessage">Review company staff and driver account requests.</p>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Requested Role</th><th>Requested</th><th>Action</th></tr></thead><tbody id="accessRequestRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+      </div>` : ""}
       <div class="stats">
         <div class="stat">
           <span>Total Bookings</span>
@@ -828,7 +981,7 @@ async function showDashboard(profile) {
     loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
-    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests()] : [])
+    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests(), loadAccessRequests()] : [])
   ]);
       }
 async function loadActiveDrivers() {
