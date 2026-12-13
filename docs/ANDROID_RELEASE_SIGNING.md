@@ -10,7 +10,8 @@ https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport
 Then go to **Settings → Secrets and variables → Actions → New repository secret** and add these three secrets exactly:
 
 1. `ANDROID_KEYSTORE_BASE64` — paste the complete one-line contents of the private `keystore-base64.txt` file.
-2. `ANDROID_KEYSTORE_PASSWORD` — use the password from the private credentials file.\n3. `GOOGLE_SERVICES_JSON_BASE64` — Base64-encode the Firebase Android `google-services.json` file for package `com.yesboss.luxurytransport`, then paste the complete one-line Base64 output. This is required for Android push notifications. Keep the Firebase service-account private key out of GitHub source code; it belongs in Supabase Edge Function Secrets.
+2. `ANDROID_KEYSTORE_PASSWORD` — use the password from the private credentials file.
+3. `GOOGLE_SERVICES_JSON_BASE64` — Base64-encode the Firebase Android `google-services.json` file for package `com.yesboss.luxurytransport`, then paste the complete one-line Base64 output. This is required for Android push notifications. Keep the Firebase service-account private key out of GitHub source code; it belongs in Supabase Edge Function Secrets.
 
 The key alias is already configured as `yesboss-release`, and the key password is the same as the store password. Do not paste the password into source files, issues, or pull requests.
 
