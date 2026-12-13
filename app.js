@@ -1561,7 +1561,7 @@ async function loadDriverBookings() {
 
 
 
-/* YESBOSS global company search, driver profile summary and trip navigation */
+/* YESBOSS Advanced Beta: global search, protected driver profiles, trip navigation and opt-in live tracking. */
 async function runGlobalSearch() {
   const input = document.getElementById("globalSearchInput");
   const target = document.getElementById("globalSearchResults");
