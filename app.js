@@ -935,7 +935,7 @@ async function showDashboard(profile) {
       <div class="card" id="customerRequestsCard">
         <div class="topline"><h3>Customer Ride Requests</h3><button class="secondary" type="button" onclick="loadCustomerBookingRequests()">REFRESH</button></div>
         <p class="muted" id="customerRequestMessage">Customer self-service requests appear here.</p>
-        <div class="table-wrap"><table><thead><tr><th>Customer / Contact</th><th>Date</th><th>Journey</th><th>Vehicle</th><th>Notes</th><th>Status</th><th>Action</th></tr></thead><tbody id="customerRequestRows"><tr><td colspan="7">Open this section to load requests.</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Customer / Contact</th><th>Date</th><th>Journey</th><th>Vehicle</th><th>Notes</th><th>Status</th><th>Call</th><th>Booking</th></tr></thead><tbody id="customerRequestRows"><tr><td colspan="8">Open this section to load requests.</td></tr></tbody></table></div>
       </div>
 
       <div class="card" id="financeManagement">
