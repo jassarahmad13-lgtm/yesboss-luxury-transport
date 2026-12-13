@@ -8,6 +8,8 @@ let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
 let bulkParsedBookings = [];
+let driverLocationWatchId = null;
+let activeLocationBookingId = null;
 let isPasswordRecovery = false;
 
 const recoveryHashParams = new URLSearchParams(
@@ -487,7 +489,7 @@ async function saveNewPassword() {
 
 
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","globalSearchCard","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -539,6 +541,7 @@ async function showDashboard(profile) {
         <button type="button" onclick="openBookingForm()">＋ Create Booking</button>
         <button type="button" onclick="showOfficeSection('recentBookingsCard')">▤ Recent Bookings</button>
         <button type="button" onclick="showOfficeSection('globalSearchCard')">⌕ Global Search</button>
+        <button type="button" onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ Live Drivers</button>
         <button type="button" onclick="showOfficeSection('dailySchedule')">▦ Dispatch Board</button>
         <button type="button" onclick="showOfficeSection('bulkBookingImport')">⇧ Bulk Import</button>
         <button type="button" onclick="showOfficeSection('vehicleManagement')">◇ Fleet</button>
@@ -711,6 +714,11 @@ async function showDashboard(profile) {
         <div id="globalSearchResults" class="muted">Start typing to search company records you are permitted to view.</div>
       </div>
 
+      <div class="card" id="liveLocationMonitor">
+        <div class="topline"><h3>Live Driver Locations</h3><button type="button" class="secondary" onclick="loadLiveLocationMonitor()">REFRESH LOCATIONS</button></div>
+        <p class="muted">Only drivers who start location sharing during an active trip appear here. Locations older than 2 minutes are marked stale.</p>
+        <div id="liveLocationRows" class="muted">Open this section to load active location shares.</div>
+      </div>
       <div class="card" id="driverManagement">
         <div class="topline">
           <h3>Driver Management</h3>
@@ -1466,6 +1474,7 @@ async function loadDriverBookings() {
         <button type="button" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','google')">Google Maps · Drop-off</button>
         <button type="button" class="secondary" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','waze')">Waze · Drop-off</button>
       </div>
+      ${["accepted","arrived","guest_received"].includes(String(booking.status||"").toLowerCase()) ? (activeLocationBookingId===booking.id ? '<button type="button" class="secondary" onclick="stopDriverLocationSharing()">STOP LIVE LOCATION SHARING</button>' : '<button type="button" onclick="startDriverLocationSharing(\''+escapeText(booking.id)+'\')">START LIVE LOCATION SHARING</button>') : ""}
 
       <div class="card">
         <h3>Booking Activity</h3>
@@ -1531,7 +1540,66 @@ async function runGlobalSearch() {
   const q = input.value.trim();
   if (q.length < 2) { target.textContent = "Type at least 2 characters."; return; }
   target.textContent = "Searching permitted company records...";
-  const pattern = "%" + q.replace(/[%_]/g, "\\function bookingEventLabel(eventType) {") + "%";
+  const pattern = "%" + q.replace(/[%_]/g, "\\
+async function startDriverLocationSharing(bookingId) {
+  if(!currentUser || !navigator.geolocation){alert("Location is not available on this device.");return;}
+  const {data:booking,error}=await db.from("bookings").select("id,status,assigned_driver").eq("id",bookingId).single();
+  if(error || !booking || booking.assigned_driver!==currentUser.id || !["accepted","arrived","guest_received"].includes(String(booking.status).toLowerCase())){
+    alert("Live location is available only for your active assigned trip.");return;
+  }
+  if(driverLocationWatchId!==null) navigator.geolocation.clearWatch(driverLocationWatchId);
+  activeLocationBookingId=bookingId;
+  showYesbossToast("Live location started","Your location is shared with authorized YESBOSS office staff for this active trip.");
+  driverLocationWatchId=navigator.geolocation.watchPosition(async position=>{
+    const {latitude,longitude,accuracy}=position.coords;
+    const {error:saveError}=await db.from("driver_live_locations").upsert({
+      driver_user_id:currentUser.id,booking_id:bookingId,latitude,longitude,
+      accuracy_m:accuracy,sharing_active:true,recorded_at:new Date().toISOString()
+    },{onConflict:"driver_user_id"});
+    if(saveError) showYesbossToast("Location update failed",saveError.message);
+  },error=>{
+    showYesbossToast("Location permission / GPS issue",error.message);
+    stopDriverLocationSharing();
+  },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+  loadDriverBookings();
+}
+async function stopDriverLocationSharing() {
+  if(driverLocationWatchId!==null) navigator.geolocation.clearWatch(driverLocationWatchId);
+  driverLocationWatchId=null;
+  activeLocationBookingId=null;
+  if(currentUser){
+    const {error}=await db.from("driver_live_locations").update({sharing_active:false,recorded_at:new Date().toISOString()}).eq("driver_user_id",currentUser.id);
+    if(error) console.warn("Could not stop live location share:",error.message);
+  }
+  showYesbossToast("Live location stopped","Your phone has stopped sending location updates.");
+  loadDriverBookings();
+}
+async function loadLiveLocationMonitor() {
+  if(!isYesbossOffice())return;
+  const host=document.getElementById("liveLocationRows");
+  if(!host)return;
+  host.textContent="Loading live locations...";
+  const {data,error}=await db.from("driver_live_locations").select("*").eq("sharing_active",true).order("recorded_at",{ascending:false});
+  if(error){host.textContent="Could not load locations: "+error.message;return;}
+  const list=data||[];
+  if(!list.length){host.innerHTML='<div class="empty-state">No drivers are currently sharing location.</div>';return;}
+  const rows=await Promise.all(list.map(async loc=>{
+    const [profile,booking]=await Promise.all([
+      db.from("profiles").select("full_name,driver_id").eq("id",loc.driver_user_id).maybeSingle(),
+      db.from("bookings").select("booking_reference,guest_name,customer_name,status").eq("id",loc.booking_id).maybeSingle()
+    ]);
+    const age=Math.max(0,Math.round((Date.now()-new Date(loc.recorded_at).getTime())/1000));
+    const stale=age>120;
+    const mapUrl="https://www.google.com/maps?q="+encodeURIComponent(loc.latitude+","+loc.longitude);
+    return '<div class="message"><strong>'+escapeText(profile.data?.full_name||"Driver")+'</strong> · '+escapeText(profile.data?.driver_id||"")+
+      '<br>Booking: '+escapeText(booking.data?.booking_reference||"—")+' · '+escapeText(booking.data?.status||"")+
+      '<br>Last update: '+age+' sec ago · '+(stale?"STALE":"LIVE")+
+      '<br><a href="'+mapUrl+'" target="_blank" rel="noopener">OPEN LOCATION IN MAP</a></div>';
+  }));
+  host.innerHTML=rows.join("");
+}
+
+function bookingEventLabel(eventType) {") + "%";
   const [drivers, vehicles, bookings] = await Promise.all([
     db.from("profiles").select("id,full_name,driver_id,mobile,is_active").eq("role","driver").ilike("full_name",pattern).limit(30),
     db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type").ilike("plate_number",pattern).limit(30),
@@ -1795,6 +1863,9 @@ async function loadBookingPhotoGallery(bookingId, targetId) {
 }
 
 async function driverBookingAction(bookingId, action) {
+  if(["completed","cancelled","rejected"].includes(String(action).toLowerCase()) && activeLocationBookingId===bookingId){
+    await stopDriverLocationSharing();
+  }
   const messages = {
     accepted: "Accepting booking...",
     rejected: "Rejecting booking...",
