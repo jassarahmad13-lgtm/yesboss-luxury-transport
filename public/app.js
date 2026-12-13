@@ -169,6 +169,7 @@ function showLogin(message = "") {
         <p class="message" id="message">${escapeText(message)}</p>
         <button class="secondary full" onclick="showForgotForm()">Forgot Password?</button>
         <button class="secondary full" type="button" onclick="showSignup()">CREATE COMPANY ACCOUNT</button>
+        <button class="secondary full" type="button" onclick="showPublicDemo()">VIEW PUBLIC DEMO — NO LOGIN</button>
         <p class="muted">New accounts require administrator approval. Never share the Admin password.</p>
       </div>
     </div>
@@ -180,6 +181,34 @@ function showLogin(message = "") {
 
 
 /* YESBOSS account registration: all roles except Admin require approval */
+
+function showPublicDemo() {
+  document.body.innerHTML = `
+    ${appHeader()}
+    <div class="container">
+      <div class="card">
+        <div class="topline"><div><p class="eyebrow">PUBLIC PRODUCT PREVIEW</p><h2>YESBOSS Interactive Demo</h2><p class="muted">No account, email or password required. All records below are fictional sample data. This preview does not connect to company records.</p></div><button class="secondary" onclick="showLogin()">BACK TO LOGIN</button></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Today's Trips</span><strong>24</strong></div>
+        <div class="stat"><span>Active Drivers</span><strong>18</strong></div>
+        <div class="stat"><span>Fleet Vehicles</span><strong>21</strong></div>
+        <div class="stat"><span>Pending Dispatch</span><strong>3</strong></div>
+      </div>
+      <div class="quick-nav"><button onclick="document.getElementById('demoBookings').scrollIntoView({behavior:'smooth'})">Bookings</button><button onclick="document.getElementById('demoDrivers').scrollIntoView({behavior:'smooth'})">Drivers</button><button onclick="document.getElementById('demoFleet').scrollIntoView({behavior:'smooth'})">Fleet</button><button onclick="document.getElementById('demoReports').scrollIntoView({behavior:'smooth'})">Reports</button></div>
+      <div class="card" id="demoBookings"><h3>Booking & Dispatch Board</h3><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Status</th></tr></thead><tbody>
+      <tr><td>YB-DEMO-1001</td><td>Sample Guest A</td><td>Arrival</td><td>DXB T3 → Downtown</td><td>Driver A</td><td>Assigned</td></tr>
+      <tr><td>YB-DEMO-1002</td><td>Sample Guest B</td><td>Departure</td><td>JBR → DXB T1</td><td>Driver B</td><td>Accepted</td></tr>
+      <tr><td>YB-DEMO-1003</td><td>Sample Guest C</td><td>City Transfer</td><td>Business Bay → Palm</td><td>Pending</td><td>Pending</td></tr>
+      </tbody></table></div><p class="muted">Bulk WhatsApp booking import and vehicle-aware dispatch are available in the authenticated application.</p></div>
+      <div class="card" id="demoDrivers"><h3>Driver Directory Preview</h3><input id="demoSearch" type="search" placeholder="Search sample driver or ID" oninput="document.querySelectorAll('#demoDriverRows tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')"><div class="table-wrap"><table><thead><tr><th>Driver</th><th>Driver ID</th><th>Vehicle</th><th>Status</th></tr></thead><tbody id="demoDriverRows"><tr><td>Sample Driver A</td><td>DRV-DEMO-01</td><td>Lexus ES · Demo 12345</td><td>Active</td></tr><tr><td>Sample Driver B</td><td>DRV-DEMO-02</td><td>Mercedes V-Class · Demo 67890</td><td>Active</td></tr><tr><td>Sample Driver C</td><td>DRV-DEMO-03</td><td>BYD Sedan · Demo 24680</td><td>On Trip</td></tr></tbody></table></div></div>
+      <div class="card" id="demoFleet"><h3>Fleet & Navigation</h3><p>Vehicle assignment, Sedan / SUV / Van categories, Google Maps and Waze trip navigation, plus opt-in live location sharing during active trips.</p></div>
+      <div class="card" id="demoReports"><h3>Reports & Operations</h3><p>Daily booking performance, driver workload, fleet expenses, fuel and maintenance reporting. Third-party ride-hailing integrations depend on each provider's approved API or export access.</p></div>
+      <div class="card"><h3>Ready to test your own company workspace?</h3><p class="muted">The public demo is read-only sample data. For a real company workspace, the authorized company administrator creates and approves staff accounts.</p><button class="full" onclick="showLogin()">OPEN COMPANY LOGIN</button></div>
+      <p class="muted">YESBOSS Luxury Transport LLC · Public Demo · Fictional sample data only</p>
+    </div>`;
+}
+
 function showSignup(message = "") {
   document.body.innerHTML = `
     ${appHeader()}
