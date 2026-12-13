@@ -21,7 +21,7 @@ create index if not exists bookings_vehicle_schedule_idx on public.bookings (ass
 create or replace function public.yesboss_bulk_create_bookings(p_bookings jsonb, p_auto_assign boolean default true)
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
