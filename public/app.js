@@ -721,6 +721,16 @@ async function showDashboard(profile) {
           <input id="vehicleColor" required value="Black" placeholder="e.g. Black">
           <label>Plate Number *</label>
           <input id="vehiclePlate" required placeholder="Enter plate number">
+          <label>Ownership Type</label>
+          <select id="vehicleOwnership"><option value="company">Company Owned</option><option value="leased">Leased</option><option value="third_party">Third-party / Owner Supplied</option></select>
+          <label>Owner / Leasing Company</label>
+          <input id="vehicleOwnerName" maxlength="120" placeholder="Company or owner name">
+          <label>Registration Expiry</label>
+          <input id="vehicleRegistrationExpiry" type="date">
+          <label>Insurance Expiry</label>
+          <input id="vehicleInsuranceExpiry" type="date">
+          <label>Insurance Provider</label>
+          <input id="vehicleInsuranceProvider" maxlength="120" placeholder="Insurance company">
           <label>Vehicle Status</label>
           <select id="vehicleStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
           <label>Assign Driver</label>
@@ -731,7 +741,7 @@ async function showDashboard(profile) {
         </form>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Vehicle</th><th>Type</th><th>Color</th><th>Plate Number</th><th>Driver</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Vehicle</th><th>Type</th><th>Color</th><th>Plate Number</th><th>Ownership</th><th>Owner</th><th>Registration / Insurance Expiry</th><th>Driver</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="vehicleRows"><tr><td colspan="4">Loading...</td></tr></tbody>
           </table>
         </div>
@@ -2389,7 +2399,7 @@ async function loadVehicles() {
   if (!rows) return;
   if (message) message.textContent = "Loading vehicles...";
   const [vehicleResult, driverResult] = await Promise.all([
-    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, created_at").order("created_at", { ascending: false }),
+    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider, created_at").order("created_at", { ascending: false }),
     db.from("profiles").select("id, full_name, driver_id").eq("role", "driver").eq("is_active", true).order("full_name")
   ]);
   if (driverResult.error) {
@@ -2425,7 +2435,7 @@ async function loadVehicles() {
 }
 async function editVehicle(vehicleId) {
   const { data, error } = await db.from("vehicles")
-    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status").eq("id", vehicleId).single();
+    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider").eq("id", vehicleId).single();
   if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
   document.getElementById("vehicleRecordId").value = data.id;
   document.getElementById("vehicleMakeModel").value = decodeVehicleMakeModel(data.make_model);
@@ -2433,6 +2443,11 @@ async function editVehicle(vehicleId) {
   document.getElementById("vehicleType").value = data.vehicle_type || "Sedan";
   document.getElementById("vehicleColor").value = data.color || "Black";
   document.getElementById("vehicleStatus").value = data.status || "active";
+  document.getElementById("vehicleOwnership").value = data.ownership_type || "company";
+  document.getElementById("vehicleOwnerName").value = data.owner_name || "";
+  document.getElementById("vehicleRegistrationExpiry").value = data.registration_expiry || "";
+  document.getElementById("vehicleInsuranceExpiry").value = data.insurance_expiry || "";
+  document.getElementById("vehicleInsuranceProvider").value = data.insurance_provider || "";
   document.getElementById("vehicleDriver").value = data.driver_id || "";
   document.getElementById("saveVehicleButton").textContent = "UPDATE VEHICLE";
   document.getElementById("vehicleManagement").scrollIntoView({behavior:"smooth"});
@@ -2449,13 +2464,18 @@ async function saveVehicle(event) {
   const vehicleType = document.getElementById("vehicleType").value;
   const color = document.getElementById("vehicleColor").value.trim();
   const status = document.getElementById("vehicleStatus").value;
+  const ownershipType = document.getElementById("vehicleOwnership").value;
+  const ownerName = document.getElementById("vehicleOwnerName").value.trim();
+  const registrationExpiry = document.getElementById("vehicleRegistrationExpiry").value || null;
+  const insuranceExpiry = document.getElementById("vehicleInsuranceExpiry").value || null;
+  const insuranceProvider = document.getElementById("vehicleInsuranceProvider").value.trim();
   const driverId = document.getElementById("vehicleDriver").value || null;
   if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
   if (driverId && !activeDrivers.some(d => d.id === driverId)) { msg.textContent = "Select an active driver from the list."; return; }
   if (!color) { msg.textContent = "Please enter vehicle color."; return; }
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
-  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status };
+  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, ownership_type: ownershipType, owner_name: ownerName || null, registration_expiry: registrationExpiry, insurance_expiry: insuranceExpiry, insurance_provider: insuranceProvider || null };
   try {
     let result;
     if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
