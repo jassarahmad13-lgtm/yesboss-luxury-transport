@@ -11,17 +11,13 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing GitHub Actions secret: ANDROID_${name#KEYSTORE_}"
               if [ "$name" = "KEYSTORE_BASE64" ]; then echo "::error::Required secret: ANDROID_KEYSTORE_BASE64"; fi
               if [ "$name" = "KEYSTORE_PASSWORD" ]; then echo "::error::Required secret: ANDROID_KEYSTORE_PASSWORD"; fi
-              if [ "$name" = "KEY_ALIAS" ]; then echo "::error::Required secret: ANDROID_KEY_ALIAS"; fi
-              if [ "$name" = "KEY_PASSWORD" ]; then echo "::error::Required secret: ANDROID_KEY_PASSWORD"; fi
               exit 1
             fi
           done
@@ -70,8 +66,8 @@ jobs:
       - name: Build signed Android release APK
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: yesboss-release
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           cd android
