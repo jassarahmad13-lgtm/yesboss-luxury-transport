@@ -1,0 +1,157 @@
+/* YESBOSS customer self-service portal and office request inbox. */
+async function showCustomerDashboard(profile) {
+  document.body.innerHTML = `
+    ${appHeader()}
+    <main class="container">
+      <section class="card">
+        <div class="topline"><div><p class="eyebrow">YESBOSS CUSTOMER PORTAL</p><h2>Welcome, ${escapeText(profile.full_name || "Customer")}</h2><p class="muted">Request a private chauffeur transfer and follow its progress.</p></div><button class="secondary" onclick="logoutUser()">LOG OUT</button></div>
+      </section>
+      <section class="card">
+        <h3>Request a Ride</h3>
+        <form id="customerRideForm">
+          <label>Your Name *</label><input id="customerRideName" required maxlength="100" value="${escapeText(profile.full_name || "")}">
+          <label>Mobile / WhatsApp *</label><input id="customerRidePhone" required type="tel" maxlength="30" placeholder="+971 5X XXX XXXX">
+          <label>Pickup Location *</label><input id="customerRidePickup" required maxlength="300" placeholder="Hotel, airport or address">
+          <label>Drop-off Location *</label><input id="customerRideDropoff" required maxlength="300" placeholder="Destination">
+          <div class="form-grid">
+            <div><label>Date *</label><input id="customerRideDate" required type="date"></div>
+            <div><label>Pickup Time *</label><input id="customerRideTime" required type="time"></div>
+          </div>
+          <div class="form-grid">
+            <div><label>Passengers</label><input id="customerRidePassengers" type="number" min="1" max="20" value="1"></div>
+            <div><label>Vehicle Class</label><select id="customerRideVehicle"><option>Sedan</option><option>SUV</option><option>Van</option></select></div>
+          </div>
+          <label>Additional Details</label><textarea id="customerRideNotes" maxlength="1000" placeholder="Flight number, luggage or special requests"></textarea>
+          <button type="submit" id="customerRideSubmit">SEND RIDE REQUEST</button>
+          <p class="message" id="customerRideMessage"></p>
+        </form>
+      </section>
+      <section class="card">
+        <div class="topline"><h3>My Ride Requests</h3><button class="secondary" onclick="loadMyCustomerRequests()">REFRESH</button></div>
+        <div id="myCustomerRequests">Loading...</div>
+      </section>
+    </main>`;
+  const form = document.getElementById("customerRideForm");
+  form.addEventListener("submit", submitCustomerRideRequest);
+  await loadMyCustomerRequests();
+}
+
+async function submitCustomerRideRequest(event) {
+  event.preventDefault();
+  const button = document.getElementById("customerRideSubmit");
+  const message = document.getElementById("customerRideMessage");
+  if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
+  const payload = {
+    customer_user_id: currentUser.id,
+    customer_name: document.getElementById("customerRideName").value.trim(),
+    customer_phone: document.getElementById("customerRidePhone").value.trim(),
+    pickup_location: document.getElementById("customerRidePickup").value.trim(),
+    dropoff_location: document.getElementById("customerRideDropoff").value.trim(),
+    booking_date: document.getElementById("customerRideDate").value,
+    pickup_time: document.getElementById("customerRideTime").value,
+    passenger_count: Number(document.getElementById("customerRidePassengers").value || 1),
+    vehicle_type: document.getElementById("customerRideVehicle").value,
+    notes: document.getElementById("customerRideNotes").value.trim() || null
+  };
+  if (!payload.customer_name || !payload.customer_phone || !payload.pickup_location || !payload.dropoff_location || !payload.booking_date || !payload.pickup_time) {
+    message.textContent = "Please complete all required fields.";
+    return;
+  }
+  button.disabled = true;
+  message.textContent = "Sending your request...";
+  const { error } = await db.from("customer_booking_requests").insert(payload);
+  button.disabled = false;
+  if (error) {
+    message.textContent = "Could not send request: " + error.message;
+    return;
+  }
+  message.textContent = "Your ride request was sent to YESBOSS. The office will contact you.";
+  document.getElementById("customerRideForm").reset();
+  document.getElementById("customerRideName").value = currentProfile?.full_name || payload.customer_name;
+  await loadMyCustomerRequests();
+}
+
+async function loadMyCustomerRequests() {
+  const target = document.getElementById("myCustomerRequests");
+  if (!target || !currentUser) return;
+  target.textContent = "Loading your requests...";
+  const { data, error } = await db.from("customer_booking_requests")
+    .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, created_at")
+    .eq("customer_user_id", currentUser.id)
+    .order("created_at", { ascending: false });
+  if (error) { target.textContent = "Could not load requests: " + error.message; return; }
+  if (!data?.length) { target.innerHTML = '<p class="muted">You have not sent any ride requests yet.</p>'; return; }
+  target.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Journey</th><th>Vehicle</th><th>Status</th></tr></thead><tbody>' +
+    data.map(item => '<tr><td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) +
+    '</td><td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) +
+    '</td><td>' + escapeText(item.vehicle_type) + ' · ' + Number(item.passenger_count) +
+    '</td><td>' + escapeText(String(item.status).replaceAll("_"," ").toUpperCase()) + '</td></tr>').join("") +
+    '</tbody></table></div>';
+}
+
+async function loadCustomerBookingRequests() {
+  if (!isYesbossOffice()) return;
+  const target = document.getElementById("customerRequestRows");
+  const message = document.getElementById("customerRequestMessage");
+  if (!target || !message) return;
+  message.textContent = "Loading customer requests...";
+  const { data, error } = await db.from("customer_booking_requests")
+    .select("id, customer_name, customer_phone, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, notes, status, linked_booking_id, created_at")
+    .order("created_at", { ascending: false }).limit(250);
+  if (error) { message.textContent = "Could not load requests: " + error.message; return; }
+  if (!data?.length) { target.innerHTML = '<tr><td colspan="8">No customer requests yet.</td></tr>'; message.textContent = "No requests."; return; }
+  target.innerHTML = data.map(item => '<tr><td>' + escapeText(item.customer_name) + '<br><a href="tel:' + escapeText(item.customer_phone) + '">' + escapeText(item.customer_phone) + '</a></td>' +
+    '<td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</td>' +
+    '<td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) + '</td>' +
+    '<td>' + escapeText(item.vehicle_type) + ' / ' + Number(item.passenger_count) + '</td>' +
+    '<td>' + escapeText(item.notes || "—") + '</td><td><select data-customer-request-status="' + escapeText(item.id) + '">' +
+    ["pending","contacted","confirmed","declined","cancelled"].map(status => '<option value="' + status + '"' + (item.status === status ? ' selected' : '') + '>' + status.toUpperCase() + '</option>').join("") +
+    '</select></td><td><button type="button" data-customer-call="' + escapeText(item.customer_phone) + '">CALL</button></td><td>' +
+    (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
+    '</td></tr>').join("");
+  target.querySelectorAll("[data-customer-request-status]").forEach(select => select.addEventListener("change", async () => {
+    const { error: updateError } = await db.from("customer_booking_requests")
+      .update({ status: select.value, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
+      .eq("id", select.dataset.customerRequestStatus);
+    if (updateError) { alert("Could not update request: " + updateError.message); await loadCustomerBookingRequests(); }
+  }));
+  target.querySelectorAll("[data-customer-convert]").forEach(button => button.addEventListener("click", async () => {
+    if (!isYesbossOffice() || !currentUser) return;
+    if (!confirm("Create an operational booking from this customer request? It will enter the dispatch schedule as an unassigned point-to-point trip.")) return;
+    button.disabled = true;
+    button.textContent = "CREATING...";
+    const { data: result, error: conversionError } = await db.rpc("yesboss_convert_customer_request_to_booking", {
+      p_request_id: button.dataset.customerConvert
+    });
+    if (conversionError) {
+      alert("Could not create booking: " + conversionError.message);
+      await loadCustomerBookingRequests();
+      return;
+    }
+    const created = Array.isArray(result) ? result[0] : result;
+    alert("Booking created: " + (created?.booking_reference || "YESBOSS"));
+    await Promise.all([loadCustomerBookingRequests(), refreshDashboard()]);
+  }));
+  target.querySelectorAll("[data-customer-call]").forEach(button => button.addEventListener("click", () => { location.href = "tel:" + button.dataset.customerCall; }));
+  message.textContent = data.length + " customer request(s).";
+}
+
+function yesbossExportExcel(filename, sheetName, headers, rows) {
+  if (!Array.isArray(headers) || !Array.isArray(rows)) {
+    alert("There is no report data to export.");
+    return;
+  }
+  if (typeof XLSX === "undefined") {
+    alert("Excel export library is unavailable. Check your internet connection and try again.");
+    return;
+  }
+  const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  sheet["!autofilter"] = { ref: XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(rows.length,1),c:headers.length-1}}) };
+  sheet["!cols"] = headers.map((header, index) => ({
+    wch: Math.min(34, Math.max(14, String(header).length + 3,
+      ...rows.slice(0,100).map(row => String(row[index] ?? "").length + 2)))
+  }));
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, String(sheetName || "Report").slice(0,31));
+  XLSX.writeFile(book, filename, { compression: true });
+}

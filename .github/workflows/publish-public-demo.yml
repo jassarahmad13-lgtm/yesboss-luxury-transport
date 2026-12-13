@@ -1,0 +1,38 @@
+name: Publish YESBOSS Public Demo
+on:
+  push:
+    branches:
+      - feature/bulk-booking-dispatch
+    paths:
+      - 'public/demo.html'
+      - '.github/workflows/publish-public-demo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: yesboss-public-demo
+  cancel-in-progress: true
+jobs:
+  deploy-demo:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout demo source
+        uses: actions/checkout@v5
+      - name: Prepare isolated static demo
+        run: |
+          mkdir -p demo-site
+          cp public/demo.html demo-site/index.html
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload demo only
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo-site
+      - name: Deploy public demo
+        id: deployment
+        uses: actions/deploy-pages@v4
