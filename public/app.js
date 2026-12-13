@@ -744,7 +744,7 @@ function toggleOfficeMenu(force) {
   backdrop.classList.toggle("open", shouldOpen);
 }
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -851,6 +851,7 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
         <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
         <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
+        <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
         ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
         <button class="office-sidebar-logout" onclick="logoutUser()">↪ <span>Logout</span></button>
       </aside>
@@ -991,6 +992,39 @@ async function showDashboard(profile) {
           <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Vehicle / Driver</th><th>Amount (AED)</th><th>Payment</th><th>Actions</th></tr></thead>
           <tbody id="financeExpenseRows"><tr><td colspan="7">Loading...</td></tr></tbody></table>
         </div>
+      </div>
+
+      <div class="card" id="financeLedgerCard">
+        <div class="topline"><h3>Finance Ledger & Fleet Costs</h3><button class="secondary" type="button" onclick="loadFinanceLedger();loadFleetCostLogs()">REFRESH</button></div>
+        <div class="stats"><div class="stat"><span>Income (AED)</span><strong id="ledgerIncome">0.00</strong></div><div class="stat"><span>Outgoing (AED)</span><strong id="ledgerOutgoing">0.00</strong></div><div class="stat"><span>Net (AED)</span><strong id="ledgerNet">0.00</strong></div></div>
+        <div class="form-grid"><div><label>From</label><input id="ledgerStart" type="date"></div><div><label>To</label><input id="ledgerEnd" type="date"></div><div><button type="button" onclick="loadFinanceLedger()">FILTER</button><button class="secondary" type="button" id="ledgerExport">EXPORT EXCEL</button></div></div>
+        <p class="muted" id="ledgerMessage">Income, bills, refunds and driver payouts.</p>
+        <h3>Add Income / Bill / Payment</h3>
+        <form id="ledgerForm" onsubmit="saveFinanceTransaction(event)">
+          <div class="form-grid"><div><label>Date *</label><input id="ledgerDate" type="date" required></div><div><label>Type *</label><select id="ledgerType"><option value="income">Income</option><option value="bill">Bill / Company Expense</option><option value="driver_payout">Driver Payout</option><option value="refund">Refund</option><option value="other">Other</option></select></div></div>
+          <div class="form-grid"><div><label>Category *</label><input id="ledgerCategory" required placeholder="Trip revenue, monthly bill, salary..."></div><div><label>Amount AED *</label><input id="ledgerAmount" type="number" min="0.01" step="0.01" required></div></div>
+          <label>Description *</label><input id="ledgerDescription" required maxlength="500">
+          <div class="form-grid"><div><label>Customer / Vendor / Driver</label><input id="ledgerCounterparty"></div><div><label>Payment Method</label><select id="ledgerPayment"><option>Cash</option><option>Card</option><option>Bank Transfer</option><option>Online</option><option>Other</option></select></div></div>
+          <label>Invoice / Reference Number</label><input id="ledgerReference">
+          <button type="submit">SAVE FINANCE ENTRY</button><p class="message" id="ledgerFormMessage"></p>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Counterparty</th><th>Amount</th><th>Payment</th></tr></thead><tbody id="ledgerRows"><tr><td colspan="7">Select a date range.</td></tr></tbody></table></div>
+        <hr><h3>Fuel Logs</h3>
+        <form id="fuelForm" onsubmit="saveFuelLog(event)">
+          <div class="form-grid"><div><label>Date</label><input id="fuelDate" type="date" required></div><div><label>Vehicle</label><select id="fuelVehicle" required><option value="">Select vehicle</option></select></div></div>
+          <div class="form-grid"><div><label>Driver</label><select id="fuelDriver"><option value="">Select driver</option></select></div><div><label>Litres</label><input id="fuelLiters" type="number" min="0.01" step="0.01"></div><div><label>Amount AED</label><input id="fuelAmount" type="number" min="0.01" step="0.01" required></div></div>
+          <div class="form-grid"><div><label>Odometer KM</label><input id="fuelOdometer" type="number" min="0"></div><div><label>Fuel Station</label><input id="fuelStation"></div><div><label>Payment</label><select id="fuelPayment"><option>Card</option><option>Cash</option><option>Company Account</option></select></div></div>
+          <button type="submit">SAVE FUEL LOG</button><p class="message" id="fuelMessage"></p>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Litres</th><th>Amount AED</th><th>Station</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
+        <hr><h3>Vehicle Maintenance</h3>
+        <form id="serviceForm" onsubmit="saveMaintenanceRecord(event)">
+          <div class="form-grid"><div><label>Service Date</label><input id="serviceDate" type="date" required></div><div><label>Vehicle</label><select id="serviceVehicle" required><option value="">Select vehicle</option></select></div><div><label>Service Type</label><input id="serviceType" required placeholder="Oil, tyres, repair..."></div></div>
+          <div class="form-grid"><div><label>Amount AED</label><input id="serviceAmount" type="number" min="0" step="0.01" value="0"></div><div><label>Odometer KM</label><input id="serviceOdometer" type="number" min="0"></div><div><label>Workshop</label><input id="serviceWorkshop"></div></div>
+          <div class="form-grid"><div><label>Next Service Date</label><input id="serviceNextDate" type="date"></div><div><label>Notes</label><input id="serviceNotes"></div></div>
+          <button type="submit">SAVE MAINTENANCE RECORD</button><p class="message" id="serviceMessage"></p>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Amount</th><th>Workshop</th><th>Next Due</th></tr></thead><tbody id="maintenanceRows"></tbody></table></div>
       </div>
 
       <div class="card" id="vehicleManagement">
