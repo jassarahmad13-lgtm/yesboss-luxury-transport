@@ -8,6 +8,8 @@ let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
 let bulkParsedBookings = [];
+let driverLocationWatchId = null;
+let activeLocationBookingId = null;
 let isPasswordRecovery = false;
 
 const recoveryHashParams = new URLSearchParams(
@@ -167,6 +169,7 @@ function showLogin(message = "") {
         <p class="message" id="message">${escapeText(message)}</p>
         <button class="secondary full" onclick="showForgotForm()">Forgot Password?</button>
         <button class="secondary full" type="button" onclick="showSignup()">CREATE COMPANY ACCOUNT</button>
+        <button class="secondary full" type="button" onclick="showPublicDemo()">VIEW PUBLIC DEMO — NO LOGIN</button>
         <p class="muted">New accounts require administrator approval. Never share the Admin password.</p>
       </div>
     </div>
@@ -178,6 +181,34 @@ function showLogin(message = "") {
 
 
 /* YESBOSS account registration: all roles except Admin require approval */
+
+function showPublicDemo() {
+  document.body.innerHTML = `
+    ${appHeader()}
+    <div class="container">
+      <div class="card">
+        <div class="topline"><div><p class="eyebrow">PUBLIC PRODUCT PREVIEW</p><h2>YESBOSS Interactive Demo</h2><p class="muted">No account, email or password required. All records below are fictional sample data. This preview does not connect to company records.</p></div><button class="secondary" onclick="showLogin()">BACK TO LOGIN</button></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Today's Trips</span><strong>24</strong></div>
+        <div class="stat"><span>Active Drivers</span><strong>18</strong></div>
+        <div class="stat"><span>Fleet Vehicles</span><strong>21</strong></div>
+        <div class="stat"><span>Pending Dispatch</span><strong>3</strong></div>
+      </div>
+      <div class="quick-nav"><button onclick="document.getElementById('demoBookings').scrollIntoView({behavior:'smooth'})">Bookings</button><button onclick="document.getElementById('demoDrivers').scrollIntoView({behavior:'smooth'})">Drivers</button><button onclick="document.getElementById('demoFleet').scrollIntoView({behavior:'smooth'})">Fleet</button><button onclick="document.getElementById('demoReports').scrollIntoView({behavior:'smooth'})">Reports</button></div>
+      <div class="card" id="demoBookings"><h3>Booking & Dispatch Board</h3><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Status</th></tr></thead><tbody>
+      <tr><td>YB-DEMO-1001</td><td>Sample Guest A</td><td>Arrival</td><td>DXB T3 → Downtown</td><td>Driver A</td><td>Assigned</td></tr>
+      <tr><td>YB-DEMO-1002</td><td>Sample Guest B</td><td>Departure</td><td>JBR → DXB T1</td><td>Driver B</td><td>Accepted</td></tr>
+      <tr><td>YB-DEMO-1003</td><td>Sample Guest C</td><td>City Transfer</td><td>Business Bay → Palm</td><td>Pending</td><td>Pending</td></tr>
+      </tbody></table></div><p class="muted">Bulk WhatsApp booking import and vehicle-aware dispatch are available in the authenticated application.</p></div>
+      <div class="card" id="demoDrivers"><h3>Driver Directory Preview</h3><input id="demoSearch" type="search" placeholder="Search sample driver or ID" oninput="document.querySelectorAll('#demoDriverRows tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')"><div class="table-wrap"><table><thead><tr><th>Driver</th><th>Driver ID</th><th>Vehicle</th><th>Status</th></tr></thead><tbody id="demoDriverRows"><tr><td>Sample Driver A</td><td>DRV-DEMO-01</td><td>Lexus ES · Demo 12345</td><td>Active</td></tr><tr><td>Sample Driver B</td><td>DRV-DEMO-02</td><td>Mercedes V-Class · Demo 67890</td><td>Active</td></tr><tr><td>Sample Driver C</td><td>DRV-DEMO-03</td><td>BYD Sedan · Demo 24680</td><td>On Trip</td></tr></tbody></table></div></div>
+      <div class="card" id="demoFleet"><h3>Fleet & Navigation</h3><p>Vehicle assignment, Sedan / SUV / Van categories, Google Maps and Waze trip navigation, plus opt-in live location sharing during active trips.</p></div>
+      <div class="card" id="demoReports"><h3>Reports & Operations</h3><p>Daily booking performance, driver workload, fleet expenses, fuel and maintenance reporting. Third-party ride-hailing integrations depend on each provider's approved API or export access.</p></div>
+      <div class="card"><h3>Ready to test your own company workspace?</h3><p class="muted">The public demo is read-only sample data. For a real company workspace, the authorized company administrator creates and approves staff accounts.</p><button class="full" onclick="showLogin()">OPEN COMPANY LOGIN</button></div>
+      <p class="muted">YESBOSS Luxury Transport LLC · Public Demo · Fictional sample data only</p>
+    </div>`;
+}
+
 function showSignup(message = "") {
   document.body.innerHTML = `
     ${appHeader()}
@@ -487,7 +518,7 @@ async function saveNewPassword() {
 
 
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","globalSearchCard","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -539,6 +570,7 @@ async function showDashboard(profile) {
         <button type="button" onclick="openBookingForm()">＋ Create Booking</button>
         <button type="button" onclick="showOfficeSection('recentBookingsCard')">▤ Recent Bookings</button>
         <button type="button" onclick="showOfficeSection('globalSearchCard')">⌕ Global Search</button>
+        <button type="button" onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ Live Drivers</button>
         <button type="button" onclick="showOfficeSection('dailySchedule')">▦ Dispatch Board</button>
         <button type="button" onclick="showOfficeSection('bulkBookingImport')">⇧ Bulk Import</button>
         <button type="button" onclick="showOfficeSection('vehicleManagement')">◇ Fleet</button>
@@ -711,6 +743,11 @@ async function showDashboard(profile) {
         <div id="globalSearchResults" class="muted">Start typing to search company records you are permitted to view.</div>
       </div>
 
+      <div class="card" id="liveLocationMonitor">
+        <div class="topline"><h3>Live Driver Locations</h3><button type="button" class="secondary" onclick="loadLiveLocationMonitor()">REFRESH LOCATIONS</button></div>
+        <p class="muted">Only drivers who start location sharing during an active trip appear here. Locations older than 2 minutes are marked stale.</p>
+        <div id="liveLocationRows" class="muted">Open this section to load active location shares.</div>
+      </div>
       <div class="card" id="driverManagement">
         <div class="topline">
           <h3>Driver Management</h3>
@@ -1466,6 +1503,7 @@ async function loadDriverBookings() {
         <button type="button" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','google')">Google Maps · Drop-off</button>
         <button type="button" class="secondary" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','waze')">Waze · Drop-off</button>
       </div>
+      ${["accepted","arrived","guest_received"].includes(String(booking.status||"").toLowerCase()) ? (activeLocationBookingId===booking.id ? '<button type="button" class="secondary" onclick="stopDriverLocationSharing()">STOP LIVE LOCATION SHARING</button>' : '<button type="button" onclick="startDriverLocationSharing(\''+escapeText(booking.id)+'\')">START LIVE LOCATION SHARING</button>') : ""}
 
       <div class="card">
         <h3>Booking Activity</h3>
@@ -1531,7 +1569,66 @@ async function runGlobalSearch() {
   const q = input.value.trim();
   if (q.length < 2) { target.textContent = "Type at least 2 characters."; return; }
   target.textContent = "Searching permitted company records...";
-  const pattern = "%" + q.replace(/[%_]/g, "\\function bookingEventLabel(eventType) {") + "%";
+  const pattern = "%" + q.replace(/[%_]/g, "\\
+async function startDriverLocationSharing(bookingId) {
+  if(!currentUser || !navigator.geolocation){alert("Location is not available on this device.");return;}
+  const {data:booking,error}=await db.from("bookings").select("id,status,assigned_driver").eq("id",bookingId).single();
+  if(error || !booking || booking.assigned_driver!==currentUser.id || !["accepted","arrived","guest_received"].includes(String(booking.status).toLowerCase())){
+    alert("Live location is available only for your active assigned trip.");return;
+  }
+  if(driverLocationWatchId!==null) navigator.geolocation.clearWatch(driverLocationWatchId);
+  activeLocationBookingId=bookingId;
+  showYesbossToast("Live location started","Your location is shared with authorized YESBOSS office staff for this active trip.");
+  driverLocationWatchId=navigator.geolocation.watchPosition(async position=>{
+    const {latitude,longitude,accuracy}=position.coords;
+    const {error:saveError}=await db.from("driver_live_locations").upsert({
+      driver_user_id:currentUser.id,booking_id:bookingId,latitude,longitude,
+      accuracy_m:accuracy,sharing_active:true,recorded_at:new Date().toISOString()
+    },{onConflict:"driver_user_id"});
+    if(saveError) showYesbossToast("Location update failed",saveError.message);
+  },error=>{
+    showYesbossToast("Location permission / GPS issue",error.message);
+    stopDriverLocationSharing();
+  },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+  loadDriverBookings();
+}
+async function stopDriverLocationSharing() {
+  if(driverLocationWatchId!==null) navigator.geolocation.clearWatch(driverLocationWatchId);
+  driverLocationWatchId=null;
+  activeLocationBookingId=null;
+  if(currentUser){
+    const {error}=await db.from("driver_live_locations").update({sharing_active:false,recorded_at:new Date().toISOString()}).eq("driver_user_id",currentUser.id);
+    if(error) console.warn("Could not stop live location share:",error.message);
+  }
+  showYesbossToast("Live location stopped","Your phone has stopped sending location updates.");
+  loadDriverBookings();
+}
+async function loadLiveLocationMonitor() {
+  if(!isYesbossOffice())return;
+  const host=document.getElementById("liveLocationRows");
+  if(!host)return;
+  host.textContent="Loading live locations...";
+  const {data,error}=await db.from("driver_live_locations").select("*").eq("sharing_active",true).order("recorded_at",{ascending:false});
+  if(error){host.textContent="Could not load locations: "+error.message;return;}
+  const list=data||[];
+  if(!list.length){host.innerHTML='<div class="empty-state">No drivers are currently sharing location.</div>';return;}
+  const rows=await Promise.all(list.map(async loc=>{
+    const [profile,booking]=await Promise.all([
+      db.from("profiles").select("full_name,driver_id").eq("id",loc.driver_user_id).maybeSingle(),
+      db.from("bookings").select("booking_reference,guest_name,customer_name,status").eq("id",loc.booking_id).maybeSingle()
+    ]);
+    const age=Math.max(0,Math.round((Date.now()-new Date(loc.recorded_at).getTime())/1000));
+    const stale=age>120;
+    const mapUrl="https://www.google.com/maps?q="+encodeURIComponent(loc.latitude+","+loc.longitude);
+    return '<div class="message"><strong>'+escapeText(profile.data?.full_name||"Driver")+'</strong> · '+escapeText(profile.data?.driver_id||"")+
+      '<br>Booking: '+escapeText(booking.data?.booking_reference||"—")+' · '+escapeText(booking.data?.status||"")+
+      '<br>Last update: '+age+' sec ago · '+(stale?"STALE":"LIVE")+
+      '<br><a href="'+mapUrl+'" target="_blank" rel="noopener">OPEN LOCATION IN MAP</a></div>';
+  }));
+  host.innerHTML=rows.join("");
+}
+
+function bookingEventLabel(eventType) {") + "%";
   const [drivers, vehicles, bookings] = await Promise.all([
     db.from("profiles").select("id,full_name,driver_id,mobile,is_active").eq("role","driver").ilike("full_name",pattern).limit(30),
     db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type").ilike("plate_number",pattern).limit(30),
@@ -1795,6 +1892,9 @@ async function loadBookingPhotoGallery(bookingId, targetId) {
 }
 
 async function driverBookingAction(bookingId, action) {
+  if(["completed","cancelled","rejected"].includes(String(action).toLowerCase()) && activeLocationBookingId===bookingId){
+    await stopDriverLocationSharing();
+  }
   const messages = {
     accepted: "Accepting booking...",
     rejected: "Rejecting booking...",
