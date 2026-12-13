@@ -60,13 +60,13 @@ jobs:
           if "com.google.gms:google-services" not in text:
               if marker not in text:
                   raise SystemExit("Could not find root Gradle dependencies block")
-              text = text.replace(marker, marker + "\\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+              text = text.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
               root.write_text(text)
           app = Path("android/app/build.gradle")
           text = app.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in text:
-              text = text.rstrip() + "\\n\\n" + plugin + "\\n"
+              text = text.rstrip() + "\n\n" + plugin + "\n"
               app.write_text(text)
           PY
 
