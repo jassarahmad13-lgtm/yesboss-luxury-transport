@@ -4,6 +4,102 @@ const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+let yesbossPushReady = false;
+
+function getPushDeviceId() {
+  const key = "yesboss_push_device_id";
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : "yb-push-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
+async function openYesbossBookingFromPush(data = {}) {
+  const bookingId = String(data.booking_id || "");
+  const bookingReference = String(data.booking_reference || "");
+  if (currentProfile?.role === "driver") {
+    const search = document.getElementById("myTripSearch");
+    if (search && bookingReference) search.value = bookingReference;
+    if (typeof loadDriverBookings === "function") await loadDriverBookings();
+    return;
+  }
+  if (bookingId && document.getElementById("bookingDetails") &&
+      typeof showBookingDetails === "function") {
+    await showBookingDetails(bookingId);
+  }
+}
+
+async function registerYesbossPushNotifications(user, role) {
+  if (yesbossPushReady) return;
+  const plugin = window.Capacitor?.Plugins?.PushNotifications;
+  const isNative = !!window.Capacitor?.isNativePlatform?.();
+  if (!isNative || !plugin || !user?.id) return;
+
+  try {
+    await plugin.addListener("registration", async (tokenResult) => {
+      const token = tokenResult?.value || tokenResult?.token;
+      if (!token) return;
+      const now = new Date().toISOString();
+      const { error } = await db.from("push_device_tokens").upsert({
+        user_id: user.id,
+        device_id: getPushDeviceId(),
+        fcm_token: token,
+        platform: "android",
+        is_active: true,
+        updated_at: now,
+        last_seen_at: now
+      }, { onConflict: "user_id,device_id" });
+      if (error) console.error("YESBOSS push token save failed:", error.message);
+    });
+
+    await plugin.addListener("registrationError", (error) => {
+      console.error("YESBOSS push registration failed:", error);
+    });
+
+    await plugin.addListener("pushNotificationReceived", (notification) => {
+      window.dispatchEvent(new CustomEvent("yesboss:push-received", { detail: notification }));
+    });
+
+    await plugin.addListener("pushNotificationActionPerformed", async (action) => {
+      const data = action?.notification?.data || {};
+      await openYesbossBookingFromPush(data);
+    });
+
+    if (role === "android" || role === "driver" || role === "admin" || role === "manager") {
+      try {
+        await plugin.createChannel({
+          id: "yesboss-bookings",
+          name: "YESBOSS Bookings",
+          description: "New bookings and trip status updates",
+          importance: 5,
+          sound: "default",
+          vibration: true
+        });
+      } catch (channelError) {
+        console.warn("YESBOSS notification channel setup:", channelError);
+      }
+    }
+
+    let permission = await plugin.checkPermissions();
+    if (permission.receive !== "granted") {
+      permission = await plugin.requestPermissions();
+    }
+    if (permission.receive !== "granted") {
+      console.warn("YESBOSS notifications are disabled by the device user.");
+      return;
+    }
+
+    await plugin.register();
+    yesbossPushReady = true;
+  } catch (error) {
+    console.error("YESBOSS push setup failed:", error);
+  }
+}
+
 let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
@@ -523,6 +619,7 @@ async function loadUserProfile(user) {
       return;
     }
 
+    await registerYesbossPushNotifications(user, role);
     await showRoleWelcome(profile);
     await showDriverDashboard(profile);
     return;
@@ -533,6 +630,7 @@ async function loadUserProfile(user) {
     return;
   }
 
+  await registerYesbossPushNotifications(user, role);
   await showRoleWelcome(profile);
   await showDashboard(profile);
 }
