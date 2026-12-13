@@ -7,7 +7,7 @@ The push sender Edge Function is deployed as `yesboss-send-push`. It sends Fireb
 Never commit Firebase service-account JSON, private keys, or webhook secrets.
 
 1. Create a Firebase project and register an Android app with package ID `com.yesboss.luxurytransport`.
-2. Download that app's `google-services.json`. The Android release workflow must place it at `android/app/google-services.json` before Gradle builds. Store it as a GitHub Actions secret (Base64) rather than committing it.
+2. Download that app's `google-services.json`. Base64-encode the file and add it to GitHub Actions as `GOOGLE_SERVICES_JSON_BASE64`. The Android release workflow places it at `android/app/google-services.json` and applies the Google Services Gradle plugin before building. Do not commit the file.
 3. In Firebase Console > Project settings > Service accounts, generate a private key JSON for a service account with Firebase Cloud Messaging permissions.
 4. In Supabase Dashboard > Edge Functions > Secrets, add:
    - `FIREBASE_SERVICE_ACCOUNT_JSON`: the complete service-account JSON text.
