@@ -7,14 +7,12 @@ This project uses one permanent Android signing key. Keep the keystore and its p
 Open the repository:
 https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport
 
-Then go to **Settings → Secrets and variables → Actions → New repository secret** and add these four secrets exactly:
+Then go to **Settings → Secrets and variables → Actions → New repository secret** and add these two secrets exactly:
 
-1. `ANDROID_KEYSTORE_BASE64` — paste the complete one-line contents of `keystore-base64.txt`.
-2. `ANDROID_KEYSTORE_PASSWORD` — use the store password from the private credentials file.
-3. `ANDROID_KEY_ALIAS` — `yesboss-release`.
-4. `ANDROID_KEY_PASSWORD` — use the key password from the private credentials file.
+1. `ANDROID_KEYSTORE_BASE64` — paste the complete one-line contents of the private `keystore-base64.txt` file.
+2. `ANDROID_KEYSTORE_PASSWORD` — use the password from the private credentials file.
 
-Do not paste the passwords into source files, issues, pull requests, or chat messages.
+The key alias is already configured as `yesboss-release`, and the key password is the same as the store password. Do not paste the password into source files, issues, or pull requests.
 
 ## Build the APK
 
