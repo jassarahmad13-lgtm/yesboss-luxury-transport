@@ -2810,17 +2810,7 @@ async function exportDailySchedule() {
   }
   const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
   const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
-  const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "YESBOSS-Daily-Schedule-" + date + ".csv";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  yesbossExportExcel("YESBOSS-Daily-Schedule-" + date + ".xlsx", "Daily Schedule", columns, values);
 }
 
 let yesbossReportBookings = [];
@@ -2890,13 +2880,7 @@ function exportBusinessReports() {
   if (!start || !end || start > end) { alert("Choose a valid date range first."); return; }
   const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
   const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a"); link.href = url;
-  link.download = "YESBOSS-Booking-Report-" + start + "-to-" + end + ".csv";
-  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  yesbossExportExcel("YESBOSS-Booking-Report-" + start + "-to-" + end + ".xlsx", "Bookings", columns, rows);
 }
 
 let yesbossFinanceExpenses = [];
@@ -3047,14 +3031,8 @@ function exportFinanceExpenses() {
   const end = document.getElementById("expenseEndDate")?.value;
   if (!start || !end || start > end) { alert("Choose a valid expense date range first."); return; }
   const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
   const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
-  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a"); link.href = url;
-  link.download = "YESBOSS-Expenses-" + start + "-to-" + end + ".csv";
-  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  yesbossExportExcel("YESBOSS-Expenses-" + start + "-to-" + end + ".xlsx", "Expenses", columns, data);
 }
 
 /* YESBOSS daily dispatch schedule */
