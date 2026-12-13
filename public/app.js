@@ -363,7 +363,7 @@ let yesbossPushListenersReady = false;
 
 async function registerYesbossPushNotifications() {
   if (!window.Capacitor?.isNativePlatform?.()) return;
-  const push = window.Capacitor?.Plugins?.PushNotifications;
+  const push = window.YESBOSSPushNotifications;
   if (!push || !currentUser) {
     console.warn("YESBOSS push plugin is not available on this device.");
     return;
