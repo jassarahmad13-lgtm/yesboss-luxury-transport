@@ -739,7 +739,7 @@ function toggleOfficeMenu(force) {
   backdrop.classList.toggle("open", shouldOpen);
 }
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -844,6 +844,7 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ <span>Live Driver Location</span></button>
         <div class="office-menu-group">MANAGEMENT</div>
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
+        <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
         <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
         ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
         <button class="office-sidebar-logout" onclick="logoutUser()">↪ <span>Logout</span></button>
@@ -923,6 +924,12 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Status</th><th>Bookings</th></tr></thead><tbody id="reportStatusRows"><tr><td colspan="2">Loading...</td></tr></tbody></table></div>
         <h3>Driver Workload</h3>
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Assigned Bookings</th><th>Completed</th><th>Cancelled</th></tr></thead><tbody id="reportDriverRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+      </div>
+
+      <div class="card" id="customerRequestsCard">
+        <div class="topline"><h3>Customer Ride Requests</h3><button class="secondary" type="button" onclick="loadCustomerBookingRequests()">REFRESH</button></div>
+        <p class="muted" id="customerRequestMessage">Customer self-service requests appear here.</p>
+        <div class="table-wrap"><table><thead><tr><th>Customer / Contact</th><th>Date</th><th>Journey</th><th>Vehicle</th><th>Notes</th><th>Status</th><th>Action</th></tr></thead><tbody id="customerRequestRows"><tr><td colspan="7">Open this section to load requests.</td></tr></tbody></table></div>
       </div>
 
       <div class="card" id="financeManagement">
