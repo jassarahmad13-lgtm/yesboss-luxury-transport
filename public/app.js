@@ -429,7 +429,7 @@ function showSignup(message = "") {
         <label>Email Address *</label><input id="signupEmail" type="email" required placeholder="Your email">
         <label>Create Password *</label><input id="signupPassword" type="password" minlength="8" required placeholder="At least 8 characters">
         <label>Account Type *</label>
-        <select id="signupRole" required><option value="manager">Office / Manager</option><option value="driver">Driver</option></select>
+        <select id="signupRole" required><option value="customer">Customer</option><option value="manager">Office / Manager</option><option value="driver">Driver</option></select>
         <button class="full" type="submit" id="signupButton">REGISTER ACCOUNT</button>
       </form>
       <p class="message" id="signupMessage">${escapeText(message)}</p>
@@ -446,7 +446,7 @@ async function registerCompanyAccount(event) {
   const email = document.getElementById("signupEmail").value.trim();
   const password = document.getElementById("signupPassword").value;
   const requestedRole = document.getElementById("signupRole").value;
-  if (!fullName || !email || password.length < 8 || !["manager","driver"].includes(requestedRole)) {
+  if (!fullName || !email || password.length < 8 || !["manager","driver","customer"].includes(requestedRole)) {
     message.textContent = "Enter valid details. Password must be at least 8 characters.";
     return;
   }
@@ -486,7 +486,7 @@ async function handleUnapprovedAccount(user) {
   const metadata = user?.user_metadata || {};
   const requestedRole = metadata.yesboss_requested_role;
   const fullName = metadata.full_name;
-  if (["manager","driver"].includes(requestedRole) && fullName) {
+  if (["manager","driver","customer"].includes(requestedRole) && fullName) {
     await createOwnAccessRequest(user, fullName, requestedRole);
     return;
   }
@@ -625,7 +625,7 @@ async function loadUserProfile(user) {
     return;
   }
 
-  if (!["admin", "manager"].includes(role)) {
+  if (role === "customer") {\n    await showCustomerDashboard(profile);\n    return;\n  }\n\n  if (!["admin", "manager"].includes(role)) {
     showLogin("Access denied.");
     return;
   }
