@@ -6,6 +6,7 @@ on:
       - feature/booking-photo-evidence
     paths:
       - "public/**"
+      - "google-services.json"
       - "app.js"
       - "index.html"
       - "style.css"
@@ -42,6 +43,9 @@ jobs:
 
       - name: Validate web application
         run: npm run web:check
+
+      - name: Build native push bridge
+        run: npx esbuild public/push-bridge.js --bundle --format=iife --outfile=public/push-bridge.bundle.js
 
       - name: Generate Android project
         run: npx cap add android
