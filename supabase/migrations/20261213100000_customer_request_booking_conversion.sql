@@ -10,7 +10,7 @@ alter table public.bookings add constraint bookings_booking_type_check
 create or replace function public.yesboss_convert_customer_request_to_booking(p_request_id uuid)
 returns table (booking_id uuid, booking_reference text)
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 declare
