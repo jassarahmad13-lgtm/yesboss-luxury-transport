@@ -714,9 +714,10 @@ async function showDashboard(profile) {
       <div class="card">
         <div class="topline">
           <div>
-            <h2>Office Dashboard</h2>
+            <p class="eyebrow">${String(profile.role || "").toLowerCase() === "admin" ? "COMPANY CONTROL CENTER" : "OPERATIONS WORKSPACE"}</p>
+            <h2>${String(profile.role || "").toLowerCase() === "admin" ? "Admin Overview" : "Manager Overview"}</h2>
             <p>Welcome, <strong>${escapeText(profile.full_name)}</strong></p>
-            <p class="muted">Account Role: ${escapeText(profile.role)}</p>
+            <p class="muted">${String(profile.role || "").toLowerCase() === "admin" ? "Full company visibility and administration." : "Bookings, dispatch and daily operations."}</p>
           </div>
 
           <button onclick="logoutUser()">LOGOUT</button>
@@ -728,8 +729,9 @@ async function showDashboard(profile) {
         <button type="button" onclick="openBookingForm()">＋ Create Booking</button>
         <button type="button" onclick="showOfficeSection('recentBookingsCard')">▤ Recent Bookings</button>
         <button type="button" onclick="showOfficeSection('dailySchedule')">▦ Dispatch Board</button>
+        <button type="button" onclick="showOfficeSection('bulkBookingImport')">⇧ Bulk Import</button>
         <button type="button" onclick="showOfficeSection('vehicleManagement')">◇ Fleet</button>
-        ${String(profile.role || "").toLowerCase() === "admin" ? `<button type="button" onclick="showOfficeSection('driverManagement')">♙ Drivers</button>` : ""}
+        ${String(profile.role || "").toLowerCase() === "admin" ? `<button type="button" onclick="showOfficeSection('driverManagement')">♙ Drivers</button><button type="button" onclick="showOfficeSection('businessReports')">▥ Reports</button><button type="button" onclick="showOfficeSection('financeManagement')">＄ Finance</button><button type="button" onclick="showOfficeSection('accessRequestsCard')">✓ Approvals</button>` : ""}
       </div>
 
       ${String(profile.role || "").toLowerCase() === "admin" ? `
