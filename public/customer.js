@@ -106,7 +106,9 @@ async function loadCustomerBookingRequests() {
     '<td>' + escapeText(item.vehicle_type) + ' / ' + Number(item.passenger_count) + '</td>' +
     '<td>' + escapeText(item.notes || "—") + '</td><td><select data-customer-request-status="' + escapeText(item.id) + '">' +
     ["pending","contacted","confirmed","declined","cancelled"].map(status => '<option value="' + status + '"' + (item.status === status ? ' selected' : '') + '>' + status.toUpperCase() + '</option>').join("") +
-    '</select></td><td><button type="button" data-customer-call="' + escapeText(item.customer_phone) + '">CALL</button></td></tr>').join("");
+    '</select></td><td><button type="button" data-customer-call="' + escapeText(item.customer_phone) + '">CALL</button></td><td>' +
+    (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
+    '</td></tr>').join("");
   target.querySelectorAll("[data-customer-request-status]").forEach(select => select.addEventListener("change", async () => {
     const { error: updateError } = await db.from("customer_booking_requests")
       .update({ status: select.value, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
