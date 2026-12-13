@@ -7,6 +7,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
+let bulkParsedBookings = [];
 let isPasswordRecovery = false;
 
 const recoveryHashParams = new URLSearchParams(
@@ -328,12 +329,153 @@ function showLogin(message = "") {
 
         <p class="message" id="message">${escapeText(message)}</p>
         <button class="secondary full" onclick="showForgotForm()">Forgot Password?</button>
+        <button class="secondary full" type="button" onclick="showSignup()">CREATE COMPANY ACCOUNT</button>
+        <p class="muted">New accounts require administrator approval. Never share the Admin password.</p>
       </div>
     </div>
   `;
 
   document.getElementById("loginForm")
     .addEventListener("submit", loginUser);
+}
+
+
+/* YESBOSS account registration: all roles except Admin require approval */
+function showSignup(message = "") {
+  document.body.innerHTML = `
+    ${appHeader()}
+    <div class="container"><div class="card">
+      <h2>Create Company Account</h2>
+      <p class="muted">Register with your own email. Admin approval is required before using YESBOSS.</p>
+      <form id="signupForm">
+        <label>Full Name *</label><input id="signupName" required maxlength="100" placeholder="Your full name">
+        <label>Email Address *</label><input id="signupEmail" type="email" required placeholder="Your email">
+        <label>Create Password *</label><input id="signupPassword" type="password" minlength="8" required placeholder="At least 8 characters">
+        <label>Account Type *</label>
+        <select id="signupRole" required><option value="manager">Office / Manager</option><option value="driver">Driver</option></select>
+        <button class="full" type="submit" id="signupButton">REGISTER ACCOUNT</button>
+      </form>
+      <p class="message" id="signupMessage">${escapeText(message)}</p>
+      <button class="secondary full" type="button" onclick="showLogin()">BACK TO LOGIN</button>
+    </div></div>`;
+  document.getElementById("signupForm").addEventListener("submit", registerCompanyAccount);
+}
+
+async function registerCompanyAccount(event) {
+  event.preventDefault();
+  const message = document.getElementById("signupMessage");
+  const button = document.getElementById("signupButton");
+  const fullName = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
+  const password = document.getElementById("signupPassword").value;
+  const requestedRole = document.getElementById("signupRole").value;
+  if (!fullName || !email || password.length < 8 || !["manager","driver"].includes(requestedRole)) {
+    message.textContent = "Enter valid details. Password must be at least 8 characters.";
+    return;
+  }
+  button.disabled = true;
+  message.textContent = "Creating your account...";
+  const { data, error } = await db.auth.signUp({
+    email, password,
+    options: { data: { full_name: fullName, yesboss_requested_role: requestedRole } }
+  });
+  if (error) {
+    message.textContent = error.message;
+    button.disabled = false;
+    return;
+  }
+  if (data.session && data.user) {
+    await createOwnAccessRequest(data.user, fullName, requestedRole);
+    return;
+  }
+  message.textContent = "Account created. Check your email to confirm it. After confirmation, log in with your own email and password; your access request will be submitted automatically.";
+  button.disabled = false;
+}
+
+async function createOwnAccessRequest(user, fullName, requestedRole) {
+  const { error } = await db.from("office_access_requests").insert({
+    user_id: user.id,
+    full_name: fullName || user.user_metadata?.full_name || "YESBOSS User",
+    requested_role: requestedRole || user.user_metadata?.yesboss_requested_role || "driver"
+  });
+  if (error && !String(error.message || "").toLowerCase().includes("duplicate")) {
+    showLogin("Account created, but request submission failed: " + error.message);
+    return;
+  }
+  showAccessPending();
+}
+
+async function handleUnapprovedAccount(user) {
+  const metadata = user?.user_metadata || {};
+  const requestedRole = metadata.yesboss_requested_role;
+  const fullName = metadata.full_name;
+  if (["manager","driver"].includes(requestedRole) && fullName) {
+    await createOwnAccessRequest(user, fullName, requestedRole);
+    return;
+  }
+  const { data: request } = await db.from("office_access_requests")
+    .select("status, requested_role").eq("user_id", user.id).maybeSingle();
+  if (request) {
+    showAccessPending(request.status);
+    return;
+  }
+  await db.auth.signOut();
+  currentUser = null;
+  showLogin("This account has no approved YESBOSS profile. Register or contact the administrator.");
+}
+
+function showAccessPending(status = "pending") {
+  const heading = status === "rejected" ? "Access Request Not Approved" : "Waiting for Admin Approval";
+  const detail = status === "rejected"
+    ? "Your request was not approved. Contact the YESBOSS administrator."
+    : "Your account is created, but access is locked until the YESBOSS Admin approves your role.";
+  document.body.innerHTML = `
+    ${appHeader()}<div class="container"><div class="card">
+      <h2>${heading}</h2><p>${detail}</p>
+      <p class="muted">Use your own email and password. Do not ask for or use the Admin password.</p>
+      <button class="full" onclick="logoutUser()">LOGOUT</button>
+    </div></div>`;
+}
+
+async function loadAccessRequests() {
+  if (!isYesbossAdmin()) return;
+  const rows = document.getElementById("accessRequestRows");
+  const message = document.getElementById("accessRequestMessage");
+  if (!rows || !message) return;
+  message.textContent = "Loading pending account requests...";
+  const { data, error } = await db.from("office_access_requests")
+    .select("id, full_name, requested_role, created_at")
+    .eq("status", "pending").order("created_at", { ascending: true });
+  if (error) {
+    message.textContent = "Could not load requests: " + error.message;
+    return;
+  }
+  if (!data?.length) {
+    rows.innerHTML = '<tr><td colspan="4">No pending account requests.</td></tr>';
+    message.textContent = "No pending requests.";
+    return;
+  }
+  rows.innerHTML = data.map(item => `
+    <tr><td>${escapeText(item.full_name)}</td><td>${escapeText(item.requested_role.toUpperCase())}</td>
+    <td>${escapeText(new Date(item.created_at).toLocaleString())}</td>
+    <td><button type="button" data-approve-request="${escapeText(item.id)}">APPROVE</button>
+    <button type="button" class="secondary" data-reject-request="${escapeText(item.id)}">REJECT</button></td></tr>`).join("");
+  rows.querySelectorAll("[data-approve-request]").forEach(btn => btn.addEventListener("click", () => reviewAccessRequest(btn.dataset.approveRequest,"approve")));
+  rows.querySelectorAll("[data-reject-request]").forEach(btn => btn.addEventListener("click", () => reviewAccessRequest(btn.dataset.rejectRequest,"reject")));
+  message.textContent = data.length + " pending request(s).";
+}
+
+async function reviewAccessRequest(requestId, decision) {
+  if (!isYesbossAdmin()) { alert("Admin access required."); return; }
+  if (!confirm((decision === "approve" ? "Approve" : "Reject") + " this account request?")) return;
+  const { data, error } = await db.rpc("yesboss_review_access_request", {
+    p_request_id: requestId, p_decision: decision, p_driver_id: null
+  });
+  if (error) { alert("Could not process request: " + error.message); return; }
+  await loadAccessRequests();
+  alert(decision === "approve"
+    ? "Account approved. The user can now log in with their own email and password."
+    : "Account request rejected.");
 }
 
 async function loginUser(event) {
@@ -367,9 +509,12 @@ async function loadUserProfile(user) {
     .eq("id", user.id)
     .single();
 
-  if (error || !profile || !profile.is_active) {
-    showLogin("Profile Error: " +
-      (error?.message || "Profile missing or inactive"));
+  if (error || !profile) {
+    await handleUnapprovedAccount(user);
+    return;
+  }
+  if (!profile.is_active) {
+    showLogin("This account is inactive. Contact the YESBOSS administrator.");
     return;
   }
 
@@ -521,6 +666,27 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+      ${String(profile.role || "").toLowerCase() === "admin" ? `
+      <div class="card" id="accessRequestsCard">
+        <div class="topline">
+          <h3>New Account Approval</h3>
+          <button class="secondary" type="button" onclick="loadAccessRequests()">REFRESH</button>
+        </div>
+        <p class="muted" id="accessRequestMessage">Review company staff and driver account requests.</p>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Requested Role</th><th>Requested</th><th>Action</th></tr></thead><tbody id="accessRequestRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+      </div>` : ""}
+      <div class="card" id="addDriverAccountCard">
+        <h3>Add Driver Account</h3>
+        <p class="muted">Create a separate driver login and send an invitation to the driver's email. Your Admin password is never shared.</p>
+        <form id="addDriverAccountForm" onsubmit="createDriverAccount(event)">
+          <label>Driver Full Name *</label><input id="newDriverName" required maxlength="100" placeholder="Driver full name">
+          <label>Driver Email *</label><input id="newDriverEmail" type="email" required placeholder="driver@example.com">
+          <label>Mobile Number</label><input id="newDriverMobile" type="tel" placeholder="Driver mobile">
+          <label>Driver ID (optional)</label><input id="newDriverCode" maxlength="40" placeholder="Leave blank for automatic ID">
+          <button class="full" id="addDriverAccountButton" type="submit">CREATE DRIVER & SEND INVITE</button>
+          <p class="message" id="addDriverAccountMessage"></p>
+        </form>
+      </div>
       <div class="stats">
         <div class="stat">
           <span>Total Bookings</span>
@@ -688,6 +854,33 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+      <div class="card" id="bulkBookingImport">
+        <h3>Bulk Booking Import & Auto Dispatch</h3>
+        <p class="muted">Paste multiple WhatsApp booking messages below. Separate each booking with a blank line. Review the parsed details before importing.</p>
+        <label>WhatsApp Booking Messages</label>
+        <textarea id="bulkBookingText" rows="10" placeholder="Customer: IZOITKO KRISTINA
+From: DWC
+To: Voco Dubai The Palm
+Flight: DP 793
+Transfer: Arrival
+Pickup time: 5:35 PM
+Date: 13-DEC-2026 (SUN)
+Reference: Alkhalidia
+
+Customer: Another Guest
+From: DXB Terminal 3
+To: Downtown Dubai
+Flight: EK 123
+Transfer: Arrival
+Pickup time: 6:45 PM
+Date: 13-DEC-2026"></textarea>
+        <label><input id="bulkAutoAssign" type="checkbox" checked> Automatically assign available drivers (basic schedule + workload balancing)</label>
+        <p class="muted">The first version checks active drivers and avoids bookings within 90 minutes of another trip. It does not yet calculate live road distance or traffic. If no driver is available, the booking stays Pending.</p>
+        <button type="button" onclick="previewBulkBookings()">PREVIEW BOOKINGS</button>
+        <div id="bulkBookingPreview" class="muted"></div>
+        <button type="button" id="bulkImportButton" class="full" onclick="importBulkBookings()" disabled>IMPORT & ASSIGN BOOKINGS</button>
+        <p class="message" id="bulkBookingMessage"></p>
+      </div>
       <div class="card">
         <h3>Create New Booking</h3>
         <p class="muted">Enter passenger and trip information.</p>
@@ -828,7 +1021,7 @@ async function showDashboard(profile) {
     loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
-    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests()] : [])
+    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests(), loadAccessRequests()] : [])
   ]);
       }
 async function loadActiveDrivers() {
@@ -869,6 +1062,157 @@ async function loadActiveDrivers() {
   message.textContent = activeDrivers.length
     ? activeDrivers.length + " active driver(s) available."
     : "No active drivers available.";
+}
+
+
+function bulkFindValue(text, labels) {
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:[-•]\s*)?([^:：]+)\s*[:：]\s*(.*?)\s*$/);
+    if (!match) continue;
+    const key = match[1].trim().toLowerCase();
+    if (labels.includes(key)) return match[2].trim();
+  }
+  return "";
+}
+
+function bulkNormalizeDate(value) {
+  if (!value) return "";
+  const iso = value.match(/(20\d{2})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return iso[1] + "-" + iso[2].padStart(2,"0") + "-" + iso[3].padStart(2,"0");
+  const named = value.match(/(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ,]+(20\d{2})/);
+  if (named) {
+    const months = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+    const month = months[named[2].slice(0,3).toLowerCase()];
+    if (month) return named[3] + "-" + month + "-" + named[1].padStart(2,"0");
+  }
+  const numeric = value.match(/(\d{1,2})[-/](\d{1,2})[-/](20\d{2})/);
+  if (numeric) return numeric[3] + "-" + numeric[2].padStart(2,"0") + "-" + numeric[1].padStart(2,"0");
+  return "";
+}
+
+function bulkNormalizeTime(value) {
+  if (!value) return "";
+  const m = value.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!m) return "";
+  let h = Number(m[1]);
+  const mins = Number(m[2]);
+  const ap = (m[3] || "").toUpperCase();
+  if (mins > 59 || h > 12 || h < 0) return "";
+  if (ap === "PM" && h < 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  return String(h).padStart(2,"0") + ":" + String(mins).padStart(2,"0");
+}
+
+function parseOneBulkBooking(block) {
+  const guest = bulkFindValue(block, ["customer","guest","guest name","passenger","passenger name","name"]);
+  const pickup = bulkFindValue(block, ["from","pickup","pickup location","pick up"]);
+  const dropoff = bulkFindValue(block, ["to","drop-off","dropoff","drop off","drop-off location","destination"]);
+  const flight = bulkFindValue(block, ["flight","flight number","flight no"]);
+  const transfer = bulkFindValue(block, ["transfer","transfer type","trip type","service type"]);
+  const rawDate = bulkFindValue(block, ["date","booking date","pickup date","travel date"]);
+  const rawTime = bulkFindValue(block, ["pickup time","pick up time","time","pickup"]);
+  const phone = bulkFindValue(block, ["phone","mobile","guest phone","contact"]);
+  const reference = bulkFindValue(block, ["reference","ref","booking ref","company reference"]);
+  let driverName = bulkFindValue(block, ["driver name","assigned driver"]);
+  if (!driverName) {
+    const driverMatch = block.match(/\bDriver\s+([A-Z][A-Za-z .'-]{1,50})(?=,|;|\r?$)/m);
+    if (driverMatch && !/vehicle|details/i.test(driverMatch[1])) driverName = driverMatch[1].trim();
+  }
+  const tripText = transfer.toLowerCase();
+  const tripType = /depart|drop.?off|hotel to airport/i.test(tripText) ? "departure" : "arrival";
+  const date = bulkNormalizeDate(rawDate);
+  const time = bulkNormalizeTime(rawTime);
+  const errors = [];
+  if (!guest) errors.push("Guest name missing");
+  if (!pickup) errors.push("From / pickup missing");
+  if (!dropoff) errors.push("To / drop-off missing");
+  if (!date) errors.push("Date missing or unsupported");
+  if (!time) errors.push("Pickup time missing or unsupported");
+  let assignedDriver = "";
+  if (driverName) {
+    const match = activeDrivers.find(d => String(d.full_name || "").trim().toLowerCase() === driverName.toLowerCase()
+      || String(d.driver_id || "").trim().toLowerCase() === driverName.toLowerCase());
+    if (match) assignedDriver = match.id;
+    else errors.push("Named driver not found in active driver list: " + driverName);
+  }
+  return {
+    guest_name: guest, guest_phone: phone, trip_type: tripType,
+    pickup_location: pickup, dropoff_location: dropoff,
+    flight_number: flight, booking_date: date, pickup_time: time,
+    source_reference: reference, assigned_driver: assignedDriver,
+    _driver_name: driverName, _errors: errors
+  };
+}
+
+function previewBulkBookings() {
+  const raw = document.getElementById("bulkBookingText")?.value || "";
+  const message = document.getElementById("bulkBookingMessage");
+  const preview = document.getElementById("bulkBookingPreview");
+  const button = document.getElementById("bulkImportButton");
+  const blocks = raw.trim().split(/\n\s*\n+/).map(x => x.trim()).filter(Boolean);
+  if (!blocks.length) {
+    message.textContent = "Paste at least one booking message.";
+    preview.innerHTML = "";
+    button.disabled = true;
+    bulkParsedBookings = [];
+    return;
+  }
+  if (blocks.length > 100) {
+    message.textContent = "Maximum 100 bookings per import.";
+    button.disabled = true;
+    return;
+  }
+  bulkParsedBookings = blocks.map(parseOneBulkBooking);
+  const invalid = bulkParsedBookings.filter(x => x._errors.length).length;
+  preview.innerHTML = `
+    <p><strong>${bulkParsedBookings.length} booking(s) detected.</strong> ${invalid} need correction.</p>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Guest</th><th>Pickup → Drop-off</th><th>Date / Time</th><th>Driver</th><th>Validation</th></tr></thead>
+    <tbody>${bulkParsedBookings.map((b,i) => `
+      <tr><td>${i+1}</td><td>${escapeText(b.guest_name || "—")}</td>
+      <td>${escapeText(b.pickup_location || "—")} → ${escapeText(b.dropoff_location || "—")}</td>
+      <td>${escapeText(b.booking_date || "—")} / ${escapeText(b.pickup_time || "—")}</td>
+      <td>${escapeText(b._driver_name || (document.getElementById("bulkAutoAssign").checked ? "Auto assign" : "Unassigned"))}</td>
+      <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+  button.disabled = invalid > 0;
+  message.textContent = invalid ? "Correct the booking messages with errors, then preview again." : "All bookings are ready to import.";
+}
+
+async function importBulkBookings() {
+  const message = document.getElementById("bulkBookingMessage");
+  const button = document.getElementById("bulkImportButton");
+  if (!currentUser || !["admin","manager"].includes(String(currentProfile?.role || "").toLowerCase())) {
+    message.textContent = "Office access required.";
+    return;
+  }
+  if (!bulkParsedBookings.length || bulkParsedBookings.some(b => b._errors.length)) {
+    message.textContent = "Preview and correct all bookings first.";
+    return;
+  }
+  const payload = bulkParsedBookings.map(({_driver_name,_errors,...booking}) => booking);
+  const autoAssign = document.getElementById("bulkAutoAssign").checked;
+  button.disabled = true;
+  button.textContent = "IMPORTING...";
+  message.textContent = "Importing bookings and assigning available drivers...";
+  try {
+    const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {
+      p_bookings: payload, p_auto_assign: autoAssign
+    });
+    if (error) throw error;
+    const assigned = (data || []).filter(x => x.status === "assigned").length;
+    const pending = (data || []).filter(x => x.status === "pending").length;
+    message.textContent = "Imported " + (data || []).length + " booking(s). Assigned: " + assigned + ". Pending: " + pending + ".";
+    document.getElementById("bulkBookingText").value = "";
+    document.getElementById("bulkBookingPreview").innerHTML = "";
+    bulkParsedBookings = [];
+    await refreshDashboard();
+    await loadDailySchedule();
+    await loadBusinessReports();
+  } catch (error) {
+    message.textContent = "Import failed: " + (error.message || String(error));
+  } finally {
+    button.disabled = bulkParsedBookings.length === 0;
+    button.textContent = "IMPORT & ASSIGN BOOKINGS";
+  }
 }
 
 async function createBooking(event) {
@@ -2358,6 +2702,44 @@ function isYesbossOffice() {
 function isYesbossAdmin() {
   return String(currentProfile?.role || "").toLowerCase() === "admin" &&
     currentProfile?.is_active === true;
+}
+
+
+async function createDriverAccount(event) {
+  event.preventDefault();
+  if (!currentUser || !["admin","manager"].includes(String(currentProfile?.role || "").toLowerCase())) {
+    alert("Office account required.");
+    return;
+  }
+  const button = document.getElementById("addDriverAccountButton");
+  const message = document.getElementById("addDriverAccountMessage");
+  const payload = {
+    full_name: document.getElementById("newDriverName").value.trim(),
+    email: document.getElementById("newDriverEmail").value.trim(),
+    mobile: document.getElementById("newDriverMobile").value.trim(),
+    driver_id: document.getElementById("newDriverCode").value.trim()
+  };
+  if (!payload.full_name || !payload.email) {
+    message.textContent = "Driver name and email are required.";
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "SENDING INVITATION...";
+  message.textContent = "Creating driver account and sending email invitation...";
+  try {
+    const { data, error } = await db.functions.invoke("yesboss-create-driver", { body: payload });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || "Driver account could not be created.");
+    message.textContent = "Invitation sent. Driver ID: " + data.driver_id + ". The driver must accept the email, set a password, then request phone approval.";
+    document.getElementById("addDriverAccountForm").reset();
+    await loadActiveDrivers();
+    if (typeof loadDriverManagement === "function" && isYesbossAdmin()) await loadDriverManagement();
+  } catch (error) {
+    message.textContent = "Could not create driver: " + (error.message || String(error));
+  } finally {
+    button.disabled = false;
+    button.textContent = "CREATE DRIVER & SEND INVITE";
+  }
 }
 
 async function loadDriverManagement() {
