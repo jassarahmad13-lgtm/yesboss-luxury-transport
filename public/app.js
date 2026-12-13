@@ -561,6 +561,14 @@ async function showDashboard(profile) {
 
     <style>
       .office-toolbar{display:flex;align-items:center;gap:13px;padding:12px 15px;margin:0 0 14px;border:1px solid #35536a;border-radius:14px;background:#0b1d2c;position:sticky;top:0;z-index:30}
+      .office-searchbar{display:flex;align-items:center;gap:9px;padding:8px 12px;margin:0 0 14px;border:1px solid #35536a;border-radius:14px;background:#0b1d2c}
+      .office-searchbar>span{font-size:24px;color:#d8bd86}
+      .office-searchbar input{flex:1;min-width:0;margin:0;min-height:42px;border:0;background:transparent}
+      .office-searchbar button{min-height:40px;margin:0}
+      .dashboard-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+      .dashboard-actions button{min-height:58px;margin:0;white-space:normal}
+      .dashboard-actions .secondary{background:linear-gradient(135deg,#29465a,#1b3447);color:#e6edf2;border:1px solid #526b7c}
+      @media(max-width:700px){.dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.office-searchbar{gap:5px;padding:7px}.office-searchbar button{padding:8px;font-size:11px}}
       .office-menu-toggle{font-size:23px;min-width:46px;min-height:44px;padding:6px 12px}
       .office-toolbar small,.office-sidebar small{display:block;color:#a9bdcc;font-size:11px;margin-top:3px}
       .office-toolbar-user{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px}
@@ -598,6 +606,13 @@ async function showDashboard(profile) {
         <div><strong>YESBOSS OFFICE</strong><small>Operations Control Center</small></div>
         <div class="office-toolbar-user"><span>${escapeText(profile.full_name || 'Staff')}</span><button type="button" class="secondary" onclick="logoutUser()">LOGOUT</button></div>
       </div>
+      <div class="office-searchbar" role="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="officeTopSearch" type="search" placeholder="Search bookings, guests, drivers, vehicles or plate number" aria-label="Search all YESBOSS records"
+          onfocus="showOfficeSection('globalSearchCard')"
+          oninput="const target=document.getElementById('globalSearchInput'); if(target){target.value=this.value;runGlobalSearch();}">
+        <button type="button" class="secondary" onclick="showOfficeSection('globalSearchCard');document.getElementById('globalSearchInput')?.focus()">SEARCH</button>
+      </div>
       <div id="officeMenuBackdrop" class="office-menu-backdrop" onclick="toggleOfficeMenu(false)"></div>
       <aside id="officeSidebar" class="office-sidebar" aria-label="Office sections">
         <div class="office-sidebar-brand"><strong>YESBOSS</strong><span>Luxury Transport LLC</span></div>
@@ -605,7 +620,7 @@ async function showDashboard(profile) {
         <div class="office-menu-group">WORKSPACE</div>
         <button onclick="showOfficeSection('officeOverview')">⌂ <span>Dashboard Overview</span></button>
         <button onclick="openBookingForm()">＋ <span>Create New Booking</span></button>
-        <button onclick="showOfficeSection('recentBookingsCard')">▤ <span>All / Recent Bookings</span></button>
+        <button onclick="showOfficeSection('recentBookingsCard')">▤ <span>Recent Bookings</span></button>
         <button onclick="showOfficeSection('dailySchedule')">▦ <span>Dispatch Board / Schedule</span></button>
         <button onclick="showOfficeSection('bulkBookingImport')">⇧ <span>Bulk Booking Import</span></button>
         <button onclick="showOfficeSection('globalSearchCard')">⌕ <span>Global Search</span></button>
@@ -663,7 +678,15 @@ async function showDashboard(profile) {
           <strong id="pendingBookings">...</strong>
         </div>
       </div>
-
+      <div class="dashboard-actions" aria-label="Quick actions">
+        <button type="button" onclick="openBookingForm()">＋ NEW BOOKING</button>
+        <button type="button" class="secondary" onclick="showOfficeSection('dailySchedule')">⇄ DISPATCH BOARD</button>
+        <button type="button" class="secondary" onclick="showOfficeSection('vehicleManagement')">◇ ADD / VIEW VEHICLES</button>
+        <button type="button" class="secondary" onclick="showOfficeSection('driverManagement')">♙ DRIVER DIRECTORY</button>
+      </div>
+      <div class="card" style="padding:14px 17px">
+        <div class="topline"><div><p class="eyebrow">OPERATIONS AT A GLANCE</p><strong>Welcome to YESBOSS Luxury Transport LLC</strong><p class="muted">Monitor today's work, find any record, and manage your fleet from one workspace.</p></div><button class="secondary" type="button" onclick="refreshDashboard()">↻ REFRESH</button></div>
+      </div>
 
       <div class="card" id="businessReports">
         <div class="topline">
