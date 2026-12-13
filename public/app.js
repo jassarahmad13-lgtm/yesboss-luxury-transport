@@ -358,6 +358,60 @@ async function loginUser(event) {
   await loadUserProfile(data.user);
 }
 
+
+let yesbossPushListenersReady = false;
+
+async function registerYesbossPushNotifications() {
+  if (!window.Capacitor?.isNativePlatform?.()) return;
+  const push = window.Capacitor?.Plugins?.PushNotifications;
+  if (!push || !currentUser) {
+    console.warn("YESBOSS push plugin is not available on this device.");
+    return;
+  }
+  try {
+    if (!yesbossPushListenersReady) {
+      yesbossPushListenersReady = true;
+      await push.addListener("registration", async (token) => {
+        if (!currentUser?.id || !token?.value) return;
+        const deviceId = getOrCreateDriverDeviceId();
+        const { error } = await db.from("push_device_tokens").upsert({
+          user_id: currentUser.id,
+          device_id: deviceId,
+          fcm_token: token.value,
+          platform: "android",
+          is_active: true,
+          last_seen_at: new Date().toISOString()
+        }, { onConflict: "user_id,device_id" });
+        if (error) console.error("YESBOSS push token save failed:", error);
+        else console.info("YESBOSS push token registered.");
+      });
+      await push.addListener("registrationError", (error) => {
+        console.error("YESBOSS push registration error:", error);
+      });
+      await push.addListener("pushNotificationReceived", (notification) => {
+        const title = notification?.title || "YESBOSS Update";
+        const body = notification?.body || "You have a booking update.";
+        if (typeof showYesbossToast === "function") showYesbossToast(title, body);
+      });
+      await push.addListener("pushNotificationActionPerformed", (event) => {
+        const bookingId = event?.notification?.data?.booking_id;
+        if (bookingId && typeof showDriverDashboard === "function" && currentProfile) {
+          showDriverDashboard(currentProfile);
+        }
+      });
+    }
+    let permission = await push.checkPermissions();
+    if (permission.receive !== "granted") permission = await push.requestPermissions();
+    if (permission.receive !== "granted") {
+      console.warn("YESBOSS notification permission was not granted.");
+      return;
+    }
+    await push.register();
+  } catch (error) {
+    console.error("YESBOSS push setup failed:", error);
+  }
+}
+
 async function loadUserProfile(user) {
   currentUser = user;
 
@@ -397,6 +451,7 @@ async function loadUserProfile(user) {
       return;
     }
 
+    await registerYesbossPushNotifications();
     await showDriverDashboard(profile);
     return;
   }
@@ -406,6 +461,7 @@ async function loadUserProfile(user) {
     return;
   }
 
+  await registerYesbossPushNotifications();
   await showDashboard(profile);
 }
 
