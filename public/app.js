@@ -821,7 +821,7 @@ Date: 13-DEC-2026"></textarea>
         <p class="muted" id="scheduleMessage">Choose a date to view all bookings.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Time</th><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Status</th><th>Details</th></tr></thead>
+            <thead><tr><th>Time</th><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Vehicle</th><th>Status</th><th>Details</th></tr></thead>
             <tbody id="dailyScheduleRows"><tr><td colspan="8">Loading schedule...</td></tr></tbody>
           </table>
         </div>
@@ -2533,32 +2533,39 @@ async function loadDailySchedule() {
   const selectedDate = dateInput.value;
   if (!selectedDate) {
     message.textContent = "Please select a date.";
-    rows.innerHTML = '<tr><td colspan="8">Select a date to continue.</td></tr>';
+    rows.innerHTML = '<tr><td colspan="9">Select a date to continue.</td></tr>';
     return;
   }
   message.textContent = "Loading bookings for " + selectedDate + "...";
-  rows.innerHTML = '<tr><td colspan="8">Loading...</td></tr>';
+  rows.innerHTML = '<tr><td colspan="9">Loading...</td></tr>';
   const { data: bookings, error } = await db.from("bookings")
-    .select("id, booking_reference, guest_name, customer_name, trip_type, pickup_location, pickup_time, booking_date, assigned_driver, status")
+     .select("id, booking_reference, guest_name, customer_name, trip_type, pickup_location, pickup_time, booking_date, assigned_driver, assigned_vehicle_id, required_vehicle_type, status")
     .eq("booking_date", selectedDate)
     .order("pickup_time", { ascending: true });
   if (error) {
-    rows.innerHTML = '<tr><td colspan="8">' + escapeText(error.message) + '</td></tr>';
+    rows.innerHTML = '<tr><td colspan="9">' + escapeText(error.message) + '</td></tr>';
     message.textContent = "Could not load the daily schedule.";
     return;
   }
   const list = bookings || [];
   if (!list.length) {
-    rows.innerHTML = '<tr><td colspan="8">No bookings for this date.</td></tr>';
+    rows.innerHTML = '<tr><td colspan="9">No bookings for this date.</td></tr>';
     message.textContent = "No bookings scheduled for " + selectedDate + ".";
     return;
   }
   const driverIds = [...new Set(list.map(b => b.assigned_driver).filter(Boolean))];
+  const vehicleIds = [...new Set(list.map(b => b.assigned_vehicle_id).filter(Boolean))];
   let driverMap = new Map();
+  let vehicleMap = new Map();
   if (driverIds.length) {
     const { data: drivers, error: driverError } = await db.from("profiles")
       .select("id, full_name, driver_id").in("id", driverIds);
     if (!driverError) driverMap = new Map((drivers || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  }
+  if (vehicleIds.length) {
+    const { data: vehicles, error: vehicleError } = await db.from("vehicles")
+      .select("id, make_model, plate_number, vehicle_type").in("id", vehicleIds);
+    if (!vehicleError) vehicleMap = new Map((vehicles || []).map(v => [v.id, (v.make_model || v.vehicle_type) + " · " + (v.plate_number || "")]));
   }
   rows.innerHTML = list.map(b => '<tr><td>' + escapeText(b.pickup_time || "—") +
     '</td><td>' + escapeText(b.booking_reference || "—") +
@@ -2566,6 +2573,7 @@ async function loadDailySchedule() {
     '</td><td>' + escapeText(b.trip_type || "—") +
     '</td><td>' + escapeText(b.pickup_location || "—") +
     '</td><td>' + escapeText(b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned") +
+    '</td><td>' + escapeText(b.assigned_vehicle_id ? (vehicleMap.get(b.assigned_vehicle_id) || b.required_vehicle_type || "Vehicle assigned") : (b.required_vehicle_type || "—") + " · Unassigned") +
     '</td><td class="status">' + escapeText(b.status || "—") +
     '</td><td><button type="button" data-schedule-booking="' + escapeText(b.id) + '">VIEW</button></td></tr>'
   ).join("");
