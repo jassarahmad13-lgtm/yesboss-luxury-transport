@@ -1670,7 +1670,7 @@ async function showDriverProfile(driverId) {
     '<p><strong>Account:</strong> '+(profile.data.is_active?"ACTIVE":"INACTIVE")+'</p>'+
     '<h3>Assigned Vehicle</h3><p>'+escapeText(vehicle.data?vehicle.data.make_model+" · "+vehicle.data.plate_number+" · "+vehicle.data.color+" · "+vehicle.data.vehicle_type:"No vehicle assigned")+'</p>'+
     '<h3>Work Summary</h3><div class="stats"><div class="stat"><span>Total Trips</span><strong>'+all.length+'</strong></div><div class="stat"><span>Completed</span><strong>'+completed+'</strong></div><div class="stat"><span>Cancelled</span><strong>'+cancelled+'</strong></div></div>'+
-    '<h3>Private HR & Document Expiry Details</h3><p class="muted">For safety, only the last 4 characters of document numbers are stored here. Full document scans and full ID numbers are not enabled until a private encrypted document vault is configured.</p>'+
+    +(isYesbossAdmin() ? '<h3>Private HR & Document Expiry Details</h3><p class="muted">For safety, only the last 4 characters of document numbers are stored here. Full document scans and full ID numbers are not enabled until a private encrypted document vault is configured.</p>'+
     '<form id="driverPrivateProfileForm" onsubmit="saveDriverPrivateProfile(event,\''+escapeText(driverId)+'\')">'+
     '<label>Passport — last 4 characters</label><input id="dpPassportLast4" maxlength="4" value="'+escapeText(privateInfo.passport_last4||"")+'" pattern="[A-Za-z0-9]{4}" placeholder="Last 4 only">'+
     '<label>Passport Expiry</label><input id="dpPassportExpiry" type="date" value="'+escapeText(privateInfo.passport_expiry||"")+'">'+
@@ -1683,7 +1683,7 @@ async function showDriverProfile(driverId) {
     '<label>Emergency Contact Phone</label><input id="dpEmergencyPhone" type="tel" maxlength="30" value="'+escapeText(privateInfo.emergency_contact_phone||"")+'">'+
     '<label>Employment Status</label><select id="dpEmploymentStatus"><option value="active" '+(privateInfo.employment_status==="active"?"selected":"")+'>Active</option><option value="on_leave" '+(privateInfo.employment_status==="on_leave"?"selected":"")+'>On Leave</option><option value="suspended" '+(privateInfo.employment_status==="suspended"?"selected":"")+'>Suspended</option><option value="inactive" '+(privateInfo.employment_status==="inactive"?"selected":"")+'>Inactive</option></select>'+
     '<label>Joining Date</label><input id="dpJoinedOn" type="date" value="'+escapeText(privateInfo.joined_on||"")+'">'+
-    '<button type="submit" class="full">SAVE PRIVATE HR DETAILS</button><p id="dpSaveMessage" class="message"></p></form></div>';
+    '<button type="submit" class="full">SAVE PRIVATE HR DETAILS</button><p id="dpSaveMessage" class="message"></p></form></div>' : '')+'</div>';
   host.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
