@@ -57,11 +57,11 @@ jobs:
           marker = "dependencies {"
           plugin = "classpath 'com.google.gms:google-services:4.4.2'"
           if plugin not in root_text:
-              root_text = root_text.replace(marker, marker + "\\n        " + plugin, 1)
+              root_text = root_text.replace(marker, marker + "\n        " + plugin, 1)
           root.write_text(root_text)
           app_text = app.read_text()
           if "com.google.gms.google-services" not in app_text:
-              app_text += "\\napply plugin: 'com.google.gms.google-services'\\n"
+              app_text += "\napply plugin: 'com.google.gms.google-services'\n"
           app.write_text(app_text)
           PY
       - name: Install pinned icon renderer
