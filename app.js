@@ -1654,12 +1654,14 @@ async function showDriverProfile(driverId) {
   const host=document.getElementById("bookingDetails");
   if(!host)return;
   host.innerHTML='<div class="card">Loading driver profile...</div>';
-  const [profile,vehicle,trips]=await Promise.all([
+  const [profile,privateResult,vehicle,trips]=await Promise.all([
     db.from("profiles").select("id,full_name,driver_id,mobile,is_active,created_at,vehicle_id").eq("id",driverId).single(),
+    db.from("driver_private_profiles").select("*").eq("driver_user_id",driverId).maybeSingle(),
     db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type,status").eq("driver_id",driverId).maybeSingle(),
     db.from("bookings").select("id,status,booking_date").eq("assigned_driver",driverId)
   ]);
   if(profile.error){host.innerHTML='<div class="card">Could not load driver: '+escapeText(profile.error.message)+'</div>';return;}
+  const privateInfo=privateResult.data||{};
   const all=trips.data||[];
   const completed=all.filter(x=>x.status==="completed").length;
   const cancelled=all.filter(x=>x.status==="cancelled").length;
@@ -1668,9 +1670,48 @@ async function showDriverProfile(driverId) {
     '<p><strong>Account:</strong> '+(profile.data.is_active?"ACTIVE":"INACTIVE")+'</p>'+
     '<h3>Assigned Vehicle</h3><p>'+escapeText(vehicle.data?vehicle.data.make_model+" · "+vehicle.data.plate_number+" · "+vehicle.data.color+" · "+vehicle.data.vehicle_type:"No vehicle assigned")+'</p>'+
     '<h3>Work Summary</h3><div class="stats"><div class="stat"><span>Total Trips</span><strong>'+all.length+'</strong></div><div class="stat"><span>Completed</span><strong>'+completed+'</strong></div><div class="stat"><span>Cancelled</span><strong>'+cancelled+'</strong></div></div>'+
-    '<p class="muted">Passport, Emirates ID and licence document vault will only be enabled after private storage access controls and security checks are complete.</p></div>';
+    +(isYesbossAdmin() ? '<h3>Private HR & Document Expiry Details</h3><p class="muted">For safety, only the last 4 characters of document numbers are stored here. Full document scans and full ID numbers are not enabled until a private encrypted document vault is configured.</p>'+
+    '<form id="driverPrivateProfileForm" onsubmit="saveDriverPrivateProfile(event,\''+escapeText(driverId)+'\')">'+
+    '<label>Passport — last 4 characters</label><input id="dpPassportLast4" maxlength="4" value="'+escapeText(privateInfo.passport_last4||"")+'" pattern="[A-Za-z0-9]{4}" placeholder="Last 4 only">'+
+    '<label>Passport Expiry</label><input id="dpPassportExpiry" type="date" value="'+escapeText(privateInfo.passport_expiry||"")+'">'+
+    '<label>Emirates ID — last 4 characters</label><input id="dpEidLast4" maxlength="4" value="'+escapeText(privateInfo.emirates_id_last4||"")+'" pattern="[A-Za-z0-9]{4}" placeholder="Last 4 only">'+
+    '<label>Emirates ID Expiry</label><input id="dpEidExpiry" type="date" value="'+escapeText(privateInfo.emirates_id_expiry||"")+'">'+
+    '<label>Driving Licence — last 4 characters</label><input id="dpLicenceLast4" maxlength="4" value="'+escapeText(privateInfo.driving_license_last4||"")+'" pattern="[A-Za-z0-9]{4}" placeholder="Last 4 only">'+
+    '<label>Driving Licence Expiry</label><input id="dpLicenceExpiry" type="date" value="'+escapeText(privateInfo.driving_license_expiry||"")+'">'+
+    '<label>Visa Expiry</label><input id="dpVisaExpiry" type="date" value="'+escapeText(privateInfo.visa_expiry||"")+'">'+
+    '<label>Emergency Contact Name</label><input id="dpEmergencyName" maxlength="100" value="'+escapeText(privateInfo.emergency_contact_name||"")+'">'+
+    '<label>Emergency Contact Phone</label><input id="dpEmergencyPhone" type="tel" maxlength="30" value="'+escapeText(privateInfo.emergency_contact_phone||"")+'">'+
+    '<label>Employment Status</label><select id="dpEmploymentStatus"><option value="active" '+(privateInfo.employment_status==="active"?"selected":"")+'>Active</option><option value="on_leave" '+(privateInfo.employment_status==="on_leave"?"selected":"")+'>On Leave</option><option value="suspended" '+(privateInfo.employment_status==="suspended"?"selected":"")+'>Suspended</option><option value="inactive" '+(privateInfo.employment_status==="inactive"?"selected":"")+'>Inactive</option></select>'+
+    '<label>Joining Date</label><input id="dpJoinedOn" type="date" value="'+escapeText(privateInfo.joined_on||"")+'">'+
+    '<button type="submit" class="full">SAVE PRIVATE HR DETAILS</button><p id="dpSaveMessage" class="message"></p></form></div>' : '')+'</div>';
   host.scrollIntoView({behavior:"smooth",block:"start"});
 }
+
+async function saveDriverPrivateProfile(event,driverId) {
+  event.preventDefault();
+  if(!isYesbossOffice()){alert("Office access required.");return;}
+  const message=document.getElementById("dpSaveMessage");
+  const last4=id=>(document.getElementById(id)?.value||"").trim().toUpperCase()||null;
+  const payload={
+    driver_user_id:driverId,
+    passport_last4:last4("dpPassportLast4"),
+    passport_expiry:document.getElementById("dpPassportExpiry").value||null,
+    emirates_id_last4:last4("dpEidLast4"),
+    emirates_id_expiry:document.getElementById("dpEidExpiry").value||null,
+    driving_license_last4:last4("dpLicenceLast4"),
+    driving_license_expiry:document.getElementById("dpLicenceExpiry").value||null,
+    visa_expiry:document.getElementById("dpVisaExpiry").value||null,
+    emergency_contact_name:document.getElementById("dpEmergencyName").value.trim()||null,
+    emergency_contact_phone:document.getElementById("dpEmergencyPhone").value.trim()||null,
+    employment_status:document.getElementById("dpEmploymentStatus").value,
+    joined_on:document.getElementById("dpJoinedOn").value||null,
+    updated_at:new Date().toISOString()
+  };
+  message.textContent="Saving private HR details...";
+  const {error}=await db.from("driver_private_profiles").upsert(payload,{onConflict:"driver_user_id"});
+  message.textContent=error?"Save failed: "+error.message:"Private HR details saved. Only authorized office staff can access this record.";
+}
+
 async function openTripNavigation(bookingId, destinationType, provider) {
   const {data,error}=await db.from("bookings").select("pickup_location,dropoff_location").eq("id",bookingId).single();
   if(error){alert("Could not load trip location: "+error.message);return;}
