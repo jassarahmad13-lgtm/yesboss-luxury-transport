@@ -1411,12 +1411,17 @@ async function loadDriverBookings() {
     if (driverBookingFilter === "upcoming") return item.booking_date >= today && !terminal(item);
     return true;
   });
-  if (!visibleBookings.length) {
+  const tripSearch = (document.getElementById("myTripSearch")?.value || "").trim().toLowerCase();
+  const filteredBookings = visibleBookings.filter(item => !tripSearch || [
+    item.booking_reference,item.guest_name,item.customer_name,item.guest_phone,
+    item.pickup_location,item.dropoff_location,item.flight_number
+  ].some(value => String(value || "").toLowerCase().includes(tripSearch)));
+  if (!filteredBookings.length) {
     container.innerHTML = '<div class="empty-state"><strong>No trips in this view</strong><p>New assignments and trip updates will appear here.</p></div>';
     return;
   }
 
-  container.innerHTML = visibleBookings.map(booking => `
+  container.innerHTML = filteredBookings.map(booking => `
     <div class="card">
       <h3>${escapeText(booking.booking_reference || "")}</h3>
 
