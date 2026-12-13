@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "664101880663",
+    "project_id": "yesboss-luxury-transport",
+    "storage_bucket": "yesboss-luxury-transport.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:664101880663:android:5051d0589b2a06171cf412",
+        "android_client_info": {
+          "package_name": "com.yesboss.luxurytransport"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6TosL9EE0azDagyYIBZqrayopcHuKavg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
