@@ -1829,6 +1829,11 @@ async function loadDriverBookings() {
         ${escapeText(booking.flight_number || "N/A")}
       </p>
 
+      <p><strong>Passengers:</strong>
+        ${Number(booking.passenger_count || 1)}
+      </p>
+      ${booking.special_instructions ? '<p><strong>Special instructions:</strong> ' + escapeText(booking.special_instructions) + '</p>' : ""}
+
       <p><strong>Status:</strong>
         <span class="status">${escapeText(booking.status || "")}</span>
       </p>
