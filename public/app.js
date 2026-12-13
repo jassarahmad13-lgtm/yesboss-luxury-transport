@@ -487,7 +487,7 @@ async function saveNewPassword() {
 
 
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","globalSearchCard","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -538,6 +538,7 @@ async function showDashboard(profile) {
         <button type="button" onclick="showOfficeSection('officeOverview')">⌂ Overview</button>
         <button type="button" onclick="openBookingForm()">＋ Create Booking</button>
         <button type="button" onclick="showOfficeSection('recentBookingsCard')">▤ Recent Bookings</button>
+        <button type="button" onclick="showOfficeSection('globalSearchCard')">⌕ Global Search</button>
         <button type="button" onclick="showOfficeSection('dailySchedule')">▦ Dispatch Board</button>
         <button type="button" onclick="showOfficeSection('bulkBookingImport')">⇧ Bulk Import</button>
         <button type="button" onclick="showOfficeSection('vehicleManagement')">◇ Fleet</button>
@@ -704,12 +705,19 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+      <div class="card" id="globalSearchCard">
+        <div class="topline"><h3>Global Search</h3><span class="muted">Bookings · Drivers · Vehicles</span></div>
+        <input id="globalSearchInput" type="search" placeholder="Search guest, driver, booking reference, phone or plate number" oninput="runGlobalSearch()">
+        <div id="globalSearchResults" class="muted">Start typing to search company records you are permitted to view.</div>
+      </div>
+
       <div class="card" id="driverManagement">
         <div class="topline">
           <h3>Driver Management</h3>
           <button class="secondary" type="button" onclick="loadDriverManagement()">REFRESH DRIVERS</button>
         </div>
         <p class="muted" id="driverManagementMessage">Loading drivers...</p>
+        <input id="driverDirectorySearch" type="search" placeholder="Search driver name or Driver ID" oninput="filterDriverDirectory()">
         <div class="table-wrap">
           <table>
             <thead><tr><th>Driver</th><th>Driver ID</th><th>Account</th><th>Action</th></tr></thead>
@@ -1339,6 +1347,7 @@ async function showDriverDashboard(profile) {
         <button type="button" onclick="setDriverBookingFilter('all')">▤ All Trips</button>
         <button type="button" onclick="loadDriverBookings()">↻ Refresh</button>
       </div>
+      <input id="myTripSearch" type="search" placeholder="Search my bookings, guest, reference or location" oninput="loadDriverBookings()">
       <div class="stats driver-stats">
         <div class="stat"><span>My Assigned Trips</span><strong id="driverTripCount">—</strong></div>
         <div class="stat"><span>Next Pickup</span><strong id="driverNextTrip">—</strong></div>
@@ -1402,12 +1411,17 @@ async function loadDriverBookings() {
     if (driverBookingFilter === "upcoming") return item.booking_date >= today && !terminal(item);
     return true;
   });
-  if (!visibleBookings.length) {
+  const tripSearch = (document.getElementById("myTripSearch")?.value || "").trim().toLowerCase();
+  const filteredBookings = visibleBookings.filter(item => !tripSearch || [
+    item.booking_reference,item.guest_name,item.customer_name,item.guest_phone,
+    item.pickup_location,item.dropoff_location,item.flight_number
+  ].some(value => String(value || "").toLowerCase().includes(tripSearch)));
+  if (!filteredBookings.length) {
     container.innerHTML = '<div class="empty-state"><strong>No trips in this view</strong><p>New assignments and trip updates will appear here.</p></div>';
     return;
   }
 
-  container.innerHTML = visibleBookings.map(booking => `
+  container.innerHTML = filteredBookings.map(booking => `
     <div class="card">
       <h3>${escapeText(booking.booking_reference || "")}</h3>
 
@@ -1446,6 +1460,12 @@ async function loadDriverBookings() {
       <p><strong>Status:</strong>
         <span class="status">${escapeText(booking.status || "")}</span>
       </p>
+      <div class="quick-nav" aria-label="Trip navigation">
+        <button type="button" onclick="openTripNavigation('${escapeText(booking.id)}','pickup','google')">Google Maps · Pickup</button>
+        <button type="button" class="secondary" onclick="openTripNavigation('${escapeText(booking.id)}','pickup','waze')">Waze · Pickup</button>
+        <button type="button" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','google')">Google Maps · Drop-off</button>
+        <button type="button" class="secondary" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','waze')">Waze · Drop-off</button>
+      </div>
 
       <div class="card">
         <h3>Booking Activity</h3>
@@ -1501,6 +1521,69 @@ async function loadDriverBookings() {
   ]));
 }
 
+
+
+/* YESBOSS global company search, driver profile summary and trip navigation */
+async function runGlobalSearch() {
+  const input = document.getElementById("globalSearchInput");
+  const target = document.getElementById("globalSearchResults");
+  if (!input || !target || !isYesbossOffice()) return;
+  const q = input.value.trim();
+  if (q.length < 2) { target.textContent = "Type at least 2 characters."; return; }
+  target.textContent = "Searching permitted company records...";
+  const pattern = "%" + q.replace(/[%_]/g, "\\function bookingEventLabel(eventType) {") + "%";
+  const [drivers, vehicles, bookings] = await Promise.all([
+    db.from("profiles").select("id,full_name,driver_id,mobile,is_active").eq("role","driver").ilike("full_name",pattern).limit(30),
+    db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type").ilike("plate_number",pattern).limit(30),
+    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").or(
+      ["booking_reference","guest_name","customer_name","guest_phone","pickup_location","dropoff_location"].map(k=>k+".ilike."+pattern).join(",")
+    ).limit(40)
+  ]);
+  const errors=[drivers.error,vehicles.error,bookings.error].filter(Boolean);
+  if(errors.length){target.textContent="Search error: "+errors[0].message;return;}
+  const items=[];
+  (drivers.data||[]).forEach(x=>items.push('<div class="message"><strong>Driver:</strong> '+escapeText(x.full_name)+' · '+escapeText(x.driver_id||"")+' <button type="button" class="secondary" onclick="showDriverProfile(\''+escapeText(x.id)+'\')">OPEN PROFILE</button></div>'));
+  (vehicles.data||[]).forEach(x=>items.push('<div class="message"><strong>Vehicle:</strong> '+escapeText(x.make_model)+' · '+escapeText(x.plate_number)+' · '+escapeText(x.color)+'</div>'));
+  (bookings.data||[]).forEach(x=>items.push('<div class="message"><strong>Booking:</strong> '+escapeText(x.booking_reference)+' · '+escapeText(x.guest_name||x.customer_name)+' · '+escapeText(x.booking_date)+' · '+escapeText(x.status)+' <button type="button" class="secondary" onclick="showBookingDetails(\''+escapeText(x.id)+'\')">OPEN</button></div>'));
+  target.innerHTML=items.length?items.join(""):'<div class="empty-state">No matching records found.</div>';
+}
+function filterDriverDirectory() {
+  const q=(document.getElementById("driverDirectorySearch")?.value||"").trim().toLowerCase();
+  const rows=document.getElementById("driverManagementRows");
+  if(!rows)return;
+  rows.querySelectorAll("tr").forEach(row=>row.style.display=!q||row.textContent.toLowerCase().includes(q)?"":"none");
+}
+async function showDriverProfile(driverId) {
+  const host=document.getElementById("bookingDetails");
+  if(!host)return;
+  host.innerHTML='<div class="card">Loading driver profile...</div>';
+  const [profile,vehicle,trips]=await Promise.all([
+    db.from("profiles").select("id,full_name,driver_id,mobile,is_active,created_at,vehicle_id").eq("id",driverId).single(),
+    db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type,status").eq("driver_id",driverId).maybeSingle(),
+    db.from("bookings").select("id,status,booking_date").eq("assigned_driver",driverId)
+  ]);
+  if(profile.error){host.innerHTML='<div class="card">Could not load driver: '+escapeText(profile.error.message)+'</div>';return;}
+  const all=trips.data||[];
+  const completed=all.filter(x=>x.status==="completed").length;
+  const cancelled=all.filter(x=>x.status==="cancelled").length;
+  host.innerHTML='<div class="card"><div class="topline"><h3>Driver Profile · '+escapeText(profile.data.full_name)+'</h3><button class="secondary" onclick="closeBookingDetails()">CLOSE</button></div>'+
+    '<p><strong>Driver ID:</strong> '+escapeText(profile.data.driver_id||"—")+'</p><p><strong>Mobile:</strong> '+escapeText(profile.data.mobile||"—")+'</p>'+
+    '<p><strong>Account:</strong> '+(profile.data.is_active?"ACTIVE":"INACTIVE")+'</p>'+
+    '<h3>Assigned Vehicle</h3><p>'+escapeText(vehicle.data?vehicle.data.make_model+" · "+vehicle.data.plate_number+" · "+vehicle.data.color+" · "+vehicle.data.vehicle_type:"No vehicle assigned")+'</p>'+
+    '<h3>Work Summary</h3><div class="stats"><div class="stat"><span>Total Trips</span><strong>'+all.length+'</strong></div><div class="stat"><span>Completed</span><strong>'+completed+'</strong></div><div class="stat"><span>Cancelled</span><strong>'+cancelled+'</strong></div></div>'+
+    '<p class="muted">Passport, Emirates ID and licence document vault will only be enabled after private storage access controls and security checks are complete.</p></div>';
+  host.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function openTripNavigation(bookingId, destinationType, provider) {
+  const {data,error}=await db.from("bookings").select("pickup_location,dropoff_location").eq("id",bookingId).single();
+  if(error){alert("Could not load trip location: "+error.message);return;}
+  const destination=destinationType==="pickup"?data.pickup_location:data.dropoff_location;
+  if(!destination){alert("This booking has no saved destination.");return;}
+  const encoded=encodeURIComponent(destination);
+  const url=provider==="waze"?"https://waze.com/ul?q="+encoded+"&navigate=yes":
+    "https://www.google.com/maps/dir/?api=1&destination="+encoded+"&travelmode=driving";
+  window.location.href=url;
+}
 
 function bookingEventLabel(eventType) {
   const labels = {
@@ -2705,12 +2788,13 @@ async function loadDriverManagement() {
     return;
   }
   const list = drivers || [];
+  window.yesbossDriverDirectory = list;
   if (!list.length) {
     rows.innerHTML = '<tr><td colspan="4">No driver accounts found.</td></tr>';
   } else {
     rows.innerHTML = list.map(driver => {
       const active = driver.is_active === true;
-      return '<tr><td>' + escapeText(driver.full_name || "Driver") +
+      return '<tr><td><button type="button" class="secondary" onclick="showDriverProfile(\'' + escapeText(driver.id) + '\')">' + escapeText(driver.full_name || "Driver") + '</button>' +
         '</td><td>' + escapeText(driver.driver_id || "—") +
         '</td><td class="status">' + (active ? "ACTIVE" : "INACTIVE") +
         '</td><td><button type="button" class="' + (active ? "secondary" : "") +
