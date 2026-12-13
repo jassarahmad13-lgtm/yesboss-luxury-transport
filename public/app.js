@@ -1656,9 +1656,10 @@ async function loadDriverBookings() {
         ${escapeText(booking.guest_name || booking.customer_name || "")}
       </p>
 
-      <p><strong>Phone:</strong>
-        ${escapeText(booking.guest_phone || "N/A")}
+      <p><strong>Customer phone:</strong>
+        ${booking.guest_phone ? '<a class="contact-phone" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+\\d]/g, "")) + '">' + escapeText(booking.guest_phone) + '</a>' : "N/A"}
       </p>
+      ${booking.guest_phone ? '<div class="quick-nav" aria-label="Customer contact"><a class="button-link" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+\\d]/g, "")) + '">CALL CUSTOMER</a><a class="button-link secondary" target="_blank" rel="noopener" href="https://wa.me/' + escapeText(String(booking.guest_phone).replace(/\\D/g, "")) + '">WHATSAPP</a></div>' : ""}
 
       <p><strong>Trip:</strong>
         ${escapeText(booking.trip_type || "")}
@@ -1857,7 +1858,7 @@ async function openTripNavigation(bookingId, destinationType, provider) {
   if(!destination){alert("This booking has no saved destination.");return;}
   const encoded=encodeURIComponent(destination);
   const url=provider==="waze"?"https://waze.com/ul?q="+encoded+"&navigate=yes":
-    "https://www.google.com/maps/dir/?api=1&destination="+encoded+"&travelmode=driving";
+    "https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent("My Location")+"&destination="+encoded+"&travelmode=driving";
   window.location.href=url;
 }
 async function startDriverLocationSharing(bookingId) {
