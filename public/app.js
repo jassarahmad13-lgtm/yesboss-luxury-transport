@@ -517,6 +517,14 @@ async function saveNewPassword() {
 }
 
 
+function toggleOfficeMenu(force) {
+  const menu = document.getElementById("officeSidebar");
+  const backdrop = document.getElementById("officeMenuBackdrop");
+  if (!menu || !backdrop) return;
+  const shouldOpen = typeof force === "boolean" ? force : !menu.classList.contains("open");
+  menu.classList.toggle("open", shouldOpen);
+  backdrop.classList.toggle("open", shouldOpen);
+}
 function showOfficeSection(id) {
   const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","financeManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   sectionIds.forEach(sectionId => {
@@ -529,6 +537,7 @@ function showOfficeSection(id) {
     const recent = document.getElementById("recentBookingsCard");
     if (recent) recent.style.display = "";
   }
+  toggleOfficeMenu(false);
   const target = document.getElementById(id);
   target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -550,6 +559,25 @@ async function showDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
 
+    <style>
+      .office-toolbar{display:flex;align-items:center;gap:13px;padding:12px 15px;margin:0 0 14px;border:1px solid #35536a;border-radius:14px;background:#0b1d2c;position:sticky;top:0;z-index:30}
+      .office-menu-toggle{font-size:23px;min-width:46px;min-height:44px;padding:6px 12px}
+      .office-toolbar small,.office-sidebar small{display:block;color:#a9bdcc;font-size:11px;margin-top:3px}
+      .office-toolbar-user{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px}
+      .office-sidebar{position:fixed;z-index:51;top:0;bottom:0;left:0;width:min(310px,86vw);padding:18px 14px;background:#081827;border-right:1px solid #496176;box-shadow:12px 0 40px #0008;overflow-y:auto;transform:translateX(-110%);transition:transform .22s ease}
+      .office-sidebar.open{transform:translateX(0)}
+      .office-menu-backdrop{display:none;position:fixed;inset:0;background:#0009;z-index:50}
+      .office-menu-backdrop.open{display:block}
+      .office-sidebar-brand{padding:6px 9px 17px;border-bottom:1px solid #294258}
+      .office-sidebar-brand strong{display:block;color:#e4c995;font-size:20px;letter-spacing:2px}
+      .office-profile{display:flex;align-items:center;gap:11px;padding:16px 8px}
+      .office-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#24465c;color:#f1d8a8;font-size:19px;font-weight:700}
+      .office-menu-group{padding:13px 9px 6px;color:#d5b77f;font-size:10px;font-weight:800;letter-spacing:1.4px}
+      .office-sidebar>button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:3px 0;padding:11px 12px;min-height:43px;background:transparent;border:1px solid transparent;color:#e8f0f5;border-radius:9px;font-size:13px}
+      .office-sidebar>button:hover{background:#17334a;border-color:#35536a}
+      .office-sidebar>button span{flex:1}
+      .office-sidebar .office-sidebar-logout{margin-top:18px;border-top:1px solid #294258;border-radius:0;padding-top:17px}
+    </style>
     <div class="container">
 
       <div class="card">
@@ -565,18 +593,33 @@ async function showDashboard(profile) {
         </div>
       </div>
 
-      <div class="quick-nav" aria-label="Office navigation">
-        <button type="button" onclick="showOfficeSection('officeOverview')">⌂ Overview</button>
-        <button type="button" onclick="openBookingForm()">＋ Create Booking</button>
-        <button type="button" onclick="showOfficeSection('recentBookingsCard')">▤ Recent Bookings</button>
-        <button type="button" onclick="showOfficeSection('globalSearchCard')">⌕ Global Search</button>
-        <button type="button" onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ Live Drivers</button>
-        <button type="button" onclick="showOfficeSection('dailySchedule')">▦ Dispatch Board</button>
-        <button type="button" onclick="showOfficeSection('bulkBookingImport')">⇧ Bulk Import</button>
-        <button type="button" onclick="showOfficeSection('vehicleManagement')">◇ Fleet</button>
-        <button type="button" onclick="showOfficeSection('addDriverAccountCard')">♙ Driver Accounts</button>
-        ${String(profile.role || "").toLowerCase() === "admin" ? `<button type="button" onclick="showOfficeSection('driverManagement')">♙ Drivers</button><button type="button" onclick="showOfficeSection('driverDeviceManagement')">▣ Device Approval</button><button type="button" onclick="showOfficeSection('businessReports')">▥ Reports</button><button type="button" onclick="showOfficeSection('financeManagement')">＄ Finance</button><button type="button" onclick="showOfficeSection('accessRequestsCard')">✓ Approvals</button>` : ""}
+      <div class="office-toolbar">
+        <button type="button" class="office-menu-toggle" onclick="toggleOfficeMenu()" aria-label="Open menu">☰</button>
+        <div><strong>YESBOSS OFFICE</strong><small>Operations Control Center</small></div>
+        <div class="office-toolbar-user"><span>${escapeText(profile.full_name || 'Staff')}</span><button type="button" class="secondary" onclick="logoutUser()">LOGOUT</button></div>
       </div>
+      <div id="officeMenuBackdrop" class="office-menu-backdrop" onclick="toggleOfficeMenu(false)"></div>
+      <aside id="officeSidebar" class="office-sidebar" aria-label="Office sections">
+        <div class="office-sidebar-brand"><strong>YESBOSS</strong><span>Luxury Transport LLC</span></div>
+        <div class="office-profile"><div class="office-avatar">${escapeText((profile.full_name || 'U').trim().charAt(0).toUpperCase())}</div><div><strong>${escapeText(profile.full_name || 'User')}</strong><small>${escapeText(String(profile.role || 'staff').toUpperCase())}</small></div></div>
+        <div class="office-menu-group">WORKSPACE</div>
+        <button onclick="showOfficeSection('officeOverview')">⌂ <span>Dashboard Overview</span></button>
+        <button onclick="openBookingForm()">＋ <span>Create New Booking</span></button>
+        <button onclick="showOfficeSection('recentBookingsCard')">▤ <span>All / Recent Bookings</span></button>
+        <button onclick="showOfficeSection('dailySchedule')">▦ <span>Dispatch Board / Schedule</span></button>
+        <button onclick="showOfficeSection('bulkBookingImport')">⇧ <span>Bulk Booking Import</span></button>
+        <button onclick="showOfficeSection('globalSearchCard')">⌕ <span>Global Search</span></button>
+        <div class="office-menu-group">FLEET & PEOPLE</div>
+        <button onclick="showOfficeSection('addDriverAccountCard')">♙ <span>Driver Accounts</span></button>
+        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('driverManagement')">♙ <span>All Drivers & Profiles</span></button>` : ''}
+        <button onclick="showOfficeSection('vehicleManagement')">◇ <span>Vehicles / Fleet</span></button>
+        <button onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ <span>Live Driver Location</span></button>
+        <div class="office-menu-group">MANAGEMENT</div>
+        <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
+        <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
+        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
+        <button class="office-sidebar-logout" onclick="logoutUser()">↪ <span>Logout</span></button>
+      </aside>
 
       ${String(profile.role || "").toLowerCase() === "admin" ? `
       <div class="card" id="accessRequestsCard">
