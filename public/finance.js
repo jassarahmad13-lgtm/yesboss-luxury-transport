@@ -307,7 +307,7 @@ function yesbossAssertAED(rows, statementName) {
   const normalize = value => String(value ?? "").trim().toUpperCase().replace(/[^\p{L}]/gu, "");
   const unsupported = new Set();
   for (const row of rows || []) {
-    const key = Object.keys(row || {}).find(name => ["currency", "currencycode", "currencyname"].includes(normalize(name)));
+    const key = Object.keys(row || {}).find(name => ["currency", "currencycode", "currencyname"].includes(normalize(name).toLowerCase()));
     if (key === undefined || row[key] === "" || row[key] == null) continue;
     const currency = normalize(row[key]);
     if (!(currency === "AED" || currency === "UAEDIRHAM" || currency === "DIRHAM" || currency === "DHS" || currency === "دإ" || currency.startsWith("AED"))) {
