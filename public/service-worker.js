@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v14-driver-performance";
+const CACHE_NAME = "yesboss-shell-v15-driver-payroll-analytics";
 const APP_SHELL = [
   "/",
   "/index.html",
