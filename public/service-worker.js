@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v35-yesboss-wordmark";
+const CACHE_NAME = "yesboss-shell-v36-wa-parser";
 const APP_SHELL = [
   "/",
   "/index.html",
