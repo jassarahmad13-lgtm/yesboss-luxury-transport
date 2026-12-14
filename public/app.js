@@ -69,7 +69,7 @@ async function registerYesbossPushNotifications(user, role) {
       await openYesbossBookingFromPush(data);
     });
 
-    if (role === "android" || role === "driver" || role === "admin" || role === "manager") {
+    if (role === "android" || role === "driver" || role === "admin" || role === "manager" || role === "staff") {
       try {
         await plugin.createChannel({
           id: "yesboss-bookings",
@@ -1198,6 +1198,7 @@ async function showDashboard(profile) {
 
       <div class="card" id="fleetIntegrationsCard">
         <div class="topline"><div><p class="eyebrow">FLEET ACCOUNTS · SETTLEMENTS</p><h3>Ride Platforms, Salik & Fuel Imports</h3><p class="muted">Import official CSV/XLSX statements and reconcile every trip, toll and refuel against the YESBOSS driver and vehicle register.</p></div><button class="secondary" type="button" onclick="loadFleetIntegrations()">REFRESH DATA</button></div>
+        <p class="muted">Provider portals: <a href="https://supplier.uber.com/" target="_blank" rel="noopener">Uber Fleet</a> · <a href="https://pro-partners.yango.com/en-ae" target="_blank" rel="noopener">Yango Fleetroom</a> · <a href="https://bolt.eu/en-ae/fleet/" target="_blank" rel="noopener">Bolt Fleet</a> · <a href="https://www.salik.ae/" target="_blank" rel="noopener">Salik</a> · <a href="https://enoclink.ae/" target="_blank" rel="noopener">ENOC Link</a></p>
         <div class="stats">
           <div class="stat"><span>Uber Net (AED)</span><strong id="platformUberTotal">0.00</strong></div>
           <div class="stat"><span>Yango Net (AED)</span><strong id="platformYangoTotal">0.00</strong></div>
