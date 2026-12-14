@@ -85,3 +85,29 @@ td{color:#e0e6eb!important}
 .message{background:#77c7df12!important;border-left:3px solid #77c7df!important}
 .quick-nav button{white-space:nowrap!important}
 @media(max-width:700px){.header{padding-top:max(16px,env(safe-area-inset-top))!important}.card{border-radius:16px!important}}
+
+
+/* YESBOSS graphite-blue identity: deliberately not navy; clean electric-blue accents. */
+:root{
+  color-scheme:dark;
+  --yb-bg:#101820;
+  --yb-panel:#1b2732;
+  --yb-panel2:#243441;
+  --yb-line:#405463;
+  --yb-accent:#38bdf8;
+  --yb-accent-soft:#7dd3fc;
+}
+html,body{background:#101820!important;color:#f4f7fa!important}
+body{background:radial-gradient(ellipse at 50% -16%,#344b5b 0%,#1b2b38 43%,#101820 100%)!important}
+.header{background:linear-gradient(135deg,#0b1219 0%,#1d303e 58%,#101820 100%)!important;border-bottom:2px solid #38bdf8!important}
+.header h1,.brand-copy h1,h2,h3,.card h2,.card h3{color:#d9effa!important}
+.header p,.brand-copy p,.muted{color:#b8c7d1!important}
+.card{background:linear-gradient(145deg,rgba(36,52,65,.98),rgba(27,39,50,.99))!important;border:1px solid rgba(125,211,252,.22)!important;box-shadow:0 12px 30px rgba(0,0,0,.2)!important}
+.stat{background:linear-gradient(145deg,#293e4d,#1b2c39)!important;border:1px solid rgba(56,189,248,.32)!important}
+.stat strong,th,a{color:#7dd3fc!important}
+input,select,textarea{background:#101820!important;border:1px solid #506575!important;color:#f5f8fa!important}
+input:focus,select:focus,textarea:focus{border-color:#38bdf8!important;box-shadow:0 0 0 3px rgba(56,189,248,.15)!important}
+button{background:linear-gradient(135deg,#7dd3fc,#0ea5e9)!important;color:#071923!important;border:0!important;border-radius:10px!important;font-weight:750!important}
+button.secondary{background:linear-gradient(135deg,#354b5a,#263846)!important;color:#edf5fa!important;border:1px solid #587184!important}
+.message{background:rgba(56,189,248,.09)!important;border-left:3px solid #38bdf8!important}
+th{background:#243744!important}
