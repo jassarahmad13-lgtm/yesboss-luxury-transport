@@ -613,8 +613,73 @@ function updateInvoiceTotals() {
   if(totalInput) totalInput.value = total.toFixed(2);
   return {subtotal:Math.round(subtotal*100)/100,rate,vat:Math.round(vat*100)/100,total};
 }
+let yesbossCompanyBillingSettings = null;
+async function loadCompanyBillingSettings() {
+  if(!isYesbossInvoiceManager()) return;
+  const {data,error} = await db.from("company_settings")
+    .select("id,legal_name,trn,registered_address,phone,email,website,default_vat_rate,updated_at")
+    .eq("id",1).maybeSingle();
+  const message = document.getElementById("companyBillingMessage");
+  if(error) {
+    if(message) message.textContent = "Company settings unavailable: " + error.message;
+    return;
+  }
+  yesbossCompanyBillingSettings = data || null;
+  const values = {
+    companyLegalName:data?.legal_name || "YESBOSS Luxury Transport LLC",
+    companyTRN:data?.trn || "",
+    companyAddress:data?.registered_address || "",
+    companyPhone:data?.phone || "",
+    companyEmail:data?.email || "",
+    companyWebsite:data?.website || "",
+    companyDefaultVatRate:data?.default_vat_rate ?? 5
+  };
+  Object.entries(values).forEach(([id,value]) => {
+    const el = document.getElementById(id);
+    if(el) el.value = value;
+  });
+  const isAdmin = String(currentProfile?.role || "").toLowerCase() === "admin";
+  ["companyLegalName","companyTRN","companyAddress","companyPhone","companyEmail","companyWebsite","companyDefaultVatRate"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.disabled = !isAdmin;
+  });
+  const save = document.getElementById("companyBillingSaveButton");
+  if(save) save.disabled = !isAdmin;
+  if(message) message.textContent = isAdmin ? "Admin-only editing. Supplier details are snapshotted onto each new invoice." : "Read-only company billing identity. Contact an admin to change these details.";
+  const vat = document.getElementById("invoiceVatRate");
+  if(vat && vat.dataset.userEdited !== "1") vat.value = String(data?.default_vat_rate ?? 5);
+}
+async function saveCompanyBillingSettings(event) {
+  event.preventDefault();
+  if(String(currentProfile?.role || "").toLowerCase() !== "admin" || !currentUser) return;
+  const message = document.getElementById("companyBillingMessage");
+  const button = document.getElementById("companyBillingSaveButton");
+  const payload = {
+    id:1,
+    legal_name:document.getElementById("companyLegalName").value.trim(),
+    trn:document.getElementById("companyTRN").value.trim() || null,
+    registered_address:document.getElementById("companyAddress").value.trim() || null,
+    phone:document.getElementById("companyPhone").value.trim() || null,
+    email:document.getElementById("companyEmail").value.trim() || null,
+    website:document.getElementById("companyWebsite").value.trim() || null,
+    default_vat_rate:Number(document.getElementById("companyDefaultVatRate").value || 5),
+    updated_by:currentUser.id,
+    updated_at:new Date().toISOString()
+  };
+  if(payload.legal_name.length<2 || payload.default_vat_rate<0 || payload.default_vat_rate>100) {
+    message.textContent = "Enter a valid legal company name and VAT rate.";
+    return;
+  }
+  button.disabled = true;
+  const {error} = await db.from("company_settings").upsert(payload,{onConflict:"id"});
+  button.disabled = false;
+  if(error) { message.textContent = "Company settings were not saved: " + error.message; return; }
+  message.textContent = "Company billing identity saved. New invoices will use this supplier snapshot.";
+  await loadCompanyBillingSettings();
+}
 async function loadInvoiceOptions() {
   if(!isYesbossInvoiceManager()) return;
+  await loadCompanyBillingSettings();
   const customerSelect = document.getElementById("invoiceCustomer");
   const bookingSelect = document.getElementById("invoiceBooking");
   if(!customerSelect || !bookingSelect) return;
@@ -667,7 +732,7 @@ async function loadInvoices() {
   if(!rows) return;
   rows.innerHTML = '<tr><td colspan="8">Loading invoices...</td></tr>';
   const {data,error} = await db.from("invoices")
-    .select("id,invoice_number,invoice_date,due_date,customer_id,booking_id,customer_name,customer_phone,billing_company,description,subtotal,vat_rate,vat_amount,total_amount,currency,status,payment_method,payment_reference,paid_at,notes,created_at")
+    .select("id,invoice_number,invoice_date,due_date,customer_id,booking_id,customer_name,customer_phone,billing_company,description,subtotal,vat_rate,vat_amount,total_amount,currency,status,payment_method,payment_reference,paid_at,notes,supplier_legal_name,supplier_trn,supplier_address,supplier_phone,supplier_email,created_at")
     .order("invoice_date",{ascending:false}).limit(1000);
   if(error) {
     rows.innerHTML = '<tr><td colspan="8">'+escapeText(error.message)+'</td></tr>';
@@ -720,6 +785,11 @@ async function saveYesbossInvoice(event) {
     description:document.getElementById("invoiceDescription").value.trim(),
     subtotal:totals.subtotal,vat_rate:totals.rate,vat_amount:totals.vat,total_amount:totals.total,
     currency:"AED",status,notes:document.getElementById("invoiceNotes").value.trim() || null,
+    supplier_legal_name:yesbossCompanyBillingSettings?.legal_name || "YESBOSS Luxury Transport LLC",
+    supplier_trn:yesbossCompanyBillingSettings?.trn || null,
+    supplier_address:yesbossCompanyBillingSettings?.registered_address || null,
+    supplier_phone:yesbossCompanyBillingSettings?.phone || null,
+    supplier_email:yesbossCompanyBillingSettings?.email || null,
     created_by:currentUser.id,updated_at:new Date().toISOString()
   };
   if(!invoiceDate || !payload.customer_name || payload.description.length<3 || !(payload.subtotal>0)) {
@@ -769,7 +839,15 @@ function printYesbossInvoice(id) {
   if(!x) return;
   const w = window.open("","_blank","width=900,height=720");
   if(!w) { alert("Allow pop-ups to print this invoice."); return; }
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeText(x.invoice_number)+'</title><style>body{font:15px Arial,sans-serif;color:#17212b;padding:36px;max-width:850px;margin:auto}h1{letter-spacing:3px;color:#10283b}table{width:100%;border-collapse:collapse;margin-top:28px}td,th{padding:12px;border-bottom:1px solid #ccd4da;text-align:left}.right{text-align:right}.muted{color:#5d6b75}.total{font-size:20px;font-weight:bold}</style></head><body><h1>YESBOSS</h1><p>Luxury Transport LLC</p><h2>INVOICE</h2><p><strong>'+escapeText(x.invoice_number)+'</strong><br>Invoice date: '+escapeText(x.invoice_date)+'<br>Due date: '+escapeText(x.due_date||"—")+'</p><hr><h3>Bill To</h3><p>'+escapeText(x.customer_name)+'<br>'+escapeText(x.billing_company||"")+'<br>'+escapeText(x.customer_phone||"")+'</p><table><thead><tr><th>Description</th><th class="right">Amount (AED)</th></tr></thead><tbody><tr><td>'+escapeText(x.description)+'</td><td class="right">'+invoiceMoney(x.subtotal)+'</td></tr></tbody></table><table><tbody><tr><td>Subtotal</td><td class="right">'+invoiceMoney(x.subtotal)+'</td></tr><tr><td>VAT ('+Number(x.vat_rate).toFixed(2)+'%)</td><td class="right">'+invoiceMoney(x.vat_amount)+'</td></tr><tr class="total"><td>Total AED</td><td class="right">'+invoiceMoney(x.total_amount)+'</td></tr></tbody></table><p>Status: '+escapeText(x.status.toUpperCase())+'</p><p class="muted">VAT summary is shown for reference. Supplier TRN and registered address must be configured before this document is used as an official UAE tax invoice.</p><p class="muted">Thank you for choosing YESBOSS Luxury Transport LLC.</p><script>window.onload=()=>window.print();<\/script></body></html>');
+  const supplierName = x.supplier_legal_name || "YESBOSS Luxury Transport LLC";
+  const supplierMeta = [
+    x.supplier_trn ? "TRN: " + escapeText(x.supplier_trn) : "",
+    x.supplier_address ? escapeText(x.supplier_address) : "",
+    x.supplier_phone ? "Phone: " + escapeText(x.supplier_phone) : "",
+    x.supplier_email ? "Email: " + escapeText(x.supplier_email) : ""
+  ].filter(Boolean).join("<br>");
+  const missingTaxDetails = !x.supplier_trn || !x.supplier_address;
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeText(x.invoice_number)+'</title><style>body{font:15px Arial,sans-serif;color:#17212b;padding:36px;max-width:850px;margin:auto}h1{letter-spacing:2px;color:#10283b}table{width:100%;border-collapse:collapse;margin-top:28px}td,th{padding:12px;border-bottom:1px solid #ccd4da;text-align:left}.right{text-align:right}.muted{color:#5d6b75}.total{font-size:20px;font-weight:bold}</style></head><body><h1>'+escapeText(supplierName)+'</h1><p>'+supplierMeta+'</p><h2>INVOICE</h2><p><strong>'+escapeText(x.invoice_number)+'</strong><br>Invoice date: '+escapeText(x.invoice_date)+'<br>Due date: '+escapeText(x.due_date||"—")+'</p><hr><h3>Bill To</h3><p>'+escapeText(x.customer_name)+'<br>'+escapeText(x.billing_company||"")+'<br>'+escapeText(x.customer_phone||"")+'</p><table><thead><tr><th>Description</th><th class="right">Amount (AED)</th></tr></thead><tbody><tr><td>'+escapeText(x.description)+'</td><td class="right">'+invoiceMoney(x.subtotal)+'</td></tr></tbody></table><table><tbody><tr><td>Subtotal</td><td class="right">'+invoiceMoney(x.subtotal)+'</td></tr><tr><td>VAT ('+Number(x.vat_rate).toFixed(2)+'%)</td><td class="right">'+invoiceMoney(x.vat_amount)+'</td></tr><tr class="total"><td>Total AED</td><td class="right">'+invoiceMoney(x.total_amount)+'</td></tr></tbody></table><p>Status: '+escapeText(x.status.toUpperCase())+'</p>'+(missingTaxDetails?'<p class="muted">Supplier TRN and registered address are not both configured. Do not use this document as an official UAE tax invoice until the registered supplier details are completed.</p>':'')+'<p class="muted">Thank you for choosing YESBOSS Luxury Transport LLC.</p><script>window.onload=()=>window.print();<\/script></body></html>');
   w.document.close();
 }
 function exportInvoices() {
@@ -778,9 +856,13 @@ function exportInvoices() {
   yesbossExportExcel("YESBOSS-Invoice-Register.xlsx","Invoices",["Invoice No","Date","Due Date","Customer","Phone","Company","Description","Subtotal","VAT Rate","VAT Amount","Total","Currency","Status","Payment Method","Payment Ref","Paid At"],rows);
 }
 let yesbossInvoiceSearchTimer = null;
-document.addEventListener("submit",event=>{if(event.target?.id==="invoiceForm")saveYesbossInvoice(event);});
+document.addEventListener("submit",event=>{
+  if(event.target?.id==="invoiceForm")saveYesbossInvoice(event);
+  if(event.target?.id==="companyBillingForm")saveCompanyBillingSettings(event);
+});
 document.addEventListener("input",event=>{
   if(event.target?.id==="invoiceSubtotal"||event.target?.id==="invoiceVatRate")updateInvoiceTotals();
+  if(event.target?.id==="invoiceVatRate")event.target.dataset.userEdited="1";
   if(event.target?.id==="invoiceSearch"){
     clearTimeout(yesbossInvoiceSearchTimer);
     yesbossInvoiceSearchTimer=setTimeout(()=>loadInvoices(),300);
