@@ -45,6 +45,8 @@ jobs:
           grep -q 'readWhatsAppBookingFile' public/app.js
           grep -q 'IMPORT & ASSIGN BOOKINGS' public/app.js
           grep -q 'yesboss_bulk_create_bookings' supabase/migrations/20261213_yesboss_advanced_vehicle_aware_dispatch.sql
+          grep -q 'bookings_source_reference_unique' supabase/migrations/20261214120000_prevent_duplicate_whatsapp_imports.sql
+          grep -q "'status','duplicate'" supabase/migrations/20261214120000_prevent_duplicate_whatsapp_imports.sql
           grep -q 'id="payrollManagement"' public/app.js
           grep -q 'yesboss_save_driver_payroll' public/finance.js
           grep -q 'function yesbossExportExcel' public/finance.js
