@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v36-wa-parser";
+const CACHE_NAME = "yesboss-shell-v37-audit";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -6,6 +6,7 @@ const APP_SHELL = [
   "/customer.js",
   "/finance.js",
   "/operations.js",
+  "/audit.js",
   "/style.css",
   "/manifest.webmanifest",
   "/yesboss-icon.svg"
