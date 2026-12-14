@@ -50,11 +50,15 @@ jobs:
           grep -q 'id="payrollManagement"' public/app.js
           grep -q 'yesboss_save_driver_payroll' public/finance.js
           grep -q 'function yesbossExportExcel' public/finance.js
-          grep -q '20261214-staff-platform-imports-v1' public/index.html
+          grep -q '20261214-staff-platform-imports-v2' public/index.html
           grep -q 'id="staffManagement"' public/app.js
           grep -q 'id="fleetIntegrationsCard"' public/app.js
           grep -q 'importPlatformStatement' public/finance.js
           grep -q 'importSalikStatement' public/finance.js
           grep -q 'importFuelStatement' public/finance.js
+          grep -q 'fuel_card_reference' public/finance.js
+          grep -q 'salik_tag_reference' public/app.js
+          grep -q 'vehicleSalikTag' public/app.js
+          grep -q 'vehicleFuelCard' public/app.js
           grep -q 'Office Staff' public/app.js
           test -s supabase/migrations/20261214110000_driver_payroll_salary_sheet.sql
