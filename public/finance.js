@@ -810,7 +810,8 @@ async function saveYesbossInvoice(event) {
     return;
   }
   document.getElementById("invoiceForm").reset();
-  document.getElementById("invoiceVatRate").value = "5";
+  document.getElementById("invoiceVatRate").value = String(yesbossCompanyBillingSettings?.default_vat_rate ?? 5);
+  document.getElementById("invoiceVatRate").dataset.userEdited = "";
   const today = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   document.getElementById("invoiceDate").value = today;
   updateInvoiceTotals();
