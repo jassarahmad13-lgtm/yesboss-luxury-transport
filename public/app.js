@@ -105,7 +105,7 @@ let currentProfile = null;
 let selectedLoginRole = "office";
 let activeDrivers = [];
 let bulkParsedBookings = [];
-let pendingWhatsAppImportId = null;
+let pendingWhatsAppImportIds = [];
 let driverLocationWatchId = null;
 let activeLocationBookingId = null;
 let isPasswordRecovery = false;
@@ -1085,8 +1085,9 @@ async function showDashboard(profile) {
 
       <div class="card" id="whatsappInboxCard">
         <div class="topline"><div><p class="eyebrow">MESSAGING AUTOMATION</p><h3>WhatsApp Booking Inbox</h3></div><button class="secondary" type="button" onclick="loadWhatsAppInbox()">REFRESH</button></div>
-        <p class="muted" id="whatsappInboxMessage">Incoming WhatsApp messages will appear here after the company connects Meta WhatsApp Cloud API.</p>
-        <div class="table-wrap"><table><thead><tr><th>Received</th><th>Sender</th><th>Message</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody id="whatsappInboxRows"><tr><td colspan="6">Open this section to load messages.</td></tr></tbody></table></div>
+        <p class="muted" id="whatsappInboxMessage">Incoming WhatsApp messages will appear here after the company connects Meta WhatsApp Cloud API. Select several messages to prepare a batch of bookings together.</p>
+        <div class="topline"><div><button type="button" class="secondary" onclick="selectWhatsAppInboxMessages(true)">SELECT ALL</button> <button type="button" class="secondary" onclick="selectWhatsAppInboxMessages(false)">CLEAR SELECTION</button></div><button type="button" onclick="sendSelectedWhatsAppToBulkImport()">LOAD SELECTED MESSAGES</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Select</th><th>Received</th><th>Sender</th><th>Message</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody id="whatsappInboxRows"><tr><td colspan="7">Open this section to load messages.</td></tr></tbody></table></div>
       </div>
 
       <div class="card" id="customerRequestsCard">
@@ -1840,14 +1841,14 @@ async function importBulkBookings() {
     const duplicates = (data || []).filter(x => x.status === "duplicate").length;
     const created = assigned + pending;
     message.textContent = "Processed " + (data || []).length + " booking(s). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + duplicates + ".";
-    if (pendingWhatsAppImportId) {
+    if (pendingWhatsAppImportIds.length) {
       const nextStatus = created > 0 ? "converted" : "reviewed";
       const inboxUpdate = await db.from("whatsapp_inbox").update({
         processing_status: nextStatus,
         processed_at: new Date().toISOString()
-      }).eq("id", pendingWhatsAppImportId);
+      }).in("id", pendingWhatsAppImportIds);
       if (inboxUpdate.error) message.textContent += " WhatsApp inbox status could not be updated: " + inboxUpdate.error.message;
-      pendingWhatsAppImportId = null;
+      pendingWhatsAppImportIds = [];
     }
     document.getElementById("bulkBookingText").value = "";
     document.getElementById("bulkBookingPreview").innerHTML = "";
@@ -4187,15 +4188,66 @@ async function loadWhatsAppInbox() {
     const stamp = item.received_at ? new Date(item.received_at).toLocaleString() : "—";
     const sender = (item.contact_name ? item.contact_name + " · " : "") + (item.from_phone || "");
     const text = item.message_text || ("[" + (item.message_type || "message") + " message]");
+    const checkbox = item.message_text
+      ? '<input type="checkbox" class="whatsapp-inbox-select" value="' + escapeText(item.id) + '" aria-label="Select WhatsApp message from ' + escapeText(sender) + '">'
+      : '<span class="muted">—</span>';
     const action = item.message_text
-      ? '<button type="button" onclick="sendWhatsAppToBulkImport(\'' + item.id + '\')">REVIEW AS BOOKING</button>'
+      ? '<button type="button" onclick="sendWhatsAppToBulkImport(\\'' + item.id + '\\')">REVIEW AS BOOKING</button>'
       : '<span class="muted">No text to import</span>';
     const reviewAction = item.processing_status === "pending"
-      ? '<button type="button" class="secondary" onclick="updateWhatsAppInboxStatus(\'' + item.id + '\',\'reviewed\')">MARK REVIEWED</button>'
+      ? '<button type="button" class="secondary" onclick="updateWhatsAppInboxStatus(\\'' + item.id + '\\',\\'reviewed\\')">MARK REVIEWED</button>'
       : '<span class="muted">—</span>';
-    return '<tr><td>' + escapeText(stamp) + '</td><td>' + escapeText(sender) + '</td><td>' + escapeText(text) + '</td><td>' + escapeText(item.message_type || "—") + '</td><td>' + escapeText(item.processing_status || "pending") + '</td><td>' + action + '<br>' + reviewAction + '</td></tr>';
+    return '<tr><td>' + checkbox + '</td><td>' + escapeText(stamp) + '</td><td>' + escapeText(sender) + '</td><td>' + escapeText(text) + '</td><td>' + escapeText(item.message_type || "—") + '</td><td>' + escapeText(item.processing_status || "pending") + '</td><td>' + action + '<br>' + reviewAction + '</td></tr>';
   }).join("");
   if (message) message.textContent = data.length + " latest message(s). Messages are staged for office review; they are not automatically confirmed as bookings.";
+}
+
+function selectWhatsAppInboxMessages(checked) {
+  document.querySelectorAll(".whatsapp-inbox-select").forEach((input) => {
+    input.checked = !!checked;
+  });
+}
+
+async function sendSelectedWhatsAppToBulkImport() {
+  if (!isYesbossOffice()) return;
+  const ids = [...document.querySelectorAll(".whatsapp-inbox-select:checked")]
+    .map((input) => String(input.value || "")).filter(Boolean);
+  const message = document.getElementById("whatsappInboxMessage");
+  if (!ids.length) {
+    if (message) message.textContent = "Select at least one text message first.";
+    return;
+  }
+  const { data, error } = await db.from("whatsapp_inbox")
+    .select("id,from_phone,contact_name,message_text")
+    .in("id", ids)
+    .order("received_at", { ascending: true });
+  if (error || !data?.length) {
+    if (message) message.textContent = "Could not load selected messages: " + (error?.message || "No messages found.");
+    return;
+  }
+  const blocks = data.map((item) => {
+    let text = String(item.message_text || "").trim();
+    if (!text) return "";
+    if (!bulkFindValue(text, ["customer","guest","guest name","passenger","passenger name","name"]) && item.contact_name) {
+      text = "Customer: " + item.contact_name + "\\n" + text;
+    }
+    if (!bulkFindValue(text, ["phone","mobile","guest phone","contact"]) && item.from_phone) {
+      text = "Phone: " + item.from_phone + "\\n" + text;
+    }
+    return text;
+  }).filter(Boolean);
+  if (!blocks.length) {
+    if (message) message.textContent = "Selected messages contain no readable text.";
+    return;
+  }
+  pendingWhatsAppImportIds = data.map((item) => item.id);
+  const textarea = document.getElementById("bulkBookingText");
+  if (!textarea) return;
+  textarea.value = blocks.join("\\n\\n");
+  showOfficeSection("bulkBookingImport");
+  previewBulkBookings();
+  const importMessage = document.getElementById("bulkBookingMessage");
+  if (importMessage) importMessage.textContent = blocks.length + " WhatsApp message(s) loaded. Review every row, correct missing fields, then import.";
 }
 
 async function sendWhatsAppToBulkImport(id) {
@@ -4220,7 +4272,7 @@ async function sendWhatsAppToBulkImport(id) {
   }
   const textarea = document.getElementById("bulkBookingText");
   if (!textarea) return;
-  pendingWhatsAppImportId = data.id;
+  pendingWhatsAppImportIds = [data.id];
   textarea.value = messageText;
   showOfficeSection("bulkBookingImport");
   previewBulkBookings();
