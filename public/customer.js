@@ -356,9 +356,15 @@ function exportCustomerCRM() {
   yesbossExportExcel("YESBOSS-Customer-CRM.xlsx","Customers",["Name","Phone","Email","Company","Type","Language","Status","Notes"],rows);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  const form = document.getElementById("customerCRMForm");
-  if(form) form.addEventListener("submit",saveCRMCustomer);
-  document.getElementById("crmSearch")?.addEventListener("input",() => loadCustomerCRM());
-  document.getElementById("crmStatusFilter")?.addEventListener("change",() => loadCustomerCRM());
+let yesbossCRMSearchTimer = null;
+document.addEventListener("submit", event => {
+  if(event.target?.id === "customerCRMForm") saveCRMCustomer(event);
+});
+document.addEventListener("input", event => {
+  if(event.target?.id !== "crmSearch") return;
+  clearTimeout(yesbossCRMSearchTimer);
+  yesbossCRMSearchTimer = setTimeout(() => loadCustomerCRM(), 300);
+});
+document.addEventListener("change", event => {
+  if(event.target?.id === "crmStatusFilter") loadCustomerCRM();
 });
