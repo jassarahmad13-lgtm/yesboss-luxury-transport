@@ -102,6 +102,7 @@ async function registerYesbossPushNotifications(user, role) {
 
 let currentUser = null;
 let currentProfile = null;
+let selectedLoginRole = "office";
 let activeDrivers = [];
 let bulkParsedBookings = [];
 let driverLocationWatchId = null;
@@ -161,6 +162,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadUserProfile(session.user);
   } else {
     showLogin();
+    showBrandExperience();
   }
 });
 
@@ -175,6 +177,13 @@ function appStyles() {
     html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
     body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% -18%,#24445b 0%,#0c2031 46%,#06111d 100%);color:#edf3f7;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.1px}
     .header{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 14px 15px;background:linear-gradient(135deg,#050d16,#132b3c 55%,#07131f);border-bottom:1px solid rgba(216,189,134,.62);box-shadow:0 8px 28px #0004}
+    .login-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0 22px}
+    .login-role-option{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:13px 6px;background:#0a1a29;border:1px solid #3b5367;border-radius:14px;color:#eaf1f6;cursor:pointer}
+    .login-role-option span{font-size:24px;color:var(--yb-gold)}
+    .login-role-option strong{font-size:12px;text-align:center}
+    .login-role-option small{font-size:10px;color:#a9bdcc;text-align:center;line-height:1.3}
+    .login-role-option.active{border-color:var(--yb-gold);background:linear-gradient(145deg,#253b4b,#102436);box-shadow:0 0 0 1px #d8bd8630}
+    @media(max-width:380px){.login-role-grid{gap:5px}.login-role-option{padding:10px 3px}.login-role-option strong{font-size:11px}.login-role-option small{font-size:9px}}
     .brand-home-button{border:0;background:transparent;padding:0;margin:0;min-height:0;color:inherit;cursor:pointer}
     .brand-home-button:focus-visible{outline:2px solid var(--yb-gold);outline-offset:5px}
     .yb-brand-experience{position:fixed;inset:0;z-index:100000;background:#030a12;display:grid;place-items:center;padding:16px;animation:ybFadeIn .35s ease}
@@ -358,12 +367,19 @@ function escapeText(value) {
 }
 
 function showLogin(message = "") {
+  selectedLoginRole = "office";
   document.body.innerHTML = `
     ${appHeader()}
     <div class="container">
       <div class="card">
-        <h2>Office Login</h2>
-        <p class="muted">Sign in to your YESBOSS account</p>
+        <p class="eyebrow">SECURE ACCESS</p>
+        <h2 id="loginHeading">Office Login</h2>
+        <p class="muted" id="loginDescription">Sign in to manage bookings, customers, drivers and fleet operations.</p>
+        <div class="login-role-grid" role="group" aria-label="Choose login type">
+          <button type="button" class="login-role-option" data-login-role="driver" onclick="selectLoginRole('driver')"><span>🚘</span><strong>Driver Login</strong><small>Trips & assignments</small></button>
+          <button type="button" class="login-role-option" data-login-role="customer" onclick="selectLoginRole('customer')"><span>✦</span><strong>Customer Login</strong><small>Book & track a ride</small></button>
+          <button type="button" class="login-role-option active" data-login-role="office" onclick="selectLoginRole('office')"><span>▦</span><strong>Office Login</strong><small>Admin & operations</small></button>
+        </div>
 
         <form id="loginForm">
           <label>Email Address</label>
@@ -386,6 +402,23 @@ function showLogin(message = "") {
 
   document.getElementById("loginForm")
     .addEventListener("submit", loginUser);
+}
+
+function selectLoginRole(role) {
+  if (!["driver", "customer", "office"].includes(role)) return;
+  selectedLoginRole = role;
+  const labels = {
+    driver: ["Driver Login", "Sign in to view your assigned trips and update journey status."],
+    customer: ["Customer Login", "Sign in to book a chauffeur, choose a vehicle and track requests."],
+    office: ["Office Login", "Sign in to manage bookings, customers, drivers and fleet operations."]
+  };
+  const heading = document.getElementById("loginHeading");
+  const description = document.getElementById("loginDescription");
+  if (heading) heading.textContent = labels[role][0];
+  if (description) description.textContent = labels[role][1];
+  document.querySelectorAll("[data-login-role]").forEach(button => {
+    button.classList.toggle("active", button.dataset.loginRole === role);
+  });
 }
 
 
@@ -574,6 +607,24 @@ async function loginUser(event) {
     return;
   }
 
+  const { data: loginProfile } = await db.from("profiles")
+    .select("role")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  if (loginProfile?.role) {
+    const actualRole = String(loginProfile.role).toLowerCase();
+    const allowed = selectedLoginRole === "office"
+      ? ["admin", "manager"].includes(actualRole)
+      : actualRole === selectedLoginRole;
+    if (!allowed) {
+      await db.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      message.textContent = "This account belongs to a different login category. Please choose the correct login option.";
+      return;
+    }
+  }
+
   await loadUserProfile(data.user);
 }
 
@@ -626,6 +677,7 @@ async function loadUserProfile(user) {
   }
 
   if (role === "customer") {
+    await showRoleWelcome(profile);
     await showCustomerDashboard(profile);
     return;
   }
