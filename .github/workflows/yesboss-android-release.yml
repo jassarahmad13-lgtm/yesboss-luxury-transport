@@ -69,7 +69,7 @@ jobs:
               raise SystemExit('Could not safely update Android versionCode/versionName')
           path.write_text(source)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write(f'version={version}\\n')
+              output.write(f'version={version}\n')
           print(f'YESBOSS Android version {version}, versionCode {code}')
           PY
       - name: Configure Firebase for Android Push Notifications
