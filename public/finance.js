@@ -41,7 +41,7 @@ async function loadFinanceLedger() {
       payment_method:"Platform settlement · "+(x.currency||"AED"), reference_number:x.platform_trip_id||x.booking_reference
     })) : []),
     ...(!salik.error ? (salik.data || []).map(x => ({
-      id:"salik-"+x.id, transaction_date:String(x.transaction_at).slice(0,10), transaction_type:"expense", category:"Salik toll",
+      id:"salik-"+x.id, transaction_date:new Date(x.transaction_at).toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"}), transaction_type:"expense", category:"Salik toll",
       amount:x.amount, description:"Salik · "+(x.toll_gate||"Toll gate")+(x.direction?" · "+x.direction:""),
       counterparty:x.plate_number, payment_method:"Salik statement", reference_number:x.transaction_reference
     })) : [])
