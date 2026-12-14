@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v17-staff-platform-integrations";
+const CACHE_NAME = "yesboss-shell-v18-staff-platform-imports";
 const APP_SHELL = [
   "/",
   "/index.html",
