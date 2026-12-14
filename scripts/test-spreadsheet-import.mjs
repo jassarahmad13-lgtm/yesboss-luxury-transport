@@ -61,6 +61,9 @@ assert.match(source, /Duplicate check could not be completed\. Import is blocked
 assert.match(source, /data-bulk-edit="\\$\\{i\\}"/);
 assert.match(source, /data-bulk-field="pickup_location"/);
 assert.match(source, /data-bulk-field="dropoff_location"/);
+assert.match(source, /data-bulk-field="guest_phone"/);
+assert.match(source, /data-bulk-field="flight_number"/);
+assert.match(source, /data-bulk-field="trip_type"/);
 assert.match(source, /recheckEditedBulkBookings/);
 assert.match(source, /previewBulkBookings\\(true\\)/);
 
