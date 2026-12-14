@@ -37,3 +37,11 @@ This document records security controls and remaining release gates. It is not a
 - Android Firebase configuration is not yet present in the release build. Push delivery is therefore not verified until the company adds GOOGLE_SERVICES_JSON_BASE64 to GitHub Actions and the Firebase service-account secrets to Supabase Edge Functions, then rebuilds and tests on a real device.
 - Meta WhatsApp credentials and company number subscription are still required before inbound WhatsApp is live.
 - A qualified security review / penetration test and real-device testing remain release gates before company-wide rollout.
+
+
+## Dependency audit update (2026-12-14)
+
+- Capacitor Android, CLI, iOS and Core were updated to the patched 7.6.11 line after CI found critical/high advisories in 7.4.3.
+- CI now blocks critical vulnerabilities across the complete dependency tree and blocks high/critical findings in production dependencies.
+- A remaining high-severity advisory is reported in the development-only transitive `tar` dependency used by Capacitor CLI 7.x. The available patched `tar` 8.x line is a breaking API change; it is not force-overridden into the Capacitor 7 toolchain. Track the upstream Capacitor CLI fix and reassess during a planned Capacitor 8 migration.
+- This build-tool finding is not represented as a production-runtime clean bill of health; it remains documented and visible in the full CI audit report.
