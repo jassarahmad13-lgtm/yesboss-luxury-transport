@@ -253,7 +253,19 @@ function yesbossAmount(value) {
   return Number.isFinite(n) ? Math.abs(n) : 0;
 }
 function yesbossDate(value, timeValue) {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const d = new Date(value.getTime());
+    if (timeValue) {
+      const tm = String(timeValue).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+      if (tm) {
+        let h = Number(tm[1]);
+        if (tm[4]?.toUpperCase() === "PM" && h < 12) h += 12;
+        if (tm[4]?.toUpperCase() === "AM" && h === 12) h = 0;
+        d.setUTCHours(h - 4, Number(tm[2]), Number(tm[3] || 0), 0);
+      }
+    }
+    return d.toISOString();
+  }
   if (typeof value === "number" && window.XLSX?.SSF) {
     const parsed = window.XLSX.SSF.parse_date_code(value);
     if (parsed) return new Date(Date.UTC(parsed.y, parsed.m - 1, parsed.d, parsed.H || 0, parsed.M || 0, parsed.S || 0) - 4 * 3600000).toISOString();
@@ -495,6 +507,12 @@ async function loadOfficeStaff(){
   if(attendRows)attendRows.innerHTML=attendance.error?'<tr><td colspan="6">'+escapeText(attendance.error.message)+'</td></tr>':(attendance.data||[]).map(a=>'<tr><td>'+escapeText(staffMap.get(a.staff_id)?.full_name||"Staff")+'</td><td>'+escapeText(a.work_date)+'</td><td>'+escapeText(a.attendance_status.toUpperCase())+'</td><td>'+escapeText(a.clock_in?new Date(a.clock_in).toLocaleTimeString():"—")+'</td><td>'+escapeText(a.clock_out?new Date(a.clock_out).toLocaleTimeString():"—")+'</td><td>'+escapeText(a.notes||"—")+'</td></tr>').join("")||'<tr><td colspan="6">No attendance for this date.</td></tr>';
   const month=document.getElementById("staffPayrollMonth");
   if(month&&!month.value)month.value=new Date().toLocaleDateString("en-CA").slice(0,7);
+  if(month&&!month.dataset.bound){month.addEventListener("change",loadStaffPayrollRows);month.dataset.bound="1";}
+  for(const id of ["staffPayrollBasic","staffPayrollBonus","staffPayrollDeductions","staffPayrollAdvances","staffPayrollPaid"]){
+    const el=document.getElementById(id);if(el&&!el.dataset.bound){el.addEventListener("input",staffPayrollAmounts);el.dataset.bound="1";}
+  }
+  const attendanceDate=document.getElementById("staffAttendanceDate");
+  if(attendanceDate&&!attendanceDate.dataset.bound){attendanceDate.addEventListener("change",loadOfficeStaff);attendanceDate.dataset.bound="1";}
   if(String(currentProfile?.role||"").toLowerCase()!=="staff")await loadStaffPayrollRows();
 }
 async function saveStaffAttendance(){
