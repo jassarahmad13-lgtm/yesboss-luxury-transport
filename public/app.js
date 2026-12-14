@@ -4170,17 +4170,17 @@ async function loadWhatsAppInbox() {
   const rows = document.getElementById("whatsappInboxRows");
   const message = document.getElementById("whatsappInboxMessage");
   if (!rows) return;
-  rows.innerHTML = '<tr><td colspan="6">Loading WhatsApp messages...</td></tr>';
+  rows.innerHTML = '<tr><td colspan="7">Loading WhatsApp messages...</td></tr>';
   const { data, error } = await db.from("whatsapp_inbox")
     .select("id,from_phone,contact_name,message_type,message_text,processing_status,received_at")
     .order("received_at", { ascending: false }).limit(100);
   if (error) {
-    rows.innerHTML = '<tr><td colspan="6">WhatsApp inbox is not available: ' + escapeText(error.message) + '</td></tr>';
+    rows.innerHTML = '<tr><td colspan="7">WhatsApp inbox is not available: ' + escapeText(error.message) + '</td></tr>';
     if (message) message.textContent = "Connect WhatsApp Cloud API and configure its webhook secrets to receive messages.";
     return;
   }
   if (!data?.length) {
-    rows.innerHTML = '<tr><td colspan="6">No WhatsApp messages received yet.</td></tr>';
+    rows.innerHTML = '<tr><td colspan="7">No WhatsApp messages received yet.</td></tr>';
     if (message) message.textContent = "Inbox ready. Connect the company's existing eligible number or a new WhatsApp Cloud API number.";
     return;
   }
