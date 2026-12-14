@@ -40,3 +40,5 @@ jobs:
           grep -q 'Customer Login' public/app.js
           grep -q 'Office Login' public/app.js
           grep -q 'Preferred Vehicle' public/customer.js
+          grep -q '20261214-advanced-v1' public/index.html
+          grep -q '20261214-customer-v2' public/index.html
