@@ -2688,7 +2688,7 @@ function closeBookingDetails() {
 }
 
 async function cancelBooking(bookingId) {
-  if (!currentUser || !["admin", "manager"].includes(
+  if (!currentUser || !["admin", "manager", "staff"].includes(
     String(currentProfile?.role || "").toLowerCase()
   )) {
     alert("Only authorized office accounts can cancel bookings.");
