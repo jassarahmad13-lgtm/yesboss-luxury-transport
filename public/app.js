@@ -3913,14 +3913,23 @@ async function suggestAndAssignDriver(bookingId) {
     return;
   }
   const best=candidates[0];
-  const {error:updateError}=await db.from("bookings").update({
+  // Return the row so a concurrent dispatcher cannot receive a false-success message.
+  const {data:assignedRow,error:updateError}=await db.from("bookings").update({
     assigned_driver:best.driver.id,
     assigned_vehicle_id:best.vehicle.id,
     assigned_by:currentUser.id,
     status:"assigned"
-  }).eq("id",booking.id).is("assigned_driver",null);
+  }).eq("id",booking.id).is("assigned_driver",null)
+    .not("status","in",'("completed","cancelled")')
+    .select("id,assigned_driver,assigned_vehicle_id")
+    .maybeSingle();
   if(updateError) {
     if(message) message.textContent="Assignment was not saved: "+updateError.message;
+    return;
+  }
+  if(!assignedRow || assignedRow.assigned_driver!==best.driver.id || assignedRow.assigned_vehicle_id!==best.vehicle.id) {
+    if(message) message.textContent="Another dispatcher changed this booking first. No duplicate assignment was made; refresh the dispatch board.";
+    await loadDailySchedule();
     return;
   }
   if(message) message.textContent="Assigned "+(best.driver.full_name||"driver")+" · "+(best.vehicle.make_model||best.vehicle.vehicle_type)+" · "+(best.vehicle.plate_number||"")+" ("+best.jobs+" other trip(s)). Shift, attendance, approved leave and same-time conflict checks passed. Confirm trip duration and turnaround manually.";
