@@ -69,6 +69,11 @@ jobs:
           grep -q 'loadInvoiceAuditHistory' public/finance.js
           test -s supabase/migrations/20261214114000_invoice_lifecycle_guard.sql
           test -s supabase/migrations/20261214115000_invoice_audit_trail.sql
+          grep -q 'revoke all on public.customers' supabase/migrations/20261214103500_customer_crm_foundation.sql
+          grep -q 'revoke all on public.invoices' supabase/migrations/20261214112500_invoicing_vat_foundation.sql
+          grep -q 'revoke all on public.invoice_events' supabase/migrations/20261214115000_invoice_audit_trail.sql
+          grep -q 'yesboss_invoice_audit_trigger' supabase/migrations/20261214115000_invoice_audit_trail.sql
+          test -s supabase/migrations/20261214116000_lock_down_crm_invoice_privileges.sql
           grep -q 'invoices_vat_calculation_check' supabase/migrations/20261214112500_invoicing_vat_foundation.sql
           grep -q 'invoices_office_read' supabase/migrations/20261214113000_invoice_admin_manager_only.sql
           test -s supabase/migrations/20261214103500_customer_crm_foundation.sql
