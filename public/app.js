@@ -693,7 +693,7 @@ async function loginUser(event) {
   if (loginProfile?.role) {
     const actualRole = String(loginProfile.role).toLowerCase();
     const allowed = selectedLoginRole === "office"
-      ? ["admin", "manager"].includes(actualRole)
+      ? ["admin", "manager", "staff"].includes(actualRole)
       : actualRole === selectedLoginRole;
     if (!allowed) {
       await db.auth.signOut();
@@ -1696,7 +1696,7 @@ function previewBulkBookings() {
 async function importBulkBookings() {
   const message = document.getElementById("bulkBookingMessage");
   const button = document.getElementById("bulkImportButton");
-  if (!currentUser || !["admin","manager"].includes(String(currentProfile?.role || "").toLowerCase())) {
+  if (!currentUser || !["admin","manager","staff"].includes(String(currentProfile?.role || "").toLowerCase())) {
     message.textContent = "Office access required.";
     return;
   }
@@ -1745,7 +1745,7 @@ async function createBooking(event) {
   }
 
   const role = String(currentProfile?.role || "").toLowerCase();
-  if (!["admin", "manager"].includes(role)) {
+  if (!["admin", "manager", "staff"].includes(role)) {
     message.textContent = "Only authorized office accounts can edit bookings.";
     return;
   }
