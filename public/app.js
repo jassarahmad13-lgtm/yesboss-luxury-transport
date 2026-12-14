@@ -2074,7 +2074,7 @@ function parseOneBulkBooking(block) {
   if (!dropoff) errors.push("To / drop-off missing");
   if (!date) errors.push("Date missing or unsupported");
   if (!time) errors.push("Pickup time missing or unsupported");
-  if (!transfer || !tripType) errors.push("Transfer must clearly say Arrival or Departure");
+  if (!tripType) errors.push("Trip direction unclear. Add Arrival or Departure, or specify airport pickup / hotel-to-airport.");
   let assignedDriver = "";
   if (driverName) {
     const match = activeDrivers.find(d => String(d.full_name || "").trim().toLowerCase() === driverName.toLowerCase()
