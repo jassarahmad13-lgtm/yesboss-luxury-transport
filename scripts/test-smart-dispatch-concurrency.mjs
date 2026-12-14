@@ -15,3 +15,10 @@ assert.match(dispatch, /if\(!assignedRow\s*\|\|\s*assignedRow\.assigned_driver!=
 assert.match(dispatch, /Another dispatcher changed this booking first/, "Concurrent assignment conflicts must prompt a board refresh.");
 
 console.log("YESBOSS smart dispatch concurrency checks passed.");
+
+assert.match(source, /function yesbossDispatchTimeConflict\\(candidateBookings, driverId, vehicleId, currentBookingId, minimumGapMinutes = 60\\)/, "Dispatch must enforce a conservative minimum time gap.");
+assert.match(dispatch, /yesbossDispatchTimeConflict\\(dayBookings,driver\\.id,vehicle\\.id,booking\\.id,60\\)/, "Driver and vehicle time-window checks must be used.");
+assert.match(dispatch, /vehicle_id/ , "Dispatch must support the vehicle linked from the driver profile.");
+assert.match(dispatch, /vehicles\\.find\\(v=>v\\.driver_id===driver\\.id \\|\\| \\(driver\\.vehicle_id && v\\.id===driver\\.vehicle_id\\)\\)/, "Vehicle lookup must support both fleet ownership and profile assignment.");
+
+console.log("YESBOSS dispatch time-window and vehicle-link checks passed.");
