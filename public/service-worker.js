@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v26-dispatch-health";
+const CACHE_NAME = "yesboss-shell-v27-notification-sound";
 const APP_SHELL = [
   "/",
   "/index.html",
