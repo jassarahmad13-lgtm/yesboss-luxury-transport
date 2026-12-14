@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v34-cinematic-f-logo";
+const CACHE_NAME = "yesboss-shell-v35-yesboss-wordmark";
 const APP_SHELL = [
   "/",
   "/index.html",
