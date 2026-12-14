@@ -4234,7 +4234,7 @@ async function sendSelectedWhatsAppToBulkImport() {
     if (!bulkFindValue(text, ["phone","mobile","guest phone","contact"]) && item.from_phone) {
       text = "Phone: " + item.from_phone + "\\n" + text;
     }
-    return text;
+    if (!bulkFindValue(text, ["reference","ref","booking ref","company reference"])) {\n      text = "Reference: WA-" + item.id + "\\n" + text;\n    }\n    return text;
   }).filter(Boolean);
   if (!blocks.length) {
     if (message) message.textContent = "Selected messages contain no readable text.";
@@ -4270,7 +4270,7 @@ async function sendWhatsAppToBulkImport(id) {
   if (!bulkFindValue(messageText, ["phone","mobile","guest phone","contact"]) && data.from_phone) {
     messageText = "Phone: " + data.from_phone + "\n" + messageText;
   }
-  const textarea = document.getElementById("bulkBookingText");
+  if (!bulkFindValue(messageText, ["reference","ref","booking ref","company reference"])) {\n    messageText = "Reference: WA-" + data.id + "\\n" + messageText;\n  }\n  const textarea = document.getElementById("bulkBookingText");
   if (!textarea) return;
   pendingWhatsAppImportIds = [data.id];
   textarea.value = messageText;
