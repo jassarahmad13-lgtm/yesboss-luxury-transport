@@ -982,6 +982,7 @@ async function showDashboard(profile) {
         <div class="office-menu-group">MANAGEMENT</div>
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
         <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
+        <button onclick="showOfficeSection('whatsappInboxCard');loadWhatsAppInbox()">☏ <span>WhatsApp Inbox</span></button>
         <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
         <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
         <button onclick="showOfficeSection('fleetIntegrationsCard');loadFleetIntegrations()">⇄ <span>Uber · Yango · Bolt · Salik</span></button>
@@ -1067,6 +1068,12 @@ async function showDashboard(profile) {
         <h3>Driver Performance & Trip Analytics</h3>
         <p class="muted" id="reportPerformanceSummary">Performance metrics will appear after the report is generated. On-time means arrival no later than 10 minutes after scheduled pickup.</p>
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Trips</th><th>Completed</th><th>Cancelled</th><th>Completion</th><th>On-time arrival</th><th>Avg trip duration</th><th>Payroll net</th><th>Paid</th></tr></thead><tbody id="reportPerformanceRows"><tr><td colspan="9">Loading...</td></tr></tbody></table></div>
+      </div>
+
+      <div class="card" id="whatsappInboxCard">
+        <div class="topline"><div><p class="eyebrow">MESSAGING AUTOMATION</p><h3>WhatsApp Booking Inbox</h3></div><button class="secondary" type="button" onclick="loadWhatsAppInbox()">REFRESH</button></div>
+        <p class="muted" id="whatsappInboxMessage">Incoming WhatsApp messages will appear here after the company connects Meta WhatsApp Cloud API.</p>
+        <div class="table-wrap"><table><thead><tr><th>Received</th><th>Sender</th><th>Message</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody id="whatsappInboxRows"><tr><td colspan="6">Open this section to load messages.</td></tr></tbody></table></div>
       </div>
 
       <div class="card" id="customerRequestsCard">
@@ -4002,3 +4009,48 @@ async function loadMyDriverLeaveRequests(){
  if(error){host.textContent="Could not load leave history: "+error.message;return;}
  host.innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="card"><strong>'+escapeText(x.start_date+" → "+x.end_date)+'</strong><p>'+escapeText(x.leave_type.toUpperCase())+' · '+escapeText(x.status.toUpperCase())+'</p>'+(x.review_note?'<small>'+escapeText(x.review_note)+'</small>':"")+'</div>').join(""):'No leave requests submitted yet.';
 }
+
+
+async function loadWhatsAppInbox() {
+  const rows = document.getElementById("whatsappInboxRows");
+  const message = document.getElementById("whatsappInboxMessage");
+  if (!rows) return;
+  rows.innerHTML = '<tr><td colspan="6">Loading WhatsApp messages...</td></tr>';
+  const { data, error } = await db.from("whatsapp_inbox")
+    .select("id,from_phone,contact_name,message_type,message_text,processing_status,received_at")
+    .order("received_at", { ascending: false }).limit(100);
+  if (error) {
+    rows.innerHTML = '<tr><td colspan="6">WhatsApp inbox is not available: ' + escapeText(error.message) + '</td></tr>';
+    if (message) message.textContent = "Connect WhatsApp Cloud API and configure its webhook secrets to receive messages.";
+    return;
+  }
+  if (!data?.length) {
+    rows.innerHTML = '<tr><td colspan="6">No WhatsApp messages received yet.</td></tr>';
+    if (message) message.textContent = "Inbox ready. Connect the company's existing eligible number or a new WhatsApp Cloud API number.";
+    return;
+  }
+  rows.innerHTML = data.map((item) => {
+    const stamp = item.received_at ? new Date(item.received_at).toLocaleString() : "—";
+    const sender = (item.contact_name ? item.contact_name + " · " : "") + (item.from_phone || "");
+    const text = item.message_text || ("[" + (item.message_type || "message") + " message]");
+    const action = item.processing_status === "pending"
+      ? '<button type="button" class="secondary" onclick="updateWhatsAppInboxStatus(\'' + item.id + '\',\'reviewed\')">MARK REVIEWED</button>'
+      : '<span class="muted">—</span>';
+    return '<tr><td>' + escapeText(stamp) + '</td><td>' + escapeText(sender) + '</td><td>' + escapeText(text) + '</td><td>' + escapeText(item.message_type || "—") + '</td><td>' + escapeText(item.processing_status || "pending") + '</td><td>' + action + '</td></tr>';
+  }).join("");
+  if (message) message.textContent = data.length + " latest message(s). Messages are staged for office review; they are not automatically confirmed as bookings.";
+}
+
+async function updateWhatsAppInboxStatus(id, status) {
+  if (!id || !["reviewed", "ignored"].includes(status)) return;
+  const { error } = await db.from("whatsapp_inbox").update({
+    processing_status: status,
+    processed_at: new Date().toISOString()
+  }).eq("id", id);
+  if (error) {
+    alert("Could not update WhatsApp message: " + error.message);
+    return;
+  }
+  await loadWhatsAppInbox();
+}
+
