@@ -1565,7 +1565,9 @@ async function importBulkBookings() {
     if (error) throw error;
     const assigned = (data || []).filter(x => x.status === "assigned").length;
     const pending = (data || []).filter(x => x.status === "pending").length;
-    message.textContent = "Imported " + (data || []).length + " booking(s). Assigned: " + assigned + ". Pending: " + pending + ".";
+    const duplicates = (data || []).filter(x => x.status === "duplicate").length;
+    const created = assigned + pending;
+    message.textContent = "Processed " + (data || []).length + " booking(s). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + duplicates + ".";
     document.getElementById("bulkBookingText").value = "";
     document.getElementById("bulkBookingPreview").innerHTML = "";
     bulkParsedBookings = [];
