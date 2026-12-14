@@ -1079,7 +1079,7 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Amount</th><th>Workshop</th><th>Next Due</th></tr></thead><tbody id="maintenanceRows"></tbody></table></div>
       </div>
 
-      ${isAdmin ? `
+      ${String(profile.role || "").toLowerCase() === "admin" ? `
       <div class="card" id="payrollManagement">
         <div class="topline"><div><p class="eyebrow">HUMAN RESOURCES · PAYROLL</p><h3>Monthly Driver Salary Sheet</h3></div><button class="secondary" type="button" onclick="loadDriverPayroll()">REFRESH</button></div>
         <p class="muted">Record basic salary, trip commission, bonus, deductions, advances and payments. Net salary and remaining balance calculate automatically. Saving a new payment also records it in Finance Ledger.</p>
