@@ -9,9 +9,10 @@ async function loadFinanceLedger() {
   const endExclusive = new Date(end + "T00:00:00+04:00");
   endExclusive.setDate(endExclusive.getDate() + 1);
   const endIso = endExclusive.toISOString();
-  const [tx, fuel, maintenance, platform, salik, vehicles, drivers] = await Promise.all([
+  const [tx, fuel, fuelImports, maintenance, platform, salik, vehicles, drivers] = await Promise.all([
     db.from("finance_transactions").select("id,transaction_date,transaction_type,category,amount,description,counterparty,payment_method,reference_number").gte("transaction_date", start).lte("transaction_date", end).order("transaction_date", {ascending:false}),
     db.from("fuel_logs").select("id,fuel_date,amount,station,payment_method,vehicles(make_model,plate_number)").gte("fuel_date", start).lte("fuel_date", end),
+    db.from("fuel_transactions").select("id,transaction_at,provider,plate_number,litres,total_amount,station_name,transaction_reference").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
     db.from("maintenance_records").select("id,service_date,service_type,amount,workshop,vehicles(make_model,plate_number)").gte("service_date", start).lte("service_date", end),
     db.from("platform_trip_transactions").select("id,platform,transaction_date,platform_trip_id,booking_reference,driver_name,vehicle_plate,gross_amount,platform_commission,toll_amount,bonus_amount,cash_collected,net_amount,currency").gte("transaction_date", start).lte("transaction_date", end),
     db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,toll_gate,direction,amount").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
@@ -24,10 +25,15 @@ async function loadFinanceLedger() {
     message.textContent = "Finance ledger error: " + requiredErrors.map(result => result.error.message).join(" · ");
     return;
   }
-  const optionalErrors = [platform, salik].filter(result => result.error);
+  const optionalErrors = [fuelImports, platform, salik].filter(result => result.error);
   const rows = [
     ...(tx.data || []),
     ...(fuel.data || []).map(x => ({id:"fuel-"+x.id, transaction_date:x.fuel_date, transaction_type:"expense", category:"Fuel", amount:x.amount, description:"Fuel · "+(x.vehicles?.make_model||"Vehicle"), counterparty:x.station, payment_method:x.payment_method, reference_number:null})),
+    ...(!fuelImports.error ? (fuelImports.data || []).map(x => ({
+      id:"fuel-import-"+x.id, transaction_date:yesbossDubaiDate(x.transaction_at), transaction_type:"expense", category:"Imported fuel · "+String(x.provider||"FUEL").toUpperCase(),
+      amount:x.total_amount, description:"Fuel "+Number(x.litres||0).toFixed(2)+" L · "+(x.plate_number||"Unassigned vehicle"), counterparty:x.station_name||x.provider,
+      payment_method:"Fuel statement", reference_number:x.transaction_reference
+    })) : []),
     ...(maintenance.data || []).map(x => ({id:"maintenance-"+x.id, transaction_date:x.service_date, transaction_type:"expense", category:"Vehicle maintenance", amount:x.amount, description:x.service_type+" · "+(x.vehicles?.make_model||"Vehicle"), counterparty:x.workshop, payment_method:"—", reference_number:null})),
     ...(!platform.error ? (platform.data || []).map(x => ({
       id:"platform-"+x.id, transaction_date:x.transaction_date, transaction_type:"income", category:"Platform · "+String(x.platform||"Ride-hailing").toUpperCase(),
@@ -41,7 +47,7 @@ async function loadFinanceLedger() {
       payment_method:"Platform settlement · "+(x.currency||"AED"), reference_number:x.platform_trip_id||x.booking_reference
     })) : []),
     ...(!salik.error ? (salik.data || []).map(x => ({
-      id:"salik-"+x.id, transaction_date:new Date(x.transaction_at).toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"}), transaction_type:"expense", category:"Salik toll",
+      id:"salik-"+x.id, transaction_date:yesbossDubaiDate(x.transaction_at), transaction_type:"expense", category:"Salik toll",
       amount:x.amount, description:"Salik · "+(x.toll_gate||"Toll gate")+(x.direction?" · "+x.direction:""),
       counterparty:x.plate_number, payment_method:"Salik statement", reference_number:x.transaction_reference
     })) : [])
@@ -298,50 +304,69 @@ function yesbossCell(row, aliases) {
   return key === undefined ? null : row[key];
 }
 function yesbossAmount(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-  const n = Number(String(value ?? "").replace(/[,\sAED$]/gi, "").replace(/[()]/g, "-"));
+  if (typeof value === "number") return Number.isFinite(value) ? Math.abs(value) : 0;
+  let raw = String(value ?? "").trim();
+  if (!raw) return 0;
+  raw = raw.replace(/[\\s\\u00a0,]/g, "").replace(/(?:AED|USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|\$)/gi, "").replace(/[−–]/g, "-");
+  if (raw.startsWith("(") && raw.endsWith(")")) raw = raw.slice(1, -1);
+  const n = Number(raw);
   return Number.isFinite(n) ? Math.abs(n) : 0;
 }
 function yesbossDate(value, timeValue) {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    const d = new Date(value.getTime());
-    if (timeValue) {
-      const tm = String(timeValue).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
-      if (tm) {
-        let h = Number(tm[1]);
-        if (tm[4]?.toUpperCase() === "PM" && h < 12) h += 12;
-        if (tm[4]?.toUpperCase() === "AM" && h === 12) h = 0;
-        d.setUTCHours(h - 4, Number(tm[2]), Number(tm[3] || 0), 0);
-      }
+  const timeMatch = String(timeValue ?? "").trim().match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)?$/i);
+  const applyTime = (year, month, day, fallbackHour = 12, fallbackMinute = 0, fallbackSecond = 0) => {
+    let hour = fallbackHour, minute = fallbackMinute, second = fallbackSecond;
+    if (timeMatch) {
+      hour = Number(timeMatch[1]); minute = Number(timeMatch[2]); second = Number(timeMatch[3] || 0);
+      if (timeMatch[4]?.toUpperCase() === "PM" && hour < 12) hour += 12;
+      if (timeMatch[4]?.toUpperCase() === "AM" && hour === 12) hour = 0;
     }
-    return d.toISOString();
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return null;
+    const utc = new Date(Date.UTC(year, month - 1, day, hour - 4, minute, second));
+    if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) return null;
+    return utc.toISOString();
+  };
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return applyTime(value.getUTCFullYear(), value.getUTCMonth() + 1, value.getUTCDate(),
+      value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds());
   }
   if (typeof value === "number" && window.XLSX?.SSF) {
     const parsed = window.XLSX.SSF.parse_date_code(value);
-    if (parsed) return new Date(Date.UTC(parsed.y, parsed.m - 1, parsed.d, parsed.H || 0, parsed.M || 0, parsed.S || 0) - 4 * 3600000).toISOString();
+    if (parsed) return applyTime(parsed.y, parsed.m, parsed.d, parsed.H || 12, parsed.M || 0, parsed.S || 0);
   }
   const raw = String(value ?? "").trim();
   if (!raw) return null;
-  let d = new Date(raw);
-  if (Number.isNaN(d.getTime())) {
-    const m = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
-    if (m) {
-      const year = Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]);
-      d = new Date(year, Number(m[2]) - 1, Number(m[1]), 12, 0, 0);
+  // UAE statements commonly use DD/MM/YYYY; parse explicitly instead of relying on phone locale.
+  const dmy = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{2,4})(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)?)?$/i);
+  if (dmy) {
+    const year = Number(dmy[3]) < 100 ? 2000 + Number(dmy[3]) : Number(dmy[3]);
+    if (dmy[4]) {
+      let hour = Number(dmy[4]);
+      const meridiem = dmy[7]?.toUpperCase();
+      if (meridiem === "PM" && hour < 12) hour += 12;
+      if (meridiem === "AM" && hour === 12) hour = 0;
+      return applyTime(year, Number(dmy[2]), Number(dmy[1]), hour, Number(dmy[5]), Number(dmy[6] || 0));
     }
+    return applyTime(year, Number(dmy[2]), Number(dmy[1]), 12, 0, 0);
   }
-  if (Number.isNaN(d.getTime())) return null;
-  if (timeValue && !/[T ]\d{1,2}:\d{2}/.test(raw)) {
-    const tm = String(timeValue).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
-    if (tm) {
-      let h = Number(tm[1]);
-      if (tm[4]?.toUpperCase() === "PM" && h < 12) h += 12;
-      if (tm[4]?.toUpperCase() === "AM" && h === 12) h = 0;
-      d.setHours(h, Number(tm[2]), Number(tm[3] || 0), 0);
-    }
+  // Date-only ISO values are already unambiguous. Timestamp strings with offsets retain their offset.
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  if (timeMatch && !/[T ]\\d{1,2}:\\d{2}/.test(raw)) {
+    return applyTime(parsed.getUTCFullYear(), parsed.getUTCMonth() + 1, parsed.getUTCDate());
   }
-  return d.toISOString();
+  return parsed.toISOString();
 }
+function yesbossDubaiDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const part = type => parts.find(item => item.type === type)?.value;
+  return part("year") + "-" + part("month") + "-" + part("day");
+}
+
 function yesbossStableRef(row, index, prefix) {
   // Stable across repeated exports even when a provider changes row ordering.
   const raw = JSON.stringify(row);
@@ -486,7 +511,7 @@ async function importPlatformStatement() {
       const driverName = String(yesbossCell(row,["driver","driver name","captain","partner name","driver id","driver code"]) || "").trim();
       const plate = String(yesbossCell(row,["plate","plate number","vehicle plate","registration number","vehicle registration","car plate"]) || "").trim();
       records.push({
-        platform, transaction_date:date.slice(0,10), platform_trip_id:tripId, driver_id:yesbossResolveDriver(row,lookups),
+        platform, transaction_date:yesbossDubaiDate(date), platform_trip_id:tripId, driver_id:yesbossResolveDriver(row,lookups),
         vehicle_id:yesbossResolveVehicle(row,lookups), driver_name:driverName||null, vehicle_plate:plate||null,
         trip_status:String(yesbossCell(row,["status","trip status","ride status","order status"])||"completed"),
         gross_amount:gross,platform_commission:commission,toll_amount:toll,bonus_amount:bonus,cash_collected:cash,net_amount:net,
