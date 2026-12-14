@@ -4,38 +4,79 @@ async function loadFinanceLedger() {
   const start = document.getElementById("ledgerStart")?.value;
   const end = document.getElementById("ledgerEnd")?.value;
   const message = document.getElementById("ledgerMessage");
-  if (!start || !end || start > end) { if(message) message.textContent = "Choose a valid date range."; return; }
-  const [tx, fuel, maintenance, vehicles, drivers] = await Promise.all([
-    db.from("finance_transactions").select("id,transaction_date,transaction_type,category,amount,description,counterparty,payment_method,reference_number").gte("transaction_date",start).lte("transaction_date",end).order("transaction_date",{ascending:false}),
-    db.from("fuel_logs").select("id,fuel_date,amount,station,payment_method,vehicles(make_model,plate_number)").gte("fuel_date",start).lte("fuel_date",end),
-    db.from("maintenance_records").select("id,service_date,service_type,amount,workshop,vehicles(make_model,plate_number)").gte("service_date",start).lte("service_date",end),
+  if (!start || !end || start > end) { if (message) message.textContent = "Choose a valid date range."; return; }
+
+  const endExclusive = new Date(end + "T00:00:00+04:00");
+  endExclusive.setDate(endExclusive.getDate() + 1);
+  const endIso = endExclusive.toISOString();
+  const [tx, fuel, maintenance, platform, salik, vehicles, drivers] = await Promise.all([
+    db.from("finance_transactions").select("id,transaction_date,transaction_type,category,amount,description,counterparty,payment_method,reference_number").gte("transaction_date", start).lte("transaction_date", end).order("transaction_date", {ascending:false}),
+    db.from("fuel_logs").select("id,fuel_date,amount,station,payment_method,vehicles(make_model,plate_number)").gte("fuel_date", start).lte("fuel_date", end),
+    db.from("maintenance_records").select("id,service_date,service_type,amount,workshop,vehicles(make_model,plate_number)").gte("service_date", start).lte("service_date", end),
+    db.from("platform_trip_transactions").select("id,platform,transaction_date,platform_trip_id,booking_reference,driver_name,vehicle_plate,gross_amount,platform_commission,toll_amount,bonus_amount,cash_collected,net_amount,currency").gte("transaction_date", start).lte("transaction_date", end),
+    db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,toll_gate,direction,amount").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
     db.from("vehicles").select("id,make_model,plate_number").order("make_model"),
-    db.from("profiles").select("id,full_name,driver_id").eq("role","driver").order("full_name")
+    db.from("profiles").select("id,full_name,driver_id").eq("role", "driver").order("full_name")
   ]);
-  if(tx.error || fuel.error || maintenance.error){
-    message.textContent="Finance ledger error: "+[tx.error,fuel.error,maintenance.error].filter(Boolean).map(e=>e.message).join(" · ");
+
+  const requiredErrors = [tx, fuel, maintenance].filter(result => result.error);
+  if (requiredErrors.length) {
+    message.textContent = "Finance ledger error: " + requiredErrors.map(result => result.error.message).join(" · ");
     return;
   }
-  const rows=[
-    ...(tx.data||[]),
-    ...(fuel.data||[]).map(x=>({id:"fuel-"+x.id,transaction_date:x.fuel_date,transaction_type:"expense",category:"Fuel",amount:x.amount,description:"Fuel · "+(x.vehicles?.make_model||"Vehicle"),counterparty:x.station,payment_method:x.payment_method,reference_number:null})),
-    ...(maintenance.data||[]).map(x=>({id:"maintenance-"+x.id,transaction_date:x.service_date,transaction_type:"expense",category:"Vehicle maintenance",amount:x.amount,description:x.service_type+" · "+(x.vehicles?.make_model||"Vehicle"),counterparty:x.workshop,payment_method:"—",reference_number:null}))
-  ].sort((a,b)=>String(b.transaction_date).localeCompare(String(a.transaction_date)));
-  const income=rows.filter(x=>x.transaction_type==="income").reduce((n,x)=>n+Number(x.amount),0);
-  const outgoing=rows.filter(x=>["bill","driver_payout","other","expense"].includes(x.transaction_type)).reduce((n,x)=>n+Number(x.amount),0);
-  const refunds=rows.filter(x=>x.transaction_type==="refund").reduce((n,x)=>n+Number(x.amount),0);
-  document.getElementById("ledgerIncome").textContent=income.toFixed(2);
-  document.getElementById("ledgerOutgoing").textContent=outgoing.toFixed(2);
-  document.getElementById("ledgerNet").textContent=(income-outgoing-refunds).toFixed(2);
-  const target=document.getElementById("ledgerRows");
-  target.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeText(x.transaction_date)+'</td><td>'+escapeText(x.transaction_type.toUpperCase())+'</td><td>'+escapeText(x.category)+'</td><td>'+escapeText(x.description)+'</td><td>'+escapeText(x.counterparty||"—")+'</td><td>'+Number(x.amount).toFixed(2)+'</td><td>'+escapeText(x.payment_method)+'</td></tr>').join(""):'<tr><td colspan="7">No ledger entries for this period.</td></tr>';
-  document.getElementById("ledgerExport").onclick=()=>yesbossExportExcel("YESBOSS-Finance-Ledger-"+start+"-to-"+end+".xlsx","Ledger",["Date","Type","Category","Description","Counterparty","Amount AED","Payment"],rows.map(x=>[x.transaction_date,x.transaction_type,x.category,x.description,x.counterparty,x.amount,x.payment_method]));
-  if(vehicles.error||drivers.error){message.textContent="Ledger loaded, but vehicle or driver lists could not be loaded.";return;}
-  const vehicleOptions=(vehicles.data||[]).map(v=>'<option value="'+escapeText(v.id)+'">'+escapeText(v.make_model+" · "+v.plate_number)+'</option>').join("");
-  const driverOptions=(drivers.data||[]).map(d=>'<option value="'+escapeText(d.id)+'">'+escapeText(d.full_name||d.driver_id)+'</option>').join("");
-  for(const id of ["fuelVehicle","serviceVehicle"]){const el=document.getElementById(id);if(el)el.innerHTML='<option value="">Select vehicle</option>'+vehicleOptions;}
-  const driver=document.getElementById("fuelDriver");if(driver)driver.innerHTML='<option value="">Select driver (optional)</option>'+driverOptions;
-  message.textContent=rows.length+" ledger entries loaded. All amounts are AED.";
+  const optionalErrors = [platform, salik].filter(result => result.error);
+  const rows = [
+    ...(tx.data || []),
+    ...(fuel.data || []).map(x => ({id:"fuel-"+x.id, transaction_date:x.fuel_date, transaction_type:"expense", category:"Fuel", amount:x.amount, description:"Fuel · "+(x.vehicles?.make_model||"Vehicle"), counterparty:x.station, payment_method:x.payment_method, reference_number:null})),
+    ...(maintenance.data || []).map(x => ({id:"maintenance-"+x.id, transaction_date:x.service_date, transaction_type:"expense", category:"Vehicle maintenance", amount:x.amount, description:x.service_type+" · "+(x.vehicles?.make_model||"Vehicle"), counterparty:x.workshop, payment_method:"—", reference_number:null})),
+    ...(!platform.error ? (platform.data || []).map(x => ({
+      id:"platform-"+x.id, transaction_date:x.transaction_date, transaction_type:"income", category:"Platform · "+String(x.platform||"Ride-hailing").toUpperCase(),
+      amount:x.net_amount, description:"Trip "+(x.platform_trip_id||x.booking_reference||"import")+
+        " · Gross "+Number(x.gross_amount||0).toFixed(2)+
+        " · Commission "+Number(x.platform_commission||0).toFixed(2)+
+        " · Toll "+Number(x.toll_amount||0).toFixed(2)+
+        " · Bonus "+Number(x.bonus_amount||0).toFixed(2)+
+        " · Cash "+Number(x.cash_collected||0).toFixed(2),
+      counterparty:(x.driver_name||"Driver")+(x.vehicle_plate?" · "+x.vehicle_plate:""),
+      payment_method:"Platform settlement · "+(x.currency||"AED"), reference_number:x.platform_trip_id||x.booking_reference
+    })) : []),
+    ...(!salik.error ? (salik.data || []).map(x => ({
+      id:"salik-"+x.id, transaction_date:String(x.transaction_at).slice(0,10), transaction_type:"expense", category:"Salik toll",
+      amount:x.amount, description:"Salik · "+(x.toll_gate||"Toll gate")+(x.direction?" · "+x.direction:""),
+      counterparty:x.plate_number, payment_method:"Salik statement", reference_number:x.transaction_reference
+    })) : [])
+  ].sort((a,b) => String(b.transaction_date).localeCompare(String(a.transaction_date)));
+
+  const income = rows.filter(x => x.transaction_type === "income").reduce((n,x) => n + Number(x.amount||0), 0);
+  const outgoing = rows.filter(x => ["bill","driver_payout","other","expense"].includes(x.transaction_type)).reduce((n,x) => n + Number(x.amount||0), 0);
+  const refunds = rows.filter(x => x.transaction_type === "refund").reduce((n,x) => n + Number(x.amount||0), 0);
+  document.getElementById("ledgerIncome").textContent = income.toFixed(2);
+  document.getElementById("ledgerOutgoing").textContent = outgoing.toFixed(2);
+  document.getElementById("ledgerNet").textContent = (income-outgoing-refunds).toFixed(2);
+  const target = document.getElementById("ledgerRows");
+  target.innerHTML = rows.length ? rows.map(x =>
+    '<tr><td>'+escapeText(x.transaction_date)+'</td><td>'+escapeText(String(x.transaction_type||"").toUpperCase())+'</td><td>'+escapeText(x.category)+'</td><td>'+escapeText(x.description)+'</td><td>'+escapeText(x.counterparty||"—")+'</td><td>'+Number(x.amount||0).toFixed(2)+'</td><td>'+escapeText(x.payment_method||"—")+'</td></tr>'
+  ).join("") : '<tr><td colspan="7">No ledger entries for this period.</td></tr>';
+  document.getElementById("ledgerExport").onclick = () => yesbossExportExcel(
+    "YESBOSS-Finance-Ledger-"+start+"-to-"+end+".xlsx", "Ledger",
+    ["Date","Type","Category","Description","Counterparty","Amount","Payment"],
+    rows.map(x => [x.transaction_date,x.transaction_type,x.category,x.description,x.counterparty,x.amount,x.payment_method])
+  );
+
+  if (vehicles.error || drivers.error) {
+    message.textContent = "Ledger loaded, but vehicle or driver lists could not be loaded.";
+    return;
+  }
+  const vehicleOptions = (vehicles.data||[]).map(v => '<option value="'+escapeText(v.id)+'">'+escapeText(v.make_model+" · "+v.plate_number)+'</option>').join("");
+  const driverOptions = (drivers.data||[]).map(d => '<option value="'+escapeText(d.id)+'">'+escapeText(d.full_name||d.driver_id)+'</option>').join("");
+  for (const id of ["fuelVehicle","serviceVehicle"]) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<option value="">Select vehicle</option>'+vehicleOptions;
+  }
+  const driver = document.getElementById("fuelDriver");
+  if (driver) driver.innerHTML = '<option value="">Select driver (optional)</option>'+driverOptions;
+  message.textContent = rows.length+" ledger entries loaded. All amounts are shown as stored; check imported statement currency before combining non-AED files."+
+    (optionalErrors.length ? " Some optional platform/Salik sources could not load: "+optionalErrors.map(x=>x.error.message).join(" · ") : "");
 }
 
 async function saveFinanceTransaction(event){
