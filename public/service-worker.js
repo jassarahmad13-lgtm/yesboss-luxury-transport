@@ -1,10 +1,11 @@
-const CACHE_NAME = "yesboss-shell-v33-bulk-edit-preview-v2";
+const CACHE_NAME = "yesboss-shell-v34-cinematic-f-logo";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/app.js",
   "/customer.js",
   "/finance.js",
+  "/operations.js",
   "/style.css",
   "/manifest.webmanifest",
   "/yesboss-icon.svg"
