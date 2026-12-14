@@ -42,4 +42,20 @@ assert.match(blocks[1], /Customer: Another Guest/);
 assert.match(blocks[1], /Transfer: Departure/);
 assert.deepEqual(convert([]), []);
 assert.throws(() => convert([{"Name":"Missing headers"}]), /headings not recognized/);
-console.log("YESBOSS Excel/CSV row conversion tests passed.");
+
+const duplicateStart = source.indexOf("function bulkDuplicateFingerprint(");
+const duplicateEnd = source.indexOf("\\nasync function previewBulkBookings(", duplicateStart);
+assert.notEqual(duplicateStart, -1, "Bulk duplicate fingerprint helper must exist.");
+assert.ok(duplicateEnd > duplicateStart, "Duplicate helper boundary must exist.");
+const fingerprint = new Function(source.slice(duplicateStart, duplicateEnd) + "; return bulkDuplicateFingerprint;")();
+const original = {
+  guest_name: "Same Guest", booking_date: "2026-12-14", pickup_time: "09:30:00",
+  pickup_location: "DXB Terminal 3", dropoff_location: "Downtown Dubai"
+};
+assert.equal(fingerprint(original), fingerprint({...original,guest_name:" same   guest ",pickup_time:"09:30"}), "Whitespace and case differences should not bypass duplicate matching.");
+assert.notEqual(fingerprint(original), fingerprint({...original,dropoff_location:"Dubai Marina"}), "Different routes must not be marked as the same booking.");
+assert.match(source, /Reference already exists in YESBOSS/);
+assert.match(source, /Same guest, date, time and route already exist/);
+assert.match(source, /Duplicate check could not be completed\. Import is blocked for safety/);
+
+console.log("YESBOSS Excel/CSV and duplicate detection tests passed.");
