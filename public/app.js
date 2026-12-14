@@ -3990,6 +3990,8 @@ async function loadDailySchedule() {
 let yesbossBookingChannel = null;
 let yesbossWhatsAppChannel = null;
 function showYesbossToast(title, detail) {
+  // Realtime booking and inbox alerts use the same sound as foreground push alerts.
+  playYesbossNotificationSound();
   let host = document.getElementById("yesbossNotificationHost");
   if (!host) {
     host = document.createElement("div");
