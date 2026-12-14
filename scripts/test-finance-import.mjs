@@ -9,7 +9,7 @@ assert.notEqual(helpersStart, -1, "Finance import guards must exist.");
 assert.notEqual(amountStart, -1, "Finance amount/date helpers must exist.");
 assert.ok(amountEnd > amountStart, "Finance helper boundary must exist.");
 const helpers = new Function("window", source.slice(helpersStart, amountEnd) +
-  "; return { yesbossAmount, yesbossDate, yesbossDubaiDate, yesbossAssertAED };")({XLSX:null});
+  "; return { yesbossAmount, yesbossDate, yesbossDubaiDate, yesbossDubaiDateTime, yesbossAssertAED };")({XLSX:null});
 
 assert.equal(helpers.yesbossAmount(1234.5), 1234.5);
 assert.equal(helpers.yesbossAmount("AED 1,234.50"), 1234.5);
@@ -24,6 +24,7 @@ const timed = helpers.yesbossDate("14/12/2026", "11:30 PM");
 assert.ok(timed, "Dubai local statement time must parse.");
 assert.equal(new Date(timed).toISOString(), "2026-12-14T19:30:00.000Z");
 assert.equal(helpers.yesbossDubaiDate(timed), "2026-12-14");
+assert.match(helpers.yesbossDubaiDateTime(timed), /14 Dec 2026/);
 assert.equal(helpers.yesbossDate("31/02/2026"), null, "Impossible calendar dates must be rejected.");
 assert.equal(helpers.yesbossDubaiDate("2026-12-14T21:30:00.000Z"), "2026-12-15",
   "UTC timestamps must be grouped by the Dubai calendar date.");
@@ -45,4 +46,6 @@ assert.match(source, /fuelImports.*Promise\.all/);
 assert.match(source, /fuel-import-/);
 assert.match(source, /yesbossDubaiDate\(date\)/);
 assert.match(source, /yesbossDubaiDate\(x\.transaction_at\)/);
+assert.match(source, /getTime\(\) \+ 86400000/);
+assert.match(source, /yesbossDubaiDateTime\(x\.transaction_at\)/);
 console.log("YESBOSS finance amount, Dubai date, platform/Salik/fuel ledger tests passed.");
