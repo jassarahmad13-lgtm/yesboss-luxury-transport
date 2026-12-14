@@ -1962,23 +1962,26 @@ async function runGlobalSearch() {
   if (q.length < 2) { target.textContent = "Type at least 2 letters or numbers."; return; }
   target.textContent = "Searching permitted company records...";
   const pattern = "%" + q + "%";
-  const [drivers, vehicles, refs, guests, phones, pickups, dropoffs] = await Promise.all([
-    db.from("profiles").select("id,full_name,driver_id,mobile,is_active").eq("role","driver").ilike("full_name",pattern).limit(30),
-    db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type").ilike("plate_number",pattern).limit(30),
+  const [drivers, vehicles, refs, guests, customerNames, phones, pickups, dropoffs, customerRequests] = await Promise.all([
+    db.from("profiles").select("id,full_name,driver_id,mobile,is_active").eq("role","driver").or("full_name.ilike."+pattern+",driver_id.ilike."+pattern+",mobile.ilike."+pattern).limit(30),
+    db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type").or("plate_number.ilike."+pattern+",make_model.ilike."+pattern).limit(30),
     db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("booking_reference",pattern).limit(20),
     db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("guest_name",pattern).limit(20),
+    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("customer_name",pattern).limit(20),
     db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("guest_phone",pattern).limit(20),
     db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("pickup_location",pattern).limit(20),
-    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("dropoff_location",pattern).limit(20)
+    db.from("bookings").select("id,booking_reference,guest_name,customer_name,guest_phone,pickup_location,dropoff_location,booking_date,status").ilike("dropoff_location",pattern).limit(20),
+    db.from("customer_booking_requests").select("id,customer_name,customer_phone,pickup_location,dropoff_location,booking_date,vehicle_type,status").or("customer_name.ilike."+pattern+",customer_phone.ilike."+pattern).limit(30)
   ]);
-  const errors=[drivers.error,vehicles.error,refs.error,guests.error,phones.error,pickups.error,dropoffs.error].filter(Boolean);
+  const errors=[drivers.error,vehicles.error,refs.error,guests.error,customerNames.error,phones.error,pickups.error,dropoffs.error,customerRequests.error].filter(Boolean);
   if(errors.length){target.textContent="Search error: "+errors[0].message;return;}
   const items=[];
   (drivers.data||[]).forEach(x=>items.push('<div class="message"><strong>Driver:</strong> '+escapeText(x.full_name)+' · '+escapeText(x.driver_id||"")+' <button type="button" class="secondary" data-open-driver="'+escapeText(x.id)+'">OPEN PROFILE</button></div>'));
   (vehicles.data||[]).forEach(x=>items.push('<div class="message"><strong>Vehicle:</strong> '+escapeText(x.make_model)+' · '+escapeText(x.plate_number)+' · '+escapeText(x.color)+'</div>'));
   const bookingMap=new Map();
-  [refs.data,guests.data,phones.data,pickups.data,dropoffs.data].forEach(group=>(group||[]).forEach(x=>bookingMap.set(x.id,x)));
+  [refs.data,guests.data,customerNames.data,phones.data,pickups.data,dropoffs.data].forEach(group=>(group||[]).forEach(x=>bookingMap.set(x.id,x)));
   Array.from(bookingMap.values()).forEach(x=>items.push('<div class="message"><strong>Booking:</strong> '+escapeText(x.booking_reference)+' · '+escapeText(x.guest_name||x.customer_name)+' · '+escapeText(x.booking_date)+' · '+escapeText(x.status)+' <button type="button" class="secondary" data-open-booking="'+escapeText(x.id)+'">OPEN</button></div>'));
+  (customerRequests.data||[]).forEach(x=>items.push('<div class="message"><strong>Customer Request:</strong> '+escapeText(x.customer_name)+' · '+escapeText(x.customer_phone)+' · '+escapeText(x.pickup_location)+' → '+escapeText(x.dropoff_location)+' · '+escapeText(x.booking_date)+' · '+escapeText(x.status)+'</div>'));
   target.innerHTML=items.length?items.join(""):'<div class="empty-state">No matching records found.</div>';
   target.querySelectorAll("[data-open-driver]").forEach(b=>b.addEventListener("click",()=>showDriverProfile(b.dataset.openDriver)));
   target.querySelectorAll("[data-open-booking]").forEach(b=>b.addEventListener("click",()=>showBookingDetails(b.dataset.openBooking)));
