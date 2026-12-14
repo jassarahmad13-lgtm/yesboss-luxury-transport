@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v41-finance-aed-guard";
+const CACHE_NAME = "yesboss-shell-v42-finance-import-final";
 const APP_SHELL = [
   "/",
   "/index.html",
