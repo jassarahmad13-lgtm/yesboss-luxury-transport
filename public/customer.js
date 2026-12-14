@@ -368,3 +368,32 @@ document.addEventListener("input", event => {
 document.addEventListener("change", event => {
   if(event.target?.id === "crmStatusFilter") loadCustomerCRM();
 });
+
+
+let yesbossBookingCustomerOptions = [];
+async function loadCRMBookingCustomerOptions() {
+  const select = document.getElementById("bookingCustomerId");
+  if(!select || !isYesbossOffice()) return;
+  const previous = select.value;
+  select.innerHTML = '<option value="">New / Walk-in Customer</option><option value="" disabled>Loading customers...</option>';
+  const {data,error} = await db.from("customers")
+    .select("id,full_name,phone").eq("status","active").order("full_name").limit(500);
+  if(error) {
+    select.innerHTML = '<option value="">New / Walk-in Customer</option>';
+    showYesbossToast("Customer CRM list unavailable: " + error.message);
+    return;
+  }
+  yesbossBookingCustomerOptions = data || [];
+  select.innerHTML = '<option value="">New / Walk-in Customer</option>' +
+    yesbossBookingCustomerOptions.map(c => '<option value="'+escapeText(c.id)+'">'+escapeText(c.full_name)+' · '+escapeText(c.phone)+'</option>').join("");
+  if(previous && yesbossBookingCustomerOptions.some(c => c.id === previous)) select.value = previous;
+}
+function applyCRMCustomerToBooking() {
+  const id = document.getElementById("bookingCustomerId")?.value;
+  const customer = yesbossBookingCustomerOptions.find(c => c.id === id);
+  if(!customer) return;
+  const name = document.getElementById("guestName");
+  const phone = document.getElementById("guestPhone");
+  if(name) name.value = customer.full_name || "";
+  if(phone) phone.value = customer.phone || "";
+}
