@@ -994,7 +994,7 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
         <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
         <button onclick="showOfficeSection('customerCRMCard');loadCustomerCRM()">♧ <span>Customer CRM & History</span></button>
-        <button onclick="showOfficeSection('invoiceManagement');loadInvoiceOptions();loadInvoices()">▤ <span>Invoices & VAT Billing</span></button>
+        ${["admin","manager"].includes(String(profile.role || "").toLowerCase()) ? `<button onclick="showOfficeSection('invoiceManagement');loadInvoiceOptions();loadInvoices()">▤ <span>Invoices & VAT Billing</span></button>` : ""}
         <button onclick="showOfficeSection('whatsappInboxCard');loadWhatsAppInbox()">☏ <span>WhatsApp Inbox</span></button>
         <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
         <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
@@ -1128,7 +1128,7 @@ async function showDashboard(profile) {
         <div id="crmHistoryPanel" class="card" style="display:none;margin-top:14px"></div>
       </div>
 
-      <div class="card" id="invoiceManagement">
+      <div class="card" id="invoiceManagement" style="display:${["admin","manager"].includes(String(profile.role || "").toLowerCase()) ? "block" : "none"}">
         <div class="topline">
           <div><p class="eyebrow">FINANCE · BILLING & TAX</p><h3>Invoices & VAT Billing</h3><p class="muted">Create customer invoices, track payments and export the invoice register.</p></div>
           <div><button class="secondary" type="button" onclick="loadInvoices()">REFRESH</button> <button class="secondary" type="button" onclick="exportInvoices()">EXPORT</button></div>
