@@ -1900,26 +1900,79 @@ async function loadActiveDrivers() {
 }
 
 
+function yesbossSpreadsheetRowsToBookingBlocks(rows) {
+  if (!Array.isArray(rows) || !rows.length) return [];
+  const normalize = value => String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const aliases = {
+    guest: ["customer","customername","guest","guestname","passenger","passengername","name"],
+    phone: ["phone","mobile","guestphone","contact","contactnumber","phonenumber"],
+    pickup: ["from","pickup","pickuplocation","pickuppoint","origin"],
+    dropoff: ["to","dropoff","dropofflocation","destination","dropoffpoint"],
+    flight: ["flight","flightnumber","flightno"],
+    transfer: ["transfer","transfertype","triptype","servicetype","journeytype"],
+    time: ["pickuptime","time","scheduledtime"],
+    date: ["date","bookingdate","pickupdate","traveldate"],
+    reference: ["reference","ref","bookingref","bookingreference","companyreference"],
+    vehicle: ["vehicletype","carType","vehiclecategory","requiredvehicletype"],
+    driver: ["driver","drivername","assigneddriver"]
+  };
+  const headers = Object.keys(rows[0] || {});
+  const columns = {};
+  for (const [field, names] of Object.entries(aliases)) {
+    columns[field] = headers.find(header => names.includes(normalize(header))) || "";
+  }
+  if (!columns.guest || !columns.pickup || !columns.dropoff || !columns.date || !columns.time) {
+    throw new Error("Excel/CSV headings not recognized. Include Guest Name, Pickup, Drop-off, Date and Pickup Time columns.");
+  }
+  return rows.map(row => {
+    const value = field => columns[field] ? String(row[columns[field]] ?? "").trim() : "";
+    const fields = [
+      ["Customer", value("guest")], ["Phone", value("phone")],
+      ["From", value("pickup")], ["To", value("dropoff")],
+      ["Flight", value("flight")], ["Transfer", value("transfer")],
+      ["Pickup time", value("time")], ["Date", value("date")],
+      ["Reference", value("reference")], ["Vehicle Type", value("vehicle")],
+      ["Driver Name", value("driver")]
+    ];
+    return fields.filter(([, content]) => content).map(([label, content]) => label + ": " + content).join("\n");
+  }).filter(block => block.trim());
+}
+
 async function readWhatsAppBookingFile(event) {
   const file = event.target.files?.[0];
   const message = document.getElementById("bulkBookingMessage");
   const textarea = document.getElementById("bulkBookingText");
   if (!file || !textarea) return;
-  if (file.size > 2 * 1024 * 1024) {
-    if (message) message.textContent = "File is too large. Please upload a text file under 2 MB.";
+  if (file.size > 5 * 1024 * 1024) {
+    if (message) message.textContent = "File is too large. Please upload a file under 5 MB.";
     event.target.value = "";
     return;
   }
   try {
-    const content = await file.text();
-    if (!content.trim()) throw new Error("The selected file is empty.");
+    const extension = String(file.name || "").split(".").pop().toLowerCase();
+    let content = "";
+    if (["xlsx", "xls", "csv"].includes(extension)) {
+      if (!window.XLSX) throw new Error("Spreadsheet reader is not loaded. Refresh the app and try again.");
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      if (!firstSheet) throw new Error("The spreadsheet has no readable worksheet.");
+      const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "", raw: false });
+      const blocks = yesbossSpreadsheetRowsToBookingBlocks(rows);
+      if (!blocks.length) throw new Error("No booking rows found in the first worksheet.");
+      content = blocks.join("\n\n");
+    } else {
+      content = await file.text();
+      if (!content.trim()) throw new Error("The selected file is empty.");
+    }
     textarea.value = textarea.value.trim()
-      ? textarea.value.trim() + "\\n\\n" + content.trim()
+      ? textarea.value.trim() + "\n\n" + content.trim()
       : content.trim();
-    if (message) message.textContent = "Loaded " + file.name + ". Review the text, then tap PREVIEW BOOKINGS.";
+    if (message) message.textContent = "Loaded " + file.name + ". " +
+      (["xlsx", "xls", "csv"].includes(extension) ? "Spreadsheet rows converted to booking messages. " : "") +
+      "Review the text, then tap PREVIEW BOOKINGS.";
     textarea.scrollIntoView({behavior:"smooth",block:"center"});
   } catch (error) {
-    if (message) message.textContent = "Could not read file: " + error.message;
+    if (message) message.textContent = "Could not read file: " + (error.message || String(error));
   }
   event.target.value = "";
 }
