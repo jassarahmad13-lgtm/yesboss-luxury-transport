@@ -1514,13 +1514,13 @@ async function showDashboard(profile) {
         <div class="form-grid"><div><label>Clock In</label><input id="staffClockIn" type="time"></div><div><label>Clock Out</label><input id="staffClockOut" type="time"></div></div>
         <label>Notes</label><input id="staffAttendanceNotes" maxlength="300"><button type="button" onclick="saveStaffAttendance()">SAVE STAFF ATTENDANCE</button><p class="message" id="staffAttendanceMessage"></p>
         <div class="table-wrap"><table><thead><tr><th>Staff</th><th>Date</th><th>Status</th><th>Clock In</th><th>Clock Out</th><th>Notes</th></tr></thead><tbody id="staffAttendanceRows"><tr><td colspan="6">Select a date.</td></tr></tbody></table></div>
-        \${String(profile.role || "").toLowerCase() !== "staff" ? \`
+        ${String(profile.role || "").toLowerCase() !== "staff" ? `
         <hr><h4>Staff Monthly Payroll</h4>
         <div class="form-grid"><div><label>Month</label><input id="staffPayrollMonth" type="month"></div><div><label>Staff Member</label><select id="staffPayrollPerson"><option value="">Select staff</option></select></div></div>
         <div class="form-grid"><div><label>Basic Salary AED</label><input id="staffPayrollBasic" type="number" min="0" step="0.01" value="0"></div><div><label>Bonus AED</label><input id="staffPayrollBonus" type="number" min="0" step="0.01" value="0"></div><div><label>Deductions AED</label><input id="staffPayrollDeductions" type="number" min="0" step="0.01" value="0"></div></div>
         <div class="form-grid"><div><label>Advance AED</label><input id="staffPayrollAdvances" type="number" min="0" step="0.01" value="0"></div><div><label>Paid AED</label><input id="staffPayrollPaid" type="number" min="0" step="0.01" value="0"></div><div><label>Net Payable AED</label><strong id="staffPayrollNet">0.00</strong></div></div>
         <label>Payroll Notes</label><input id="staffPayrollNotes" maxlength="500"><button type="button" onclick="saveStaffPayroll()">SAVE STAFF PAYROLL</button><p class="message" id="staffPayrollMessage"></p>
-        <div class="table-wrap"><table><thead><tr><th>Staff</th><th>Month</th><th>Net Payable</th><th>Paid</th><th>Balance</th></tr></thead><tbody id="staffPayrollRows"><tr><td colspan="5">Select month.</td></tr></tbody></table></div>\` : ""}
+        <div class="table-wrap"><table><thead><tr><th>Staff</th><th>Month</th><th>Net Payable</th><th>Paid</th><th>Balance</th></tr></thead><tbody id="staffPayrollRows"><tr><td colspan="5">Select month.</td></tr></tbody></table></div>` : ""}
       </div>
 
       <div class="card" id="fleetIntegrationsCard">
@@ -2117,16 +2117,16 @@ async function previewBulkBookings() {
   const invalidCount = bulkParsedBookings.filter(x => x._errors.length).length;
   const duplicateCount = bulkParsedBookings.filter(x => x._duplicate_reason).length;
   const readyCount = bulkParsedBookings.length - invalidCount - duplicateCount;
-  preview.innerHTML = \`
-    <p><strong>\${bulkParsedBookings.length} booking(s) detected.</strong> \${readyCount} ready · \${invalidCount} need correction · \${duplicateCount} duplicate(s) will be skipped.</p>
+  preview.innerHTML = `
+    <p><strong>${bulkParsedBookings.length} booking(s) detected.</strong> ${readyCount} ready · ${invalidCount} need correction · ${duplicateCount} duplicate(s) will be skipped.</p>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Guest</th><th>Pickup → Drop-off</th><th>Date / Time</th><th>Vehicle</th><th>Driver</th><th>Validation</th></tr></thead>
-    <tbody>\${bulkParsedBookings.map((b,i) => \`
-      <tr><td>\${i+1}</td><td>\${escapeText(b.guest_name || "—")}</td>
-      <td>\${escapeText(b.pickup_location || "—")} → \${escapeText(b.dropoff_location || "—")}</td>
-      <td>\${escapeText(b.booking_date || "—")} / \${escapeText(b.pickup_time || "—")}</td>
-      <td>\${escapeText(b.required_vehicle_type || "Sedan")}</td>
-      <td>\${escapeText(b._driver_name || (document.getElementById("bulkAutoAssign").checked ? "Auto assign" : "Unassigned"))}</td>
-      <td>\${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : b._duplicate_reason ? '<span class="muted">DUPLICATE · ' + escapeText(b._duplicate_reason) + '</span>' : '<span class="status">READY</span>'}</td></tr>\`).join("")}</tbody></table></div>\`;
+    <tbody>${bulkParsedBookings.map((b,i) => `
+      <tr><td>${i+1}</td><td>${escapeText(b.guest_name || "—")}</td>
+      <td>${escapeText(b.pickup_location || "—")} → ${escapeText(b.dropoff_location || "—")}</td>
+      <td>${escapeText(b.booking_date || "—")} / ${escapeText(b.pickup_time || "—")}</td>
+      <td>${escapeText(b.required_vehicle_type || "Sedan")}</td>
+      <td>${escapeText(b._driver_name || (document.getElementById("bulkAutoAssign").checked ? "Auto assign" : "Unassigned"))}</td>
+      <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : b._duplicate_reason ? '<span class="muted">DUPLICATE · ' + escapeText(b._duplicate_reason) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div>`;
   button.disabled = invalidCount > 0 || readyCount === 0;
   message.textContent = invalidCount ? "Correct rows with errors, then preview again. Duplicate rows will be skipped." : readyCount === 0 ? "No new bookings to import. All valid rows are duplicates." : "Duplicate check complete. " + readyCount + " new booking(s) are ready to import.";
 }
