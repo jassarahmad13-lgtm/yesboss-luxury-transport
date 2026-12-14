@@ -1354,7 +1354,7 @@ Date: 13-DEC-2026"></textarea>
 
       <div class="card" id="dailySchedule">
         <div class="topline">
-          <h3>Daily Booking Schedule</h3>
+          <div><p class="eyebrow">OPERATIONS · SMART DISPATCH</p><h3>Daily Dispatch Board</h3><p class="muted">Review driver workload, vehicle fit and same-time assignment conflicts before dispatch.</p></div>
           <div><button class="secondary" type="button" onclick="loadDailySchedule()">REFRESH SCHEDULE</button><button type="button" onclick="exportDailySchedule()">EXPORT CSV</button></div>
         </div>
         <label for="scheduleDate">Select Date</label>
@@ -1362,7 +1362,7 @@ Date: 13-DEC-2026"></textarea>
         <p class="muted" id="scheduleMessage">Choose a date to view all bookings.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Time</th><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Vehicle</th><th>Status</th><th>Details</th></tr></thead>
+            <thead><tr><th>Time</th><th>Reference</th><th>Guest</th><th>Trip</th><th>Pickup</th><th>Driver</th><th>Vehicle</th><th>Status</th><th>Dispatch Action</th></tr></thead>
             <tbody id="dailyScheduleRows"><tr><td colspan="9">Loading schedule...</td></tr></tbody>
           </table>
         </div>
@@ -3327,6 +3327,61 @@ function exportFinanceExpenses() {
 }
 
 /* YESBOSS daily dispatch schedule */
+async function suggestAndAssignDriver(bookingId) {
+  if (!isYesbossOffice() || !currentUser) { alert("Office access required."); return; }
+  const message = document.getElementById("scheduleMessage");
+  if (message) message.textContent = "Checking driver workload, matching vehicles and same-time conflicts...";
+  const bookingResult = await db.from("bookings")
+    .select("id,booking_reference,booking_date,pickup_time,required_vehicle_type,status,assigned_driver")
+    .eq("id",bookingId).single();
+  if (bookingResult.error || !bookingResult.data) {
+    if (message) message.textContent = "Could not load booking: " + (bookingResult.error?.message || "Not found");
+    return;
+  }
+  const booking = bookingResult.data;
+  if (booking.assigned_driver || ["completed","cancelled"].includes(String(booking.status||"").toLowerCase())) {
+    if (message) message.textContent = "This booking is already assigned or closed. Refresh the dispatch board.";
+    return;
+  }
+  const [driversResult,vehiclesResult,dayResult] = await Promise.all([
+    db.from("profiles").select("id,full_name,driver_id").eq("role","driver").eq("is_active",true).order("full_name"),
+    db.from("vehicles").select("id,driver_id,make_model,plate_number,vehicle_type,status").eq("status","active").eq("vehicle_type",booking.required_vehicle_type),
+    db.from("bookings").select("id,assigned_driver,assigned_vehicle_id,pickup_time,status").eq("booking_date",booking.booking_date).not("status","in",'("completed","cancelled")')
+  ]);
+  const failed=[driversResult,vehiclesResult,dayResult].find(x=>x.error);
+  if (failed) {
+    if (message) message.textContent = "Dispatch check failed; no assignment was made: " + failed.error.message;
+    return;
+  }
+  const drivers=driversResult.data||[], vehicles=vehiclesResult.data||[], dayBookings=dayResult.data||[];
+  const candidates=drivers.map(driver=>{
+    const vehicle=vehicles.find(v=>v.driver_id===driver.id);
+    if(!vehicle) return null;
+    const conflict=dayBookings.find(b=>b.id!==booking.id && b.pickup_time===booking.pickup_time &&
+      (b.assigned_driver===driver.id || b.assigned_vehicle_id===vehicle.id));
+    if(conflict) return null;
+    const jobs=dayBookings.filter(b=>b.assigned_driver===driver.id).length;
+    return {driver,vehicle,jobs};
+  }).filter(Boolean).sort((a,b)=>a.jobs-b.jobs || String(a.driver.full_name||"").localeCompare(String(b.driver.full_name||"")));
+  if(!candidates.length) {
+    if (message) message.textContent = "No matching active driver and vehicle passed the same-time conflict check. Please assign manually or review fleet availability.";
+    return;
+  }
+  const best=candidates[0];
+  const {error:updateError}=await db.from("bookings").update({
+    assigned_driver:best.driver.id,
+    assigned_vehicle_id:best.vehicle.id,
+    assigned_by:currentUser.id,
+    status:"assigned"
+  }).eq("id",booking.id).is("assigned_driver",null);
+  if(updateError) {
+    if(message) message.textContent="Assignment was not saved: "+updateError.message;
+    return;
+  }
+  if(message) message.textContent="Assigned "+(best.driver.full_name||"driver")+" · "+(best.vehicle.make_model||best.vehicle.vehicle_type)+" · "+(best.vehicle.plate_number||"")+" ("+best.jobs+" other trip(s) on this date). Same-time conflicts checked; confirm journey duration and travel time manually.";
+  await Promise.all([loadDailySchedule(),refreshDashboard()]);
+}
+
 async function loadDailySchedule() {
   if (!isYesbossOffice()) return;
 
@@ -3371,6 +3426,8 @@ async function loadDailySchedule() {
       .select("id, make_model, plate_number, vehicle_type").in("id", vehicleIds);
     if (!vehicleError) vehicleMap = new Map((vehicles || []).map(v => [v.id, (v.make_model || v.vehicle_type) + " · " + (v.plate_number || "")]));
   }
+  const workload = new Map();
+  list.forEach(b => { if (b.assigned_driver && !["cancelled"].includes(String(b.status||"").toLowerCase())) workload.set(b.assigned_driver,(workload.get(b.assigned_driver)||0)+1); });
   rows.innerHTML = list.map(b => '<tr><td>' + escapeText(b.pickup_time || "—") +
     '</td><td>' + escapeText(b.booking_reference || "—") +
     '</td><td>' + escapeText(b.guest_name || b.customer_name || "—") +
@@ -3379,12 +3436,24 @@ async function loadDailySchedule() {
     '</td><td>' + escapeText(b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned") +
     '</td><td>' + escapeText(b.assigned_vehicle_id ? (vehicleMap.get(b.assigned_vehicle_id) || b.required_vehicle_type || "Vehicle assigned") : (b.required_vehicle_type || "—") + " · Unassigned") +
     '</td><td class="status">' + escapeText(b.status || "—") +
-    '</td><td><button type="button" data-schedule-booking="' + escapeText(b.id) + '">VIEW</button></td></tr>'
+    '</td><td><button type="button" data-schedule-booking="' + escapeText(b.id) + '">VIEW</button>' +
+    (!b.assigned_driver && !["completed","cancelled"].includes(String(b.status||"").toLowerCase()) ? ' <button type="button" class="secondary" data-smart-dispatch="' + escapeText(b.id) + '">SUGGEST & ASSIGN</button>' : "") +
+    '</td></tr>'
   ).join("");
   rows.querySelectorAll("[data-schedule-booking]").forEach(button => {
     button.addEventListener("click", () => showBookingDetails(button.getAttribute("data-schedule-booking")));
   });
-  message.textContent = list.length + " booking(s) scheduled for " + selectedDate + ".";
+  rows.querySelectorAll("[data-smart-dispatch]").forEach(button => {
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.textContent = "CHECKING...";
+      try { await suggestAndAssignDriver(button.getAttribute("data-smart-dispatch")); }
+      finally { button.disabled = false; button.textContent = "SUGGEST & ASSIGN"; }
+    });
+  });
+  const assignedCount = list.filter(b=>!!b.assigned_driver).length;
+  const openCount = list.filter(b=>!b.assigned_driver && !["completed","cancelled"].includes(String(b.status||"").toLowerCase())).length;
+  message.textContent = list.length + " booking(s) · " + assignedCount + " assigned · " + openCount + " awaiting dispatch. Workload is counted by trips; same-time conflicts are checked before assignment.";
 }
 
 /* YESBOSS live booking notifications */
