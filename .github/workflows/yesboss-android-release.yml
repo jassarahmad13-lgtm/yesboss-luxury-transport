@@ -54,6 +54,7 @@ jobs:
           npx cap add android
           npx cap sync android
       - name: Set Android app version from package.json
+        id: app-version
         run: |
           python3 - <<'PY'
           import json, os, re
@@ -67,6 +68,8 @@ jobs:
           if code_count != 1 or name_count != 1:
               raise SystemExit('Could not safely update Android versionCode/versionName')
           path.write_text(source)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'version={version}\\n')
           print(f'YESBOSS Android version {version}, versionCode {code}')
           PY
       - name: Configure Firebase for Android Push Notifications
@@ -149,11 +152,11 @@ jobs:
           set -euo pipefail
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
           "$APKSIGNER" verify --verbose release-output/YESBOSS-Android-Release.apk
-      - name: Publish YESBOSS Android v1.1.0 release
+      - name: Publish YESBOSS Android release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: YESBOSS Android v1.1.0
+          tag_name: v${{ steps.app-version.outputs.version }}
+          name: YESBOSS Android v${{ steps.app-version.outputs.version }}
           generate_release_notes: true
           overwrite_files: true
           files: release-output/YESBOSS-Android-Release.apk
