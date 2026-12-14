@@ -46,8 +46,13 @@ jobs:
           grep -q 'function loadCRMBookingCustomerOptions' public/customer.js
           grep -q 'customer_id: customerId' public/app.js
           grep -q 'yesboss-shell-v21-customer-crm' public/service-worker.js
+          grep -q 'Invoices & VAT Billing' public/app.js
+          grep -q 'function saveYesbossInvoice' public/finance.js
+          grep -q 'function updateInvoiceTotals' public/finance.js
+          grep -q 'invoice_vat_calculation_check' supabase/migrations/20261214112500_invoicing_vat_foundation.sql
+          grep -q 'invoices_office_read' supabase/migrations/20261214113000_invoice_admin_manager_only.sql
           test -s supabase/migrations/20261214103500_customer_crm_foundation.sql
-          grep -q '20261214-advanced-v3' public/index.html
+          grep -q '20261214-advanced-v4' public/index.html
           grep -q '20261214-customer-v6' public/index.html
           grep -q 'readWhatsAppBookingFile' public/app.js
           grep -q 'IMPORT & ASSIGN BOOKINGS' public/app.js
@@ -57,7 +62,7 @@ jobs:
           grep -q 'id="payrollManagement"' public/app.js
           grep -q 'yesboss_save_driver_payroll' public/finance.js
           grep -q 'function yesbossExportExcel' public/finance.js
-          grep -q '20261214-staff-platform-imports-v2' public/index.html
+          grep -q '20261214-staff-platform-imports-v3-invoices' public/index.html
           grep -q 'id="staffManagement"' public/app.js
           grep -q 'id="fleetIntegrationsCard"' public/app.js
           grep -q 'importPlatformStatement' public/finance.js
