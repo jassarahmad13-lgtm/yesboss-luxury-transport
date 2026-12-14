@@ -2002,62 +2002,68 @@ async function readWhatsAppBookingFile(event) {
 }
 
 function bulkFindValue(text, labels) {
+  const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  const accepted = new Set(labels.map(normalize));
   for (const line of text.split(/\r?\n/)) {
-    const match = line.match(/^\s*(?:[-•]\s*)?([^:：]+)\s*[:：]\s*(.*?)\s*$/);
+    const match = line.match(/^\s*(?:[-•*]\s*)?([^:：=]+)\s*[:：=]\s*(.*?)\s*$/);
     if (!match) continue;
-    const key = match[1].trim().toLowerCase();
-    if (labels.includes(key)) return match[2].trim();
+    if (accepted.has(normalize(match[1]))) return match[2].trim();
   }
   return "";
 }
 
 function bulkNormalizeDate(value) {
   if (!value) return "";
-  const iso = value.match(/(20\d{2})-(\d{1,2})-(\d{1,2})/);
+  const raw = String(value).trim();
+  const iso = raw.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
   if (iso) return iso[1] + "-" + iso[2].padStart(2,"0") + "-" + iso[3].padStart(2,"0");
-  const named = value.match(/(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ,]+(20\d{2})/);
-  if (named) {
-    const months = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
-    const month = months[named[2].slice(0,3).toLowerCase()];
-    if (month) return named[3] + "-" + month + "-" + named[1].padStart(2,"0");
-  }
-  const numeric = value.match(/(\d{1,2})[-/](\d{1,2})[-/](20\d{2})/);
+  const months = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+  const named = raw.match(/\b(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ,]+(20\d{2})\b/i);
+  if (named && months[named[2].slice(0,3).toLowerCase()]) return named[3] + "-" + months[named[2].slice(0,3).toLowerCase()] + "-" + named[1].padStart(2,"0");
+  const numeric = raw.match(/\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/);
   if (numeric) return numeric[3] + "-" + numeric[2].padStart(2,"0") + "-" + numeric[1].padStart(2,"0");
+  const shortDate = raw.match(/\b(\d{1,2})[-/](\d{1,2})\b/);
+  if (shortDate) {
+    const year = new Date().getFullYear();
+    return year + "-" + shortDate[2].padStart(2,"0") + "-" + shortDate[1].padStart(2,"0");
+  }
   return "";
 }
 
 function bulkNormalizeTime(value) {
   if (!value) return "";
-  const m = value.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  const m = String(value).match(/\b(\d{1,2}):(\d{2})\s*(AM|PM)?\b/i);
   if (!m) return "";
   let h = Number(m[1]);
   const mins = Number(m[2]);
   const ap = (m[3] || "").toUpperCase();
-  if (mins > 59 || h > 12 || h < 0) return "";
+  if (mins > 59 || h < 0 || h > (ap ? 12 : 23) || (ap && h < 1)) return "";
   if (ap === "PM" && h < 12) h += 12;
   if (ap === "AM" && h === 12) h = 0;
   return String(h).padStart(2,"0") + ":" + String(mins).padStart(2,"0");
 }
 
 function parseOneBulkBooking(block) {
-  const guest = bulkFindValue(block, ["customer","guest","guest name","passenger","passenger name","name"]);
-  const pickup = bulkFindValue(block, ["from","pickup","pickup location","pick up"]);
-  const dropoff = bulkFindValue(block, ["to","drop-off","dropoff","drop off","drop-off location","destination"]);
-  const flight = bulkFindValue(block, ["flight","flight number","flight no"]);
-  const transfer = bulkFindValue(block, ["transfer","transfer type","trip type","service type"]);
-  const rawDate = bulkFindValue(block, ["date","booking date","pickup date","travel date"]);
-  const rawTime = bulkFindValue(block, ["pickup time","pick up time","time","pickup"]);
-  const phone = bulkFindValue(block, ["phone","mobile","guest phone","contact"]);
-  const reference = bulkFindValue(block, ["reference","ref","booking ref","company reference"]);
+  const guest = bulkFindValue(block, ["customer","customer name","guest","guest name","passenger","passenger name","pax name","name"]);
+  const pickup = bulkFindValue(block, ["from","pickup location","pick up location","pickup","pick up","airport","origin"]);
+  const dropoff = bulkFindValue(block, ["to","drop-off","dropoff","drop off","drop-off location","destination","hotel"]);
+  const flight = bulkFindValue(block, ["flight","flight number","flight no","flight no.","flight details"]);
+  const transfer = bulkFindValue(block, ["transfer","transfer type","trip type","service type","booking type","journey"]);
+  const rawDate = bulkFindValue(block, ["date","booking date","pickup date","travel date","service date"]);
+  const rawTime = bulkFindValue(block, ["pickup time","pick up time","arrival time","departure time","service time","time"]);
+  const phone = bulkFindValue(block, ["phone","mobile","guest phone","contact","contact number","whatsapp"]);
+  const reference = bulkFindValue(block, ["reference","ref","booking ref","booking reference","company reference","confirmation"]);
+  const passengerCount = Number((bulkFindValue(block, ["passengers","passenger count","pax","pax count","no. of passengers"]) || "1").match(/\d+/)?.[0] || 1);
+  const specialInstructions = bulkFindValue(block, ["notes","remarks","special instructions","comments","requirements"]);
   let driverName = bulkFindValue(block, ["driver name","assigned driver"]);
   if (!driverName) {
     const driverMatch = block.match(/\bDriver\s+([A-Z][A-Za-z .'-]{1,50})(?=,|;|\r?$)/m);
     if (driverMatch && !/vehicle|details/i.test(driverMatch[1])) driverName = driverMatch[1].trim();
   }
-  const tripText = transfer.toLowerCase();
+  const tripText = (transfer + " " + block).toLowerCase();
   let tripType = "";
-  if (/depart|drop.?off|hotel to airport|hotel pickup/i.test(tripText)) tripType = "departure";
-  else if (/arriv|airport to hotel|airport pickup/i.test(tripText)) tripType = "arrival";
+  if (/departure|departing|drop.?off|hotel\s*(?:to|→)\s*airport|airport\s*drop/i.test(tripText)) tripType = "departure";
+  else if (/arrival|arriving|airport\s*(?:to|→)\s*hotel|airport\s*pickup/i.test(tripText)) tripType = "arrival";
   const vehicleText = (bulkFindValue(block, ["vehicle type","car type","vehicle category"]) || block.match(/\\b(SUV|Sedan|Van|Viano|Family Van)\\b/i)?.[0] || "Sedan").toLowerCase();
   const requiredVehicleType = /suv/i.test(vehicleText) ? "SUV" : /van|viano|family/i.test(vehicleText) ? "Van" : "Sedan";
   const date = bulkNormalizeDate(rawDate);
@@ -2080,6 +2086,8 @@ function parseOneBulkBooking(block) {
     guest_name: guest, guest_phone: phone, trip_type: tripType,
     pickup_location: pickup, dropoff_location: dropoff,
     flight_number: flight, booking_date: date, pickup_time: time,
+    passenger_count: Math.max(1, Math.min(50, passengerCount)),
+    special_instructions: specialInstructions,
     required_vehicle_type: requiredVehicleType,
     source_reference: reference, assigned_driver: assignedDriver,
     _driver_name: driverName, _errors: errors
