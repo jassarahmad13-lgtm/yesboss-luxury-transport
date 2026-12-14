@@ -52,3 +52,4 @@ jobs:
           test -s public/service-worker.js
           test -s supabase/functions/yesboss-send-push/index.ts
           test -s scripts/test-notification-sound.mjs
+          test -s scripts/test-realtime-performance.mjs
