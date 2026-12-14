@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v12-driver-leave";
+const CACHE_NAME = "yesboss-shell-v13-shift-aware-dispatch";
 const APP_SHELL = [
   "/",
   "/index.html",
