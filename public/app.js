@@ -276,6 +276,65 @@ function appStyles() {
     .yesboss-toast{backdrop-filter:blur(14px);background:rgba(27,43,55,.96);border:1px solid var(--yb-gold);border-radius:10px;padding:14px;margin-bottom:9px;box-shadow:0 8px 28px #0008;color:#fff}
     @media(max-width:700px){.container{margin:8px auto;padding:9px 10px 28px}.card{padding:15px;margin-bottom:12px}.topline{align-items:stretch;flex-direction:column;gap:8px}.topline>*,.topline button{width:100%}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:12px}.stat strong{font-size:clamp(21px,6vw,27px)}.quick-nav{margin-left:-2px;margin-right:-2px}.quick-nav button{min-height:44px}.brand-copy h1{font-size:21px}.brand-mark{width:42px;height:42px}th,td{white-space:nowrap;padding:9px}.header{padding-top:max(16px,env(safe-area-inset-top))}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+    /* YESBOSS 2026 premium graphite + electric blue design system */
+    :root{color-scheme:dark;--yb-bg:#101820;--yb-panel:#1b2732;--yb-panel2:#243441;--yb-line:#405463;--yb-accent:#38bdf8;--yb-accent-soft:#7dd3fc;--yb-gold:#38bdf8}
+    html,body{background:#101820!important;color:#f4f7fa!important}
+    body{background:radial-gradient(ellipse at 50% -12%,#344b5b 0%,#1b2b38 43%,#101820 100%)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    .header{position:relative;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;padding:16px clamp(14px,4vw,42px)!important;background:linear-gradient(110deg,#101820 0%,#243441 58%,#17232e 100%)!important;border-bottom:1px solid #38bdf866!important;box-shadow:0 10px 32px #0005!important}
+    .brand-lockup{display:flex;align-items:center;gap:13px;text-align:left}
+    .brand-mark{width:52px;height:52px;border:1.5px solid #38bdf8!important;border-radius:16px 6px 16px 6px;background:linear-gradient(145deg,#2a4252,#101820)!important;box-shadow:0 0 24px #38bdf822!important}
+    .brand-mark span{color:#e9f8ff!important;font-size:32px}
+    .brand-mark i{background:#38bdf8!important}
+    .brand-copy h1{color:#f4f8fb!important;letter-spacing:3.4px!important;font-size:24px}
+    .brand-copy p{color:#9fb8c8!important;letter-spacing:2px!important}
+    .brand-tagline{color:#9db4c2!important;text-align:right;font-size:10px;letter-spacing:1.8px}
+    .container{width:min(100%,1240px)!important;margin:22px auto!important;padding:14px clamp(12px,2.4vw,26px) 40px!important}
+    .card{background:linear-gradient(145deg,rgba(36,52,65,.96),rgba(24,36,47,.98))!important;border:1px solid #8aa3b522!important;border-radius:20px!important;padding:clamp(17px,2.3vw,26px)!important;box-shadow:0 14px 36px #0003!important;backdrop-filter:blur(14px)}
+    h2,h3,.card h2,.card h3{color:#eaf6fc!important}
+    .eyebrow{color:#7dd3fc!important;letter-spacing:2.2px!important}
+    .muted,.card .muted{color:#b2c2cc!important}
+    label{color:#dce8ef!important}
+    input,select,textarea{background:#101b24!important;border:1px solid #526978!important;border-radius:12px!important;color:#f6f9fb!important}
+    input:focus,select:focus,textarea:focus{border-color:#38bdf8!important;box-shadow:0 0 0 3px #38bdf822!important}
+    input::placeholder,textarea::placeholder{color:#8295a2!important}
+    button{background:linear-gradient(135deg,#7dd3fc,#159bd5)!important;color:#071923!important;border-radius:12px!important;box-shadow:0 5px 16px #0003!important}
+    button.secondary{background:linear-gradient(135deg,#344b5b,#243441)!important;color:#edf6fa!important;border:1px solid #607b8b!important}
+    button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+    .login-role-option{background:linear-gradient(145deg,#243441,#17232e)!important;border:1px solid #526978!important;border-radius:16px!important}
+    .login-role-option span{color:#7dd3fc!important}
+    .login-role-option.active{border-color:#38bdf8!important;background:linear-gradient(145deg,#294b60,#1a3445)!important;box-shadow:0 0 0 1px #38bdf844,0 8px 24px #0003!important}
+    .stat{background:linear-gradient(145deg,#2b4352,#1b2c38)!important;border:1px solid #38bdf844!important;border-radius:17px!important}
+    .stat span{color:#b9c9d2!important}.stat strong{color:#7dd3fc!important}
+    th{background:#263b49!important;color:#dff5ff!important}td{color:#e3edf2!important}
+    .message{background:#38bdf812!important;border-left:3px solid #38bdf8!important}
+    .empty-state{background:#172631!important;border-color:#526978!important}
+    .yesboss-toast{background:#1b2b37f5!important;border-color:#38bdf8!important}
+    .driver-category-grid button{background:linear-gradient(120deg,#29485b,#1a3445)!important;border-color:#557387!important}
+    .driver-category-grid button>span{color:#7dd3fc!important}
+    .yb-brand-experience{background:#07111a!important}
+    .yb-experience-scene{width:min(100%,1080px)!important;min-height:min(700px,92dvh)!important;border:1px solid #38bdf866!important;border-radius:26px!important;background:#101820!important;box-shadow:0 28px 90px #000a!important}
+    .yb-experience-copy h1,.yb-cinematic-copy h1{color:#f4f8fb!important}
+    .yb-experience-copy h1 span,.yb-cinematic-copy h1 span{color:#7dd3fc!important}
+    .yb-experience-mark{border-color:#38bdf8!important;color:#eaf8ff!important;box-shadow:0 0 36px #38bdf833!important}
+    .yb-experience-copy>p:not(.eyebrow){color:#d2e3ec!important}
+    .yb-experience-copy button{min-width:190px}
+    .yb-experience-close,.yb-skip-intro{background:#1b2d3a!important;border:1px solid #38bdf8!important;color:#eaf8ff!important}
+    .yb-role-line{color:#7dd3fc!important}
+    .yb-role-tagline{color:#d3e1e9!important}
+    .yb-intro-progress i{background:#38bdf8!important}
+    .yb-real-car-media{position:absolute;inset:0;z-index:0;overflow:hidden;background:#101820}
+    .yb-real-car-media:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07111a55 0%,#07111a25 38%,#07111add 100%)}
+    .yb-real-car-media img{width:100%;height:100%;object-fit:cover;object-position:center 55%;opacity:.88;filter:saturate(.82) contrast(1.08);animation:ybPhotoDrive 16s ease-in-out infinite alternate}
+    .yb-real-car-media.yb-postlogin-media img{animation-duration:19s;object-position:center 60%;filter:saturate(.75) contrast(1.12) brightness(.82)}
+    .yb-experience-copy,.yb-cinematic-copy{z-index:3;text-shadow:0 3px 18px #000b}
+    .yb-experience-copy{padding-top:38px}
+    .yb-cinematic-copy{padding-bottom:180px}
+    .yb-experience-road,.yb-road-lines,.yb-experience-car,.yb-car-window,.yb-car-wheel,.yb-cinematic-road,.yb-cinematic-horizon,.yb-fleet-car{display:none!important}
+    @keyframes ybPhotoDrive{from{transform:scale(1.02) translateX(-1.2%)}to{transform:scale(1.13) translateX(1.2%)}}
+    @media(max-width:700px){.header{flex-direction:column!important;align-items:center!important;padding:14px 12px!important}.brand-tagline{text-align:center!important}.brand-lockup{justify-content:center}.container{margin:8px auto!important}.yb-experience-scene{min-height:88dvh!important}.yb-experience-copy{padding:24px 12px 110px}.yb-cinematic-copy{padding:45px 12px 150px}}
+    @media(prefers-reduced-motion:reduce){.yb-real-car-media img{animation:none!important}}
+
   `;
   document.head.appendChild(style);
 }
@@ -300,9 +359,8 @@ function showBrandExperience() {
   layer.innerHTML = `
     <div class="yb-experience-scene">
       <button type="button" class="yb-experience-close" aria-label="Close welcome screen" onclick="document.getElementById('yesbossBrandExperience')?.remove()">×</button>
+      <div class="yb-real-car-media"><img src="https://images.pexels.com/videos/30787543/auto-car-city-fast-30787543.jpeg?auto=compress&dpr=1&h=750&w=1260" alt="Luxury car driving through a city" fetchpriority="high"></div>
       <div class="yb-experience-glow"></div>
-      <div class="yb-experience-road"><div class="yb-road-lines"></div></div>
-      <div class="yb-experience-car" aria-hidden="true"><div class="yb-car-window"></div><div class="yb-car-wheel one"></div><div class="yb-car-wheel two"></div></div>
       <div class="yb-experience-copy">
         <div class="yb-experience-mark">Y</div>
         <p class="eyebrow">PREMIUM MOBILITY · FLEET · CHAUFFEUR</p>
@@ -330,10 +388,8 @@ function showRoleWelcome(profile) {
     layer.className = "yb-brand-experience yb-postlogin";
     layer.innerHTML = `
       <div class="yb-experience-scene yb-cinematic-scene">
-        <div class="yb-experience-glow"></div><div class="yb-cinematic-horizon"></div>
-        <div class="yb-cinematic-road"><i></i><i></i><i></i></div>
-        <div class="yb-fleet-car yb-fleet-car-back" aria-hidden="true"></div>
-        <div class="yb-fleet-car yb-fleet-car-front" aria-hidden="true"><span></span><i></i><b></b></div>
+        <div class="yb-real-car-media yb-postlogin-media"><img src="https://images.pexels.com/videos/30787543/auto-car-city-fast-30787543.jpeg?auto=compress&dpr=1&h=750&w=1260" alt="YESBOSS luxury chauffeur car" loading="eager"></div>
+        <div class="yb-experience-glow"></div>
         <div class="yb-cinematic-copy">
           <div class="yb-experience-mark">Y</div><p class="eyebrow">LUXURY TRANSPORT LLC</p>
           <h1>YES<span>BOSS</span></h1><p class="yb-role-line">${copy[0]}</p>
