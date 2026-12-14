@@ -4192,10 +4192,10 @@ async function loadWhatsAppInbox() {
       ? '<input type="checkbox" class="whatsapp-inbox-select" value="' + escapeText(item.id) + '" aria-label="Select WhatsApp message from ' + escapeText(sender) + '">'
       : '<span class="muted">—</span>';
     const action = item.message_text
-      ? '<button type="button" onclick="sendWhatsAppToBulkImport(\\'' + item.id + '\\')">REVIEW AS BOOKING</button>'
+      ? '<button type="button" onclick="sendWhatsAppToBulkImport(\'' + item.id + '\')">REVIEW AS BOOKING</button>'
       : '<span class="muted">No text to import</span>';
     const reviewAction = item.processing_status === "pending"
-      ? '<button type="button" class="secondary" onclick="updateWhatsAppInboxStatus(\\'' + item.id + '\\',\\'reviewed\\')">MARK REVIEWED</button>'
+      ? '<button type="button" class="secondary" onclick="updateWhatsAppInboxStatus(\'' + item.id + '\',\'reviewed\')">MARK REVIEWED</button>'
       : '<span class="muted">—</span>';
     return '<tr><td>' + checkbox + '</td><td>' + escapeText(stamp) + '</td><td>' + escapeText(sender) + '</td><td>' + escapeText(text) + '</td><td>' + escapeText(item.message_type || "—") + '</td><td>' + escapeText(item.processing_status || "pending") + '</td><td>' + action + '<br>' + reviewAction + '</td></tr>';
   }).join("");
