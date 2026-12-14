@@ -22,12 +22,16 @@ const blocks = convert([
     "Vehicle Type": "SUV"
   },
   {
-    "Customer": "Another Guest",
-    "From": "DXB Terminal 3",
-    "To": "Downtown Dubai",
-    "Date": "14/12/2026",
-    "Time": "06:45 AM",
-    "Trip Type": "Departure"
+    "Guest Name": "Another Guest",
+    "Phone": "",
+    "Pickup Location": "DXB Terminal 3",
+    "Drop-off": "Downtown Dubai",
+    "Flight Number": "",
+    "Transfer Type": "Departure",
+    "Pickup Time": "06:45 AM",
+    "Booking Date": "14-Dec-2026",
+    "Reference": "",
+    "Vehicle Type": "Sedan"
   }
 ]);
 assert.equal(blocks.length, 2, "Each spreadsheet row must become one booking block.");
