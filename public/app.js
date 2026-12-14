@@ -3145,7 +3145,7 @@ async function loadBusinessReports() {
   statusRows.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
   driverRows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
   const { data, error } = await db.from("bookings")
-    .select("id, booking_reference, guest_name, customer_name, trip_type, booking_date, pickup_time, assigned_driver, status")
+    .select("id, booking_reference, guest_name, customer_name, trip_type, booking_date, pickup_time, assigned_driver, status, accepted_at, arrived_at, guest_received_at, completed_at")
     .gte("booking_date", start).lte("booking_date", end)
     .order("booking_date", { ascending: true }).order("pickup_time", { ascending: true });
   if (error) {
@@ -3184,6 +3184,58 @@ async function loadBusinessReports() {
   });
   const sortedWorkloads = [...workloads.entries()].sort((a,b) => b[1].total-a[1].total);
   driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(driverMap.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
+  const performanceRows = document.getElementById("reportPerformanceRows");
+  if (performanceRows) {
+    const metrics = new Map();
+    list.filter(b => b.assigned_driver).forEach(b => {
+      if (!metrics.has(b.assigned_driver)) metrics.set(b.assigned_driver, {
+        total: 0, completed: 0, cancelled: 0, punctual: 0, punctualMeasured: 0,
+        durationMinutes: 0, durationMeasured: 0
+      });
+      const m = metrics.get(b.assigned_driver);
+      m.total++;
+      if (b.status === "completed") m.completed++;
+      if (b.status === "cancelled") m.cancelled++;
+      if (b.arrived_at && b.booking_date && b.pickup_time) {
+        const scheduled = new Date(b.booking_date + "T" + String(b.pickup_time).slice(0,8) + "+04:00");
+        const actual = new Date(b.arrived_at);
+        if (!Number.isNaN(scheduled.getTime()) && !Number.isNaN(actual.getTime())) {
+          m.punctualMeasured++;
+          if (actual.getTime() <= scheduled.getTime() + 10 * 60 * 1000) m.punctual++;
+        }
+      }
+      if (b.status === "completed" && b.arrived_at && b.completed_at) {
+        const mins = (new Date(b.completed_at) - new Date(b.arrived_at)) / 60000;
+        if (Number.isFinite(mins) && mins >= 0 && mins <= 1440) {
+          m.durationMinutes += mins;
+          m.durationMeasured++;
+        }
+      }
+    });
+    const performance = [...metrics.entries()].sort((a,b) =>
+      (b[1].completed - a[1].completed) || (b[1].total - a[1].total)
+    );
+    performanceRows.innerHTML = performance.length ? performance.map(([id,m]) =>
+      '<tr><td>' + escapeText(driverMap.get(id) || "Driver") +
+      '</td><td>' + m.total +
+      '</td><td>' + m.completed +
+      '</td><td>' + m.cancelled +
+      '</td><td>' + (m.total ? Math.round(m.completed / m.total * 100) : 0) + '%' +
+      '</td><td>' + (m.punctualMeasured ? Math.round(m.punctual / m.punctualMeasured * 100) + '% (' + m.punctualMeasured + ')' : '—') +
+      '</td><td>' + (m.durationMeasured ? (m.durationMinutes / m.durationMeasured).toFixed(0) + ' min' : '—') +
+      '</td></tr>'
+    ).join("") : '<tr><td colspan="7">No driver performance data for this period.</td></tr>';
+    const punctualMeasured = performance.reduce((n, entry) => n + entry[1].punctualMeasured, 0);
+    const punctualTotal = performance.reduce((n, entry) => n + entry[1].punctual, 0);
+    const avgMeasured = performance.reduce((n, entry) => n + entry[1].durationMeasured, 0);
+    const avgMinutes = performance.reduce((n, entry) => n + entry[1].durationMinutes, 0);
+    const summary = document.getElementById("reportPerformanceSummary");
+    if (summary) summary.textContent =
+      "Punctual arrivals (within 10 minutes of scheduled pickup): " +
+      (punctualMeasured ? Math.round(punctualTotal / punctualMeasured * 100) + "% across " + punctualMeasured + " measured arrivals" : "not enough arrival timestamps") +
+      " · Average trip duration (arrival to completion): " +
+      (avgMeasured ? (avgMinutes / avgMeasured).toFixed(0) + " minutes across " + avgMeasured + " completed trips" : "not enough completed-trip timestamps") + ".";
+  }
   message.textContent = list.length + " booking(s) from " + start + " to " + end + ".";
 }
 
