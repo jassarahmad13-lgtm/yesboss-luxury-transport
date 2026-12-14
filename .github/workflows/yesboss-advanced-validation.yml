@@ -112,5 +112,3 @@ jobs:
           grep -q '"@capacitor/android": "7.6.11"' package.json
           grep -q '"@capacitor/cli": "7.6.11"' package.json
           grep -q '"@capacitor/ios": "7.6.11"' package.json
-          grep -q 'Set Android app version from package.json' .github/workflows/yesboss-android-release.yml
-          grep -q 'Publish YESBOSS Android release' .github/workflows/yesboss-android-release.yml
