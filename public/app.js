@@ -404,7 +404,7 @@ function appStyles() {
     .yb-experience-scene{position:relative;overflow:hidden;width:min(100%,900px);min-height:min(680px,92vh);border:1px solid #b99b6155;border-radius:26px;background:radial-gradient(ellipse at 50% 25%,#28485b 0%,#102536 42%,#050d17 100%);display:grid;place-items:center;text-align:center}
     .yb-experience-glow{position:absolute;width:65vw;height:65vw;max-width:520px;max-height:520px;border-radius:50%;background:#d8bd8610;filter:blur(25px);animation:ybPulse 4s ease-in-out infinite}
     .yb-experience-copy{position:relative;z-index:3;padding:30px 18px 150px}
-    .yb-experience-mark{width:82px;height:82px;margin:0 auto 24px;border:2px solid #d8bd86;border-radius:22px 7px 22px 7px;display:grid;place-items:center;color:#e8d2a6;font:700 58px Georgia,serif;box-shadow:0 0 40px #d8bd8630}
+    .yb-experience-mark{width:min(250px,78vw);height:64px;margin:0 auto 24px;border:2px solid #d8bd86;border-radius:16px;display:grid;place-items:center;color:#f4f8fb;font:900 25px/1 system-ui,sans-serif;letter-spacing:4px;box-shadow:0 0 40px #d8bd8630}
     .yb-experience-copy h1{font-size:clamp(28px,6vw,52px);letter-spacing:3px;margin:12px 0;color:#f4ead5}
     .yb-experience-copy h1 span{color:#dfc28d}
     .yb-experience-copy>p:not(.eyebrow){color:#c0d0da;letter-spacing:3px}
@@ -568,7 +568,7 @@ function appStyles() {
     .yb-motion-car em{position:absolute;left:4%;right:4%;bottom:15%;height:5px;border-radius:9px;background:#dff7ff;box-shadow:0 0 16px #7dd3fc}
     .yb-motion-light{position:absolute;z-index:1;left:50%;bottom:4%;width:75%;height:35%;transform:translateX(-50%);background:radial-gradient(ellipse,#7dd3fc38,transparent 68%);filter:blur(12px);animation:ybHeadlightPulse 2s ease-in-out infinite alternate}
     @keyframes ybSkyGlow{to{filter:brightness(1.35)}}@keyframes ybCityDrift{from{transform:translateX(0)}to{transform:translateX(-7%)}}@keyframes ybRoadFlow{to{transform:translate(-50%,160px)}}@keyframes ybCarCruise{from{transform:translate(-50%,5px) scale(.98)}to{transform:translate(-50%,-8px) scale(1.02)}}@keyframes ybHeadlightPulse{to{opacity:.8;transform:translateX(-50%) scale(1.18)}}
-    .yb-experience-mark{font-family:Georgia,serif!important;font-size:58px!important;font-weight:900!important;background:linear-gradient(145deg,#e8faff,#38bdf8 58%,#075985);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;border:2px solid #38bdf8!important;border-radius:18px!important}
+    .yb-experience-mark{font-family:system-ui,sans-serif!important;font-size:25px!important;font-weight:950!important;letter-spacing:4px!important;color:#eaf8ff!important;-webkit-text-fill-color:#eaf8ff!important;background:linear-gradient(100deg,#163b53,#0b1d2d)!important;border:2px solid #38bdf8!important;border-radius:16px!important}
     .yb-motion-scene-post .yb-motion-car{animation-duration:2.8s}
     @media(prefers-reduced-motion:reduce){.yb-motion-scene *{animation:none!important}}
 
@@ -622,7 +622,7 @@ function showBrandExperience() {
       <div class="yb-real-car-media"><div class="yb-motion-scene" aria-label="Animated luxury car driving through a city"><div class="yb-motion-sky"></div><div class="yb-motion-city"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="yb-motion-road"><b></b><b></b><b></b></div><div class="yb-motion-car"><span></span><i></i><i></i><em></em></div><div class="yb-motion-light"></div></div></div>
       <div class="yb-experience-glow"></div>
       <div class="yb-experience-copy">
-        <div class="yb-experience-mark">F</div>
+        <div class="yb-experience-mark">YESBOSS</div>
         <p class="eyebrow">PREMIUM MOBILITY · FLEET · CHAUFFEUR</p>
         <h1>WELCOME TO <span>YESBOSS</span></h1>
         <p>Luxury Transport LLC</p>
@@ -651,7 +651,7 @@ function showRoleWelcome(profile) {
         <div class="yb-real-car-media yb-postlogin-media"><div class="yb-motion-scene yb-motion-scene-post" aria-label="YESBOSS animated luxury chauffeur welcome"><div class="yb-motion-sky"></div><div class="yb-motion-city"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="yb-motion-road"><b></b><b></b><b></b></div><div class="yb-motion-car"><span></span><i></i><i></i><em></em></div><div class="yb-motion-light"></div></div></div>
         <div class="yb-experience-glow"></div>
         <div class="yb-cinematic-copy">
-          <div class="yb-experience-mark">F</div><p class="eyebrow">LUXURY TRANSPORT LLC</p>
+          <div class="yb-experience-mark">YESBOSS</div><p class="eyebrow">LUXURY TRANSPORT LLC</p>
           <h1>YES<span>BOSS</span></h1><p class="yb-role-line">${copy[0]}</p>
           <p class="yb-role-tagline">${copy[1]}</p><small>${copy[2]}</small>
         </div>
