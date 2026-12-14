@@ -345,7 +345,7 @@ function yesbossDate(value, timeValue) {
       const meridiem = dmy[7]?.toUpperCase();
       if (meridiem === "PM" && hour < 12) hour += 12;
       if (meridiem === "AM" && hour === 12) hour = 0;
-      return applyTime(year, Number(dmy[2]), Number(dmy[1]), hour, Number(dmy[5]), Number(dmy[6] || 0);
+      return applyTime(year, Number(dmy[2]), Number(dmy[1]), hour, Number(dmy[5]), Number(dmy[6] || 0));
     }
     return applyTime(year, Number(dmy[2]), Number(dmy[1]), 12, 0, 0);
   }
