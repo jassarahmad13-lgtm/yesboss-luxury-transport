@@ -1,0 +1,191 @@
+/* YESBOSS Operations Command Center — read-only operational intelligence. */
+(() => {
+  "use strict";
+
+  const ACTIVE_STATUSES = new Set(["pending", "assigned", "accepted", "arrived", "guest_received", "in_progress"]);
+  const SECTION_IDS = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  let lastSnapshot = null;
+  let loading = false;
+
+  const esc = (value) => typeof escapeText === "function"
+    ? escapeText(String(value ?? ""))
+    : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function localDate(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+  }
+
+  function install() {
+    if (!document.getElementById("officeOverview") || document.getElementById("yesbossOpsCenter")) return false;
+    const overview = document.getElementById("officeOverview");
+    const card = document.createElement("section");
+    card.className = "card";
+    card.id = "yesbossOpsCenter";
+    card.style.display = "none";
+    card.innerHTML = `
+      <div class="topline"><div><p class="eyebrow">LIVE OPERATIONS INTELLIGENCE</p><h2>Operations Command Center</h2><p class="muted">Upcoming dispatch risks, driver workload and fleet compliance in one view.</p></div><button type="button" class="secondary" id="ybOpsRefresh">↻ REFRESH</button></div>
+      <div class="stats" id="ybOpsStats">
+        <div class="stat"><span>Upcoming Trips · 24h</span><strong id="ybOpsUpcoming">—</strong></div>
+        <div class="stat"><span>Unassigned · 24h</span><strong id="ybOpsUnassigned">—</strong></div>
+        <div class="stat"><span>Overdue Active</span><strong id="ybOpsOverdue">—</strong></div>
+        <div class="stat"><span>Schedule Conflicts</span><strong id="ybOpsConflicts">—</strong></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Active Drivers</span><strong id="ybOpsDrivers">—</strong></div>
+        <div class="stat"><span>Active Fleet</span><strong id="ybOpsFleet">—</strong></div>
+        <div class="stat"><span>Compliance Due · 30d</span><strong id="ybOpsCompliance">—</strong></div>
+        <div class="stat"><span>Trips · Next 7d</span><strong id="ybOpsWeek">—</strong></div>
+      </div>
+      <h3>Dispatch Risk Queue</h3>
+      <div class="table-wrap"><table><thead><tr><th>Pickup</th><th>Reference</th><th>Guest</th><th>Driver</th><th>Risk</th></tr></thead><tbody id="ybOpsRiskRows"><tr><td colspan="5">Press refresh to analyse dispatch.</td></tr></tbody></table></div>
+      <h3>Driver Workload · Next 7 Days</h3>
+      <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Upcoming Trips</th><th>Active Trips</th></tr></thead><tbody id="ybOpsDriverRows"><tr><td colspan="3">Loading...</td></tr></tbody></table></div>
+      <h3>Fleet Compliance Watch</h3>
+      <div class="table-wrap"><table><thead><tr><th>Vehicle</th><th>Plate</th><th>Registration</th><th>Insurance</th><th>Alert</th></tr></thead><tbody id="ybOpsFleetRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+      <p class="message" id="ybOpsMessage">Operational analysis has not started.</p>
+      <div class="quick-nav"><button type="button" class="secondary" id="ybOpsBack">BACK TO DASHBOARD</button><button type="button" id="ybOpsExport">EXPORT RISK REPORT · CSV</button></div>
+    `;
+    overview.insertAdjacentElement("afterend", card);
+    const actions = document.querySelector(".dashboard-actions");
+    if (actions && !document.getElementById("ybOpsOpen")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "ybOpsOpen";
+      button.className = "secondary";
+      button.textContent = "⌁ OPERATIONS CONTROL";
+      button.addEventListener("click", open);
+      actions.appendChild(button);
+    }
+    document.getElementById("ybOpsRefresh").addEventListener("click", load);
+    document.getElementById("ybOpsBack").addEventListener("click", () => {
+      card.style.display = "none";
+      if (typeof showOfficeSection === "function") showOfficeSection("officeOverview");
+    });
+    document.getElementById("ybOpsExport").addEventListener("click", exportCsv);
+    return true;
+  }
+
+  function open() {
+    if (typeof isYesbossOffice === "function" && !isYesbossOffice()) return;
+    SECTION_IDS.forEach(id => { const node = document.getElementById(id); if (node) node.style.display = "none"; });
+    const card = document.getElementById("yesbossOpsCenter");
+    if (card) card.style.display = "";
+    if (typeof toggleOfficeMenu === "function") toggleOfficeMenu(false);
+    card?.scrollIntoView({behavior:"smooth",block:"start"});
+    load();
+  }
+
+  function timeOf(b) {
+    const raw = String(b.booking_date || "") + "T" + String(b.pickup_time || "00:00");
+    const value = new Date(raw);
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+
+  function labelOf(driver, profiles) {
+    const p = profiles.get(driver);
+    return p ? (p.full_name || p.driver_id || "Driver") : "Driver";
+  }
+
+  async function load() {
+    if (loading || (typeof isYesbossOffice === "function" && !isYesbossOffice())) return;
+    if (typeof db === "undefined") {
+      document.getElementById("ybOpsMessage").textContent = "Database connection is not available.";
+      return;
+    }
+    loading = true;
+    const message = document.getElementById("ybOpsMessage");
+    if (message) message.textContent = "Analysing live bookings, driver schedules and fleet compliance…";
+    try {
+      const today = localDate(0);
+      const yesterday = localDate(-1);
+      const horizon = localDate(30);
+      const week = localDate(7);
+      const [bookingResult, driverResult, vehicleResult] = await Promise.all([
+        db.from("bookings").select("id,booking_reference,guest_name,customer_name,booking_date,pickup_time,assigned_driver,assigned_vehicle_id,required_vehicle_type,status").gte("booking_date", yesterday).lte("booking_date", horizon).order("booking_date",{ascending:true}).order("pickup_time",{ascending:true}).limit(1500),
+        db.from("profiles").select("id,full_name,driver_id,is_active,role").eq("role","driver").eq("is_active",true),
+        db.from("vehicles").select("id,make_model,plate_number,vehicle_type,color,status,registration_expiry,insurance_expiry,driver_id").eq("status","active")
+      ]);
+      const errors = [bookingResult.error,driverResult.error,vehicleResult.error].filter(Boolean);
+      if (errors.length) throw new Error(errors.map(e=>e.message).join(" · "));
+      const bookings = bookingResult.data || [];
+      const drivers = driverResult.data || [];
+      const vehicles = vehicleResult.data || [];
+      const profileMap = new Map(drivers.map(d=>[d.id,d]));
+      const now = new Date();
+      const in24 = new Date(now.getTime()+24*60*60*1000);
+      const weekTrips = bookings.filter(b=>b.booking_date>=today && b.booking_date<=week && ACTIVE_STATUSES.has(String(b.status||"").toLowerCase()));
+      const upcoming24 = bookings.filter(b=>{const t=timeOf(b);return t && t>=now && t<=in24 && ACTIVE_STATUSES.has(String(b.status||"").toLowerCase());});
+      const unassigned24 = upcoming24.filter(b=>!b.assigned_driver);
+      const overdue = bookings.filter(b=>{const t=timeOf(b);return t && t<now && b.booking_date>=today && ACTIVE_STATUSES.has(String(b.status||"").toLowerCase());});
+      const scheduled = bookings.filter(b=>b.booking_date>=today && b.booking_date<=week && b.assigned_driver && ACTIVE_STATUSES.has(String(b.status||"").toLowerCase()));
+      const byDriver = new Map();
+      scheduled.forEach(b=>{const list=byDriver.get(b.assigned_driver)||[];list.push(b);byDriver.set(b.assigned_driver,list);});
+      const conflicts = [];
+      byDriver.forEach((list,driverId)=>{
+        list.sort((a,b)=>(timeOf(a)?.getTime()||0)-(timeOf(b)?.getTime()||0));
+        for(let i=1;i<list.length;i++){
+          const a=timeOf(list[i-1]), b=timeOf(list[i]);
+          if(a&&b&&list[i-1].booking_date===list[i].booking_date&&(b-a)<90*60*1000){
+            conflicts.push({booking:list[i],driver:labelOf(driverId,profileMap),gap:Math.max(0,Math.round((b-a)/60000))});
+          }
+        }
+      });
+      const due = [];
+      const todayStart = new Date(today+"T00:00:00");
+      const cutoff = new Date(todayStart.getTime()+30*86400000);
+      vehicles.forEach(v=>{
+        ["registration_expiry","insurance_expiry"].forEach(field=>{
+          if(!v[field]) return;
+          const d=new Date(v[field]+"T00:00:00");
+          if(!Number.isNaN(d.getTime())&&d<=cutoff) due.push({vehicle:v,field,date:v[field],expired:d<todayStart});
+        });
+      });
+      const riskItems = [];
+      unassigned24.forEach(b=>riskItems.push({b,risk:"UNASSIGNED",rank:1}));
+      overdue.forEach(b=>riskItems.push({b,risk:"PAST PICKUP TIME",rank:0}));
+      conflicts.forEach(c=>riskItems.push({b:c.booking,risk:"DRIVER GAP "+c.gap+" MIN",rank:2}));
+      const unique = new Map();
+      riskItems.sort((a,b)=>a.rank-b.rank).forEach(x=>unique.set(x.b.id,x));
+      const risks=[...unique.values()].slice(0,80);
+      document.getElementById("ybOpsUpcoming").textContent=upcoming24.length;
+      document.getElementById("ybOpsUnassigned").textContent=unassigned24.length;
+      document.getElementById("ybOpsOverdue").textContent=overdue.length;
+      document.getElementById("ybOpsConflicts").textContent=conflicts.length;
+      document.getElementById("ybOpsDrivers").textContent=drivers.length;
+      document.getElementById("ybOpsFleet").textContent=vehicles.length;
+      document.getElementById("ybOpsCompliance").textContent=due.length;
+      document.getElementById("ybOpsWeek").textContent=weekTrips.length;
+      document.getElementById("ybOpsRiskRows").innerHTML=risks.length?risks.map(x=>{
+        const b=x.b;const t=timeOf(b);
+        return "<tr><td>"+esc(t?t.toLocaleString():"—")+"</td><td>"+esc(b.booking_reference||b.id?.slice(0,8)||"—")+"</td><td>"+esc(b.guest_name||b.customer_name||"—")+"</td><td>"+esc(b.assigned_driver?labelOf(b.assigned_driver,profileMap):"Unassigned")+"</td><td class=\"status\">"+esc(x.risk)+"</td></tr>";
+      }).join(""):'<tr><td colspan="5">No dispatch risks detected in the current window.</td></tr>';
+      const workload=[...byDriver.entries()].map(([id,list])=>({id,name:labelOf(id,profileMap),total:list.length,active:list.filter(b=>["accepted","arrived","guest_received","in_progress"].includes(String(b.status||"").toLowerCase())).length})).sort((a,b)=>b.total-a.total);
+      document.getElementById("ybOpsDriverRows").innerHTML=workload.length?workload.map(x=>"<tr><td>"+esc(x.name)+"</td><td>"+x.total+"</td><td>"+x.active+"</td></tr>").join(""):'<tr><td colspan="3">No assigned upcoming trips.</td></tr>';
+      document.getElementById("ybOpsFleetRows").innerHTML=due.length?due.map(x=>"<tr><td>"+esc(x.vehicle.make_model||"Vehicle")+"</td><td>"+esc(x.vehicle.plate_number||"—")+"</td><td>"+esc(x.vehicle.registration_expiry||"—")+"</td><td>"+esc(x.vehicle.insurance_expiry||"—")+"</td><td class=\"status\">"+(x.expired?"EXPIRED":"DUE SOON")+" · "+esc(x.field.replace("_"," "))+"</td></tr>").join(""):'<tr><td colspan="5">No registration or insurance expiry due within 30 days.</td></tr>';
+      lastSnapshot={risks,bookings,drivers,vehicles,due,generatedAt:new Date().toISOString()};
+      message.textContent="Analysis complete · "+bookings.length+" bookings checked · refreshed "+new Date().toLocaleTimeString()+". Conflicts are flagged using a 90-minute planning buffer; verify real journey duration before changing assignments.";
+    } catch(error) {
+      if(message) message.textContent="Operations analysis failed: "+(error?.message||"Unknown error");
+      console.error("YESBOSS Operations Command Center:",error);
+    } finally { loading=false; }
+  }
+
+  function exportCsv() {
+    if(!lastSnapshot){alert("Refresh the Operations Command Center before exporting.");return;}
+    const rows=[["Pickup","Reference","Guest","Driver","Risk"]];
+    lastSnapshot.risks.forEach(x=>{const b=x.b;rows.push([b.booking_date+" "+(b.pickup_time||""),b.booking_reference||b.id,b.guest_name||b.customer_name||"",b.assigned_driver||"Unassigned",x.risk]);});
+    const csv=rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download="YESBOSS-Operations-Risk-Report-"+localDate()+".csv";a.click();URL.revokeObjectURL(url);
+  }
+
+  function boot() {
+    if (install()) return;
+    const observer=new MutationObserver(()=>{if(install())observer.disconnect();});
+    observer.observe(document.body,{childList:true,subtree:true});
+    setTimeout(()=>observer.disconnect(),30000);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
