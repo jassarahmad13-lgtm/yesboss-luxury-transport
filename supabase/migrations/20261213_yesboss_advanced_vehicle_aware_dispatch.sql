@@ -17,6 +17,9 @@ create index if not exists bookings_driver_schedule_idx on public.bookings (assi
   where status not in ('cancelled','completed','rejected');
 create index if not exists bookings_vehicle_schedule_idx on public.bookings (assigned_vehicle_id, booking_date, pickup_time)
   where status not in ('cancelled','completed','rejected');
+create unique index if not exists bookings_source_reference_unique
+  on public.bookings (lower(btrim(source_reference)))
+  where source_reference is not null and btrim(source_reference) <> '';
 
 create or replace function public.yesboss_bulk_create_bookings(p_bookings jsonb, p_auto_assign boolean default true)
 returns jsonb
@@ -27,7 +30,7 @@ as $function$
 declare
   v_item jsonb; v_name text; v_phone text; v_trip text; v_pickup text; v_dropoff text;
   v_flight text; v_reference text; v_date date; v_time time; v_required_vehicle text;
-  v_driver uuid; v_vehicle uuid; v_vehicle_type text; v_ref text; v_status text;
+  v_driver uuid; v_vehicle uuid; v_vehicle_type text; v_ref text; v_status text; v_existing_ref text;
   v_result jsonb := '[]'::jsonb; v_index integer := 0;
 begin
   if auth.uid() is null or not public.is_staff() then raise exception 'Active office access required'; end if;
@@ -56,6 +59,22 @@ begin
     end if;
     if v_trip not in ('arrival','departure') then raise exception 'Booking row % must specify Arrival or Departure', v_index; end if;
     if v_required_vehicle not in ('Sedan','SUV','Van') then raise exception 'Booking row % has an invalid vehicle requirement', v_index; end if;
+
+    -- A repeated WhatsApp forward must not create the same external booking twice.
+    v_existing_ref := null;
+    if v_reference is not null then
+      select b.booking_reference into v_existing_ref
+      from public.bookings b
+      where lower(btrim(b.source_reference)) = lower(btrim(v_reference))
+      limit 1;
+    end if;
+    if v_existing_ref is not null then
+      v_result := v_result || jsonb_build_array(jsonb_build_object(
+        'booking_reference',v_existing_ref,'source_reference',v_reference,
+        'required_vehicle_type',v_required_vehicle,'status','duplicate'
+      ));
+      continue;
+    end if;
 
     if v_driver is not null then
       select veh.id, veh.vehicle_type into v_vehicle, v_vehicle_type
