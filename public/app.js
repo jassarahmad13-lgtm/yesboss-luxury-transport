@@ -4013,8 +4013,6 @@ function scheduleYesbossRealtimeRefresh(key, refresh, delay = 300) {
   yesbossRealtimeRefreshTimers.set(key, timer);
 }
 function showYesbossToast(title, detail) {
-  // Realtime booking and inbox alerts use the same sound as foreground push alerts.
-  playYesbossNotificationSound();
   let host = document.getElementById("yesbossNotificationHost");
   if (!host) {
     host = document.createElement("div");
@@ -4044,29 +4042,35 @@ function setupBookingNotifications() {
       const ref = booking.booking_reference || "Booking";
       if (role === "driver") {
         if (payload.eventType === "INSERT" && booking.assigned_driver === currentUser.id) {
+          playYesbossNotificationSound();
           showYesbossToast("New booking assigned", ref + " has been assigned to you.");
           scheduleYesbossRealtimeRefresh("driver-bookings", loadDriverBookings);
         } else if (payload.eventType === "UPDATE" &&
           (payload.new?.assigned_driver === currentUser.id || payload.old?.assigned_driver === currentUser.id)) {
           if (payload.old?.assigned_driver !== payload.new?.assigned_driver &&
               payload.new?.assigned_driver === currentUser.id) {
-            showYesbossToast("Booking assigned", ref + " is now assigned to you.");
+            playYesbossNotificationSound();
+          showYesbossToast("Booking assigned", ref + " is now assigned to you.");
           } else if (payload.old?.status !== payload.new?.status) {
-            showYesbossToast("Booking update", ref + " status: " + (payload.new?.status || "updated"));
+            playYesbossNotificationSound();
+          showYesbossToast("Booking update", ref + " status: " + (payload.new?.status || "updated"));
           }
           scheduleYesbossRealtimeRefresh("driver-bookings", loadDriverBookings);
         }
       } else if (["admin", "manager", "staff"].includes(role)) {
         if (payload.eventType === "INSERT") {
+          playYesbossNotificationSound();
           showYesbossToast("New booking received", ref + " has entered the dispatch queue.");
           scheduleYesbossRealtimeRefresh("office-dashboard", refreshDashboard);
         } else if (payload.eventType === "UPDATE") {
           const assignedChanged = payload.old?.assigned_driver !== payload.new?.assigned_driver;
           const statusChanged = payload.old?.status !== payload.new?.status;
           if (assignedChanged && payload.new?.assigned_driver) {
-            showYesbossToast("Booking assigned", ref + " has been assigned to a driver.");
+            playYesbossNotificationSound();
+          showYesbossToast("Booking assigned", ref + " has been assigned to a driver.");
           } else if (statusChanged) {
-            showYesbossToast("Booking status updated", ref + " · " + (payload.new?.status || "updated"));
+            playYesbossNotificationSound();
+          showYesbossToast("Booking status updated", ref + " · " + (payload.new?.status || "updated"));
           }
           if (assignedChanged || statusChanged) refreshDashboard();
         }
@@ -4393,6 +4397,7 @@ function setupWhatsAppInboxRealtime() {
   yesbossWhatsAppChannel = db.channel("yesboss-whatsapp-inbox-" + currentUser.id)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "whatsapp_inbox" }, payload => {
       const item = payload.new || {};
+      playYesbossNotificationSound();
       showYesbossToast("New WhatsApp message", (item.contact_name || item.from_phone || "A customer") + " sent a new message.");
       const panel = document.getElementById("whatsappInboxCard");
       if (panel && panel.style.display !== "none") loadWhatsAppInbox();
