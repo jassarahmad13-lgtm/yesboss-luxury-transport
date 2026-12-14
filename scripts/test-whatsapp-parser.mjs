@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const appPath = new URL("../public/app.js", import.meta.url);
 const appSource = readFileSync(appPath, "utf8");
 const start = appSource.indexOf("function bulkFindValue(");
-const end = appSource.indexOf("function previewBulkBookings(", start);
+const end = appSource.indexOf("async function previewBulkBookings(", start);
 
 assert.notEqual(start, -1, "Bulk booking parser must exist.");
 assert.ok(end > start, "Bulk booking parser boundary must exist.");
