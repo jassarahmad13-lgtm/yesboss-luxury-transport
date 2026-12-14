@@ -2067,7 +2067,7 @@ function bulkDuplicateFingerprint(booking) {
   return [clean(booking.guest_name), clean(booking.booking_date), clean(booking.pickup_time).slice(0,5), clean(booking.pickup_location), clean(booking.dropoff_location)].join("|");
 }
 
-async function previewBulkBookings() {
+async function previewBulkBookings(preserveEdits = false) {
   const raw = document.getElementById("bulkBookingText")?.value || "";
   const message = document.getElementById("bulkBookingMessage");
   const preview = document.getElementById("bulkBookingPreview");
@@ -2077,7 +2077,7 @@ async function previewBulkBookings() {
   if (blocks.length > 100) { message.textContent = "Maximum 100 bookings per import."; button.disabled = true; return; }
   button.disabled = true;
   message.textContent = "Checking booking details and searching for duplicates...";
-  bulkParsedBookings = blocks.map(parseOneBulkBooking);
+  if (!preserveEdits || !bulkParsedBookings.length) bulkParsedBookings = blocks.map(parseOneBulkBooking);
   const validRows = bulkParsedBookings.filter(x => !x._errors.length);
   const batchReferences = new Set();
   const batchFingerprints = new Set();
@@ -2121,16 +2121,34 @@ async function previewBulkBookings() {
     <p><strong>${bulkParsedBookings.length} booking(s) detected.</strong> ${readyCount} ready · ${invalidCount} need correction · ${duplicateCount} duplicate(s) will be skipped.</p>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Guest</th><th>Pickup → Drop-off</th><th>Date / Time</th><th>Vehicle</th><th>Driver</th><th>Validation</th></tr></thead>
     <tbody>${bulkParsedBookings.map((b,i) => `
-      <tr><td>${i+1}</td><td>${escapeText(b.guest_name || "—")}</td>
-      <td>${escapeText(b.pickup_location || "—")} → ${escapeText(b.dropoff_location || "—")}</td>
-      <td>${escapeText(b.booking_date || "—")} / ${escapeText(b.pickup_time || "—")}</td>
+      <tr><td>${i+1}</td><td><input aria-label="Guest name" data-bulk-edit="${i}" data-bulk-field="guest_name" value="${escapeText(b.guest_name || "")}"></td>
+      <td><input aria-label="Pickup" data-bulk-edit="${i}" data-bulk-field="pickup_location" value="${escapeText(b.pickup_location || "")}"><input aria-label="Drop-off" data-bulk-edit="${i}" data-bulk-field="dropoff_location" value="${escapeText(b.dropoff_location || "")}"></td>
+      <td><input aria-label="Date YYYY-MM-DD" data-bulk-edit="${i}" data-bulk-field="booking_date" value="${escapeText(b.booking_date || "")}"><input aria-label="Time HH:MM" data-bulk-edit="${i}" data-bulk-field="pickup_time" value="${escapeText(b.pickup_time || "")}"></td>
       <td>${escapeText(b.required_vehicle_type || "Sedan")}</td>
       <td>${escapeText(b._driver_name || (document.getElementById("bulkAutoAssign").checked ? "Auto assign" : "Unassigned"))}</td>
-      <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : b._duplicate_reason ? '<span class="muted">DUPLICATE · ' + escapeText(b._duplicate_reason) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+      <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : b._duplicate_reason ? '<span class="muted">DUPLICATE · ' + escapeText(b._duplicate_reason) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div><button type="button" onclick="recheckEditedBulkBookings()">RECHECK EDITED BOOKINGS</button>`;
   button.disabled = invalidCount > 0 || readyCount === 0;
   message.textContent = invalidCount ? "Correct rows with errors, then preview again. Duplicate rows will be skipped." : readyCount === 0 ? "No new bookings to import. All valid rows are duplicates." : "Duplicate check complete. " + readyCount + " new booking(s) are ready to import.";
 }
 
+async function recheckEditedBulkBookings() {
+  for (const input of document.querySelectorAll("[data-bulk-edit]")) {
+    const index = Number(input.getAttribute("data-bulk-edit"));
+    const field = input.getAttribute("data-bulk-field");
+    if (Number.isInteger(index) && bulkParsedBookings[index] && field) bulkParsedBookings[index][field] = input.value.trim();
+  }
+  for (const booking of bulkParsedBookings) {
+    booking._errors = [];
+    if (!booking.guest_name) booking._errors.push("Guest name missing");
+    if (!booking.pickup_location) booking._errors.push("From / pickup missing");
+    if (!booking.dropoff_location) booking._errors.push("To / drop-off missing");
+    if (!/^20\\d{2}-\\d{2}-\\d{2}$/.test(booking.booking_date || "")) booking._errors.push("Date must be YYYY-MM-DD");
+    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(booking.pickup_time || "")) booking._errors.push("Time must be 24-hour HH:MM");
+    if (!["arrival","departure"].includes(String(booking.trip_type || "").toLowerCase())) booking._errors.push("Transfer must be Arrival or Departure");
+    booking._duplicate_reason = "";
+  }
+  await previewBulkBookings(true);
+}
 async function importBulkBookings() {
   const message = document.getElementById("bulkBookingMessage");
   const button = document.getElementById("bulkImportButton");
