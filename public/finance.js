@@ -67,6 +67,26 @@ async function saveMaintenanceRecord(event){
 }
 
 
+
+/* Shared XLSX export helper used by booking, finance and payroll reports. */
+function yesbossExportExcel(filename, sheetName, columns, rows) {
+  if (!window.XLSX || !Array.isArray(columns) || !Array.isArray(rows)) {
+    alert("Excel export is unavailable. Check your internet connection and reload YESBOSS.");
+    return;
+  }
+  const safeRows = rows.map(row => columns.map((_, index) => {
+    const value = row[index];
+    return value === null || value === undefined ? "" : value;
+  }));
+  const worksheet = window.XLSX.utils.aoa_to_sheet([columns, ...safeRows]);
+  worksheet["!cols"] = columns.map((column, index) => ({
+    wch: Math.min(34, Math.max(String(column).length + 2, ...safeRows.slice(0,100).map(row => String(row[index] ?? "").length + 2)))
+  }));
+  const workbook = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(workbook, worksheet, String(sheetName || "Report").slice(0,31));
+  window.XLSX.writeFile(workbook, filename, { compression: true });
+}
+
 /* Admin-only monthly driver payroll and salary register. */
 let yesbossPayrollRows = [];
 let yesbossPayrollDrivers = [];
