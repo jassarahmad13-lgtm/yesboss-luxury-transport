@@ -89,10 +89,23 @@ jobs:
           set -euo pipefail
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/yesboss-release.jks"
           test -s "$RUNNER_TEMP/yesboss-release.jks"
+      - name: Detect release key alias
+        id: release-key
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEY_ALIAS="$(keytool -list -v -keystore "$RUNNER_TEMP/yesboss-release.jks" -storepass "$STORE_PASSWORD" | awk -F': ' '/Alias name:/{print $2; exit}')"
+          if [ -z "$KEY_ALIAS" ]; then
+            echo "::error::No key alias was found in the configured Android release keystore."
+            exit 1
+          fi
+          echo "alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
+          echo "Release signing key alias detected."
       - name: Build signed Android release APK
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: yesboss-release
+          KEY_ALIAS: ${{ steps.release-key.outputs.alias }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
