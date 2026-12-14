@@ -337,9 +337,9 @@ function yesbossDate(value, timeValue) {
       if (timeMatch[4]?.toUpperCase() === "AM" && hour === 12) hour = 0;
     }
     if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return null;
-    const utc = new Date(Date.UTC(year, month - 1, day, hour - 4, minute, second));
-    if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) return null;
-    return utc.toISOString();
+    const dubaiWallTime = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+    if (dubaiWallTime.getUTCFullYear() !== year || dubaiWallTime.getUTCMonth() !== month - 1 || dubaiWallTime.getUTCDate() !== day) return null;
+    return new Date(dubaiWallTime.getTime() - 4 * 60 * 60 * 1000).toISOString();
   };
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
     return applyTime(value.getUTCFullYear(), value.getUTCMonth() + 1, value.getUTCDate(),
