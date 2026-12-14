@@ -4077,10 +4077,10 @@ async function loadWhatsAppInbox() {
     const sender = (item.contact_name ? item.contact_name + " · " : "") + (item.from_phone || "");
     const text = item.message_text || ("[" + (item.message_type || "message") + " message]");
     const action = item.message_text
-      ? '<button type="button" onclick="sendWhatsAppToBulkImport(\\'' + item.id + '\\')">REVIEW AS BOOKING</button>'
+      ? '<button type="button" onclick="sendWhatsAppToBulkImport(\'' + item.id + '\')">REVIEW AS BOOKING</button>'
       : '<span class="muted">No text to import</span>';
     const reviewAction = item.processing_status === "pending"
-      ? '<button type="button" class="secondary" onclick="updateWhatsAppInboxStatus(\\'' + item.id + '\\',\\'reviewed\\')">MARK REVIEWED</button>'
+      ? '<button type="button" class="secondary" onclick="updateWhatsAppInboxStatus(\'' + item.id + '\',\'reviewed\')">MARK REVIEWED</button>'
       : '<span class="muted">—</span>';
     return '<tr><td>' + escapeText(stamp) + '</td><td>' + escapeText(sender) + '</td><td>' + escapeText(text) + '</td><td>' + escapeText(item.message_type || "—") + '</td><td>' + escapeText(item.processing_status || "pending") + '</td><td>' + action + '<br>' + reviewAction + '</td></tr>';
   }).join("");
