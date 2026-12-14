@@ -4568,12 +4568,10 @@ async function sendSelectedWhatsAppToBulkImport() {
     let text = String(item.message_text || "").trim();
     if (!text) return "";
     if (!bulkFindValue(text, ["customer","guest","guest name","passenger","passenger name","name"]) && item.contact_name) {
-      text = "Customer: " + item.contact_name + "
-" + text;
+      text = "Customer: " + item.contact_name + "\n" + text;
     }
     if (!bulkFindValue(text, ["phone","mobile","guest phone","contact"]) && item.from_phone) {
-      text = "Phone: " + item.from_phone + "
-" + text;
+      text = "Phone: " + item.from_phone + "\n" + text;
     }
     if (!bulkFindValue(text, ["reference","ref","booking ref","company reference"])) {
       text = "Reference: WA-" + item.id + "\n" + text;
