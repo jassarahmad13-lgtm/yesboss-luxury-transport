@@ -1463,6 +1463,7 @@ async function showDashboard(profile) {
         <div class="stats"><div class="stat"><span>Income (AED)</span><strong id="ledgerIncome">0.00</strong></div><div class="stat"><span>Outgoing (AED)</span><strong id="ledgerOutgoing">0.00</strong></div><div class="stat"><span>Net (AED)</span><strong id="ledgerNet">0.00</strong></div></div>
         <div class="form-grid"><div><label>From</label><input id="ledgerStart" type="date"></div><div><label>To</label><input id="ledgerEnd" type="date"></div><div><button type="button" onclick="loadFinanceLedger()">FILTER</button><button class="secondary" type="button" id="ledgerExport">EXPORT EXCEL</button></div></div>
         <p class="muted" id="ledgerMessage">Income, bills, refunds and driver payouts.</p>
+        <p class="muted">Fuel logs and vehicle maintenance records are automatically included in this ledger. Do not enter the same fuel or maintenance payment again as a manual finance entry, or totals may be duplicated.</p>
         <h3>Add Income / Bill / Payment</h3>
         <form id="ledgerForm" onsubmit="saveFinanceTransaction(event)">
           <div class="form-grid"><div><label>Date *</label><input id="ledgerDate" type="date" required></div><div><label>Type *</label><select id="ledgerType"><option value="income">Income</option><option value="bill">Bill / Company Expense</option><option value="driver_payout">Driver Payout</option><option value="refund">Refund</option><option value="other">Other</option></select></div></div>
