@@ -1420,6 +1420,9 @@ Date: 13-DEC-2026"></textarea>
       <div class="card" id="bookingFormCard" style="display:none">
         <div class="topline"><div><h3>Create New Booking</h3><p class="muted">Enter passenger and trip information.</p></div><button class="secondary" type="button" onclick="closeBookingForm()">CLOSE</button></div>
         <form id="bookingForm">
+          <label for="bookingCustomerId">Saved Customer (Optional)</label>
+          <select id="bookingCustomerId" onchange="applyCRMCustomerToBooking()"><option value="">New / Walk-in Customer</option></select>
+          <p class="muted">Choose an existing CRM customer to connect this booking with their history.</p>
           <label>Guest Name *</label>
           <input id="guestName" type="text" required placeholder="Enter guest name">
 
@@ -1817,6 +1820,7 @@ async function createBooking(event) {
 
   const guestName = document.getElementById("guestName").value.trim();
   const guestPhone = document.getElementById("guestPhone").value.trim();
+  const customerId = document.getElementById("bookingCustomerId")?.value || null;
   const tripType = document.getElementById("tripType").value;
   const pickup = document.getElementById("pickupLocation").value.trim();
   const dropoff = document.getElementById("dropoffLocation").value.trim();
@@ -1865,6 +1869,7 @@ async function createBooking(event) {
     customer_name: guestName,
     guest_name: guestName,
     guest_phone: guestPhone || null,
+    customer_id: customerId,
     trip_type: tripType,
     booking_type: tripType,
     pickup_location: pickup,
