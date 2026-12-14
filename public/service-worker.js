@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v9-fleet-compliance";
+const CACHE_NAME = "yesboss-shell-v10-smart-dispatch";
 const APP_SHELL = [
   "/",
   "/index.html",
