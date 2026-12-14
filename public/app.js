@@ -541,7 +541,7 @@ function showSignup(message = "") {
         <label>Email Address *</label><input id="signupEmail" type="email" required placeholder="Your email">
         <label>Create Password *</label><input id="signupPassword" type="password" minlength="8" required placeholder="At least 8 characters">
         <label>Account Type *</label>
-        <select id="signupRole" required><option value="customer">Customer</option><option value="manager">Office / Manager</option><option value="driver">Driver</option></select>
+        <select id="signupRole" required><option value="customer">Customer</option><option value="manager">Office / Manager</option><option value="staff">Office Staff</option><option value="driver">Driver</option></select>
         <button class="full" type="submit" id="signupButton">REGISTER ACCOUNT</button>
       </form>
       <p class="message" id="signupMessage">${escapeText(message)}</p>
@@ -558,7 +558,7 @@ async function registerCompanyAccount(event) {
   const email = document.getElementById("signupEmail").value.trim();
   const password = document.getElementById("signupPassword").value;
   const requestedRole = document.getElementById("signupRole").value;
-  if (!fullName || !email || password.length < 8 || !["manager","driver","customer"].includes(requestedRole)) {
+  if (!fullName || !email || password.length < 8 || !["manager","staff","driver","customer"].includes(requestedRole)) {
     message.textContent = "Enter valid details. Password must be at least 8 characters.";
     return;
   }
@@ -598,7 +598,7 @@ async function handleUnapprovedAccount(user) {
   const metadata = user?.user_metadata || {};
   const requestedRole = metadata.yesboss_requested_role;
   const fullName = metadata.full_name;
-  if (["manager","driver","customer"].includes(requestedRole) && fullName) {
+  if (["manager","staff","driver","customer"].includes(requestedRole) && fullName) {
     await createOwnAccessRequest(user, fullName, requestedRole);
     return;
   }
@@ -761,7 +761,7 @@ async function loadUserProfile(user) {
     return;
   }
 
-  if (!["admin", "manager"].includes(role)) {
+  if (!["admin", "manager", "staff"].includes(role) {
     showLogin("Access denied.");
     return;
   }
@@ -875,7 +875,7 @@ function toggleOfficeMenu(force) {
   backdrop.classList.toggle("open", shouldOpen);
 }
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","fleetIntegrationsCard","staffManagement","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -984,6 +984,8 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
         <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
         <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
+        <button onclick="showOfficeSection('fleetIntegrationsCard');loadFleetIntegrations()">⇄ <span>Uber · Yango · Bolt · Salik</span></button>
+        <button onclick="showOfficeSection('staffManagement');loadOfficeStaff()">♙ <span>Staff & HR Management</span></button>
         ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('payrollManagement');loadDriverPayroll()">▣ <span>Driver Salary Sheet</span></button><button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
         <button class="office-sidebar-logout" onclick="logoutUser()">↪ <span>Logout</span></button>
       </aside>
@@ -1177,6 +1179,49 @@ async function showDashboard(profile) {
         <div class="topline"><h3>Monthly Salary Register</h3><button type="button" class="secondary" onclick="exportDriverPayroll()">EXPORT EXCEL</button></div>
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Basic</th><th>Commission</th><th>Bonus</th><th>Deductions</th><th>Advance</th><th>Net Salary</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody id="payrollRows"><tr><td colspan="10">Select a month.</td></tr></tbody></table></div>
       </div>` : ''}
+      <div class="card" id="staffManagement">
+        <div class="topline"><div><p class="eyebrow">HUMAN RESOURCES</p><h3>Office Staff Management</h3><p class="muted">Office Staff accounts require admin approval. Staff can be registered from Create Company Account.</p></div><button class="secondary" type="button" onclick="loadOfficeStaff()">REFRESH STAFF</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Mobile</th><th>Status</th></tr></thead><tbody id="officeStaffRows"><tr><td colspan="4">Loading staff...</td></tr></tbody></table></div>
+        <hr><h4>Staff Attendance</h4>
+        <div class="form-grid"><div><label>Staff Member</label><select id="staffAttendancePerson"><option value="">Select staff</option></select></div><div><label>Date</label><input id="staffAttendanceDate" type="date"></div><div><label>Status</label><select id="staffAttendanceStatus"><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="off">Off</option><option value="leave">Leave</option></select></div></div>
+        <div class="form-grid"><div><label>Clock In</label><input id="staffClockIn" type="time"></div><div><label>Clock Out</label><input id="staffClockOut" type="time"></div></div>
+        <label>Notes</label><input id="staffAttendanceNotes" maxlength="300"><button type="button" onclick="saveStaffAttendance()">SAVE STAFF ATTENDANCE</button><p class="message" id="staffAttendanceMessage"></p>
+        <div class="table-wrap"><table><thead><tr><th>Staff</th><th>Date</th><th>Status</th><th>Clock In</th><th>Clock Out</th><th>Notes</th></tr></thead><tbody id="staffAttendanceRows"><tr><td colspan="6">Select a date.</td></tr></tbody></table></div>
+        \${String(profile.role || "").toLowerCase() !== "staff" ? \`
+        <hr><h4>Staff Monthly Payroll</h4>
+        <div class="form-grid"><div><label>Month</label><input id="staffPayrollMonth" type="month"></div><div><label>Staff Member</label><select id="staffPayrollPerson"><option value="">Select staff</option></select></div></div>
+        <div class="form-grid"><div><label>Basic Salary AED</label><input id="staffPayrollBasic" type="number" min="0" step="0.01" value="0"></div><div><label>Bonus AED</label><input id="staffPayrollBonus" type="number" min="0" step="0.01" value="0"></div><div><label>Deductions AED</label><input id="staffPayrollDeductions" type="number" min="0" step="0.01" value="0"></div></div>
+        <div class="form-grid"><div><label>Advance AED</label><input id="staffPayrollAdvances" type="number" min="0" step="0.01" value="0"></div><div><label>Paid AED</label><input id="staffPayrollPaid" type="number" min="0" step="0.01" value="0"></div><div><label>Net Payable AED</label><strong id="staffPayrollNet">0.00</strong></div></div>
+        <label>Payroll Notes</label><input id="staffPayrollNotes" maxlength="500"><button type="button" onclick="saveStaffPayroll()">SAVE STAFF PAYROLL</button><p class="message" id="staffPayrollMessage"></p>
+        <div class="table-wrap"><table><thead><tr><th>Staff</th><th>Month</th><th>Net Payable</th><th>Paid</th><th>Balance</th></tr></thead><tbody id="staffPayrollRows"><tr><td colspan="5">Select month.</td></tr></tbody></table></div>\` : ""}
+      </div>
+
+      <div class="card" id="fleetIntegrationsCard">
+        <div class="topline"><div><p class="eyebrow">FLEET ACCOUNTS · SETTLEMENTS</p><h3>Ride Platforms, Salik & Fuel Imports</h3><p class="muted">Import official CSV/XLSX statements and reconcile every trip, toll and refuel against the YESBOSS driver and vehicle register.</p></div><button class="secondary" type="button" onclick="loadFleetIntegrations()">REFRESH DATA</button></div>
+        <div class="stats">
+          <div class="stat"><span>Uber Net (AED)</span><strong id="platformUberTotal">0.00</strong></div>
+          <div class="stat"><span>Yango Net (AED)</span><strong id="platformYangoTotal">0.00</strong></div>
+          <div class="stat"><span>Bolt Net (AED)</span><strong id="platformBoltTotal">0.00</strong></div>
+          <div class="stat"><span>Salik + Fuel (AED)</span><strong id="fleetTollFuelTotal">0.00</strong></div>
+        </div>
+        <hr><h4>Uber / Yango / Bolt Earnings Import</h4>
+        <p class="muted">Download the trip/earnings CSV or Excel report from each fleet portal, choose its platform, then import. The system matches driver and plate where possible and prevents re-importing the same trip ID.</p>
+        <div class="form-grid"><div><label>Platform</label><select id="platformImportType"><option value="uber">Uber</option><option value="yango">Yango</option><option value="bolt">Bolt</option></select></div><div><label>Platform Statement (.csv / .xlsx)</label><input id="platformImportFile" type="file" accept=".csv,.xlsx,.xls"></div></div>
+        <button type="button" onclick="importPlatformStatement()">IMPORT PLATFORM REPORT</button><button type="button" class="secondary" onclick="downloadPlatformTemplate()">DOWNLOAD TEMPLATE</button><p class="message" id="platformImportMessage"></p>
+        <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Date</th><th>Trip ID</th><th>Driver</th><th>Plate</th><th>Gross</th><th>Commission</th><th>Net</th></tr></thead><tbody id="platformImportRows"><tr><td colspan="8">No imported platform trips yet.</td></tr></tbody></table></div>
+        <hr><h4>Dubai Salik Toll Import</h4>
+        <p class="muted">Import your Salik trip history / transaction statement. It should include transaction ID, date/time, plate, toll gate and amount. Salik trips are saved vehicle-wise and duplicate transaction IDs are skipped.</p>
+        <label>Salik Statement (.csv / .xlsx)</label><input id="salikImportFile" type="file" accept=".csv,.xlsx,.xls">
+        <button type="button" onclick="importSalikStatement()">IMPORT SALIK TRANSACTIONS</button><button type="button" class="secondary" onclick="downloadSalikTemplate()">DOWNLOAD TEMPLATE</button><p class="message" id="salikImportMessage"></p>
+        <div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Plate</th><th>Toll Gate</th><th>Direction</th><th>Amount AED</th><th>Reference</th></tr></thead><tbody id="salikImportRows"><tr><td colspan="6">No Salik transactions yet.</td></tr></tbody></table></div>
+        <hr><h4>Fuel / ENOC Link / ENOC ViP / ADNOC Import</h4>
+        <p class="muted">Import fuel-card or ENOC Link transaction reports with date, vehicle plate, litres, amount and transaction reference. Fuel logs also remain available for manual entry in Income, Fuel & Maintenance.</p>
+        <div class="form-grid"><div><label>Fuel Provider</label><select id="fuelImportProvider"><option value="enoc_link">ENOC Link</option><option value="enoc_vip">ENOC ViP / EFI</option><option value="adnoc">ADNOC</option><option value="eppco">EPPCO</option><option value="other">Other</option></select></div><div><label>Fuel Statement (.csv / .xlsx)</label><input id="fuelImportFile" type="file" accept=".csv,.xlsx,.xls"></div></div>
+        <button type="button" onclick="importFuelStatement()">IMPORT FUEL REPORT</button><button type="button" class="secondary" onclick="downloadFuelTemplate()">DOWNLOAD TEMPLATE</button><p class="message" id="fuelImportMessage"></p>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Provider</th><th>Plate</th><th>Litres</th><th>Amount AED</th><th>Reference</th></tr></thead><tbody id="fuelImportRows"><tr><td colspan="6">No imported fuel transactions yet.</td></tr></tbody></table></div>
+        <p class="muted">Provider API status: file-based import is ready. Direct Salik / ENOC Link / ride-platform API sync requires provider-issued API access and approved credentials; no passwords are stored in this app.</p>
+      </div>
+
       <div class="card" id="peopleOperations">
         <div class="topline"><div><p class="eyebrow">HUMAN RESOURCES · OPERATIONS</p><h3>Driver Shifts, Attendance & Leave</h3><p class="muted">Plan shifts, record daily attendance and review leave requests.</p></div><button class="secondary" type="button" onclick="loadPeopleOperations()">REFRESH</button></div>
         <h4>Schedule a Driver Shift</h4>
@@ -3647,7 +3692,7 @@ function setupBookingNotifications() {
 
 /* YESBOSS Driver Management */
 function isYesbossOffice() {
-  return ["admin", "manager"].includes(String(currentProfile?.role || "").toLowerCase()) &&
+  return ["admin", "manager", "staff"].includes(String(currentProfile?.role || "").toLowerCase()) &&
     currentProfile?.is_active === true;
 }
 
