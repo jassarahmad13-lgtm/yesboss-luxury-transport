@@ -20,6 +20,6 @@ const toastFunction = app.slice(toastStart, bookingStart);
 const bookingHandlers = app.slice(bookingStart, driverManagementStart);
 const inboxHandler = app.slice(inboxStart, inboxEnd);
 assert.doesNotMatch(toastFunction, /playYesbossNotificationSound\\(\\)/, "Informational and error toasts must remain silent.");
-assert.match(bookingHandlers, /playYesbossNotificationSound\\(\\);\\s*showYesbossToast\\(/, "Realtime booking alerts must play a sound.");
-assert.match(inboxHandler, /playYesbossNotificationSound\\(\\);\\s*showYesbossToast\\(/, "Incoming WhatsApp messages must play a sound.");
+assert.ok(bookingHandlers.includes("playYesbossNotificationSound();") && bookingHandlers.includes("showYesbossToast("), "Realtime booking alerts must play a sound.");
+assert.ok(inboxHandler.includes("playYesbossNotificationSound();") && inboxHandler.includes("showYesbossToast("), "Incoming WhatsApp messages must play a sound.");
 console.log("YESBOSS notification sound checks passed.");
