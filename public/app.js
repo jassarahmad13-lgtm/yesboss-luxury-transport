@@ -976,7 +976,7 @@ async function showDashboard(profile) {
         <div class="office-menu-group">FLEET & PEOPLE</div>
         <button onclick="showOfficeSection('addDriverAccountCard')">♙ <span>Driver Accounts</span></button>
         ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('driverManagement')">♙ <span>All Drivers & Profiles</span></button>` : ''}
-        <button onclick="showOfficeSection('vehicleManagement')">◇ <span>Vehicles / Fleet</span></button>
+        <button onclick="showOfficeSection('vehicleManagement');loadVehicles()">◇ <span>Vehicles / Fleet</span></button>
         <button onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ <span>Live Driver Location</span></button>
         <div class="office-menu-group">MANAGEMENT</div>
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
@@ -1178,6 +1178,17 @@ async function showDashboard(profile) {
           <h3>Vehicle Management</h3>
           <button class="secondary" type="button" onclick="loadVehicles()">REFRESH VEHICLES</button>
         </div>
+        <section class="card" style="margin:14px 0;background:#172631;border-color:#38bdf855">
+          <div class="topline"><div><p class="eyebrow">FLEET CONTROL CENTRE</p><h3>Compliance & Service Alerts</h3><p class="muted">Registration, insurance and preventive maintenance visibility.</p></div><button class="secondary" type="button" onclick="loadFleetCompliance()">REFRESH ALERTS</button></div>
+          <div class="stats" id="fleetComplianceStats">
+            <div class="stat"><span>Fleet Vehicles</span><strong id="fleetTotalCount">—</strong></div>
+            <div class="stat"><span>Expired Documents</span><strong id="fleetExpiredCount">—</strong></div>
+            <div class="stat"><span>Due Within 30 Days</span><strong id="fleetDueCount">—</strong></div>
+            <div class="stat"><span>Overdue Service</span><strong id="fleetServiceCount">—</strong></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Vehicle</th><th>Plate</th><th>Alert</th><th>Due Date</th><th>Priority</th></tr></thead><tbody id="fleetComplianceRows"><tr><td colspan="5">Loading fleet compliance...</td></tr></tbody></table></div>
+          <p class="muted" id="fleetComplianceMessage">Alerts are based on dates saved in vehicle and maintenance records. They do not automatically block dispatch.</p>
+        </section>
         <form id="vehicleForm">
           <input id="vehicleRecordId" type="hidden">
           <label>Make / Model (Vehicle Name) *</label>
@@ -2898,6 +2909,63 @@ function resetVehicleForm() {
   const button = document.getElementById("saveVehicleButton");
   if (button) button.textContent = "SAVE VEHICLE";
 }
+async function loadFleetCompliance() {
+  if (!isYesbossOffice()) return;
+  const rows = document.getElementById("fleetComplianceRows");
+  const message = document.getElementById("fleetComplianceMessage");
+  if (!rows) return;
+  rows.innerHTML = '<tr><td colspan="5">Checking fleet documents and service dates...</td></tr>';
+  const [vehicleResult, serviceResult] = await Promise.all([
+    db.from("vehicles").select("id,make_model,plate_number,status,registration_expiry,insurance_expiry"),
+    db.from("maintenance_records").select("vehicle_id,next_service_date,vehicles(make_model,plate_number)").not("next_service_date","is",null).order("next_service_date",{ascending:true}).limit(300)
+  ]);
+  if (vehicleResult.error) {
+    rows.innerHTML = '<tr><td colspan="5">' + escapeText(vehicleResult.error.message) + '</td></tr>';
+    if (message) message.textContent = "Could not load vehicle compliance.";
+    return;
+  }
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const dayDiff = (value) => {
+    if (!value) return null;
+    const d = new Date(value + "T00:00:00");
+    return Number.isNaN(d.getTime()) ? null : Math.round((d.getTime()-today.getTime())/86400000);
+  };
+  const alerts = [];
+  let expired = 0, dueSoon = 0, overdueService = 0;
+  for (const v of (vehicleResult.data || [])) {
+    for (const [label, value] of [["Registration",v.registration_expiry],["Insurance",v.insurance_expiry]]) {
+      const diff = dayDiff(value);
+      if (diff === null) continue;
+      if (diff < 0) { expired++; alerts.push({vehicle:v.make_model,plate:v.plate_number,label:label+" expired",date:value,priority:"EXPIRED",rank:0}); }
+      else if (diff <= 30) { dueSoon++; alerts.push({vehicle:v.make_model,plate:v.plate_number,label:label+" expiry",date:value,priority:diff<=7?"URGENT":"DUE SOON",rank:1}); }
+    }
+  }
+  if (serviceResult.error) {
+    if (message) message.textContent = "Vehicle documents loaded; service reminders could not be loaded: " + serviceResult.error.message;
+  } else {
+    for (const item of (serviceResult.data || [])) {
+      const diff = dayDiff(item.next_service_date);
+      if (diff === null) continue;
+      if (diff <= 0) {
+        if (diff < 0) overdueService++;
+        alerts.push({vehicle:item.vehicles?.make_model || "Vehicle",plate:item.vehicles?.plate_number || "",label:diff<0?"Service overdue":"Service due today",date:item.next_service_date,priority:diff<0?"OVERDUE":"DUE TODAY",rank:diff<0?0:1});
+      } else if (diff <= 30) {
+        dueSoon++;
+        alerts.push({vehicle:item.vehicles?.make_model || "Vehicle",plate:item.vehicles?.plate_number || "",label:"Preventive service",date:item.next_service_date,priority:"DUE SOON",rank:2});
+      }
+    }
+  }
+  const set = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
+  set("fleetTotalCount",(vehicleResult.data||[]).length);
+  set("fleetExpiredCount",expired);
+  set("fleetDueCount",dueSoon);
+  set("fleetServiceCount",overdueService);
+  alerts.sort((a,b)=>a.rank-b.rank || String(a.date).localeCompare(String(b.date)));
+  rows.innerHTML = alerts.length ? alerts.map(a=>'<tr><td>'+escapeText(a.vehicle||"Vehicle")+'</td><td>'+escapeText(a.plate||"—")+'</td><td>'+escapeText(a.label)+'</td><td>'+escapeText(a.date)+'</td><td><strong>'+escapeText(a.priority)+'</strong></td></tr>').join("") : '<tr><td colspan="5">No upcoming document or service alerts found.</td></tr>';
+  if (message && !serviceResult.error) message.textContent = "Fleet compliance checked. " + alerts.length + " alert(s) require attention.";
+}
+
 async function loadVehicles() {
   if (!isYesbossOffice()) return;
 
@@ -2940,6 +3008,7 @@ async function loadVehicles() {
       '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\')">REMOVE</button></td></tr>';
   }).join("");
   if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
+  await loadFleetCompliance();
 }
 async function editVehicle(vehicleId) {
   const { data, error } = await db.from("vehicles")
