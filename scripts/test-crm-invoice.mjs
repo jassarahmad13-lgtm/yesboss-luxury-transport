@@ -43,7 +43,8 @@ for (const marker of [
   'db.from("maintenance_records").select',
   'category:"Fuel"',
   'category:"Vehicle maintenance"',
-  '["bill","driver_payout","other","expense"]'
+  '["bill","driver_payout","other","expense"]',
+  "Do not enter the same fuel or maintenance payment again as a manual finance entry"
 ]) {
   assert.ok(finance.includes(marker), `Finance ledger is missing operational cost integration: ${marker}`);
 }
