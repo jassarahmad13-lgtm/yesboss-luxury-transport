@@ -903,6 +903,7 @@ function openBookingForm() {
   if (!panel) return;
   showOfficeSection("bookingFormCard");
   panel.style.display = "block";
+  if (typeof loadCRMBookingCustomerOptions === "function") loadCRMBookingCustomerOptions();
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
   document.getElementById("guestName")?.focus({ preventScroll: true });
 }
