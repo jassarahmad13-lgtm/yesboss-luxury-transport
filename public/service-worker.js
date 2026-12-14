@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v11-people-ops";
+const CACHE_NAME = "yesboss-shell-v12-driver-leave";
 const APP_SHELL = [
   "/",
   "/index.html",
