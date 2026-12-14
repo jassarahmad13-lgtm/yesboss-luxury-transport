@@ -175,6 +175,104 @@ let pendingWhatsAppImportIds = [];
 let driverLocationWatchId = null;
 let activeLocationBookingId = null;
 let isPasswordRecovery = false;
+let dailyScheduleBookings = [];
+let dailyScheduleFilter = "all";
+
+function yesbossDubaiPickupTimestamp(booking) {
+  if (!booking?.booking_date || !booking?.pickup_time) return NaN;
+  const time = String(booking.pickup_time).trim().slice(0, 8);
+  const value = new Date(String(booking.booking_date) + "T" + time + "+04:00").getTime();
+  return Number.isFinite(value) ? value : NaN;
+}
+
+function getYesbossDispatchHealth(bookings, now = new Date()) {
+  const active = (bookings || []).filter(b => !["completed", "cancelled"].includes(String(b.status || "").toLowerCase()));
+  const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  let overdue = 0, dueSoon = 0;
+  active.forEach(booking => {
+    const pickup = yesbossDubaiPickupTimestamp(booking);
+    if (!Number.isFinite(pickup) || !Number.isFinite(nowMs)) return;
+    if (pickup <= nowMs - 15 * 60 * 1000) overdue++;
+    else if (pickup >= nowMs && pickup <= nowMs + 60 * 60 * 1000) dueSoon++;
+  });
+  return {
+    total: (bookings || []).length,
+    active: active.length,
+    unassigned: active.filter(b => !b.assigned_driver).length,
+    missingVehicle: active.filter(b => !b.assigned_vehicle_id).length,
+    overdue,
+    dueSoon,
+    assigned: active.filter(b => !!b.assigned_driver).length
+  };
+}
+
+function filterYesbossDispatchBookings(bookings, filter, now = new Date()) {
+  const active = (bookings || []).filter(b => !["completed", "cancelled"].includes(String(b.status || "").toLowerCase()));
+  const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  if (filter === "unassigned") return active.filter(b => !b.assigned_driver);
+  if (filter === "missing-vehicle") return active.filter(b => !b.assigned_vehicle_id);
+  if (filter === "at-risk") return active.filter(b => {
+    const pickup = yesbossDubaiPickupTimestamp(b);
+    return Number.isFinite(pickup) && Number.isFinite(nowMs) && pickup <= nowMs - 15 * 60 * 1000;
+  });
+  return bookings || [];
+}
+
+function filterDailySchedule(filter) {
+  dailyScheduleFilter = filter || "all";
+  renderDailyScheduleRows();
+}
+
+function renderDailyScheduleRows() {
+  const rows = document.getElementById("dailyScheduleRows");
+  if (!rows) return;
+  const visible = filterYesbossDispatchBookings(dailyScheduleBookings, dailyScheduleFilter);
+  if (!visible.length) {
+    rows.innerHTML = '<tr><td colspan="9">No bookings match this dispatch filter.</td></tr>';
+    return;
+  }
+  rows.innerHTML = visible.map(b => '<tr><td>' + escapeText(b.pickup_time || "—") +
+    '</td><td>' + escapeText(b.booking_reference || "—") +
+    '</td><td>' + escapeText(b.guest_name || b.customer_name || "—") +
+    '</td><td>' + escapeText(b.trip_type || "—") +
+    '</td><td>' + escapeText(b.pickup_location || "—") +
+    '</td><td>' + escapeText(b.assigned_driver ? (b._dispatchDriverName || "Assigned") : "Unassigned") +
+    '</td><td>' + escapeText(b.assigned_vehicle_id ? (b._dispatchVehicleLabel || b.required_vehicle_type || "Vehicle assigned") : (b.required_vehicle_type || "—") + " · Unassigned") +
+    '</td><td class="status">' + escapeText(b.status || "—") +
+    '</td><td><button type="button" data-schedule-booking="' + escapeText(b.id) + '">VIEW</button>' +
+    (!b.assigned_driver && !["completed","cancelled"].includes(String(b.status||"").toLowerCase()) ? ' <button type="button" class="secondary" data-smart-dispatch="' + escapeText(b.id) + '">SUGGEST & ASSIGN</button>' : "") +
+    '</td></tr>').join("");
+  rows.querySelectorAll("[data-schedule-booking]").forEach(button => {
+    button.addEventListener("click", () => showBookingDetails(button.getAttribute("data-schedule-booking")));
+  });
+  rows.querySelectorAll("[data-smart-dispatch]").forEach(button => {
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.textContent = "CHECKING...";
+      try { await suggestAndAssignDriver(button.getAttribute("data-smart-dispatch")); }
+      finally { button.disabled = false; button.textContent = "SUGGEST & ASSIGN"; }
+    });
+  });
+}
+
+function renderYesbossDispatchHealth(bookings) {
+  const health = getYesbossDispatchHealth(bookings);
+  const set = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = String(value); };
+  set("dispatchHealthTotal", health.total);
+  set("dispatchHealthUnassigned", health.unassigned);
+  set("dispatchHealthOverdue", health.overdue);
+  set("dispatchHealthDueSoon", health.dueSoon);
+  set("dispatchHealthMissingVehicle", health.missingVehicle);
+  set("dispatchHealthAssigned", health.assigned);
+  const note = document.getElementById("dispatchHealthSummary");
+  if (note) {
+    const alerts = [];
+    if (health.overdue) alerts.push(health.overdue + " pickup(s) overdue by 15+ minutes");
+    if (health.unassigned) alerts.push(health.unassigned + " active booking(s) need a driver");
+    if (health.missingVehicle) alerts.push(health.missingVehicle + " active booking(s) need a vehicle");
+    note.textContent = alerts.length ? "Attention required: " + alerts.join(" · ") + "." : "No dispatch exceptions detected in this date's bookings.";
+  }
+}
 
 const recoveryHashParams = new URLSearchParams(
   window.location.hash.replace(/^#/, "")
@@ -1607,6 +1705,21 @@ Date: 13-DEC-2026"></textarea>
         </div>
         <label for="scheduleDate">Select Date</label>
         <input id="scheduleDate" type="date">
+        <div class="dispatch-health-grid" aria-label="Dispatch health summary">
+          <div class="dispatch-health-item"><span>Today's jobs</span><strong id="dispatchHealthTotal">—</strong></div>
+          <div class="dispatch-health-item"><span>Unassigned</span><strong id="dispatchHealthUnassigned">—</strong></div>
+          <div class="dispatch-health-item"><span>Overdue 15+ min</span><strong id="dispatchHealthOverdue">—</strong></div>
+          <div class="dispatch-health-item"><span>Due within 60 min</span><strong id="dispatchHealthDueSoon">—</strong></div>
+          <div class="dispatch-health-item"><span>Vehicle missing</span><strong id="dispatchHealthMissingVehicle">—</strong></div>
+          <div class="dispatch-health-item"><span>Assigned</span><strong id="dispatchHealthAssigned">—</strong></div>
+        </div>
+        <p class="muted" id="dispatchHealthSummary" aria-live="polite">Dispatch health will appear after the schedule loads.</p>
+        <div class="dispatch-filter-row" aria-label="Filter dispatch bookings">
+          <button type="button" class="secondary" onclick="filterDailySchedule('all')">ALL BOOKINGS</button>
+          <button type="button" class="secondary" onclick="filterDailySchedule('unassigned')">NEEDS DRIVER</button>
+          <button type="button" class="secondary" onclick="filterDailySchedule('at-risk')">OVERDUE</button>
+          <button type="button" class="secondary" onclick="filterDailySchedule('missing-vehicle')">NEEDS VEHICLE</button>
+        </div>
         <p class="muted" id="scheduleMessage">Choose a date to view all bookings.</p>
         <div class="table-wrap">
           <table>
@@ -3809,34 +3922,16 @@ async function loadDailySchedule() {
       .select("id, make_model, plate_number, vehicle_type").in("id", vehicleIds);
     if (!vehicleError) vehicleMap = new Map((vehicles || []).map(v => [v.id, (v.make_model || v.vehicle_type) + " · " + (v.plate_number || "")]));
   }
-  const workload = new Map();
-  list.forEach(b => { if (b.assigned_driver && !["cancelled"].includes(String(b.status||"").toLowerCase())) workload.set(b.assigned_driver,(workload.get(b.assigned_driver)||0)+1); });
-  rows.innerHTML = list.map(b => '<tr><td>' + escapeText(b.pickup_time || "—") +
-    '</td><td>' + escapeText(b.booking_reference || "—") +
-    '</td><td>' + escapeText(b.guest_name || b.customer_name || "—") +
-    '</td><td>' + escapeText(b.trip_type || "—") +
-    '</td><td>' + escapeText(b.pickup_location || "—") +
-    '</td><td>' + escapeText(b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned") +
-    '</td><td>' + escapeText(b.assigned_vehicle_id ? (vehicleMap.get(b.assigned_vehicle_id) || b.required_vehicle_type || "Vehicle assigned") : (b.required_vehicle_type || "—") + " · Unassigned") +
-    '</td><td class="status">' + escapeText(b.status || "—") +
-    '</td><td><button type="button" data-schedule-booking="' + escapeText(b.id) + '">VIEW</button>' +
-    (!b.assigned_driver && !["completed","cancelled"].includes(String(b.status||"").toLowerCase()) ? ' <button type="button" class="secondary" data-smart-dispatch="' + escapeText(b.id) + '">SUGGEST & ASSIGN</button>' : "") +
-    '</td></tr>'
-  ).join("");
-  rows.querySelectorAll("[data-schedule-booking]").forEach(button => {
-    button.addEventListener("click", () => showBookingDetails(button.getAttribute("data-schedule-booking")));
-  });
-  rows.querySelectorAll("[data-smart-dispatch]").forEach(button => {
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      button.textContent = "CHECKING...";
-      try { await suggestAndAssignDriver(button.getAttribute("data-smart-dispatch")); }
-      finally { button.disabled = false; button.textContent = "SUGGEST & ASSIGN"; }
-    });
-  });
-  const assignedCount = list.filter(b=>!!b.assigned_driver).length;
-  const openCount = list.filter(b=>!b.assigned_driver && !["completed","cancelled"].includes(String(b.status||"").toLowerCase())).length;
-  message.textContent = list.length + " booking(s) · " + assignedCount + " assigned · " + openCount + " awaiting dispatch. Workload is counted by trips; same-time conflicts are checked before assignment.";
+  dailyScheduleBookings = list.map(b => ({
+    ...b,
+    _dispatchDriverName: driverMap.get(b.assigned_driver) || "Assigned",
+    _dispatchVehicleLabel: vehicleMap.get(b.assigned_vehicle_id) || b.required_vehicle_type || "Vehicle assigned"
+  }));
+  renderYesbossDispatchHealth(dailyScheduleBookings);
+  dailyScheduleFilter = "all";
+  renderDailyScheduleRows();
+  const health = getYesbossDispatchHealth(dailyScheduleBookings);
+  message.textContent = list.length + " booking(s) · " + health.assigned + " active assigned · " + health.unassigned + " awaiting dispatch. Late pickup alerts use Dubai time (UTC+4).";
 }
 
 /* YESBOSS live booking notifications */
