@@ -8,4 +8,8 @@ assert.match(sql, /regexp_replace\(btrim\(coalesce\(b\.guest_name,b\.customer_na
 assert.match(sql, /coalesce\(b\.status,''\) <> 'cancelled'/, "Cancelled bookings must not block a legitimate re-import.");
 assert.match(sql, /'duplicate_reason','Matching guest, date, time and route already exist'/, "Duplicate results must explain why a row was skipped.");
 assert.match(sql, /lower\(btrim\(b\.source_reference\)\)/, "External source references must remain idempotent.");
+assert.equal((sql.match(/public\.driver_leave_requests/g) || []).length, 2, "Manual and automatic dispatch must both exclude approved leave.");
+assert.equal((sql.match(/public\.driver_attendance/g) || []).length, 2, "Manual and automatic dispatch must both exclude absent/off/leave attendance.");
+assert.equal((sql.match(/public\.driver_shifts/g) || []).length, 2, "Manual and automatic dispatch must both require a scheduled or confirmed shift.");
+assert.match(sql, /AT TIME ZONE 'Asia\/Dubai'/, "Shift checks must interpret pickup time in Dubai local time.");
 console.log("YESBOSS server-side bulk duplicate protection tests passed.");
