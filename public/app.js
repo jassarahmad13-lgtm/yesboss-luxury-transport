@@ -3841,6 +3841,29 @@ function exportFinanceExpenses() {
 }
 
 /* YESBOSS daily dispatch schedule */
+function yesbossDispatchTimeConflict(candidateBookings, driverId, vehicleId, currentBookingId, minimumGapMinutes = 60) {
+  const toMinutes = (value) => {
+    const match = String(value || "").trim().match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);
+    if (!match) return NaN;
+    const hours = Number(match[1]), minutes = Number(match[2]);
+    return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : NaN;
+  };
+  const gap = Math.max(0, Number(minimumGapMinutes) || 0);
+  for (const booking of candidateBookings || []) {
+    if (!booking || booking.id === currentBookingId ||
+        ["completed", "cancelled"].includes(String(booking.status || "").toLowerCase())) continue;
+    const usesResource = (driverId && booking.assigned_driver === driverId) ||
+      (vehicleId && booking.assigned_vehicle_id === vehicleId);
+    if (!usesResource) continue;
+    const existingTime = toMinutes(booking.pickup_time);
+    if (!Number.isFinite(existingTime)) continue;
+    const candidateTime = toMinutes(candidateBookings?._candidatePickupTime);
+    if (!Number.isFinite(candidateTime)) continue;
+    if (Math.abs(existingTime - candidateTime) < gap) return booking;
+  }
+  return null;
+}
+
 async function suggestAndAssignDriver(bookingId) {
   if (!isYesbossOffice() || !currentUser) { alert("Office access required."); return; }
   const message = document.getElementById("scheduleMessage");
@@ -3868,7 +3891,7 @@ async function suggestAndAssignDriver(bookingId) {
     return;
   }
   const [driversResult,vehiclesResult,dayResult,attendanceResult,leaveResult] = await Promise.all([
-    db.from("profiles").select("id,full_name,driver_id").eq("role","driver").eq("is_active",true).order("full_name"),
+    db.from("profiles").select("id,full_name,driver_id,vehicle_id").eq("role","driver").eq("is_active",true).order("full_name"),
     db.from("vehicles").select("id,driver_id,make_model,plate_number,vehicle_type,status").eq("status","active").eq("vehicle_type",booking.required_vehicle_type),
     db.from("bookings").select("id,assigned_driver,assigned_vehicle_id,pickup_time,status").eq("booking_date",booking.booking_date).not("status","in",'("completed","cancelled")'),
     db.from("driver_attendance").select("driver_id,attendance_status").eq("work_date",booking.booking_date),
@@ -3900,11 +3923,12 @@ async function suggestAndAssignDriver(bookingId) {
   }
   const onShift=new Set((shiftResult.data||[]).map(s=>s.driver_id));
   const candidates=eligibleDrivers.filter(d=>onShift.has(d.id)).map(driver=>{
-    const vehicle=vehicles.find(v=>v.driver_id===driver.id);
+    const vehicle=vehicles.find(v=>v.driver_id===driver.id || (driver.vehicle_id && v.id===driver.vehicle_id));
     if(!vehicle) return null;
-    const conflict=dayBookings.find(b=>b.id!==booking.id && b.pickup_time===booking.pickup_time &&
-      (b.assigned_driver===driver.id || b.assigned_vehicle_id===vehicle.id));
-    if(conflict) return null;
+    // Conservative 60-minute minimum separation; trip duration/route time is not stored in this schema.
+    const conflict=dayBookings._candidatePickupTime=String(booking.pickup_time).slice(0,8),
+      timeConflict=yesbossDispatchTimeConflict(dayBookings,driver.id,vehicle.id,booking.id,60);
+    if(timeConflict) return null;
     const jobs=dayBookings.filter(b=>b.assigned_driver===driver.id).length;
     return {driver,vehicle,jobs};
   }).filter(Boolean).sort((a,b)=>a.jobs-b.jobs || String(a.driver.full_name||"").localeCompare(String(b.driver.full_name||"")));
