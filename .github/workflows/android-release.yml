@@ -1,17 +1,7 @@
-name: Build YESBOSS signed Android release
+name: Build YESBOSS Signed Android Release
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'app.js'
-      - 'index.html'
-      - 'style.css'
-      - 'public/**'
-      - 'capacitor.config.json'
-      - 'package.json'
-      - '.github/workflows/android-release.yml'
 
 permissions:
   contents: read
@@ -20,10 +10,10 @@ jobs:
   signed-release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout production source
+      - name: Checkout app source
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: feature/booking-photo-evidence
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -36,74 +26,102 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Validate signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing ANDROID_KEYSTORE_PASSWORD" && exit 1)
+          test -f google-services.json
+
       - name: Install dependencies
         run: npm install
 
-      - name: Validate web application
+      - name: Validate web app
         run: npm run web:check
+
+      - name: Bundle native push bridge
+        run: npx esbuild public/push-bridge.js --bundle --format=iife --outfile=public/push-bridge.bundle.js
 
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Sync Capacitor assets
+      - name: Configure Firebase Android plugin
+        run: |
+          mkdir -p android/app
+          cp google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/build.gradle")
+          text = root.read_text()
+          marker = "dependencies {"
+          if "com.google.gms:google-services" not in text:
+              if marker not in text:
+                  raise SystemExit("Could not find root Gradle dependencies block")
+              text = text.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+              root.write_text(text)
+          app = Path("android/app/build.gradle")
+          text = app.read_text()
+          plugin = "apply plugin: 'com.google.gms.google-services'"
+          if plugin not in text:
+              text = text.rstrip() + "\n\n" + plugin + "\n"
+              app.write_text(text)
+          PY
+
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/yesboss-upload-key.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          text = p.read_text()
+          signing = """
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("yesboss-upload-key.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias "yesboss-upload"
+                      keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          """
+          if "signingConfigs {" in text:
+              raise SystemExit("Signing config already exists; refusing to duplicate it.")
+          p.write_text(text.rstrip() + "\n\n" + signing + "\n")
+          PY
+
+      - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build unsigned release APK
+      - name: Build signed APK and Play Store AAB
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease bundleRelease
+          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
-      - name: Prepare protected signing key
-        env:
-          ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
-        run: |
-          set -euo pipefail
-          if [ -z "${ANDROID_SIGNING_BUNDLE}" ]; then
-            echo "::error::ANDROID_SIGNING_BUNDLE repository secret is missing."
-            exit 1
-          fi
-
-          node <<'NODE'
-          const fs = require('fs');
-          const bundle = JSON.parse(process.env.ANDROID_SIGNING_BUNDLE);
-          for (const key of ['keystore_base64', 'store_password', 'key_alias', 'key_password']) {
-            if (typeof bundle[key] !== 'string' || !bundle[key]) throw new Error('Signing bundle is missing ' + key);
-          }
-          const bytes = Buffer.from(bundle.keystore_base64, 'base64');
-          if (bytes.length < 1000) throw new Error('Signing keystore data is invalid.');
-          fs.writeFileSync(process.env.RUNNER_TEMP + '/yesboss-release.keystore', bytes, { mode: 0o600 });
-          fs.appendFileSync(process.env.GITHUB_ENV,
-            'ANDROID_KEYSTORE_PASSWORD=' + bundle.store_password + '\n' +
-            'ANDROID_KEY_ALIAS=' + bundle.key_alias + '\n' +
-            'ANDROID_KEY_PASSWORD=' + bundle.key_password + '\n');
-          NODE
-
-      - name: Sign and verify release APK
-        run: |
-          set -euo pipefail
-          BUILD_TOOLS="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          KEYSTORE_PATH="${RUNNER_TEMP}/yesboss-release.keystore"
-          UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
-          ALIGNED_APK="android/app/build/outputs/apk/release/app-release-aligned.apk"
-          SIGNED_APK="android/app/build/outputs/apk/release/app-release-signed.apk"
-
-          test -s "${UNSIGNED_APK}"
-          test -s "${KEYSTORE_PATH}"
-          "${BUILD_TOOLS}/zipalign" -p 4 "${UNSIGNED_APK}" "${ALIGNED_APK}"
-          "${BUILD_TOOLS}/apksigner" sign \
-            --ks "${KEYSTORE_PATH}" \
-            --ks-key-alias "${ANDROID_KEY_ALIAS}" \
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-            --key-pass env:ANDROID_KEY_PASSWORD \
-            --out "${SIGNED_APK}" "${ALIGNED_APK}"
-          "${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${SIGNED_APK}"
-          rm -f "${KEYSTORE_PATH}" "${ALIGNED_APK}"
-
-      - name: Upload signed release APK
+      - name: Upload signed release files
         uses: actions/upload-artifact@v4
         with:
-          name: YESBOSS-Android-Signed-Release
-          path: android/app/build/outputs/apk/release/app-release-signed.apk
+          name: YESBOSS-SIGNED-RELEASE
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
