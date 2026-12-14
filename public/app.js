@@ -3716,10 +3716,20 @@ function setupBookingNotifications() {
           }
           loadDriverBookings();
         }
-      } else if (["admin", "manager"].includes(role) && payload.eventType === "UPDATE" &&
-          payload.old?.status !== payload.new?.status) {
-        showYesbossToast("Driver booking update", ref + " status: " + (payload.new?.status || "updated"));
-        refreshDashboard();
+      } else if (["admin", "manager", "staff"].includes(role)) {
+        if (payload.eventType === "INSERT") {
+          showYesbossToast("New booking received", ref + " has entered the dispatch queue.");
+          refreshDashboard();
+        } else if (payload.eventType === "UPDATE") {
+          const assignedChanged = payload.old?.assigned_driver !== payload.new?.assigned_driver;
+          const statusChanged = payload.old?.status !== payload.new?.status;
+          if (assignedChanged && payload.new?.assigned_driver) {
+            showYesbossToast("Booking assigned", ref + " has been assigned to a driver.");
+          } else if (statusChanged) {
+            showYesbossToast("Booking status updated", ref + " · " + (payload.new?.status || "updated"));
+          }
+          if (assignedChanged || statusChanged) refreshDashboard();
+        }
       }
     })
     .subscribe(status => {
