@@ -1265,6 +1265,10 @@ async function showDashboard(profile) {
           <input id="vehicleColor" required value="Black" placeholder="e.g. Black">
           <label>Plate Number *</label>
           <input id="vehiclePlate" required placeholder="Enter plate number">
+          <label>Salik Tag Reference (optional)</label>
+          <input id="vehicleSalikTag" maxlength="100" placeholder="Salik tag / account reference">
+          <label>ENOC Fuel Card / ViP EFI Chip Reference (optional)</label>
+          <input id="vehicleFuelCard" maxlength="100" placeholder="Fuel card / ViP chip number">
           <label>Ownership Type</label>
           <select id="vehicleOwnership"><option value="company">Company Owned</option><option value="leased">Leased</option><option value="third_party">Third-party / Owner Supplied</option></select>
           <label>Owner / Leasing Company</label>
@@ -3046,7 +3050,7 @@ async function loadVehicles() {
   if (!rows) return;
   if (message) message.textContent = "Loading vehicles...";
   const [vehicleResult, driverResult] = await Promise.all([
-    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider, created_at").order("created_at", { ascending: false }),
+    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider, fuel_card_reference, salik_tag_reference, created_at").order("created_at", { ascending: false }),
     db.from("profiles").select("id, full_name, driver_id").eq("role", "driver").eq("is_active", true).order("full_name")
   ]);
   if (driverResult.error) {
@@ -3083,11 +3087,13 @@ async function loadVehicles() {
 }
 async function editVehicle(vehicleId) {
   const { data, error } = await db.from("vehicles")
-    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider").eq("id", vehicleId).single();
+    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider, fuel_card_reference, salik_tag_reference").eq("id", vehicleId).single();
   if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
   document.getElementById("vehicleRecordId").value = data.id;
   document.getElementById("vehicleMakeModel").value = decodeVehicleMakeModel(data.make_model);
   document.getElementById("vehiclePlate").value = data.plate_number || "";
+  document.getElementById("vehicleSalikTag").value = data.salik_tag_reference || "";
+  document.getElementById("vehicleFuelCard").value = data.fuel_card_reference || "";
   document.getElementById("vehicleType").value = data.vehicle_type || "Sedan";
   document.getElementById("vehicleColor").value = data.color || "Black";
   document.getElementById("vehicleStatus").value = data.status || "active";
@@ -3109,6 +3115,8 @@ async function saveVehicle(event) {
   const recordId = document.getElementById("vehicleRecordId").value;
   const makeModel = document.getElementById("vehicleMakeModel").value.trim();
   const plate = document.getElementById("vehiclePlate").value.trim();
+  const salikTagReference = document.getElementById("vehicleSalikTag").value.trim();
+  const fuelCardReference = document.getElementById("vehicleFuelCard").value.trim();
   const vehicleType = document.getElementById("vehicleType").value;
   const color = document.getElementById("vehicleColor").value.trim();
   const status = document.getElementById("vehicleStatus").value;
@@ -3123,7 +3131,7 @@ async function saveVehicle(event) {
   if (!color) { msg.textContent = "Please enter vehicle color."; return; }
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
-  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, ownership_type: ownershipType, owner_name: ownerName || null, registration_expiry: registrationExpiry, insurance_expiry: insuranceExpiry, insurance_provider: insuranceProvider || null };
+  const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, ownership_type: ownershipType, owner_name: ownerName || null, registration_expiry: registrationExpiry, insurance_expiry: insuranceExpiry, insurance_provider: insuranceProvider || null, fuel_card_reference: fuelCardReference || null, salik_tag_reference: salikTagReference || null };
   try {
     let result;
     if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
