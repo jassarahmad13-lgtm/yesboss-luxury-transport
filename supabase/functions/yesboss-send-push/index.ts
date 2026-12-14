@@ -136,11 +136,50 @@ Deno.serve(async (request: Request) => {
           } }),
         },
       );
-      const result = await response.json();
-      return { ok: response.ok, status: response.status, result };
+      const result = await response.json().catch(() => ({}));
+      const errorCode = String(
+        result?.error?.details?.find((detail: { errorCode?: string }) => detail?.errorCode)?.errorCode ||
+        result?.error?.status ||
+        "",
+      );
+      return { token, ok: response.ok, status: response.status, errorCode: response.ok ? "" : errorCode };
     }));
 
-    return new Response(JSON.stringify({ ok: true, sent: results.filter((item) => item.ok).length, results }), {
+    // FCM marks permanently invalid registration tokens as UNREGISTERED.
+    // Disable only those tokens; transient errors remain eligible for later delivery.
+    const invalidTokens = results
+      .filter((item) => !item.ok && item.errorCode === "UNREGISTERED")
+      .map((item) => item.token);
+    let deactivatedInvalidTokens = 0;
+    if (invalidTokens.length) {
+      const cleanup = new URL("/rest/v1/push_device_tokens", supabaseUrl);
+      cleanup.searchParams.set("fcm_token", "in.(" + invalidTokens.join(",") + ")");
+      cleanup.searchParams.set("is_active", "eq.true");
+      const cleanupRes = await fetch(cleanup, {
+        method: "PATCH",
+        headers: {
+          apikey: serviceKey,
+          Authorization: "Bearer " + serviceKey,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify({ is_active: false, updated_at: new Date().toISOString() }),
+      });
+      if (cleanupRes.ok) {
+        const deactivated = await cleanupRes.json().catch(() => []);
+        deactivatedInvalidTokens = Array.isArray(deactivated) ? deactivated.length : invalidTokens.length;
+      } else {
+        console.error("YESBOSS invalid push token cleanup failed:", cleanupRes.status);
+      }
+    }
+
+    return new Response(JSON.stringify({
+      ok: true,
+      sent: results.filter((item) => item.ok).length,
+      failed: results.filter((item) => !item.ok).length,
+      deactivated_invalid_tokens: deactivatedInvalidTokens,
+      results: results.map(({ ok, status, errorCode }) => ({ ok, status, errorCode })),
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
