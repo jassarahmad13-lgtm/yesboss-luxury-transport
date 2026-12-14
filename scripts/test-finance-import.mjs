@@ -7,7 +7,7 @@ const amountEnd = source.indexOf("\nfunction yesbossStableRef", amountStart);
 assert.notEqual(amountStart, -1, "Finance amount/date helpers must exist.");
 assert.ok(amountEnd > amountStart, "Finance helper boundary must exist.");
 const helpers = new Function("window", source.slice(amountStart, amountEnd) +
-  "; return { yesbossAmount, yesbossDate, yesbossDubaiDate };")({XLSX:null});
+  "; return { yesbossAmount, yesbossDate, yesbossDubaiDate, yesbossAssertAED };")({XLSX:null});
 
 assert.equal(helpers.yesbossAmount(1234.5), 1234.5);
 assert.equal(helpers.yesbossAmount("AED 1,234.50"), 1234.5);
@@ -25,6 +25,19 @@ assert.equal(helpers.yesbossDubaiDate(timed), "2026-12-14");
 assert.equal(helpers.yesbossDate("31/02/2026"), null, "Impossible calendar dates must be rejected.");
 assert.equal(helpers.yesbossDubaiDate("2026-12-14T21:30:00.000Z"), "2026-12-15",
   "UTC timestamps must be grouped by the Dubai calendar date.");
+
+
+assert.doesNotThrow(() => helpers.yesbossAssertAED([{Currency:"AED"},{currency:"د.إ"}],"Test"));
+assert.throws(() => helpers.yesbossAssertAED([{Currency:"USD"}],"Test"), /non-AED currency/);
+assert.doesNotThrow(() => helpers.yesbossAssertAED([{Amount:12}],"Test"), "Statements without a currency column default to UAE AED.");
+
+const numericHelpers = new Function("window", source.slice(amountStart, amountEnd) +
+  "; return { yesbossDate, yesbossDubaiDate };")({
+    XLSX:{SSF:{parse_date_code:()=>({y:2026,m:12,d:14,H:0,M:0,S:0})}}
+  });
+const midnightSerial = numericHelpers.yesbossDate(46000);
+assert.equal(numericHelpers.yesbossDubaiDate(midnightSerial), "2026-12-14",
+  "Excel midnight serials must retain the correct Dubai calendar day.");
 
 assert.match(source, /fuelImports.*Promise\.all/);
 assert.match(source, /fuel-import-/);
