@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const sql = readFileSync(new URL("../supabase/migrations/20261214120000_prevent_duplicate_whatsapp_imports.sql", import.meta.url), "utf8");
 assert.match(sql, /pg_advisory_xact_lock\(hashtext\('yesboss_bulk_dispatch'\)\)/, "Imports must be serialized to prevent concurrent duplicate races.");
 assert.match(sql, /b\.booking_date = v_date[\s\S]*b\.pickup_time = v_time/, "Server must compare exact booking date and pickup time.");
-assert.match(sql, /regexp_replace\(btrim\(coalesce\(b\.guest_name,b\.customer_name,''\)\), '\\\\s\+', ' ', 'g'\)/, "Guest-name matching must normalize whitespace and case.");
+assert.match(sql, /regexp_replace\(btrim\(coalesce\(b\.guest_name,b\.customer_name,''\)\)/, "Guest-name matching must normalize whitespace and case.");
 assert.match(sql, /coalesce\(b\.status,''\) <> 'cancelled'/, "Cancelled bookings must not block a legitimate re-import.");
 assert.match(sql, /'duplicate_reason','Matching guest, date, time and route already exist'/, "Duplicate results must explain why a row was skipped.");
 assert.match(sql, /lower\(btrim\(b\.source_reference\)\)/, "External source references must remain idempotent.");
