@@ -107,11 +107,11 @@ jobs:
           grep -q 'vehicleSalikTag' public/app.js
           grep -q 'vehicleFuelCard' public/app.js
           grep -q 'Office Staff' public/app.js
-          grep -q '"version": "1.1.0"' package.json
+          grep -q '"version": "1.2.0"' package.json
           grep -q '"@capacitor/core": "7.6.11"' package.json
           grep -q '"@capacitor/android": "7.6.11"' package.json
           grep -q '"@capacitor/cli": "7.6.11"' package.json
           grep -q '"@capacitor/ios": "7.6.11"' package.json
           grep -q 'Set Android app version from package.json' .github/workflows/yesboss-android-release.yml
-          grep -q 'Publish YESBOSS Android v1.1.0 release' .github/workflows/yesboss-android-release.yml
+          grep -q 'Publish YESBOSS Android release' .github/workflows/yesboss-android-release.yml
           test -s supabase/migrations/20261214110000_driver_payroll_salary_sheet.sql
