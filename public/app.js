@@ -3999,19 +3999,27 @@ async function suggestAndAssignDriver(bookingId) {
     if (message) message.textContent = "Pickup date/time is invalid. No assignment was made.";
     return;
   }
-  const [driversResult,vehiclesResult,dayResult,attendanceResult,leaveResult] = await Promise.all([
+  const targetDay = new Date(booking.booking_date + "T12:00:00+04:00");
+  const weekStart = new Date(targetDay);
+  const weekday = (weekStart.getUTCDay() + 6) % 7;
+  weekStart.setUTCDate(weekStart.getUTCDate() - weekday);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+  const dateOnly = d => d.toLocaleDateString("en-CA", {timeZone:"Asia/Dubai"});
+  const [driversResult,vehiclesResult,dayResult,attendanceResult,leaveResult,weekResult] = await Promise.all([
     db.from("profiles").select("id,full_name,driver_id,vehicle_id").eq("role","driver").eq("is_active",true).order("full_name"),
     db.from("vehicles").select("id,driver_id,make_model,plate_number,vehicle_type,status").eq("status","active").eq("vehicle_type",booking.required_vehicle_type),
     db.from("bookings").select("id,assigned_driver,assigned_vehicle_id,pickup_time,status").eq("booking_date",booking.booking_date).not("status","in",'("completed","cancelled")'),
     db.from("driver_attendance").select("driver_id,attendance_status").eq("work_date",booking.booking_date),
-    db.from("driver_leave_requests").select("driver_id").eq("status","approved").lte("start_date",booking.booking_date).gte("end_date",booking.booking_date)
+    db.from("driver_leave_requests").select("driver_id").eq("status","approved").lte("start_date",booking.booking_date).gte("end_date",booking.booking_date),
+    db.from("bookings").select("id,assigned_driver,status").gte("booking_date",dateOnly(weekStart)).lte("booking_date",dateOnly(weekEnd)).not("status","in",'("completed","cancelled")')
   ]);
-  const failed=[driversResult,vehiclesResult,dayResult,attendanceResult,leaveResult].find(x=>x.error);
+  const failed=[driversResult,vehiclesResult,dayResult,attendanceResult,leaveResult,weekResult].find(x=>x.error);
   if (failed) {
     if (message) message.textContent = "Dispatch check failed; no assignment was made: " + failed.error.message;
     return;
   }
-  const drivers=driversResult.data||[], vehicles=vehiclesResult.data||[], dayBookings=dayResult.data||[];
+  const drivers=driversResult.data||[], vehicles=vehiclesResult.data||[], dayBookings=dayResult.data||[], weekBookings=weekResult.data||[];
   const attendanceMap=new Map((attendanceResult.data||[]).map(x=>[x.driver_id,x.attendance_status]));
   const onLeave=new Set((leaveResult.data||[]).map(x=>x.driver_id));
   const eligibleDrivers=drivers.filter(d=>!onLeave.has(d.id) && !["absent","off","leave"].includes(String(attendanceMap.get(d.id)||"").toLowerCase()));
@@ -4037,9 +4045,14 @@ async function suggestAndAssignDriver(bookingId) {
     // Conservative 60-minute minimum separation; trip duration/route time is not stored in this schema.
     const timeConflict = yesbossDispatchTimeConflict(dayBookings, driver.id, vehicle.id, booking.id, 60);
     if (timeConflict) return null;
-    const jobs=dayBookings.filter(b=>b.assigned_driver===driver.id).length;
-    return {driver,vehicle,jobs};
-  }).filter(Boolean).sort((a,b)=>a.jobs-b.jobs || String(a.driver.full_name||"").localeCompare(String(b.driver.full_name||"")));
+    const dayJobs=dayBookings.filter(b=>b.assigned_driver===driver.id).length;
+    const weekJobs=weekBookings.filter(b=>b.assigned_driver===driver.id).length;
+    // Fairness score: daily workload weighs more, weekly workload breaks ties.
+    // A vehicle already linked to this driver receives a small continuity preference.
+    const linkedVehicle=driver.vehicle_id===vehicle.id;
+    const score=(dayJobs*4)+(weekJobs*1)-(linkedVehicle?2:0);
+    return {driver,vehicle,jobs:dayJobs,dayJobs,weekJobs,score,linkedVehicle};
+  }).filter(Boolean).sort((a,b)=>a.score-b.score || a.weekJobs-b.weekJobs || String(a.driver.full_name||"").localeCompare(String(b.driver.full_name||"")));
   if(!candidates.length) {
     if(message) message.textContent="No driver passed all checks. A driver must have an active matching vehicle, a scheduled/confirmed shift covering pickup time, no approved leave, no Absent/Off/Leave attendance and no same-time booking conflict. Review the board or assign manually after checking.";
     return;
@@ -4064,7 +4077,7 @@ async function suggestAndAssignDriver(bookingId) {
     await loadDailySchedule();
     return;
   }
-  if(message) message.textContent="Assigned "+(best.driver.full_name||"driver")+" · "+(best.vehicle.make_model||best.vehicle.vehicle_type)+" · "+(best.vehicle.plate_number||"")+" ("+best.jobs+" other trip(s)). Shift, attendance, approved leave and same-time conflict checks passed. Confirm trip duration and turnaround manually.";
+  if(message) message.textContent="Smart Dispatch assigned "+(best.driver.full_name||"driver")+" · "+(best.vehicle.make_model||best.vehicle.vehicle_type)+" · "+(best.vehicle.plate_number||"")+" · Fairness score "+best.score+" · "+best.dayJobs+" trip(s) today / "+best.weekJobs+" this week. Lowest-workload eligible driver selected after shift, attendance, approved leave, vehicle match and schedule-conflict checks. Confirm route duration and turnaround manually.";
   await Promise.all([loadDailySchedule(),refreshDashboard()]);
 }
 
