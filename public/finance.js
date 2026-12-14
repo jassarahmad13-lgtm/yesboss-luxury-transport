@@ -628,6 +628,9 @@ async function loadInvoiceOptions() {
   }
   yesbossInvoiceCustomers = customers.data || [];
   yesbossInvoiceBookings = bookings.data || [];
+  const invoiceDateInput = document.getElementById("invoiceDate");
+  if(invoiceDateInput && !invoiceDateInput.value) invoiceDateInput.value = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  updateInvoiceTotals();
   customerSelect.innerHTML = '<option value="">Select customer</option>' + yesbossInvoiceCustomers.map(c => '<option value="'+escapeText(c.id)+'">'+escapeText(c.full_name)+' · '+escapeText(c.phone)+'</option>').join("");
   bookingSelect.innerHTML = '<option value="">No linked booking</option>' + yesbossInvoiceBookings.map(b => '<option value="'+escapeText(b.id)+'">'+escapeText(b.booking_reference)+' · '+escapeText(b.booking_date)+' · '+escapeText(b.guest_name || b.customer_name || "Guest")+'</option>').join("");
 }
