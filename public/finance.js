@@ -686,7 +686,7 @@ async function loadInvoices() {
     [x.invoice_number,x.customer_name,x.customer_phone,x.billing_company,x.booking_id,x.description].join(" ").toLowerCase().includes(term));
   rows.innerHTML = visible.length ? visible.map(x => {
     const actions = [
-      '<button type="button" class="secondary" data-invoice-print="'+escapeText(x.id)+'">PRINT</button>',
+      '<button type="button" class="secondary" data-invoice-print="'+escapeText(x.id)+'">PRINT</button><button type="button" class="secondary" data-invoice-history="'+escapeText(x.id)+'">HISTORY</button>',
       x.status === "draft" ? '<button type="button" class="secondary" data-invoice-status="sent" data-invoice-id="'+escapeText(x.id)+'">MARK SENT</button>' : "",
       ["draft","sent"].includes(x.status) ? '<button type="button" data-invoice-status="paid" data-invoice-id="'+escapeText(x.id)+'">MARK PAID</button><button type="button" class="secondary" data-invoice-status="void" data-invoice-id="'+escapeText(x.id)+'">VOID</button>' : ""
     ].join(" ");
@@ -698,6 +698,7 @@ async function loadInvoices() {
   }).join("") : '<tr><td colspan="8">No invoices match this filter.</td></tr>';
   rows.querySelectorAll("[data-invoice-status]").forEach(button => button.addEventListener("click",()=>updateInvoiceStatus(button.dataset.invoiceId,button.dataset.invoiceStatus)));
   rows.querySelectorAll("[data-invoice-print]").forEach(button => button.addEventListener("click",()=>printYesbossInvoice(button.dataset.invoicePrint)));
+  rows.querySelectorAll("[data-invoice-history]").forEach(button => button.addEventListener("click",()=>loadInvoiceAuditHistory(button.dataset.invoiceHistory)));
   document.getElementById("invoiceMessage").textContent = visible.length + " invoice(s) shown. UAE VAT calculation is applied using the rate saved on each invoice.";
 }
 async function saveYesbossInvoice(event) {
@@ -795,3 +796,32 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(date&&!date.value)date.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   updateInvoiceTotals();
 });
+
+
+async function loadInvoiceAuditHistory(invoiceId) {
+  if(!isYesbossInvoiceManager()) return;
+  const invoice = yesbossInvoices.find(x=>x.id===invoiceId);
+  const panel = document.getElementById("invoiceAuditPanel");
+  if(!invoice || !panel) return;
+  panel.style.display = "block";
+  panel.innerHTML = '<h3>'+escapeText(invoice.invoice_number)+' — Audit History</h3><p class="muted">Loading events...</p>';
+  const {data,error} = await db.from("invoice_events")
+    .select("id,actor_user_id,event_type,previous_status,new_status,details,created_at")
+    .eq("invoice_id",invoiceId).order("created_at",{ascending:false}).limit(100);
+  if(error) {
+    panel.innerHTML = '<h3>Audit history unavailable</h3><p>'+escapeText(error.message)+'</p>';
+    return;
+  }
+  const actorIds = [...new Set((data||[]).map(x=>x.actor_user_id).filter(Boolean))];
+  let actors = [];
+  if(actorIds.length) {
+    const result = await db.from("profiles").select("id,full_name").in("id",actorIds);
+    actors = result.data || [];
+  }
+  const actorMap = new Map(actors.map(x=>[x.id,x.full_name]));
+  panel.innerHTML = '<div class="topline"><h3>'+escapeText(invoice.invoice_number)+' — Audit History</h3><button type="button" class="secondary" onclick="document.getElementById(\'invoiceAuditPanel\').style.display=\'none\'">CLOSE</button></div>' +
+    ((data||[]).length ? '<div class="table-wrap"><table><thead><tr><th>Event</th><th>Previous</th><th>New</th><th>By</th><th>Date / Time</th></tr></thead><tbody>' +
+    data.map(x=>'<tr><td>'+escapeText(String(x.event_type).replaceAll("_"," ").toUpperCase())+'</td><td>'+escapeText(x.previous_status||"—")+'</td><td>'+escapeText(x.new_status||"—")+'</td><td>'+escapeText(actorMap.get(x.actor_user_id)||"System")+'</td><td>'+escapeText(new Date(x.created_at).toLocaleString())+'</td></tr>').join("") +
+    '</tbody></table></div>' : '<p class="muted">No audit events recorded.</p>');
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
