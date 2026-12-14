@@ -10,10 +10,21 @@ jobs:
   signed-release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout app source
+      - name: Checkout advanced YESBOSS app source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/bulk-booking-dispatch
+
+      - name: Checkout existing Firebase Android configuration
         uses: actions/checkout@v4
         with:
           ref: feature/booking-photo-evidence
+          path: firebase-config
+
+      - name: Restore Firebase Android configuration
+        run: |
+          test -s firebase-config/google-services.json
+          cp firebase-config/google-services.json ./google-services.json
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -26,24 +37,22 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Validate signing secrets
+      - name: Validate signing secrets and app configuration
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
           test -n "$KEYSTORE_BASE64" || (echo "Missing ANDROID_KEYSTORE_BASE64" && exit 1)
-          test -n "$KEY_PASSWORD" || (echo "Missing ANDROID_KEYSTORE_PASSWORD" && exit 1)
-          test -f google-services.json
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing ANDROID_KEYSTORE_PASSWORD" && exit 1)
+          test -s google-services.json
+          node -e "const p=require('./package.json'); if(!p.scripts?.['web:check']) process.exit(1)"
 
       - name: Install dependencies
         run: npm install
 
-      - name: Validate web app
+      - name: Validate web application
         run: npm run web:check
-
-      - name: Bundle native push bridge
-        run: npx esbuild public/push-bridge.js --bundle --format=iife --outfile=public/push-bridge.bundle.js
 
       - name: Generate Android project
         run: npx cap add android
@@ -60,23 +69,24 @@ jobs:
           if "com.google.gms:google-services" not in text:
               if marker not in text:
                   raise SystemExit("Could not find root Gradle dependencies block")
-              text = text.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+              text = text.replace(marker, marker + "\\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
               root.write_text(text)
           app = Path("android/app/build.gradle")
           text = app.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in text:
-              text = text.rstrip() + "\n\n" + plugin + "\n"
+              text = text.rstrip() + "\\n\\n" + plugin + "\\n"
               app.write_text(text)
           PY
 
-      - name: Configure release signing
+      - name: Configure release signing with the permanent YESBOSS key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/yesboss-upload-key.jks
+          test -s android/app/yesboss-upload-key.jks
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle")
@@ -101,7 +111,7 @@ jobs:
           """
           if "signingConfigs {" in text:
               raise SystemExit("Signing config already exists; refusing to duplicate it.")
-          p.write_text(text.rstrip() + "\n\n" + signing + "\n")
+          p.write_text(text.rstrip() + "\\n\\n" + signing + "\\n")
           PY
 
       - name: Sync Capacitor
@@ -111,10 +121,12 @@ jobs:
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
           chmod +x android/gradlew
           cd android
           ./gradlew assembleRelease bundleRelease
-          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Upload signed release files
         uses: actions/upload-artifact@v4
