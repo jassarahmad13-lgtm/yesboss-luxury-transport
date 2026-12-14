@@ -549,6 +549,29 @@ function appStyles() {
     @media(max-width:700px){.header{flex-direction:column!important;align-items:center!important;padding:14px 12px!important}.brand-tagline{text-align:center!important}.brand-lockup{justify-content:center}.container{margin:8px auto!important}.yb-experience-scene{min-height:88dvh!important}.yb-experience-copy{padding:24px 12px 110px}.yb-cinematic-copy{padding:45px 12px 150px}}
     @media(prefers-reduced-motion:reduce){.yb-real-car-media img{animation:none!important}}
 
+
+    /* YESBOSS cinematic moving-car intro: CSS motion, no external video dependency. */
+    .yb-real-car-media img{display:none!important}
+    .yb-motion-scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#071b2c 0%,#174866 48%,#091724 100%)}
+    .yb-motion-sky{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,#7dd3fc42,transparent 48%),linear-gradient(180deg,#061522 0%,#174866 56%,#071522 100%);animation:ybSkyGlow 5s ease-in-out infinite alternate}
+    .yb-motion-city{position:absolute;left:-5%;right:-5%;bottom:39%;height:35%;display:flex;align-items:flex-end;gap:2%;animation:ybCityDrift 13s linear infinite}
+    .yb-motion-city i{display:block;flex:1;min-width:7%;height:65%;background:linear-gradient(180deg,#1d4259,#0a1b2b);border-top:2px solid #7dd3fc55;box-shadow:inset 0 0 20px #7dd3fc12}
+    .yb-motion-city i:nth-child(2){height:90%}.yb-motion-city i:nth-child(3){height:72%}.yb-motion-city i:nth-child(4){height:100%}.yb-motion-city i:nth-child(5){height:80%}.yb-motion-city i:nth-child(6){height:93%}
+    .yb-motion-city i:after{content:"";display:block;width:100%;height:100%;background:repeating-linear-gradient(90deg,transparent 0 12px,#7dd3fc24 12px 15px),repeating-linear-gradient(0deg,transparent 0 17px,#7dd3fc22 17px 20px)}
+    .yb-motion-road{position:absolute;bottom:-4%;left:-15%;width:130%;height:52%;background:linear-gradient(180deg,#172b39,#02070d 90%);clip-path:polygon(39% 0,61% 0,100% 100%,0 100%)}
+    .yb-motion-road b{position:absolute;left:50%;width:5px;height:24%;background:#dff7ff;box-shadow:0 0 15px #7dd3fc;transform:translateX(-50%);animation:ybRoadFlow .8s linear infinite}
+    .yb-motion-road b:nth-child(1){top:3%}.yb-motion-road b:nth-child(2){top:38%;animation-delay:-.27s}.yb-motion-road b:nth-child(3){top:73%;animation-delay:-.54s}
+    .yb-motion-car{position:absolute;z-index:2;left:50%;bottom:15%;width:min(66vw,430px);height:clamp(88px,17vw,142px);transform:translateX(-50%);border-radius:55% 55% 18% 18%;background:linear-gradient(155deg,#f5fbff 0%,#9db8c8 32%,#29475b 70%,#091724 100%);border:2px solid #b9eaff;box-shadow:0 20px 55px #000c,0 0 35px #38bdf855;animation:ybCarCruise 3.6s ease-in-out infinite alternate}
+    .yb-motion-car span{position:absolute;left:24%;top:8%;width:52%;height:42%;border-radius:70% 70% 10% 10%;background:linear-gradient(120deg,#b9e8fa,#24445a 68%);border:2px solid #dff7ff}
+    .yb-motion-car i{position:absolute;bottom:-9px;width:13%;height:24%;border:7px solid #9bb0bf;border-radius:50%;background:#050b12}
+    .yb-motion-car i:nth-of-type(1){left:13%}.yb-motion-car i:nth-of-type(2){right:13%}
+    .yb-motion-car em{position:absolute;left:4%;right:4%;bottom:15%;height:5px;border-radius:9px;background:#dff7ff;box-shadow:0 0 16px #7dd3fc}
+    .yb-motion-light{position:absolute;z-index:1;left:50%;bottom:4%;width:75%;height:35%;transform:translateX(-50%);background:radial-gradient(ellipse,#7dd3fc38,transparent 68%);filter:blur(12px);animation:ybHeadlightPulse 2s ease-in-out infinite alternate}
+    @keyframes ybSkyGlow{to{filter:brightness(1.35)}}@keyframes ybCityDrift{from{transform:translateX(0)}to{transform:translateX(-7%)}}@keyframes ybRoadFlow{to{transform:translate(-50%,160px)}}@keyframes ybCarCruise{from{transform:translate(-50%,5px) scale(.98)}to{transform:translate(-50%,-8px) scale(1.02)}}@keyframes ybHeadlightPulse{to{opacity:.8;transform:translateX(-50%) scale(1.18)}}
+    .yb-experience-mark{font-family:Georgia,serif!important;font-size:58px!important;font-weight:900!important;background:linear-gradient(145deg,#e8faff,#38bdf8 58%,#075985);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;border:2px solid #38bdf8!important;border-radius:18px!important}
+    .yb-motion-scene-post .yb-motion-car{animation-duration:2.8s}
+    @media(prefers-reduced-motion:reduce){.yb-motion-scene *{animation:none!important}}
+
     .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .form-grid>div{min-width:0}
     .office-toolbar{background:linear-gradient(110deg,#1b2b37,#243b4a)!important;border-color:#38bdf866!important;box-shadow:0 10px 26px #0005!important;backdrop-filter:blur(12px)}
@@ -580,7 +603,7 @@ function appHeader() {
   return `
     <div class="header">
       <button type="button" class="brand-lockup brand-home-button" onclick="showBrandExperience()" aria-label="Open YESBOSS welcome experience">
-        <div class="brand-mark"><span>Y</span><i></i></div>
+        <div class="brand-mark"><span>F</span><i></i></div>
         <div class="brand-copy"><h1>YESBOSS</h1><p>LUXURY TRANSPORT LLC</p></div>
       </button>
       <div class="brand-tagline">PREMIUM FLEET & CHAUFFEUR MANAGEMENT</div>
@@ -596,10 +619,10 @@ function showBrandExperience() {
   layer.innerHTML = `
     <div class="yb-experience-scene">
       <button type="button" class="yb-experience-close" aria-label="Close welcome screen" onclick="document.getElementById('yesbossBrandExperience')?.remove()">×</button>
-      <div class="yb-real-car-media"><img src="https://images.pexels.com/videos/30787543/auto-car-city-fast-30787543.jpeg?auto=compress&dpr=1&h=750&w=1260" alt="Luxury car driving through a city" fetchpriority="high"></div>
+      <div class="yb-real-car-media"><div class="yb-motion-scene" aria-label="Animated luxury car driving through a city"><div class="yb-motion-sky"></div><div class="yb-motion-city"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="yb-motion-road"><b></b><b></b><b></b></div><div class="yb-motion-car"><span></span><i></i><i></i><em></em></div><div class="yb-motion-light"></div></div></div>
       <div class="yb-experience-glow"></div>
       <div class="yb-experience-copy">
-        <div class="yb-experience-mark">Y</div>
+        <div class="yb-experience-mark">F</div>
         <p class="eyebrow">PREMIUM MOBILITY · FLEET · CHAUFFEUR</p>
         <h1>WELCOME TO <span>YESBOSS</span></h1>
         <p>Luxury Transport LLC</p>
@@ -625,10 +648,10 @@ function showRoleWelcome(profile) {
     layer.className = "yb-brand-experience yb-postlogin";
     layer.innerHTML = `
       <div class="yb-experience-scene yb-cinematic-scene">
-        <div class="yb-real-car-media yb-postlogin-media"><img src="https://images.pexels.com/videos/30787543/auto-car-city-fast-30787543.jpeg?auto=compress&dpr=1&h=750&w=1260" alt="YESBOSS luxury chauffeur car" loading="eager"></div>
+        <div class="yb-real-car-media yb-postlogin-media"><div class="yb-motion-scene yb-motion-scene-post" aria-label="YESBOSS animated luxury chauffeur welcome"><div class="yb-motion-sky"></div><div class="yb-motion-city"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="yb-motion-road"><b></b><b></b><b></b></div><div class="yb-motion-car"><span></span><i></i><i></i><em></em></div><div class="yb-motion-light"></div></div></div>
         <div class="yb-experience-glow"></div>
         <div class="yb-cinematic-copy">
-          <div class="yb-experience-mark">Y</div><p class="eyebrow">LUXURY TRANSPORT LLC</p>
+          <div class="yb-experience-mark">F</div><p class="eyebrow">LUXURY TRANSPORT LLC</p>
           <h1>YES<span>BOSS</span></h1><p class="yb-role-line">${copy[0]}</p>
           <p class="yb-role-tagline">${copy[1]}</p><small>${copy[2]}</small>
         </div>
