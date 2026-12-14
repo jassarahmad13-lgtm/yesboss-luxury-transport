@@ -19,6 +19,20 @@ async function verifySignature(raw: string, signature: string | null, secret: st
   return "sha256=" + hex(digest) === signature.toLowerCase();
 }
 
+function extractWhatsAppMessageText(message: Record<string, any>): string | null {
+  if (message.type === "text") return String(message.text?.body || "").trim() || null;
+  if (message.type === "button") return String(message.button?.text || "").trim() || null;
+  if (message.type === "interactive") {
+    return String(message.interactive?.button_reply?.title || message.interactive?.list_reply?.title || "").trim() || null;
+  }
+  // Keep captions from media messages so the office can import their booking details.
+  // Media without a caption stays visible in the inbox but is never treated as booking text.
+  if (["image", "video", "document"].includes(String(message.type))) {
+    return String(message[message.type]?.caption || "").trim() || null;
+  }
+  return null;
+}
+
 Deno.serve(async (request: Request) => {
   const verifyToken = Deno.env.get("WHATSAPP_VERIFY_TOKEN");
   const appSecret = Deno.env.get("WHATSAPP_APP_SECRET");
@@ -59,19 +73,14 @@ Deno.serve(async (request: Request) => {
         }
         for (const message of value.messages || []) {
           if (!message.id || !message.from) continue;
-          let messageText = "";
-          if (message.type === "text") messageText = String(message.text?.body || "");
-          else if (message.type === "button") messageText = String(message.button?.text || "");
-          else if (message.type === "interactive") {
-            messageText = String(message.interactive?.button_reply?.title || message.interactive?.list_reply?.title || "");
-          }
+          const messageText = extractWhatsAppMessageText(message);
           rows.push({
             waba_phone_number_id: phoneNumberId,
             wa_message_id: String(message.id),
             from_phone: String(message.from),
             contact_name: contacts.get(String(message.from)) || null,
             message_type: String(message.type || "unknown"),
-            message_text: messageText || null,
+            message_text: messageText,
             raw_payload: message,
             processing_status: "pending",
           });
