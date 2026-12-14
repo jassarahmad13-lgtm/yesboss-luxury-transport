@@ -5,15 +5,24 @@ async function loadFinanceLedger() {
   const end = document.getElementById("ledgerEnd")?.value;
   const message = document.getElementById("ledgerMessage");
   if (!start || !end || start > end) { if(message) message.textContent = "Choose a valid date range."; return; }
-  const [tx, vehicles, drivers] = await Promise.all([
+  const [tx, fuel, maintenance, vehicles, drivers] = await Promise.all([
     db.from("finance_transactions").select("id,transaction_date,transaction_type,category,amount,description,counterparty,payment_method,reference_number").gte("transaction_date",start).lte("transaction_date",end).order("transaction_date",{ascending:false}),
+    db.from("fuel_logs").select("id,fuel_date,amount,station,payment_method,vehicles(make_model,plate_number)").gte("fuel_date",start).lte("fuel_date",end),
+    db.from("maintenance_records").select("id,service_date,service_type,amount,workshop,vehicles(make_model,plate_number)").gte("service_date",start).lte("service_date",end),
     db.from("vehicles").select("id,make_model,plate_number").order("make_model"),
     db.from("profiles").select("id,full_name,driver_id").eq("role","driver").order("full_name")
   ]);
-  if(tx.error){message.textContent="Finance ledger error: "+tx.error.message;return;}
-  const rows=tx.data||[];
+  if(tx.error || fuel.error || maintenance.error){
+    message.textContent="Finance ledger error: "+[tx.error,fuel.error,maintenance.error].filter(Boolean).map(e=>e.message).join(" · ");
+    return;
+  }
+  const rows=[
+    ...(tx.data||[]),
+    ...(fuel.data||[]).map(x=>({id:"fuel-"+x.id,transaction_date:x.fuel_date,transaction_type:"expense",category:"Fuel",amount:x.amount,description:"Fuel · "+(x.vehicles?.make_model||"Vehicle"),counterparty:x.station,payment_method:x.payment_method,reference_number:null})),
+    ...(maintenance.data||[]).map(x=>({id:"maintenance-"+x.id,transaction_date:x.service_date,transaction_type:"expense",category:"Vehicle maintenance",amount:x.amount,description:x.service_type+" · "+(x.vehicles?.make_model||"Vehicle"),counterparty:x.workshop,payment_method:"—",reference_number:null}))
+  ].sort((a,b)=>String(b.transaction_date).localeCompare(String(a.transaction_date)));
   const income=rows.filter(x=>x.transaction_type==="income").reduce((n,x)=>n+Number(x.amount),0);
-  const outgoing=rows.filter(x=>["bill","driver_payout","other"].includes(x.transaction_type)).reduce((n,x)=>n+Number(x.amount),0);
+  const outgoing=rows.filter(x=>["bill","driver_payout","other","expense"].includes(x.transaction_type)).reduce((n,x)=>n+Number(x.amount),0);
   const refunds=rows.filter(x=>x.transaction_type==="refund").reduce((n,x)=>n+Number(x.amount),0);
   document.getElementById("ledgerIncome").textContent=income.toFixed(2);
   document.getElementById("ledgerOutgoing").textContent=outgoing.toFixed(2);
