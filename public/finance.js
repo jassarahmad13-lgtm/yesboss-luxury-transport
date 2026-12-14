@@ -64,7 +64,7 @@ async function saveFuelLog(event){
  const payload={fuel_date:document.getElementById("fuelDate").value,vehicle_id:document.getElementById("fuelVehicle").value,driver_id:document.getElementById("fuelDriver").value||null,quantity_liters:Number(document.getElementById("fuelLiters").value)||null,amount:Number(document.getElementById("fuelAmount").value),odometer_km:Number(document.getElementById("fuelOdometer").value)||null,station:document.getElementById("fuelStation").value.trim()||null,payment_method:document.getElementById("fuelPayment").value,created_by:currentUser.id};
  const msg=document.getElementById("fuelMessage");if(!payload.vehicle_id||!(payload.amount>0)){msg.textContent="Select a vehicle and enter a valid amount.";return;}
  const {error}=await db.from("fuel_logs").insert(payload);if(error){msg.textContent=error.message;return;}
- document.getElementById("fuelForm").reset();document.getElementById("fuelDate").value=new Date().toLocaleDateString("en-CA");msg.textContent="Fuel log saved.";await loadFleetCostLogs();
+ document.getElementById("fuelForm").reset();document.getElementById("fuelDate").value=new Date().toLocaleDateString("en-CA");msg.textContent="Fuel log saved.";await Promise.all([loadFleetCostLogs(),loadFinanceLedger()]);
 }
 
 async function saveMaintenanceRecord(event){
@@ -72,7 +72,7 @@ async function saveMaintenanceRecord(event){
  const payload={service_date:document.getElementById("serviceDate").value,vehicle_id:document.getElementById("serviceVehicle").value,service_type:document.getElementById("serviceType").value.trim(),amount:Number(document.getElementById("serviceAmount").value)||0,odometer_km:Number(document.getElementById("serviceOdometer").value)||null,workshop:document.getElementById("serviceWorkshop").value.trim()||null,next_service_date:document.getElementById("serviceNextDate").value||null,notes:document.getElementById("serviceNotes").value.trim()||null,created_by:currentUser.id};
  const msg=document.getElementById("serviceMessage");if(!payload.vehicle_id||!payload.service_type){msg.textContent="Select a vehicle and enter service type.";return;}
  const {error}=await db.from("maintenance_records").insert(payload);if(error){msg.textContent=error.message;return;}
- document.getElementById("serviceForm").reset();document.getElementById("serviceDate").value=new Date().toLocaleDateString("en-CA");msg.textContent="Maintenance record saved.";await loadFleetCostLogs();
+ document.getElementById("serviceForm").reset();document.getElementById("serviceDate").value=new Date().toLocaleDateString("en-CA");msg.textContent="Maintenance record saved.";await Promise.all([loadFleetCostLogs(),loadFinanceLedger()]);
 }
 
 
