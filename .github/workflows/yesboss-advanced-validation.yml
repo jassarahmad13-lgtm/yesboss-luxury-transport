@@ -43,9 +43,12 @@ jobs:
           grep -q 'Customer CRM & Booking History' public/app.js
           grep -q 'function loadCustomerCRM' public/customer.js
           grep -q 'function showCRMCustomerHistory' public/customer.js
+          grep -q 'function loadCRMBookingCustomerOptions' public/customer.js
+          grep -q 'customer_id: customerId' public/app.js
+          grep -q 'yesboss-shell-v21-customer-crm' public/service-worker.js
           test -s supabase/migrations/20261214103500_customer_crm_foundation.sql
-          grep -q '20261214-advanced-v2' public/index.html
-          grep -q '20261214-customer-v5' public/index.html
+          grep -q '20261214-advanced-v3' public/index.html
+          grep -q '20261214-customer-v6' public/index.html
           grep -q 'readWhatsAppBookingFile' public/app.js
           grep -q 'IMPORT & ASSIGN BOOKINGS' public/app.js
           grep -q 'yesboss_bulk_create_bookings' supabase/migrations/20261213_yesboss_advanced_vehicle_aware_dispatch.sql
