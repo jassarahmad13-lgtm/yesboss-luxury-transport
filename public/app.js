@@ -4102,10 +4102,10 @@ async function sendWhatsAppToBulkImport(id) {
     return;
   }
   if (!bulkFindValue(messageText, ["customer","guest","guest name","passenger","passenger name","name"]) && data.contact_name) {
-    messageText = "Customer: " + data.contact_name + "\\n" + messageText;
+    messageText = "Customer: " + data.contact_name + "\n" + messageText;
   }
   if (!bulkFindValue(messageText, ["phone","mobile","guest phone","contact"]) && data.from_phone) {
-    messageText = "Phone: " + data.from_phone + "\\n" + messageText;
+    messageText = "Phone: " + data.from_phone + "\n" + messageText;
   }
   const textarea = document.getElementById("bulkBookingText");
   if (!textarea) return;
