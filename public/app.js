@@ -33,6 +33,71 @@ async function openYesbossBookingFromPush(data = {}) {
   }
 }
 
+function showYesbossPushToast(notification = {}) {
+  const data = notification?.data || {};
+  const title = String(notification?.title || notification?.notification?.title || "YESBOSS Update");
+  const body = String(notification?.body || notification?.notification?.body || "A booking has been updated.");
+  let toast = document.getElementById("yesbossPushToast");
+  if (!toast) {
+    if (!document.getElementById("yesbossPushToastStyles")) {
+      const style = document.createElement("style");
+      style.id = "yesbossPushToastStyles";
+      style.textContent = `
+        #yesbossPushToast{position:fixed;z-index:10050;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));max-width:520px;margin:0 auto;display:flex;gap:12px;align-items:flex-start;padding:15px 16px;border:1px solid rgba(216,189,134,.55);border-radius:16px;background:#10263a;color:#f5f7fa;box-shadow:0 16px 44px rgba(0,0,0,.42);font:14px/1.45 system-ui,sans-serif}
+        #yesbossPushToast .yb-push-copy{min-width:0;flex:1}
+        #yesbossPushToast .yb-push-title{display:block;color:#d8bd86;font-weight:800;margin-bottom:3px}
+        #yesbossPushToast .yb-push-body{display:block;overflow-wrap:anywhere}
+        #yesbossPushToast .yb-push-open{margin-top:9px;border:0;border-radius:9px;padding:8px 13px;background:#d8bd86;color:#071522;font-weight:800}
+        #yesbossPushToast .yb-push-close{border:0;background:transparent;color:#dce7ef;font-size:22px;line-height:1;padding:0 2px}
+        @media(max-width:480px){#yesbossPushToast{left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));padding:13px}}
+      `;
+      document.head.appendChild(style);
+    }
+    toast = document.createElement("section");
+    toast.id = "yesbossPushToast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    const copy = document.createElement("div");
+    copy.className = "yb-push-copy";
+    const heading = document.createElement("strong");
+    heading.className = "yb-push-title";
+    const message = document.createElement("span");
+    message.className = "yb-push-body";
+    const open = document.createElement("button");
+    open.className = "yb-push-open";
+    open.type = "button";
+    open.textContent = "OPEN BOOKING";
+    const close = document.createElement("button");
+    close.className = "yb-push-close";
+    close.type = "button";
+    close.setAttribute("aria-label", "Dismiss notification");
+    close.textContent = "×";
+    open.addEventListener("click", async () => {
+      hideYesbossPushToast();
+      await openYesbossBookingFromPush(data);
+    });
+    close.addEventListener("click", hideYesbossPushToast);
+    copy.append(heading, message, open);
+    toast.append(copy, close);
+    document.body.appendChild(toast);
+  }
+  toast.querySelector(".yb-push-title").textContent = title;
+  toast.querySelector(".yb-push-body").textContent = body;
+  const openButton = toast.querySelector(".yb-push-open");
+  openButton.style.display = data.booking_id || data.booking_reference ? "inline-block" : "none";
+  if (window.yesbossPushToastTimer) window.clearTimeout(window.yesbossPushToastTimer);
+  window.yesbossPushToastTimer = window.setTimeout(hideYesbossPushToast, 10000);
+}
+
+function hideYesbossPushToast() {
+  const toast = document.getElementById("yesbossPushToast");
+  if (toast) toast.remove();
+  if (window.yesbossPushToastTimer) {
+    window.clearTimeout(window.yesbossPushToastTimer);
+    window.yesbossPushToastTimer = null;
+  }
+}
+
 async function registerYesbossPushNotifications(user, role) {
   if (yesbossPushReady) return;
   const plugin = window.Capacitor?.Plugins?.PushNotifications;
@@ -62,6 +127,7 @@ async function registerYesbossPushNotifications(user, role) {
 
     await plugin.addListener("pushNotificationReceived", (notification) => {
       window.dispatchEvent(new CustomEvent("yesboss:push-received", { detail: notification }));
+      showYesbossPushToast(notification);
     });
 
     await plugin.addListener("pushNotificationActionPerformed", async (action) => {
