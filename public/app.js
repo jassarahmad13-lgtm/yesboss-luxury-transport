@@ -3954,6 +3954,24 @@ function yesbossDispatchTimeConflict(candidateBookings, driverId, vehicleId, cur
   return null;
 }
 
+function yesbossDispatchTimeConflict(candidateBookings, driverId, vehicleId, currentBookingId, minimumGapMinutes = 60) {
+  const toMinutes = value => {
+    const match = String(value || "").trim().match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);
+    if (!match) return NaN;
+    const hours = Number(match[1]), minutes = Number(match[2]);
+    return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59 ? hours * 60 + minutes : NaN;
+  };
+  const target = (candidateBookings || []).find(b => b.id === currentBookingId);
+  const targetTime = toMinutes(target?.pickup_time);
+  if (!Number.isFinite(targetTime)) return true;
+  const gap = Math.max(0, Number(minimumGapMinutes) || 0);
+  return (candidateBookings || []).some(b => {
+    if (!b || b.id === currentBookingId || ["completed", "cancelled"].includes(String(b.status || "").toLowerCase())) return false;
+    if (b.assigned_driver !== driverId && b.assigned_vehicle_id !== vehicleId) return false;
+    const otherTime = toMinutes(b.pickup_time);
+    return Number.isFinite(otherTime) && Math.abs(otherTime - targetTime) < gap;
+  });
+}
 async function suggestAndAssignDriver(bookingId) {
   if (!isYesbossOffice() || !currentUser) { alert("Office access required."); return; }
   const message = document.getElementById("scheduleMessage");
@@ -4016,9 +4034,8 @@ async function suggestAndAssignDriver(bookingId) {
     const vehicle=vehicles.find(v=>v.driver_id===driver.id || (driver.vehicle_id && v.id===driver.vehicle_id));
     if(!vehicle) return null;
     // Conservative 60-minute minimum separation; trip duration/route time is not stored in this schema.
-    const conflict=dayBookings._candidatePickupTime=String(booking.pickup_time).slice(0,8),
-      timeConflict=yesbossDispatchTimeConflict(dayBookings,driver.id,vehicle.id,booking.id,60);
-    if(timeConflict) return null;
+    const timeConflict = yesbossDispatchTimeConflict(dayBookings, driver.id, vehicle.id, booking.id, 60);
+    if (timeConflict) return null;
     const jobs=dayBookings.filter(b=>b.assigned_driver===driver.id).length;
     return {driver,vehicle,jobs};
   }).filter(Boolean).sort((a,b)=>a.jobs-b.jobs || String(a.driver.full_name||"").localeCompare(String(b.driver.full_name||"")));
