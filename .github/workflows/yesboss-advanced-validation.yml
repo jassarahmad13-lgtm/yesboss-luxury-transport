@@ -1,0 +1,42 @@
+name: YESBOSS advanced app validation
+
+on:
+  push:
+    branches:
+      - feature/bulk-booking-dispatch
+  pull_request:
+    branches:
+      - feature/bulk-booking-dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout advanced app
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install app dependencies
+        run: npm install
+      - name: Check all app JavaScript
+        run: npm run web:check
+      - name: Verify advanced app entry points and assets
+        run: |
+          set -euo pipefail
+          test -s public/index.html
+          test -s public/app.js
+          test -s public/customer.js
+          test -s public/finance.js
+          test -s public/style.css
+          grep -q 'customer.js' public/index.html
+          grep -q 'finance.js' public/index.html
+          grep -q 'globalSearchInput' public/app.js
+          grep -q 'Driver Login' public/app.js
+          grep -q 'Customer Login' public/app.js
+          grep -q 'Office Login' public/app.js
+          grep -q 'Preferred Vehicle' public/customer.js
