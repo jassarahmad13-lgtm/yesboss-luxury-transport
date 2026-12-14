@@ -1,0 +1,99 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const jsonHeaders = { "Content-Type": "application/json" };
+
+function response(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: jsonHeaders });
+}
+
+function hex(bytes: ArrayBuffer): string {
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifySignature(raw: string, signature: string | null, secret: string): Promise<boolean> {
+  if (!signature?.startsWith("sha256=")) return false;
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw));
+  return "sha256=" + hex(digest) === signature.toLowerCase();
+}
+
+Deno.serve(async (request: Request) => {
+  const verifyToken = Deno.env.get("WHATSAPP_VERIFY_TOKEN");
+  const appSecret = Deno.env.get("WHATSAPP_APP_SECRET");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (request.method === "GET") {
+    const url = new URL(request.url);
+    const mode = url.searchParams.get("hub.mode");
+    const token = url.searchParams.get("hub.verify_token");
+    const challenge = url.searchParams.get("hub.challenge");
+    if (mode === "subscribe" && verifyToken && token === verifyToken && challenge) {
+      return new Response(challenge, { status: 200, headers: { "Content-Type": "text/plain" } });
+    }
+    return new Response("Webhook verification failed", { status: 403 });
+  }
+
+  if (request.method !== "POST") return response({ error: "Method not allowed" }, 405);
+  if (!verifyToken || !appSecret || !supabaseUrl || !serviceKey) {
+    return response({ error: "WhatsApp webhook secrets are not configured" }, 503);
+  }
+
+  try {
+    const raw = await request.text();
+    if (!await verifySignature(raw, request.headers.get("x-hub-signature-256"), appSecret)) {
+      return response({ error: "Invalid webhook signature" }, 401);
+    }
+
+    const payload = JSON.parse(raw);
+    const rows: Record<string, unknown>[] = [];
+    for (const entry of payload.entry || []) {
+      for (const change of entry.changes || []) {
+        const value = change.value || {};
+        const phoneNumberId = value.metadata?.phone_number_id || null;
+        const contacts = new Map<string, string>();
+        for (const contact of value.contacts || []) {
+          if (contact.wa_id) contacts.set(String(contact.wa_id), String(contact.profile?.name || ""));
+        }
+        for (const message of value.messages || []) {
+          if (!message.id || !message.from) continue;
+          let messageText = "";
+          if (message.type === "text") messageText = String(message.text?.body || "");
+          else if (message.type === "button") messageText = String(message.button?.text || "");
+          else if (message.type === "interactive") {
+            messageText = String(message.interactive?.button_reply?.title || message.interactive?.list_reply?.title || "");
+          }
+          rows.push({
+            waba_phone_number_id: phoneNumberId,
+            wa_message_id: String(message.id),
+            from_phone: String(message.from),
+            contact_name: contacts.get(String(message.from)) || null,
+            message_type: String(message.type || "unknown"),
+            message_text: messageText || null,
+            raw_payload: message,
+            processing_status: "pending",
+          });
+        }
+      }
+    }
+
+    if (!rows.length) return response({ ok: true, received: 0 });
+    const insert = await fetch(new URL("/rest/v1/whatsapp_inbox", supabaseUrl), {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: "Bearer " + serviceKey,
+        "Content-Type": "application/json",
+        Prefer: "resolution=ignore-duplicates,return=minimal",
+      },
+      body: JSON.stringify(rows),
+    });
+    if (!insert.ok) throw new Error("Inbox save failed: " + await insert.text());
+    return response({ ok: true, received: rows.length });
+  } catch (error) {
+    console.error("YESBOSS WhatsApp webhook error:", error);
+    return response({ error: error instanceof Error ? error.message : "Webhook processing failed" }, 500);
+  }
+});
