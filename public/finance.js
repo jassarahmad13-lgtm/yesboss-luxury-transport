@@ -590,3 +590,205 @@ async function loadStaffPayrollRows(){
   const map=new Map(yesbossOfficeStaff.map(s=>[s.id,s]));
   target.innerHTML=(data||[]).length?data.map(x=>'<tr><td>'+escapeText(map.get(x.staff_id)?.full_name||"Staff")+'</td><td>'+escapeText(x.pay_period)+'</td><td>'+Number(x.net_payable).toFixed(2)+'</td><td>'+Number(x.amount_paid).toFixed(2)+'</td><td>'+Math.max(0,Number(x.net_payable)-Number(x.amount_paid)).toFixed(2)+'</td></tr>').join(""):'<tr><td colspan="5">No staff payroll for this month.</td></tr>';
 }
+
+
+/* YESBOSS invoice register and UAE VAT calculation controls. */
+let yesbossInvoices = [];
+let yesbossInvoiceCustomers = [];
+let yesbossInvoiceBookings = [];
+function isYesbossInvoiceManager() {
+  return ["admin","manager"].includes(String(currentProfile?.role || "").toLowerCase()) && currentProfile?.is_active === true;
+}
+function invoiceMoney(value) {
+  return Number(value || 0).toLocaleString("en-AE",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function updateInvoiceTotals() {
+  const subtotal = Math.max(0,Number(document.getElementById("invoiceSubtotal")?.value || 0));
+  const rate = Math.min(100,Math.max(0,Number(document.getElementById("invoiceVatRate")?.value || 0)));
+  const vat = Math.round(subtotal * rate) / 100;
+  const total = Math.round((subtotal + vat) * 100) / 100;
+  const vatInput = document.getElementById("invoiceVatAmount");
+  const totalInput = document.getElementById("invoiceTotalAmount");
+  if(vatInput) vatInput.value = vat.toFixed(2);
+  if(totalInput) totalInput.value = total.toFixed(2);
+  return {subtotal:Math.round(subtotal*100)/100,rate,vat:Math.round(vat*100)/100,total};
+}
+async function loadInvoiceOptions() {
+  if(!isYesbossInvoiceManager()) return;
+  const customerSelect = document.getElementById("invoiceCustomer");
+  const bookingSelect = document.getElementById("invoiceBooking");
+  if(!customerSelect || !bookingSelect) return;
+  const [customers,bookings] = await Promise.all([
+    db.from("customers").select("id,full_name,phone,company_name").eq("status","active").order("full_name").limit(500),
+    db.from("bookings").select("id,booking_reference,booking_date,customer_id,guest_name,customer_name,guest_phone,pickup_location,dropoff_location").order("booking_date",{ascending:false}).limit(500)
+  ]);
+  if(customers.error || bookings.error) {
+    document.getElementById("invoiceMessage").textContent = "Invoice options unavailable: " + (customers.error?.message || bookings.error?.message);
+    return;
+  }
+  yesbossInvoiceCustomers = customers.data || [];
+  yesbossInvoiceBookings = bookings.data || [];
+  customerSelect.innerHTML = '<option value="">Select customer</option>' + yesbossInvoiceCustomers.map(c => '<option value="'+escapeText(c.id)+'">'+escapeText(c.full_name)+' · '+escapeText(c.phone)+'</option>').join("");
+  bookingSelect.innerHTML = '<option value="">No linked booking</option>' + yesbossInvoiceBookings.map(b => '<option value="'+escapeText(b.id)+'">'+escapeText(b.booking_reference)+' · '+escapeText(b.booking_date)+' · '+escapeText(b.guest_name || b.customer_name || "Guest")+'</option>').join("");
+}
+function applyInvoiceCustomer() {
+  const id = document.getElementById("invoiceCustomer")?.value;
+  const c = yesbossInvoiceCustomers.find(x => x.id === id);
+  if(!c) return;
+  document.getElementById("invoiceCustomerName").value = c.full_name || "";
+  document.getElementById("invoiceCustomerPhone").value = c.phone || "";
+  document.getElementById("invoiceCompany").value = c.company_name || "";
+}
+function applyInvoiceBooking() {
+  const id = document.getElementById("invoiceBooking")?.value;
+  const b = yesbossInvoiceBookings.find(x => x.id === id);
+  if(!b) return;
+  if(b.customer_id) {
+    const customer = yesbossInvoiceCustomers.find(x => x.id === b.customer_id);
+    if(customer) {
+      document.getElementById("invoiceCustomer").value = customer.id;
+      applyInvoiceCustomer();
+    }
+  }
+  document.getElementById("invoiceCustomerName").value ||= b.guest_name || b.customer_name || "";
+  document.getElementById("invoiceCustomerPhone").value ||= b.guest_phone || "";
+  document.getElementById("invoiceDescription").value = "Chauffeur transfer: " + (b.pickup_location || "Pickup") + " to " + (b.dropoff_location || "Destination") + " · Booking " + (b.booking_reference || "");
+}
+async function loadInvoices() {
+  if(!isYesbossInvoiceManager()) {
+    const message = document.getElementById("invoiceMessage");
+    if(message) message.textContent = "Invoice access is restricted to active administrators and managers.";
+    return;
+  }
+  const rows = document.getElementById("invoiceRows");
+  if(!rows) return;
+  rows.innerHTML = '<tr><td colspan="8">Loading invoices...</td></tr>';
+  const {data,error} = await db.from("invoices")
+    .select("id,invoice_number,invoice_date,due_date,customer_id,booking_id,customer_name,customer_phone,billing_company,description,subtotal,vat_rate,vat_amount,total_amount,currency,status,payment_method,payment_reference,paid_at,notes,created_at")
+    .order("invoice_date",{ascending:false}).limit(1000);
+  if(error) {
+    rows.innerHTML = '<tr><td colspan="8">'+escapeText(error.message)+'</td></tr>';
+    document.getElementById("invoiceMessage").textContent = "Could not load invoices.";
+    return;
+  }
+  yesbossInvoices = data || [];
+  const paid = yesbossInvoices.filter(x => x.status === "paid").reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+  const outstanding = yesbossInvoices.filter(x => ["draft","sent"].includes(x.status)).reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+  document.getElementById("invoiceCount").textContent = yesbossInvoices.length;
+  document.getElementById("invoicePaidTotal").textContent = invoiceMoney(paid);
+  document.getElementById("invoiceOutstandingTotal").textContent = invoiceMoney(outstanding);
+  const status = document.getElementById("invoiceFilterStatus")?.value || "all";
+  const term = String(document.getElementById("invoiceSearch")?.value || "").trim().toLowerCase();
+  const visible = yesbossInvoices.filter(x => (status === "all" || x.status === status) &&
+    [x.invoice_number,x.customer_name,x.customer_phone,x.billing_company,x.booking_id,x.description].join(" ").toLowerCase().includes(term));
+  rows.innerHTML = visible.length ? visible.map(x => {
+    const actions = [
+      '<button type="button" class="secondary" data-invoice-print="'+escapeText(x.id)+'">PRINT</button>',
+      x.status === "draft" ? '<button type="button" class="secondary" data-invoice-status="sent" data-invoice-id="'+escapeText(x.id)+'">MARK SENT</button>' : "",
+      ["draft","sent"].includes(x.status) ? '<button type="button" data-invoice-status="paid" data-invoice-id="'+escapeText(x.id)+'">MARK PAID</button><button type="button" class="secondary" data-invoice-status="void" data-invoice-id="'+escapeText(x.id)+'">VOID</button>' : ""
+    ].join(" ");
+    return '<tr><td><strong>'+escapeText(x.invoice_number)+'</strong><br><small>'+(x.booking_id?"Booking linked":"Standalone")+'</small></td>' +
+      '<td>'+escapeText(x.invoice_date)+(x.due_date?'<br><small>Due '+escapeText(x.due_date)+'</small>':'')+'</td>' +
+      '<td>'+escapeText(x.customer_name)+(x.billing_company?'<br><small>'+escapeText(x.billing_company)+'</small>':'')+'</td>' +
+      '<td>'+invoiceMoney(x.subtotal)+'</td><td>'+invoiceMoney(x.vat_amount)+'<br><small>'+Number(x.vat_rate).toFixed(2)+'%</small></td>' +
+      '<td><strong>'+invoiceMoney(x.total_amount)+' '+escapeText(x.currency)+'</strong></td><td>'+escapeText(x.status.toUpperCase())+'</td><td>'+actions+'</td></tr>';
+  }).join("") : '<tr><td colspan="8">No invoices match this filter.</td></tr>';
+  rows.querySelectorAll("[data-invoice-status]").forEach(button => button.addEventListener("click",()=>updateInvoiceStatus(button.dataset.invoiceId,button.dataset.invoiceStatus)));
+  rows.querySelectorAll("[data-invoice-print]").forEach(button => button.addEventListener("click",()=>printYesbossInvoice(button.dataset.invoicePrint)));
+  document.getElementById("invoiceMessage").textContent = visible.length + " invoice(s) shown. UAE VAT calculation is applied using the rate saved on each invoice.";
+}
+async function saveYesbossInvoice(event) {
+  event.preventDefault();
+  if(!isYesbossInvoiceManager() || !currentUser) return;
+  const message = document.getElementById("invoiceMessage");
+  const button = document.getElementById("invoiceSaveButton");
+  const totals = updateInvoiceTotals();
+  const invoiceDate = document.getElementById("invoiceDate").value;
+  const dueDate = document.getElementById("invoiceDueDate").value || null;
+  const status = document.getElementById("invoiceStatus").value;
+  const payload = {
+    invoice_date:invoiceDate,due_date:dueDate,
+    customer_id:document.getElementById("invoiceCustomer").value || null,
+    booking_id:document.getElementById("invoiceBooking").value || null,
+    customer_name:document.getElementById("invoiceCustomerName").value.trim(),
+    customer_phone:document.getElementById("invoiceCustomerPhone").value.trim() || null,
+    billing_company:document.getElementById("invoiceCompany").value.trim() || null,
+    description:document.getElementById("invoiceDescription").value.trim(),
+    subtotal:totals.subtotal,vat_rate:totals.rate,vat_amount:totals.vat,total_amount:totals.total,
+    currency:"AED",status,notes:document.getElementById("invoiceNotes").value.trim() || null,
+    created_by:currentUser.id,updated_at:new Date().toISOString()
+  };
+  if(!invoiceDate || !payload.customer_name || payload.description.length<3 || !(payload.subtotal>0)) {
+    message.textContent = "Enter invoice date, customer name, service description and a subtotal greater than zero.";
+    return;
+  }
+  if(dueDate && dueDate<invoiceDate) {
+    message.textContent = "Due date cannot be earlier than invoice date.";
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "CREATING...";
+  const {data,error} = await db.from("invoices").insert(payload).select("invoice_number").single();
+  button.disabled = false;
+  button.textContent = "CREATE INVOICE";
+  if(error) {
+    message.textContent = "Invoice not saved: " + error.message;
+    return;
+  }
+  document.getElementById("invoiceForm").reset();
+  document.getElementById("invoiceVatRate").value = "5";
+  const today = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  document.getElementById("invoiceDate").value = today;
+  updateInvoiceTotals();
+  message.textContent = "Invoice created: " + data.invoice_number;
+  await loadInvoices();
+}
+async function updateInvoiceStatus(id,status) {
+  if(!isYesbossInvoiceManager()) return;
+  const item = yesbossInvoices.find(x=>x.id===id);
+  if(!item || !["sent","paid","void"].includes(status)) return;
+  if(status==="void" && !confirm("Void invoice "+item.invoice_number+"? The invoice record will be retained.")) return;
+  let paymentMethod = null;
+  if(status==="paid") {
+    paymentMethod = window.prompt("Payment method (cash, card, bank transfer, online):","bank transfer");
+    if(paymentMethod===null) return;
+    paymentMethod = paymentMethod.trim().slice(0,80) || "Not specified";
+  }
+  const patch = {status,updated_at:new Date().toISOString()};
+  if(status==="paid") { patch.paid_at=new Date().toISOString(); patch.payment_method=paymentMethod; }
+  const {error} = await db.from("invoices").update(patch).eq("id",id);
+  if(error) { alert("Invoice update failed: "+error.message); return; }
+  await loadInvoices();
+}
+function printYesbossInvoice(id) {
+  const x = yesbossInvoices.find(item=>item.id===id);
+  if(!x) return;
+  const w = window.open("","_blank","width=900,height=720");
+  if(!w) { alert("Allow pop-ups to print this invoice."); return; }
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeText(x.invoice_number)+'</title><style>body{font:15px Arial,sans-serif;color:#17212b;padding:36px;max-width:850px;margin:auto}h1{letter-spacing:3px;color:#10283b}table{width:100%;border-collapse:collapse;margin-top:28px}td,th{padding:12px;border-bottom:1px solid #ccd4da;text-align:left}.right{text-align:right}.muted{color:#5d6b75}.total{font-size:20px;font-weight:bold}</style></head><body><h1>YESBOSS</h1><p>Luxury Transport LLC</p><h2>TAX INVOICE</h2><p><strong>'+escapeText(x.invoice_number)+'</strong><br>Invoice date: '+escapeText(x.invoice_date)+'<br>Due date: '+escapeText(x.due_date||"—")+'</p><hr><h3>Bill To</h3><p>'+escapeText(x.customer_name)+'<br>'+escapeText(x.billing_company||"")+'<br>'+escapeText(x.customer_phone||"")+'</p><table><thead><tr><th>Description</th><th class="right">Amount (AED)</th></tr></thead><tbody><tr><td>'+escapeText(x.description)+'</td><td class="right">'+invoiceMoney(x.subtotal)+'</td></tr></tbody></table><table><tbody><tr><td>Subtotal</td><td class="right">'+invoiceMoney(x.subtotal)+'</td></tr><tr><td>VAT ('+Number(x.vat_rate).toFixed(2)+'%)</td><td class="right">'+invoiceMoney(x.vat_amount)+'</td></tr><tr class="total"><td>Total AED</td><td class="right">'+invoiceMoney(x.total_amount)+'</td></tr></tbody></table><p>Status: '+escapeText(x.status.toUpperCase())+'</p><p class="muted">Thank you for choosing YESBOSS Luxury Transport LLC.</p><script>window.onload=()=>window.print();<\/script></body></html>');
+  w.document.close();
+}
+function exportInvoices() {
+  if(!isYesbossInvoiceManager() || !yesbossInvoices.length) { alert("No invoice records are loaded."); return; }
+  const rows = yesbossInvoices.map(x=>[x.invoice_number,x.invoice_date,x.due_date,x.customer_name,x.customer_phone,x.billing_company,x.description,x.subtotal,x.vat_rate,x.vat_amount,x.total_amount,x.currency,x.status,x.payment_method,x.payment_reference,x.paid_at]);
+  yesbossExportExcel("YESBOSS-Invoice-Register.xlsx","Invoices",["Invoice No","Date","Due Date","Customer","Phone","Company","Description","Subtotal","VAT Rate","VAT Amount","Total","Currency","Status","Payment Method","Payment Ref","Paid At"],rows);
+}
+let yesbossInvoiceSearchTimer = null;
+document.addEventListener("submit",event=>{if(event.target?.id==="invoiceForm")saveYesbossInvoice(event);});
+document.addEventListener("input",event=>{
+  if(event.target?.id==="invoiceSubtotal"||event.target?.id==="invoiceVatRate")updateInvoiceTotals();
+  if(event.target?.id==="invoiceSearch"){
+    clearTimeout(yesbossInvoiceSearchTimer);
+    yesbossInvoiceSearchTimer=setTimeout(()=>loadInvoices(),300);
+  }
+});
+document.addEventListener("change",event=>{
+  if(event.target?.id==="invoiceCustomer")applyInvoiceCustomer();
+  if(event.target?.id==="invoiceBooking")applyInvoiceBooking();
+  if(event.target?.id==="invoiceFilterStatus")loadInvoices();
+});
+document.addEventListener("DOMContentLoaded",()=>{
+  const date=document.getElementById("invoiceDate");
+  if(date&&!date.value)date.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  updateInvoiceTotals();
+});
