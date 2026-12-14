@@ -77,3 +77,4 @@ $function$;
 revoke all on function public.yesboss_save_driver_payroll(uuid,date,numeric,numeric,numeric,numeric,numeric,numeric,text) from public;
 revoke all on function public.yesboss_save_driver_payroll(uuid,date,numeric,numeric,numeric,numeric,numeric,numeric,text) from anon;
 grant execute on function public.yesboss_save_driver_payroll(uuid,date,numeric,numeric,numeric,numeric,numeric,numeric,text) to authenticated;
+
