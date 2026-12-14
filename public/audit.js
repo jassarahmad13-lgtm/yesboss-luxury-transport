@@ -11,7 +11,7 @@
     : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
   function isAdmin() {
-    return !!(window.currentProfile && window.currentProfile.role === "admin" && window.currentProfile.is_active !== false);
+    return !!(typeof currentProfile !== "undefined" && currentProfile && currentProfile.role === "admin" && currentProfile.is_active !== false);
   }
 
   function install() {
