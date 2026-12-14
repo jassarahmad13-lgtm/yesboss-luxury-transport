@@ -46,6 +46,6 @@ for (const marker of [
   '["bill","driver_payout","other","expense"]',
   "Do not enter the same fuel or maintenance payment again as a manual finance entry"
 ]) {
-  assert.ok(finance.includes(marker), `Finance ledger is missing operational cost integration: ${marker}`);
+  assert.ok((marker.startsWith("Do not enter") ? app : finance).includes(marker), `Finance ledger is missing operational cost integration: ${marker}`);
 }
 console.log("YESBOSS CRM and invoice/VAT contract tests passed.");
