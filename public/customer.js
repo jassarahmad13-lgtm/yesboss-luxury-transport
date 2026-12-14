@@ -19,8 +19,20 @@ async function showCustomerDashboard(profile) {
           </div>
           <div class="form-grid">
             <div><label>Passengers</label><input id="customerRidePassengers" type="number" min="1" max="20" value="1"></div>
-            <div><label>Vehicle Class</label><select id="customerRideVehicle"><option>Sedan</option><option>SUV</option><option>Van</option></select></div>
+            <div><label>Vehicle Class</label><select id="customerRideVehicle"><option value="Sedan">Premium Sedan</option><option value="SUV">Luxury SUV</option><option value="Van">Family Van</option></select></div>
           </div>
+          <label>Choose Preferred Vehicle (Optional)</label>
+          <select id="customerRidePreferredVehicle">
+            <option value="">Any available vehicle in this class</option>
+            <option value="Lexus ES">Lexus ES · Premium Sedan</option>
+            <option value="BYD">BYD · Premium Sedan</option>
+            <option value="Tesla">Tesla · Electric Sedan</option>
+            <option value="Mercedes-Benz">Mercedes-Benz · Luxury Sedan</option>
+            <option value="BMW">BMW · Luxury Sedan</option>
+            <option value="GMC">GMC · Luxury SUV</option>
+            <option value="Viano">Mercedes Viano · Family Van</option>
+          </select>
+          <p class="muted">Your preferred model is subject to fleet availability. The YESBOSS office will confirm the vehicle and final fare.</p>
           <label>Additional Details</label><textarea id="customerRideNotes" maxlength="1000" placeholder="Flight number, luggage or special requests"></textarea>
           <button type="submit" id="customerRideSubmit">SEND RIDE REQUEST</button>
           <p class="message" id="customerRideMessage"></p>
@@ -41,6 +53,12 @@ async function submitCustomerRideRequest(event) {
   const button = document.getElementById("customerRideSubmit");
   const message = document.getElementById("customerRideMessage");
   if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
+  const preferredVehicle = document.getElementById("customerRidePreferredVehicle")?.value || "";
+  const additionalNotes = document.getElementById("customerRideNotes").value.trim();
+  const combinedNotes = [
+    preferredVehicle ? "Preferred vehicle: " + preferredVehicle : "",
+    additionalNotes
+  ].filter(Boolean).join("\n");
   const payload = {
     customer_user_id: currentUser.id,
     customer_name: document.getElementById("customerRideName").value.trim(),
@@ -51,7 +69,7 @@ async function submitCustomerRideRequest(event) {
     pickup_time: document.getElementById("customerRideTime").value,
     passenger_count: Number(document.getElementById("customerRidePassengers").value || 1),
     vehicle_type: document.getElementById("customerRideVehicle").value,
-    notes: document.getElementById("customerRideNotes").value.trim() || null
+    notes: combinedNotes || null
   };
   if (!payload.customer_name || !payload.customer_phone || !payload.pickup_location || !payload.dropoff_location || !payload.booking_date || !payload.pickup_time) {
     message.textContent = "Please complete all required fields.";
