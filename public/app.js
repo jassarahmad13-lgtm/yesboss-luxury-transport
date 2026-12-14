@@ -3189,11 +3189,21 @@ async function loadBusinessReports() {
   driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(driverMap.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
   const performanceRows = document.getElementById("reportPerformanceRows");
   if (performanceRows) {
+    const payrollResult = await db.from("driver_payroll")
+      .select("driver_id, pay_period, net_payable, amount_paid")
+      .gte("pay_period", start).lte("pay_period", end);
+    const payrollByDriver = new Map();
+    (payrollResult.data || []).forEach(p => {
+      if (!payrollByDriver.has(p.driver_id)) payrollByDriver.set(p.driver_id, { payable: 0, paid: 0 });
+      const pay = payrollByDriver.get(p.driver_id);
+      pay.payable += Number(p.net_payable || 0);
+      pay.paid += Number(p.amount_paid || 0);
+    });
     const metrics = new Map();
     list.filter(b => b.assigned_driver).forEach(b => {
       if (!metrics.has(b.assigned_driver)) metrics.set(b.assigned_driver, {
         total: 0, completed: 0, cancelled: 0, punctual: 0, punctualMeasured: 0,
-        durationMinutes: 0, durationMeasured: 0
+        durationMinutes: 0, durationMeasured: 0, payrollPayable: 0, payrollPaid: 0
       });
       const m = metrics.get(b.assigned_driver);
       m.total++;
@@ -3215,6 +3225,15 @@ async function loadBusinessReports() {
         }
       }
     });
+    payrollByDriver.forEach((pay, id) => {
+      if (!metrics.has(id)) metrics.set(id, {
+        total: 0, completed: 0, cancelled: 0, punctual: 0, punctualMeasured: 0,
+        durationMinutes: 0, durationMeasured: 0, payrollPayable: 0, payrollPaid: 0
+      });
+      const m = metrics.get(id);
+      m.payrollPayable = pay.payable;
+      m.payrollPaid = pay.paid;
+    });
     const performance = [...metrics.entries()].sort((a,b) =>
       (b[1].completed - a[1].completed) || (b[1].total - a[1].total)
     );
@@ -3226,6 +3245,8 @@ async function loadBusinessReports() {
       '</td><td>' + (m.total ? Math.round(m.completed / m.total * 100) : 0) + '%' +
       '</td><td>' + (m.punctualMeasured ? Math.round(m.punctual / m.punctualMeasured * 100) + '% (' + m.punctualMeasured + ')' : '—') +
       '</td><td>' + (m.durationMeasured ? (m.durationMinutes / m.durationMeasured).toFixed(0) + ' min' : '—') +
+      '</td><td>AED ' + m.payrollPayable.toFixed(2) +
+      '</td><td>AED ' + m.payrollPaid.toFixed(2) +
       '</td></tr>'
     ).join("") : '<tr><td colspan="7">No driver performance data for this period.</td></tr>';
     const punctualMeasured = performance.reduce((n, entry) => n + entry[1].punctualMeasured, 0);
@@ -3237,7 +3258,10 @@ async function loadBusinessReports() {
       "Punctual arrivals (within 10 minutes of scheduled pickup): " +
       (punctualMeasured ? Math.round(punctualTotal / punctualMeasured * 100) + "% across " + punctualMeasured + " measured arrivals" : "not enough arrival timestamps") +
       " · Average trip duration (arrival to completion): " +
-      (avgMeasured ? (avgMinutes / avgMeasured).toFixed(0) + " minutes across " + avgMeasured + " completed trips" : "not enough completed-trip timestamps") + ".";
+      (avgMeasured ? (avgMinutes / avgMeasured).toFixed(0) + " minutes across " + avgMeasured + " completed trips" : "not enough completed-trip timestamps") +
+      " · Recorded payroll: AED " + performance.reduce((n, entry) => n + entry[1].payrollPayable, 0).toFixed(2) +
+      " payable / AED " + performance.reduce((n, entry) => n + entry[1].payrollPaid, 0).toFixed(2) + " paid" +
+      (payrollResult.error ? " (payroll could not be loaded: " + payrollResult.error.message + ")" : ".");
   }
   message.textContent = list.length + " booking(s) from " + start + " to " + end + ".";
 }
