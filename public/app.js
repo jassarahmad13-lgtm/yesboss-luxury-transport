@@ -1932,6 +1932,15 @@ async function showDriverDashboard(profile) {
         <div id="driverBookings">Loading bookings...</div>
       </div>
 
+      <div class="card" id="driverLeaveCard">
+        <h3>My Leave Requests</h3>
+        <form id="driverLeaveForm" onsubmit="submitDriverLeave(event)">
+          <div class="form-grid"><div><label>Leave From *</label><input id="driverLeaveStart" type="date" required></div><div><label>Leave Until *</label><input id="driverLeaveEnd" type="date" required></div><div><label>Leave Type</label><select id="driverLeaveType"><option value="annual">Annual</option><option value="sick">Sick</option><option value="emergency">Emergency</option><option value="unpaid">Unpaid</option><option value="other">Other</option></select></div></div>
+          <label>Reason / Details</label><textarea id="driverLeaveReason" rows="2" maxlength="500" placeholder="Add a short note for the office"></textarea>
+          <button type="submit">SUBMIT LEAVE REQUEST</button><p id="driverLeaveMessage" class="message"></p>
+        </form>
+        <div id="driverLeaveHistory" class="muted">Loading your leave requests...</div>
+      </div>
       <p class="muted">
         YESBOSS Luxury Transport LLC | Driver Management
       </p>
@@ -3810,4 +3819,21 @@ async function reviewDriverLeave(id,status){
  if(!isYesbossOffice()||!currentUser)return;
  const {error}=await db.from("driver_leave_requests").update({status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
  if(error){alert(error.message);return;}await loadLeaveRequests();
+}
+
+
+async function submitDriverLeave(event){
+ event.preventDefault();if(!currentUser)return;
+ const start=document.getElementById("driverLeaveStart").value,end=document.getElementById("driverLeaveEnd").value,msg=document.getElementById("driverLeaveMessage");
+ if(!start||!end||end<start){msg.textContent="Choose valid leave dates.";return;}
+ msg.textContent="Submitting request...";
+ const {error}=await db.from("driver_leave_requests").insert({driver_id:currentUser.id,start_date:start,end_date:end,leave_type:document.getElementById("driverLeaveType").value,reason:document.getElementById("driverLeaveReason").value.trim()||null,status:"pending"});
+ if(error){msg.textContent="Request not submitted: "+error.message;return;}
+ event.target.reset();msg.textContent="Leave request sent to the office.";await loadMyDriverLeaveRequests();
+}
+async function loadMyDriverLeaveRequests(){
+ const host=document.getElementById("driverLeaveHistory");if(!host||!currentUser)return;
+ const {data,error}=await db.from("driver_leave_requests").select("start_date,end_date,leave_type,status,review_note").eq("driver_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+ if(error){host.textContent="Could not load leave history: "+error.message;return;}
+ host.innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="card"><strong>'+escapeText(x.start_date+" → "+x.end_date)+'</strong><p>'+escapeText(x.leave_type.toUpperCase())+' · '+escapeText(x.status.toUpperCase())+'</p>'+(x.review_note?'<small>'+escapeText(x.review_note)+'</small>':"")+'</div>').join(""):'No leave requests submitted yet.';
 }
