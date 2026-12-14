@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const finance = readFileSync(new URL("../public/finance.js", import.meta.url), "utf8");
+
+// CRM must remain available to office staff and provide history/export workflows.
+for (const marker of [
+  'id="customerCRMCard"',
+  'Customer CRM & Booking History',
+  'id="crmHistoryPanel"',
+  "loadCustomerCRM()",
+  "exportCustomerCRM()",
+  "customer_id"
+]) {
+  assert.ok(app.includes(marker), `Missing CRM contract: ${marker}`);
+}
+
+// Invoice and VAT workflows must remain role-gated and auditable.
+for (const marker of [
+  "function isYesbossInvoiceManager()",
+  "async function loadCompanyBillingSettings()",
+  "async function saveCompanyBillingSettings(event)",
+  "async function loadInvoices()",
+  "async function saveYesbossInvoice(event)",
+  "async function updateInvoiceStatus(id,status)",
+  "async function loadInvoiceAuditHistory(invoiceId)",
+  "function printYesbossInvoice(id)",
+  "function exportInvoices()",
+  "invoiceVatRate",
+  "invoiceVatAmount",
+  "invoiceTotal"
+]) {
+  assert.ok(finance.includes(marker), `Missing invoice/VAT contract: ${marker}`);
+}
+
+assert.match(finance, /currentProfile\?\.role|currentProfile\.role/);
+assert.match(finance, /invoice_created|invoice_sent|invoice_paid|invoice_voided/);
+console.log("YESBOSS CRM and invoice/VAT contract tests passed.");
