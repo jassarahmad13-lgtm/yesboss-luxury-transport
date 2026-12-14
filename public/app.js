@@ -875,7 +875,7 @@ function toggleOfficeMenu(force) {
   backdrop.classList.toggle("open", shouldOpen);
 }
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -978,6 +978,7 @@ async function showDashboard(profile) {
         ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('driverManagement')">♙ <span>All Drivers & Profiles</span></button>` : ''}
         <button onclick="showOfficeSection('vehicleManagement');loadVehicles()">◇ <span>Vehicles / Fleet</span></button>
         <button onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ <span>Live Driver Location</span></button>
+        <button onclick="showOfficeSection('peopleOperations');loadPeopleOperations()">◷ <span>Shifts & Attendance</span></button>
         <div class="office-menu-group">MANAGEMENT</div>
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
         <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
@@ -1173,6 +1174,17 @@ async function showDashboard(profile) {
         <div class="topline"><h3>Monthly Salary Register</h3><button type="button" class="secondary" onclick="exportDriverPayroll()">EXPORT EXCEL</button></div>
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Basic</th><th>Commission</th><th>Bonus</th><th>Deductions</th><th>Advance</th><th>Net Salary</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody id="payrollRows"><tr><td colspan="10">Select a month.</td></tr></tbody></table></div>
       </div>` : ''}
+      <div class="card" id="peopleOperations">
+        <div class="topline"><div><p class="eyebrow">HUMAN RESOURCES · OPERATIONS</p><h3>Driver Shifts, Attendance & Leave</h3><p class="muted">Plan shifts, record daily attendance and review leave requests.</p></div><button class="secondary" type="button" onclick="loadPeopleOperations()">REFRESH</button></div>
+        <h4>Schedule a Driver Shift</h4>
+        <form onsubmit="saveDriverShift(event)"><div class="form-grid"><div><label>Driver *</label><select id="shiftDriver" required><option value="">Select driver</option></select></div><div><label>Shift Starts *</label><input id="shiftStart" type="datetime-local" required></div><div><label>Shift Ends *</label><input id="shiftEnd" type="datetime-local" required></div></div><label>Shift Notes</label><input id="shiftNotes" maxlength="300"><button type="submit">SAVE DRIVER SHIFT</button><p id="shiftMessage" class="message"></p></form>
+        <div class="topline"><h4>Upcoming / Recent Shifts</h4><span id="shiftSummary" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Driver</th><th>Start</th><th>End</th><th>Status</th><th>Notes</th></tr></thead><tbody id="shiftRows"></tbody></table></div>
+        <hr><h4>Daily Attendance Register</h4><div class="form-grid"><div><label>Date</label><input id="attendanceDate" type="date"></div><div><label>Driver</label><select id="attendanceDriver"><option value="">Select driver</option></select></div><div><label>Status</label><select id="attendanceStatus"><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="off">Off</option><option value="leave">Leave</option></select></div></div>
+        <div class="form-grid"><div><label>Clock In</label><input id="attendanceClockIn" type="time"></div><div><label>Clock Out</label><input id="attendanceClockOut" type="time"></div></div><label>Note</label><input id="attendanceNotes" maxlength="300"><button type="button" onclick="saveDriverAttendance()">SAVE ATTENDANCE</button><p id="attendanceMessage" class="message"></p>
+        <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Note</th></tr></thead><tbody id="attendanceRows"></tbody></table></div>
+        <hr><div class="topline"><h4>Leave Requests</h4><span id="leaveSummary" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Driver</th><th>Dates</th><th>Type</th><th>Reason</th><th>Status</th><th>Review</th></tr></thead><tbody id="leaveRows"></tbody></table></div>
+        <p class="muted">Operational records only; verify company policy before payroll or legal decisions.</p>
+      </div>
       <div class="card" id="vehicleManagement">
         <div class="topline">
           <h3>Vehicle Management</h3>
@@ -3737,4 +3749,65 @@ async function revokeDriverDevice(userId) {
   }
   alert("Device access revoked.");
   await loadDriverDeviceRequests();
+}
+
+
+let yesbossPeopleDriverMap = new Map();
+function peopleDateLocal(v){const d=new Date(v);return isNaN(d)? "—":d.toLocaleString();}
+async function loadPeopleOperations(){
+ if(!isYesbossOffice())return;
+ const msg=document.getElementById("shiftMessage");if(msg)msg.textContent="Loading HR records...";
+ const {data:drivers,error}=await db.from("profiles").select("id,full_name,driver_id").eq("role","driver").eq("is_active",true).order("full_name");
+ if(error){if(msg)msg.textContent=error.message;return;}
+ yesbossPeopleDriverMap=new Map((drivers||[]).map(d=>[d.id,d]));
+ ["shiftDriver","attendanceDriver"].forEach(id=>{const s=document.getElementById(id);if(!s)return;const old=s.value;s.innerHTML='<option value="">Select driver</option>'+(drivers||[]).map(d=>'<option value="'+escapeText(d.id)+'">'+escapeText(d.full_name||d.driver_id||"Driver")+'</option>').join("");if(old&&yesbossPeopleDriverMap.has(old))s.value=old;});
+ const dt=document.getElementById("attendanceDate");if(dt&&!dt.value)dt.value=new Date().toISOString().slice(0,10);
+ await Promise.all([loadDriverShifts(),loadAttendanceRegister(),loadLeaveRequests()]);
+ if(msg)msg.textContent=(drivers||[]).length+" active drivers loaded.";
+}
+async function loadDriverShifts(){
+ const el=document.getElementById("shiftRows");if(!el)return;
+ const {data,error}=await db.from("driver_shifts").select("driver_id,shift_start,shift_end,status,notes").order("shift_start",{ascending:false}).limit(100);
+ if(error){el.innerHTML='<tr><td colspan="5">'+escapeText(error.message)+'</td></tr>';return;}
+ el.innerHTML=(data||[]).length?(data||[]).map(x=>'<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(peopleDateLocal(x.shift_start))+'</td><td>'+escapeText(peopleDateLocal(x.shift_end))+'</td><td>'+escapeText(x.status.toUpperCase())+'</td><td>'+escapeText(x.notes||"—")+'</td></tr>').join(""):'<tr><td colspan="5">No shifts scheduled.</td></tr>';
+ document.getElementById("shiftSummary").textContent=(data||[]).length+" record(s)";
+}
+async function saveDriverShift(e){
+ e.preventDefault();if(!isYesbossOffice()||!currentUser)return;
+ const driver=document.getElementById("shiftDriver").value,start=document.getElementById("shiftStart").value,end=document.getElementById("shiftEnd").value,msg=document.getElementById("shiftMessage");
+ if(!driver||!start||!end||new Date(end)<=new Date(start)){msg.textContent="Choose a driver and valid shift times.";return;}
+ msg.textContent="Checking overlapping shifts...";
+ const {data:overlap,error:check}=await db.from("driver_shifts").select("id").eq("driver_id",driver).in("status",["scheduled","confirmed"]).lt("shift_start",new Date(end).toISOString()).gt("shift_end",new Date(start).toISOString()).limit(1);
+ if(check){msg.textContent=check.message;return;}if(overlap?.length){msg.textContent="This driver already has an overlapping shift.";return;}
+ const {error}=await db.from("driver_shifts").insert({driver_id:driver,shift_start:new Date(start).toISOString(),shift_end:new Date(end).toISOString(),notes:document.getElementById("shiftNotes").value.trim()||null,created_by:currentUser.id});
+ if(error){msg.textContent=error.message;return;}e.target.reset();msg.textContent="Shift saved.";await loadDriverShifts();
+}
+async function loadAttendanceRegister(){
+ const el=document.getElementById("attendanceRows"),date=document.getElementById("attendanceDate")?.value;if(!el)return;if(!date){el.innerHTML="";return;}
+ const {data,error}=await db.from("driver_attendance").select("driver_id,work_date,attendance_status,clock_in,clock_out,notes").eq("work_date",date);
+ if(error){el.innerHTML='<tr><td colspan="6">'+escapeText(error.message)+'</td></tr>';return;}
+ el.innerHTML=(data||[]).length?(data||[]).map(x=>'<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(x.work_date)+'</td><td>'+escapeText(x.attendance_status.toUpperCase())+'</td><td>'+escapeText(x.clock_in?new Date(x.clock_in).toLocaleTimeString():"—")+'</td><td>'+escapeText(x.clock_out?new Date(x.clock_out).toLocaleTimeString():"—")+'</td><td>'+escapeText(x.notes||"—")+'</td></tr>').join(""):'<tr><td colspan="6">No attendance records for this date.</td></tr>';
+}
+async function saveDriverAttendance(){
+ if(!isYesbossOffice()||!currentUser)return;
+ const driver=document.getElementById("attendanceDriver").value,date=document.getElementById("attendanceDate").value,msg=document.getElementById("attendanceMessage"),status=document.getElementById("attendanceStatus").value;
+ if(!driver||!date){msg.textContent="Select driver and date.";return;}
+ const ci=document.getElementById("attendanceClockIn").value,co=document.getElementById("attendanceClockOut").value;
+ if(ci&&co&&co<ci){msg.textContent="Clock-out cannot be earlier than clock-in.";return;}
+ const iso=t=>t?new Date(date+"T"+t).toISOString():null;
+ const {error}=await db.from("driver_attendance").upsert({driver_id:driver,work_date:date,attendance_status:status,clock_in:iso(ci),clock_out:iso(co),notes:document.getElementById("attendanceNotes").value.trim()||null,marked_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"driver_id,work_date"});
+ if(error){msg.textContent=error.message;return;}msg.textContent="Attendance saved.";await loadAttendanceRegister();
+}
+async function loadLeaveRequests(){
+ const el=document.getElementById("leaveRows");if(!el)return;
+ const {data,error}=await db.from("driver_leave_requests").select("id,driver_id,start_date,end_date,leave_type,reason,status").order("created_at",{ascending:false}).limit(100);
+ if(error){el.innerHTML='<tr><td colspan="6">'+escapeText(error.message)+'</td></tr>';return;}
+ el.innerHTML=(data||[]).length?(data||[]).map(x=>'<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(x.start_date+" → "+x.end_date)+'</td><td>'+escapeText(x.leave_type)+'</td><td>'+escapeText(x.reason||"—")+'</td><td>'+escapeText(x.status.toUpperCase())+'</td><td>'+(x.status==="pending"?'<button data-leave-id="'+escapeText(x.id)+'" data-leave-status="approved">APPROVE</button> <button class="secondary" data-leave-id="'+escapeText(x.id)+'" data-leave-status="rejected">REJECT</button>':"—")+'</td></tr>').join(""):'<tr><td colspan="6">No leave requests.</td></tr>';
+ el.querySelectorAll("[data-leave-id]").forEach(b=>b.addEventListener("click",()=>reviewDriverLeave(b.dataset.leaveId,b.dataset.leaveStatus)));
+ document.getElementById("leaveSummary").textContent=(data||[]).filter(x=>x.status==="pending").length+" pending";
+}
+async function reviewDriverLeave(id,status){
+ if(!isYesbossOffice()||!currentUser)return;
+ const {error}=await db.from("driver_leave_requests").update({status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
+ if(error){alert(error.message);return;}await loadLeaveRequests();
 }
