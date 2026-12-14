@@ -2064,7 +2064,7 @@ function parseOneBulkBooking(block) {
   let tripType = "";
   if (/departure|departing|drop.?off|hotel\s*(?:to|→)\s*airport|airport\s*drop/i.test(tripText)) tripType = "departure";
   else if (/arrival|arriving|airport\s*(?:to|→)\s*hotel|airport\s*pickup/i.test(tripText)) tripType = "arrival";
-  const vehicleText = (bulkFindValue(block, ["vehicle type","car type","vehicle category"]) || block.match(/\\b(SUV|Sedan|Van|Viano|Family Van)\\b/i)?.[0] || "Sedan").toLowerCase();
+  const vehicleText = (bulkFindValue(block, ["vehicle type","car type","vehicle category"]) || block.match(/\b(SUV|Sedan|Van|Viano|Family Van)\b/i)?.[0] || "Sedan").toLowerCase();
   const requiredVehicleType = /suv/i.test(vehicleText) ? "SUV" : /van|viano|family/i.test(vehicleText) ? "Van" : "Sedan";
   const date = bulkNormalizeDate(rawDate);
   const time = bulkNormalizeTime(rawTime);
@@ -2174,9 +2174,12 @@ async function recheckEditedBulkBookings() {
     if (!booking.guest_name) booking._errors.push("Guest name missing");
     if (!booking.pickup_location) booking._errors.push("From / pickup missing");
     if (!booking.dropoff_location) booking._errors.push("To / drop-off missing");
-    if (!/^20\d{2}-\d{2}-\d{2}$/.test(booking.booking_date || "")) booking._errors.push("Date must be YYYY-MM-DD");
+    const dateParts = String(booking.booking_date || "").match(/^(20\d{2})-(\d{2})-(\d{2})$/);
+    const dateCheck = dateParts ? new Date(Number(dateParts[1]), Number(dateParts[2])-1, Number(dateParts[3])) : null;
+    if (!dateParts || !dateCheck || dateCheck.getFullYear() !== Number(dateParts[1]) || dateCheck.getMonth() !== Number(dateParts[2])-1 || dateCheck.getDate() !== Number(dateParts[3])) booking._errors.push("Date must be a real date in YYYY-MM-DD format");
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(booking.pickup_time || "")) booking._errors.push("Time must be 24-hour HH:MM");
     if (!["arrival","departure"].includes(String(booking.trip_type || "").toLowerCase())) booking._errors.push("Transfer must be Arrival or Departure");
+    if (!Number.isInteger(Number(booking.passenger_count)) || Number(booking.passenger_count) < 1 || Number(booking.passenger_count) > 50) booking._errors.push("Passenger count must be 1–50");
     booking._duplicate_reason = "";
   }
   await previewBulkBookings(true);
@@ -2193,7 +2196,7 @@ async function importBulkBookings() {
   button.disabled = true; button.textContent = "IMPORTING...";
   message.textContent = "Importing bookings and assigning available drivers...";
   try {
-    const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:payload,p_auto_assign:autoAssign});
+    const { data, error } = await db.rpc("yesboss_bulk_create_bookings_v2", {p_bookings:payload,p_auto_assign:autoAssign});
     if (error) throw error;
     const assigned = (data || []).filter(x => x.status === "assigned").length;
     const pending = (data || []).filter(x => x.status === "pending").length;
