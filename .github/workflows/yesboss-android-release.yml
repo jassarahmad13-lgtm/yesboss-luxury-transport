@@ -155,6 +155,7 @@ jobs:
           tag_name: v1.1.0
           name: YESBOSS Android v1.1.0
           generate_release_notes: true
+          overwrite_files: true
           files: release-output/YESBOSS-Android-Release.apk
       - name: Upload signed Android Release APK
         uses: actions/upload-artifact@v4
