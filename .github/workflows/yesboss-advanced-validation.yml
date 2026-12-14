@@ -61,7 +61,10 @@ jobs:
           grep -q 'function showCRMCustomerHistory' public/customer.js
           grep -q 'function loadCRMBookingCustomerOptions' public/customer.js
           grep -q 'customer_id: customerId' public/app.js
-          grep -q 'yesboss-shell-v25-company-billing' public/service-worker.js
+          grep -q 'yesboss-shell-v26-dispatch-health' public/service-worker.js
+          grep -q 'dispatchHealthOverdue' public/app.js
+          grep -q 'function getYesbossDispatchHealth' public/app.js
+          grep -q 'function filterYesbossDispatchBookings' public/app.js
           grep -q 'Invoices & VAT Billing' public/app.js
           grep -q 'function saveYesbossInvoice' public/finance.js
           grep -q 'function updateInvoiceTotals' public/finance.js
