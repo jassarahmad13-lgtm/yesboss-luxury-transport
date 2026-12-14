@@ -1,5 +1,8 @@
 -- YESBOSS invoice and UAE VAT-ready billing foundation.
 create sequence if not exists public.yesboss_invoice_number_seq start 1;
+revoke all on public.invoices from anon, authenticated;
+grant select, insert, update on public.invoices to authenticated;
+revoke all on sequence public.yesboss_invoice_number_seq from anon, authenticated;
 grant usage, select on sequence public.yesboss_invoice_number_seq to authenticated;
 
 create table if not exists public.invoices (
