@@ -15,6 +15,7 @@ alter table public.invoice_events enable row level security;
 drop policy if exists invoice_events_manager_read on public.invoice_events;
 create policy invoice_events_manager_read on public.invoice_events for select to authenticated
 using (exists (select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active=true and p.role in ('admin','manager')));
+revoke all on public.invoice_events from anon, authenticated;
 grant select on public.invoice_events to authenticated;
 
 create or replace function public.yesboss_invoice_audit_trigger()
