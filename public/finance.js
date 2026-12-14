@@ -303,6 +303,21 @@ function yesbossCell(row, aliases) {
   const key = keys.find(k => wanted.includes(yesbossHeaderKey(k)));
   return key === undefined ? null : row[key];
 }
+function yesbossAssertAED(rows, statementName) {
+  const normalize = value => String(value ?? "").trim().toUpperCase().replace(/[^\p{L}]/gu, "");
+  const unsupported = new Set();
+  for (const row of rows || []) {
+    const key = Object.keys(row || {}).find(name => ["currency", "currencycode", "currencyname"].includes(normalize(name)));
+    if (key === undefined || row[key] === "" || row[key] == null) continue;
+    const currency = normalize(row[key]);
+    if (!(currency === "AED" || currency === "UAEDIRHAM" || currency === "DIRHAM" || currency === "DHS" || currency === "دإ" || currency.startsWith("AED"))) {
+      unsupported.add(String(row[key]).trim());
+    }
+  }
+  if (unsupported.size) {
+    throw new Error(statementName + " statement contains non-AED currency (" + [...unsupported].join(", ") + "). Convert it to AED before importing so company totals remain accurate.");
+  }
+}
 function yesbossAmount(value) {
   if (typeof value === "number") return Number.isFinite(value) ? Math.abs(value) : 0;
   let raw = String(value ?? "").trim();
@@ -332,7 +347,7 @@ function yesbossDate(value, timeValue) {
   }
   if (typeof value === "number" && window.XLSX?.SSF) {
     const parsed = window.XLSX.SSF.parse_date_code(value);
-    if (parsed) return applyTime(parsed.y, parsed.m, parsed.d, parsed.H || 12, parsed.M || 0, parsed.S || 0);
+    if (parsed) return applyTime(parsed.y, parsed.m, parsed.d, parsed.H ?? 12, parsed.M ?? 0, parsed.S ?? 0);
   }
   const raw = String(value ?? "").trim();
   if (!raw) return null;
@@ -495,7 +510,7 @@ async function importPlatformStatement() {
     msg.textContent = "Reading platform statement...";
     const platform = document.getElementById("platformImportType").value;
     const file = document.getElementById("platformImportFile").files[0];
-    const rows = await yesbossReadStatement(file), lookups = await yesbossImportLookups();
+    const rows = await yesbossReadStatement(file);\n    yesbossAssertAED(rows, "Platform");\n    const lookups = await yesbossImportLookups();
     const records = [];
     rows.forEach((row,index) => {
       const date = yesbossDate(yesbossCell(row,["date","trip date","created at","completed at","timestamp"]));
@@ -530,7 +545,7 @@ async function importSalikStatement() {
     if(!isYesbossOffice()||!currentUser)throw new Error("Office access required.");
     msg.textContent="Reading Salik statement...";
     const file=document.getElementById("salikImportFile").files[0];
-    const rows=await yesbossReadStatement(file),lookups=await yesbossImportLookups(),records=[];
+    const rows=await yesbossReadStatement(file);\n    yesbossAssertAED(rows,"Salik");\n    const lookups=await yesbossImportLookups(),records=[];
     rows.forEach((row,index)=>{
       const date=yesbossDate(yesbossCell(row,["date","transaction date","trip date","date time","transaction datetime","transaction date time"]),yesbossCell(row,["time","transaction time"]));
       const amount=yesbossAmount(yesbossCell(row,["amount","toll amount","charge","transaction amount","salik amount","amount aed"]));
@@ -554,7 +569,7 @@ async function importFuelStatement() {
     if(!isYesbossOffice()||!currentUser)throw new Error("Office access required.");
     msg.textContent="Reading fuel statement...";
     const provider=document.getElementById("fuelImportProvider").value,file=document.getElementById("fuelImportFile").files[0];
-    const rows=await yesbossReadStatement(file),lookups=await yesbossImportLookups(),records=[];
+    const rows=await yesbossReadStatement(file);\n    yesbossAssertAED(rows,"Fuel");\n    const lookups=await yesbossImportLookups(),records=[];
     rows.forEach((row,index)=>{
       const date=yesbossDate(yesbossCell(row,["date","transaction date","fuel date","date time","transaction datetime","transaction date time"]),yesbossCell(row,["time","transaction time"]));
       const amount=yesbossAmount(yesbossCell(row,["amount","total","total amount","total amount aed","total including vat","amount including vat","transaction amount","value","value aed","total aed","total price"]));
