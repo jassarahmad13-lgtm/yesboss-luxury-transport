@@ -4585,9 +4585,7 @@ async function sendSelectedWhatsAppToBulkImport() {
   pendingWhatsAppImportIds = data.map((item) => item.id);
   const textarea = document.getElementById("bulkBookingText");
   if (!textarea) return;
-  textarea.value = blocks.join("
-
-");
+  textarea.value = blocks.join("\n\n");
   showOfficeSection("bulkBookingImport");
   previewBulkBookings();
   const importMessage = document.getElementById("bulkBookingMessage");
