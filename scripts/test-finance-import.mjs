@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../public/finance.js", import.meta.url), "utf8");
+const helpersStart = source.indexOf("function yesbossAssertAED(rows, statementName) {");
 const amountStart = source.indexOf("function yesbossAmount(value) {");
-const amountEnd = source.indexOf("\nfunction yesbossStableRef", amountStart);
+const amountEnd = source.indexOf("\nfunction yesbossStableRef", helpersStart);
+assert.notEqual(helpersStart, -1, "Finance import guards must exist.");
 assert.notEqual(amountStart, -1, "Finance amount/date helpers must exist.");
 assert.ok(amountEnd > amountStart, "Finance helper boundary must exist.");
-const helpers = new Function("window", source.slice(amountStart, amountEnd) +
+const helpers = new Function("window", source.slice(helpersStart, amountEnd) +
   "; return { yesbossAmount, yesbossDate, yesbossDubaiDate, yesbossAssertAED };")({XLSX:null});
 
 assert.equal(helpers.yesbossAmount(1234.5), 1234.5);
@@ -31,7 +33,7 @@ assert.doesNotThrow(() => helpers.yesbossAssertAED([{Currency:"AED"},{currency:"
 assert.throws(() => helpers.yesbossAssertAED([{Currency:"USD"}],"Test"), /non-AED currency/);
 assert.doesNotThrow(() => helpers.yesbossAssertAED([{Amount:12}],"Test"), "Statements without a currency column default to UAE AED.");
 
-const numericHelpers = new Function("window", source.slice(amountStart, amountEnd) +
+const numericHelpers = new Function("window", source.slice(helpersStart, amountEnd) +
   "; return { yesbossDate, yesbossDubaiDate };")({
     XLSX:{SSF:{parse_date_code:()=>({y:2026,m:12,d:14,H:0,M:0,S:0})}}
   });
