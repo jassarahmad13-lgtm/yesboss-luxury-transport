@@ -2062,12 +2062,20 @@ function parseOneBulkBooking(block) {
   };
 }
 
-function previewBulkBookings() {
+function bulkDuplicateFingerprint(booking) {
+  const clean = value => String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
+  return [
+    clean(booking.guest_name), clean(booking.booking_date), clean(booking.pickup_time).slice(0,5),
+    clean(booking.pickup_location), clean(booking.dropoff_location)
+  ].join("|");
+}
+
+async function previewBulkBookings() {
   const raw = document.getElementById("bulkBookingText")?.value || "";
   const message = document.getElementById("bulkBookingMessage");
   const preview = document.getElementById("bulkBookingPreview");
   const button = document.getElementById("bulkImportButton");
-  const blocks = raw.trim().split(/\n\s*\n+/).map(x => x.trim()).filter(Boolean);
+  const blocks = raw.trim().split(/\\n\\s*\\n+/).map(x => x.trim()).filter(Boolean);
   if (!blocks.length) {
     message.textContent = "Paste at least one booking message.";
     preview.innerHTML = "";
@@ -2080,10 +2088,66 @@ function previewBulkBookings() {
     button.disabled = true;
     return;
   }
+  button.disabled = true;
+  message.textContent = "Checking booking details and searching for duplicates...";
   bulkParsedBookings = blocks.map(parseOneBulkBooking);
   const invalid = bulkParsedBookings.filter(x => x._errors.length).length;
+  const validRows = bulkParsedBookings.filter(x => !x._errors.length);
+  const batchReferences = new Set();
+  const batchFingerprints = new Set();
+  for (const booking of validRows) {
+    const reference = String(booking.source_reference || "").trim().toLowerCase();
+    const fingerprint = bulkDuplicateFingerprint(booking);
+    if (reference && batchReferences.has(reference)) {
+      booking._duplicate_reason = "Repeated reference in this import";
+    } else if (batchFingerprints.has(fingerprint)) {
+      booking._duplicate_reason = "Repeated trip details in this import";
+    } else {
+      if (reference) batchReferences.add(reference);
+      batchFingerprints.add(fingerprint);
+    }
+  }
+  try {
+    const dates = [...new Set(validRows.filter(b => !b._duplicate_reason).map(b => b.booking_date))];
+    if (dates.length) {
+      const { data, error } = await db.from("bookings")
+        .select("booking_reference,source_reference,guest_name,customer_name,booking_date,pickup_time,pickup_location,dropoff_location,status")
+        .in("booking_date", dates)
+        .not("status", "eq", "cancelled");
+      if (error) throw error;
+      const existingReferences = new Set();
+      const existingFingerprints = new Set();
+      for (const row of data || []) {
+        const reference = String(row.source_reference || "").trim().toLowerCase();
+        if (reference) existingReferences.add(reference);
+        existingFingerprints.add(bulkDuplicateFingerprint({
+          guest_name: row.guest_name || row.customer_name,
+          booking_date: row.booking_date,
+          pickup_time: row.pickup_time,
+          pickup_location: row.pickup_location,
+          dropoff_location: row.dropoff_location
+        }));
+      }
+      for (const booking of validRows) {
+        if (booking._duplicate_reason) continue;
+        const reference = String(booking.source_reference || "").trim().toLowerCase();
+        if (reference && existingReferences.has(reference)) {
+          booking._duplicate_reason = "Reference already exists in YESBOSS";
+        } else if (existingFingerprints.has(bulkDuplicateFingerprint(booking))) {
+          booking._duplicate_reason = "Same guest, date, time and route already exist";
+        }
+      }
+    }
+  } catch (error) {
+    message.textContent = "Duplicate check could not be completed. Import is blocked for safety: " + (error.message || String(error));
+    button.disabled = true;
+    return;
+  }
+  const invalidCount = bulkParsedBookings.filter(x => x._errors.length).length;
+  const duplicateCount = bulkParsedBookings.filter(x => x._duplicate_reason).length;
+  const readyCount = bulkParsedBookings.length - invalidCount - duplicateCount;
   preview.innerHTML = `
-    <p><strong>${bulkParsedBookings.length} booking(s) detected.</strong> ${invalid} need correction.</p>
+    <p><strong>${bulkParsedBookings.length} booking(s) detected.</strong> ${readyCount} ready · ${invalidCount} need correction · ${duplicateCount} duplicate(s) will be skipped.</p>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Guest</th><th>Pickup → Drop-off</th><th>Date / Time</th><th>Vehicle</th><th>Driver</th><th>Validation</th></tr></thead>
     <tbody>${bulkParsedBookings.map((b,i) => `
       <tr><td>${i+1}</td><td>${escapeText(b.guest_name || "—")}</td>
@@ -2091,9 +2155,12 @@ function previewBulkBookings() {
       <td>${escapeText(b.booking_date || "—")} / ${escapeText(b.pickup_time || "—")}</td>
       <td>${escapeText(b.required_vehicle_type || "Sedan")}</td>
       <td>${escapeText(b._driver_name || (document.getElementById("bulkAutoAssign").checked ? "Auto assign" : "Unassigned"))}</td>
-      <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div>`;
-  button.disabled = invalid > 0;
-  message.textContent = invalid ? "Correct the booking messages with errors, then preview again." : "All bookings are ready to import.";
+      <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : b._duplicate_reason ? '<span class="muted">DUPLICATE · ' + escapeText(b._duplicate_reason) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+  button.disabled = invalidCount > 0 || readyCount === 0;
+  message.textContent = invalidCount
+    ? "Correct rows with errors, then preview again. Duplicate rows will be skipped."
+    : readyCount === 0 ? "No new bookings to import. All valid rows are duplicates."
+    : "Duplicate check complete. " + readyCount + " new booking(s) are ready to import.";
 }
 
 async function importBulkBookings() {
@@ -2107,7 +2174,7 @@ async function importBulkBookings() {
     message.textContent = "Preview and correct all bookings first.";
     return;
   }
-  const payload = bulkParsedBookings.map(({_driver_name,_errors,...booking}) => booking);
+  const newBookings = bulkParsedBookings.filter(b => !b._duplicate_reason);\n  if (!newBookings.length) { message.textContent = "No new bookings to import. All valid rows are duplicates."; return; }\n  const payload = newBookings.map(({_driver_name,_errors,_duplicate_reason,...booking}) => booking);
   const autoAssign = document.getElementById("bulkAutoAssign").checked;
   button.disabled = true;
   button.textContent = "IMPORTING...";
