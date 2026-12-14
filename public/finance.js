@@ -293,7 +293,8 @@ function yesbossDate(value, timeValue) {
   return d.toISOString();
 }
 function yesbossStableRef(row, index, prefix) {
-  const raw = JSON.stringify(row) + "|" + index;
+  // Stable across repeated exports even when a provider changes row ordering.
+  const raw = JSON.stringify(row);
   let hash = 2166136261;
   for (let i = 0; i < raw.length; i++) {
     hash ^= raw.charCodeAt(i);
@@ -307,14 +308,22 @@ async function yesbossReadStatement(file) {
   const buffer = await file.arrayBuffer();
   const workbook = window.XLSX.read(buffer, { type: "array", cellDates: true });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });
+  // Some fuel-card and fleet exports have a title block above the actual column headers.
+  const matrix = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: true });
+  const headerRow = matrix.findIndex(row => {
+    const keys = row.map(yesbossHeaderKey);
+    const hasDate = keys.some(k => ["date","transactiondate","transactiondatetime","tripdate","fueldate"].includes(k));
+    const hasValue = keys.some(k => ["amount","totalamount","totalamountaed","grossfare","fare","netearnings","tollamount","transactionamount"].includes(k));
+    return hasDate && hasValue;
+  });
+  const rows = window.XLSX.utils.sheet_to_json(sheet, { range: headerRow >= 0 ? headerRow : 0, defval: "", raw: true });
   if (!rows.length) throw new Error("The selected statement has no data rows.");
   return rows;
 }
 async function yesbossImportLookups() {
   const [drivers, vehicles] = await Promise.all([
     db.from("profiles").select("id,full_name,driver_id").eq("role","driver"),
-    db.from("vehicles").select("id,make_model,plate_number")
+    db.from("vehicles").select("id,make_model,plate_number,fuel_card_reference,salik_tag_reference")
   ]);
   if (drivers.error) throw drivers.error;
   if (vehicles.error) throw vehicles.error;
@@ -323,16 +332,36 @@ async function yesbossImportLookups() {
     if (d.full_name) driverMap.set(String(d.full_name).trim().toLowerCase(), d.id);
     if (d.driver_id) driverMap.set(String(d.driver_id).trim().toLowerCase(), d.id);
   });
-  const vehicleMap = new Map((vehicles.data || []).map(v => [String(v.plate_number || "").replace(/\s/g,"").toLowerCase(), v.id]));
-  return { driverMap, vehicleMap };
+  const normalize = value => String(value || "").replace(/\s/g,"").toLowerCase();
+  const vehicleMap = new Map();
+  const fuelCardMap = new Map();
+  const salikTagMap = new Map();
+  const vehicleById = new Map();
+  (vehicles.data || []).forEach(v => {
+    vehicleById.set(v.id,v);
+    if (normalize(v.plate_number)) vehicleMap.set(normalize(v.plate_number),v.id);
+    if (normalize(v.fuel_card_reference)) fuelCardMap.set(normalize(v.fuel_card_reference),v.id);
+    if (normalize(v.salik_tag_reference)) salikTagMap.set(normalize(v.salik_tag_reference),v.id);
+  });
+  return { driverMap, vehicleMap, fuelCardMap, salikTagMap, vehicleById };
 }
 function yesbossResolveDriver(row, lookups) {
-  const name = String(yesbossCell(row, ["driver","driver name","captain","partner name","driver id","driver code"]) || "").trim().toLowerCase();
+  const name = String(yesbossCell(row, ["driver","driver name","captain","partner name","driver id","driver code","operator name","driver uuid"]) || "").trim().toLowerCase();
   return lookups.driverMap.get(name) || null;
 }
-function yesbossResolveVehicle(row, lookups) {
-  const plate = String(yesbossCell(row, ["plate","plate number","vehicle plate","registration number","vehicle registration","car plate"]) || "").replace(/\s/g,"").toLowerCase();
-  return lookups.vehicleMap.get(plate) || null;
+function yesbossResolveVehicle(row, lookups, purpose = "platform") {
+  const normalize = value => String(value || "").replace(/\s/g,"").toLowerCase();
+  const plate = normalize(yesbossCell(row, ["plate","plate no","plate number","vehicle plate","vehicle plate number","registration number","registration no","vehicle registration","vehicle registration no","vehicle registration number","car plate","car registration"]));
+  if (plate && lookups.vehicleMap.has(plate)) return lookups.vehicleMap.get(plate);
+  if (purpose === "fuel") {
+    const card = normalize(yesbossCell(row, ["card","card number","fuel card","fuel card number","fuel card reference","chip","chip id","chip number","efi chip","vehicle chip","asset id"]));
+    if (card && lookups.fuelCardMap.has(card)) return lookups.fuelCardMap.get(card);
+  }
+  if (purpose === "salik") {
+    const tag = normalize(yesbossCell(row, ["salik tag","salik tag id","tag id","tag number","tag serial","tag reference","salik account","salik account number"]));
+    if (tag && lookups.salikTagMap.has(tag)) return lookups.salikTagMap.get(tag);
+  }
+  return null;
 }
 function yesbossRenderRows(id, rows, cols, emptyText) {
   const target = document.getElementById(id);
@@ -428,13 +457,14 @@ async function importSalikStatement() {
     const file=document.getElementById("salikImportFile").files[0];
     const rows=await yesbossReadStatement(file),lookups=await yesbossImportLookups(),records=[];
     rows.forEach((row,index)=>{
-      const date=yesbossDate(yesbossCell(row,["date","transaction date","trip date","date time","transaction datetime"]),yesbossCell(row,["time","transaction time"]));
-      const amount=yesbossAmount(yesbossCell(row,["amount","toll amount","charge","transaction amount","salik amount"]));
-      const plate=String(yesbossCell(row,["plate","plate number","vehicle plate","registration number"])||"").trim();
-      if(!date||!plate||amount<=0)return;
-      const ref=String(yesbossCell(row,["transaction id","transaction reference","reference","transaction number","id"])||yesbossStableRef(row,index,"SALIK-")).trim();
-      records.push({transaction_at:date,transaction_reference:ref,plate_number:plate,vehicle_id:yesbossResolveVehicle(row,lookups),
-        driver_id:yesbossResolveDriver(row,lookups),toll_gate:String(yesbossCell(row,["location","toll gate","gate","salik gate"])||"")||null,
+      const date=yesbossDate(yesbossCell(row,["date","transaction date","trip date","date time","transaction datetime","transaction date time"]),yesbossCell(row,["time","transaction time"]));
+      const amount=yesbossAmount(yesbossCell(row,["amount","toll amount","charge","transaction amount","salik amount","amount aed"]));
+      const vehicleId=yesbossResolveVehicle(row,lookups,"salik");
+      const plate=String(yesbossCell(row,["plate","plate no","plate number","vehicle plate","vehicle registration no","registration number"])||lookups.vehicleById.get(vehicleId)?.plate_number||"").trim();
+      if(!date||(!plate&&!vehicleId)||amount<=0)return;
+      const ref=String(yesbossCell(row,["transaction id","transaction reference","reference","transaction number","id","salik transaction id"])||yesbossStableRef(row,index,"SALIK-")).trim();
+      records.push({transaction_at:date,transaction_reference:ref,plate_number:plate,vehicle_id:vehicleId,
+        driver_id:yesbossResolveDriver(row,lookups),toll_gate:String(yesbossCell(row,["location","toll gate","gate","salik gate","toll point"])||"")||null,
         direction:String(yesbossCell(row,["direction","travel direction"])||"")||null,amount,source_file:file.name,source_row:row,imported_by:currentUser.id});
     });
     if(!records.length)throw new Error("No usable rows. Required columns: date, plate and amount.");
@@ -451,18 +481,19 @@ async function importFuelStatement() {
     const provider=document.getElementById("fuelImportProvider").value,file=document.getElementById("fuelImportFile").files[0];
     const rows=await yesbossReadStatement(file),lookups=await yesbossImportLookups(),records=[];
     rows.forEach((row,index)=>{
-      const date=yesbossDate(yesbossCell(row,["date","transaction date","fuel date","date time","transaction datetime"]),yesbossCell(row,["time","transaction time"]));
-      const amount=yesbossAmount(yesbossCell(row,["amount","total","total amount","transaction amount","value","total aed"]));
-      const plate=String(yesbossCell(row,["plate","plate number","vehicle plate","registration number","vehicle"])||"").trim();
+      const date=yesbossDate(yesbossCell(row,["date","transaction date","fuel date","date time","transaction datetime","transaction date time"]),yesbossCell(row,["time","transaction time"]));
+      const amount=yesbossAmount(yesbossCell(row,["amount","total","total amount","total amount aed","total including vat","amount including vat","transaction amount","value","value aed","total aed","total price"]));
+      const vehicleId=yesbossResolveVehicle(row,lookups,"fuel");
+      const plate=String(yesbossCell(row,["plate","plate no","plate number","vehicle plate","registration number","vehicle registration no","vehicle registration number","vehicle"])||lookups.vehicleById.get(vehicleId)?.plate_number||"").trim();
       if(!date||amount<=0)return;
-      const ref=String(yesbossCell(row,["transaction id","transaction reference","reference","receipt number","invoice number","order id","id"])||yesbossStableRef(row,index,provider.toUpperCase()+"-")).trim();
-      const litres=yesbossAmount(yesbossCell(row,["litres","liters","quantity","volume","fuel quantity"]));
-      const unit=yesbossAmount(yesbossCell(row,["unit price","price per litre","price per liter","rate"]));
-      records.push({provider,transaction_at:date,transaction_reference:ref,fuel_type:String(yesbossCell(row,["fuel type","product","grade","fuel"])||"")||null,
-        litres,unit_price:unit,total_amount:amount,odometer_km:yesbossAmount(yesbossCell(row,["odometer","odometer km","mileage","km"]))||null,
-        vehicle_id:yesbossResolveVehicle(row,lookups),driver_id:yesbossResolveDriver(row,lookups),plate_number:plate||null,
-        fuel_card_reference:String(yesbossCell(row,["card","card number","fuel card","tag","vehicle id"])||"")||null,
-        station_name:String(yesbossCell(row,["station","station name","location","vendor"])||"")||null,
+      const ref=String(yesbossCell(row,["transaction id","transaction reference","reference","receipt number","receipt no","invoice number","order id","id","transaction no"])||yesbossStableRef(row,index,provider.toUpperCase()+"-")).trim();
+      const litres=yesbossAmount(yesbossCell(row,["litres","liters","quantity","volume","fuel quantity","quantity litres","volume litres","litres filled"]));
+      const unit=yesbossAmount(yesbossCell(row,["unit price","price per litre","price per liter","price per litre aed","rate"]));
+      records.push({provider,transaction_at:date,transaction_reference:ref,fuel_type:String(yesbossCell(row,["fuel type","product","grade","fuel","product description"])||"")||null,
+        litres,unit_price:unit,total_amount:amount,odometer_km:yesbossAmount(yesbossCell(row,["odometer","odometer km","mileage","km","vehicle mileage"]))||null,
+        vehicle_id:vehicleId,driver_id:yesbossResolveDriver(row,lookups),plate_number:plate||null,
+        fuel_card_reference:String(yesbossCell(row,["card","card number","fuel card","fuel card number","fuel card reference","tag","chip","chip number","efi chip","vehicle id","asset id"])||"")||null,
+        station_name:String(yesbossCell(row,["station","station name","location","vendor","fuel station"])||"")||null,
         source_file:file.name,source_row:row,imported_by:currentUser.id});
     });
     if(!records.length)throw new Error("No usable rows. Required columns: date and total amount.");
