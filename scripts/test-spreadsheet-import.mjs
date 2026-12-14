@@ -58,4 +58,10 @@ assert.match(source, /Reference already exists in YESBOSS/);
 assert.match(source, /Same guest, date, time and route already exist/);
 assert.match(source, /Duplicate check could not be completed\. Import is blocked for safety/);
 
-console.log("YESBOSS Excel/CSV and duplicate detection tests passed.");
+assert.match(source, /data-bulk-edit="\\$\\{i\\}"/);
+assert.match(source, /data-bulk-field="pickup_location"/);
+assert.match(source, /data-bulk-field="dropoff_location"/);
+assert.match(source, /recheckEditedBulkBookings/);
+assert.match(source, /previewBulkBookings\\(true\\)/);
+
+console.log("YESBOSS Excel/CSV, duplicate detection and editable preview tests passed.");
