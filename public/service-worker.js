@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v43-finance-currency-header";
+const CACHE_NAME = "yesboss-shell-v44-dubai-date-correction";
 const APP_SHELL = [
   "/",
   "/index.html",
