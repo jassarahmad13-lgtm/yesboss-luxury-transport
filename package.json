@@ -4,7 +4,7 @@
   "private": true,
   "description": "YESBOSS Luxury Transport LLC mobile application",
   "scripts": {
-    "web:check": "node --check public/app.js && node --check public/customer.js && node --check public/finance.js && node --check public/service-worker.js && node scripts/test-whatsapp-parser.mjs && node scripts/test-spreadsheet-import.mjs && node scripts/test-dispatch-health.mjs && node scripts/test-crm-invoice.mjs && node scripts/test-notification-sound.mjs && node scripts/test-realtime-performance.mjs && node scripts/test-smart-dispatch-concurrency.mjs",
+    "web:check": "node --check public/app.js && node --check public/customer.js && node --check public/finance.js && node --check public/service-worker.js && node scripts/test-whatsapp-parser.mjs && node scripts/test-spreadsheet-import.mjs && node scripts/test-dispatch-health.mjs && node scripts/test-crm-invoice.mjs && node scripts/test-notification-sound.mjs && node scripts/test-realtime-performance.mjs && node scripts/test-smart-dispatch-concurrency.mjs && node scripts/test-server-duplicate-rpc.mjs",
     "mobile:sync": "cap sync",
     "android:open": "cap open android",
     "ios:open": "cap open ios",
