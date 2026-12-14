@@ -2063,7 +2063,7 @@ function parseOneBulkBooking(block) {
 }
 
 function bulkDuplicateFingerprint(booking) {
-  const clean = value => String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
+  const clean = value => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
   return [
     clean(booking.guest_name), clean(booking.booking_date), clean(booking.pickup_time).slice(0,5),
     clean(booking.pickup_location), clean(booking.dropoff_location)
@@ -2075,7 +2075,9 @@ async function previewBulkBookings() {
   const message = document.getElementById("bulkBookingMessage");
   const preview = document.getElementById("bulkBookingPreview");
   const button = document.getElementById("bulkImportButton");
-  const blocks = raw.trim().split(/\\n\\s*\\n+/).map(x => x.trim()).filter(Boolean);
+  const blocks = raw.trim().split(/
+\s*
++/).map(x => x.trim()).filter(Boolean);
   if (!blocks.length) {
     message.textContent = "Paste at least one booking message.";
     preview.innerHTML = "";
@@ -4616,10 +4618,12 @@ async function sendSelectedWhatsAppToBulkImport() {
     let text = String(item.message_text || "").trim();
     if (!text) return "";
     if (!bulkFindValue(text, ["customer","guest","guest name","passenger","passenger name","name"]) && item.contact_name) {
-      text = "Customer: " + item.contact_name + "\\n" + text;
+      text = "Customer: " + item.contact_name + "
+" + text;
     }
     if (!bulkFindValue(text, ["phone","mobile","guest phone","contact"]) && item.from_phone) {
-      text = "Phone: " + item.from_phone + "\\n" + text;
+      text = "Phone: " + item.from_phone + "
+" + text;
     }
     if (!bulkFindValue(text, ["reference","ref","booking ref","company reference"])) {
       text = "Reference: WA-" + item.id + "\n" + text;
@@ -4633,7 +4637,9 @@ async function sendSelectedWhatsAppToBulkImport() {
   pendingWhatsAppImportIds = data.map((item) => item.id);
   const textarea = document.getElementById("bulkBookingText");
   if (!textarea) return;
-  textarea.value = blocks.join("\\n\\n");
+  textarea.value = blocks.join("
+
+");
   showOfficeSection("bulkBookingImport");
   previewBulkBookings();
   const importMessage = document.getElementById("bulkBookingMessage");
