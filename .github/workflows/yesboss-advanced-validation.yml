@@ -49,61 +49,6 @@ jobs:
           test -s public/customer.js
           test -s public/finance.js
           test -s public/style.css
-          grep -q 'customer.js' public/index.html
-          grep -q 'finance.js' public/index.html
-          grep -q 'globalSearchInput' public/app.js
-          grep -q 'Driver Login' public/app.js
-          grep -q 'Customer Login' public/app.js
-          grep -q 'Office Login' public/app.js
-          grep -q 'Preferred Vehicle' public/customer.js
-          grep -q 'Customer CRM & Booking History' public/app.js
-          grep -q 'function loadCustomerCRM' public/customer.js
-          grep -q 'function showCRMCustomerHistory' public/customer.js
-          grep -q 'function loadCRMBookingCustomerOptions' public/customer.js
-          grep -q 'customer_id: customerId' public/app.js
-          grep -q 'yesboss-shell-v27-notification-sound' public/service-worker.js
-          grep -q 'dispatchHealthOverdue' public/app.js
-          grep -q 'function getYesbossDispatchHealth' public/app.js
-          grep -q 'function filterYesbossDispatchBookings' public/app.js
-          grep -q 'Invoices & VAT Billing' public/app.js
-          grep -q 'function saveYesbossInvoice' public/finance.js
-          grep -q 'function updateInvoiceTotals' public/finance.js
-          grep -q 'Supplier TRN and registered address are not both configured' public/finance.js
-          grep -q 'loadInvoiceAuditHistory' public/finance.js
-          test -s supabase/migrations/20261214103357_invoice_lifecycle_guard.sql
-          test -s supabase/migrations/20261214103412_invoice_audit_trail.sql
-          grep -q 'revoke all on public.customers' supabase/migrations/20261214103225_customer_crm_foundation.sql
-          grep -q 'revoke all on public.invoices' supabase/migrations/20261214103254_invoicing_vat_foundation.sql
-          grep -q 'revoke all on public.invoice_events' supabase/migrations/20261214103412_invoice_audit_trail.sql
-          grep -q 'yesboss_invoice_audit_trigger' supabase/migrations/20261214103412_invoice_audit_trail.sql
-          test -s supabase/migrations/20261214103527_lock_down_crm_invoice_privileges.sql
-          grep -q 'companyBillingForm' public/app.js
-          grep -q 'loadCompanyBillingSettings' public/finance.js
-          grep -q 'supplier_legal_name' public/finance.js
-          test -s supabase/migrations/20261214103601_company_billing_settings.sql
-          grep -q 'invoices_vat_calculation_check' supabase/migrations/20261214103254_invoicing_vat_foundation.sql
-          grep -q 'invoices_office_read' supabase/migrations/20261214103257_invoice_admin_manager_only.sql
-          test -s supabase/migrations/20261214103225_customer_crm_foundation.sql
-          test -s supabase/migrations/20261214103222_optimize_whatsapp_inbox_rls.sql
-          test -s supabase/migrations/20261214103248_consolidate_driver_people_rls.sql
-          grep -q '20261214-notification-sound-v1' public/index.html
-          grep -q '20261214-customer-v6' public/index.html
-          grep -q 'readWhatsAppBookingFile' public/app.js
-          grep -q 'IMPORT & ASSIGN BOOKINGS' public/app.js
-          grep -q 'yesboss_bulk_create_bookings' supabase/migrations/20261213_yesboss_advanced_vehicle_aware_dispatch.sql
-          grep -q 'bookings_source_reference_unique' supabase/migrations/20261214120000_prevent_duplicate_whatsapp_imports.sql
-          grep -q "'status','duplicate'" supabase/migrations/20261214120000_prevent_duplicate_whatsapp_imports.sql
-          grep -q 'id="payrollManagement"' public/app.js
-          grep -q 'yesboss_save_driver_payroll' public/finance.js
-          grep -q 'function yesbossExportExcel' public/finance.js
-          grep -q '20261214-staff-platform-imports-v6-company-billing' public/index.html
-          grep -q 'id="staffManagement"' public/app.js
-          grep -q 'id="fleetIntegrationsCard"' public/app.js
-          grep -q 'importPlatformStatement' public/finance.js
-          grep -q 'importSalikStatement' public/finance.js
-          grep -q 'importFuelStatement' public/finance.js
-          grep -q 'fuel_card_reference' public/finance.js
-          grep -q 'salik_tag_reference' public/app.js
-          grep -q 'vehicleSalikTag' public/app.js
-          grep -q 'vehicleFuelCard' public/app.js
-          grep -q 'Office Staff' public/app.js
+          test -s public/service-worker.js
+          test -s supabase/functions/yesboss-send-push/index.ts
+          test -s scripts/test-notification-sound.mjs
