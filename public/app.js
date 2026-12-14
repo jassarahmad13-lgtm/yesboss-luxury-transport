@@ -1064,7 +1064,7 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Assigned Bookings</th><th>Completed</th><th>Cancelled</th></tr></thead><tbody id="reportDriverRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
         <h3>Driver Performance & Trip Analytics</h3>
         <p class="muted" id="reportPerformanceSummary">Performance metrics will appear after the report is generated. On-time means arrival no later than 10 minutes after scheduled pickup.</p>
-        <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Trips</th><th>Completed</th><th>Cancelled</th><th>Completion</th><th>On-time arrival</th><th>Avg trip duration</th></tr></thead><tbody id="reportPerformanceRows"><tr><td colspan="7">Loading...</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Trips</th><th>Completed</th><th>Cancelled</th><th>Completion</th><th>On-time arrival</th><th>Avg trip duration</th><th>Payroll net</th><th>Paid</th></tr></thead><tbody id="reportPerformanceRows"><tr><td colspan="9">Loading...</td></tr></tbody></table></div>
       </div>
 
       <div class="card" id="customerRequestsCard">
@@ -3248,7 +3248,7 @@ async function loadBusinessReports() {
       '</td><td>AED ' + m.payrollPayable.toFixed(2) +
       '</td><td>AED ' + m.payrollPaid.toFixed(2) +
       '</td></tr>'
-    ).join("") : '<tr><td colspan="7">No driver performance data for this period.</td></tr>';
+    ).join("") : '<tr><td colspan="9">No driver performance or payroll data for this period.</td></tr>';
     const punctualMeasured = performance.reduce((n, entry) => n + entry[1].punctualMeasured, 0);
     const punctualTotal = performance.reduce((n, entry) => n + entry[1].punctual, 0);
     const avgMeasured = performance.reduce((n, entry) => n + entry[1].durationMeasured, 0);
