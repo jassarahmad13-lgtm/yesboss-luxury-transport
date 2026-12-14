@@ -53,3 +53,4 @@ jobs:
           test -s supabase/functions/yesboss-send-push/index.ts
           test -s scripts/test-notification-sound.mjs
           test -s scripts/test-realtime-performance.mjs
+          test -s scripts/test-smart-dispatch-concurrency.mjs
