@@ -761,7 +761,7 @@ async function loadUserProfile(user) {
     return;
   }
 
-  if (!["admin", "manager", "staff"].includes(role) {
+  if (!["admin", "manager", "staff"].includes(role)) {
     showLogin("Access denied.");
     return;
   }
