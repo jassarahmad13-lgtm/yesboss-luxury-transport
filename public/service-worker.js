@@ -1,8 +1,10 @@
-const CACHE_NAME = "yesboss-shell-v7-premium-dispatch";
+const CACHE_NAME = "yesboss-shell-v8-graphite-blue";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/app.js",
+  "/customer.js",
+  "/finance.js",
   "/style.css",
   "/manifest.webmanifest",
   "/yesboss-icon.svg"
