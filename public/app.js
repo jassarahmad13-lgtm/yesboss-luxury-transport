@@ -3932,31 +3932,8 @@ function exportFinanceExpenses() {
 
 /* YESBOSS daily dispatch schedule */
 function yesbossDispatchTimeConflict(candidateBookings, driverId, vehicleId, currentBookingId, minimumGapMinutes = 60) {
-  const toMinutes = (value) => {
-    const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
-    if (!match) return NaN;
-    const hours = Number(match[1]), minutes = Number(match[2]);
-    return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : NaN;
-  };
-  const gap = Math.max(0, Number(minimumGapMinutes) || 0);
-  for (const booking of candidateBookings || []) {
-    if (!booking || booking.id === currentBookingId ||
-        ["completed", "cancelled"].includes(String(booking.status || "").toLowerCase())) continue;
-    const usesResource = (driverId && booking.assigned_driver === driverId) ||
-      (vehicleId && booking.assigned_vehicle_id === vehicleId);
-    if (!usesResource) continue;
-    const existingTime = toMinutes(booking.pickup_time);
-    if (!Number.isFinite(existingTime)) continue;
-    const candidateTime = toMinutes(candidateBookings?._candidatePickupTime);
-    if (!Number.isFinite(candidateTime)) continue;
-    if (Math.abs(existingTime - candidateTime) < gap) return booking;
-  }
-  return null;
-}
-
-function yesbossDispatchTimeConflict(candidateBookings, driverId, vehicleId, currentBookingId, minimumGapMinutes = 60) {
   const toMinutes = value => {
-    const match = String(value || "").trim().match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);
+    const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
     if (!match) return NaN;
     const hours = Number(match[1]), minutes = Number(match[2]);
     return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59 ? hours * 60 + minutes : NaN;
