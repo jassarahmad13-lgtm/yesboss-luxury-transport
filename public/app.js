@@ -875,7 +875,7 @@ function toggleOfficeMenu(force) {
   backdrop.classList.toggle("open", shouldOpen);
 }
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","fleetIntegrationsCard","staffManagement","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","whatsappInboxCard","financeManagement","financeLedgerCard","fleetIntegrationsCard","staffManagement","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -886,6 +886,13 @@ function showOfficeSection(id) {
     const recent = document.getElementById("recentBookingsCard");
     if (recent) recent.style.display = "";
   }
+  document.querySelectorAll("#officeSidebar > button").forEach(button => {
+    const action = button.getAttribute("onclick") || "";
+    const isActive = action.includes("showOfficeSection('" + id + "')");
+    button.classList.toggle("active", isActive);
+    if (isActive) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
   toggleOfficeMenu(false);
   const target = document.getElementById(id);
   target?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -932,6 +939,8 @@ async function showDashboard(profile) {
       .office-menu-group{padding:13px 9px 6px;color:#d5b77f;font-size:10px;font-weight:800;letter-spacing:1.4px}
       .office-sidebar>button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:3px 0;padding:11px 12px;min-height:43px;background:transparent;border:1px solid transparent;color:#e8f0f5;border-radius:9px;font-size:13px}
       .office-sidebar>button:hover{background:#17334a;border-color:#35536a}
+      .office-sidebar>button.active{background:linear-gradient(100deg,#16435c,#1b3447);border-color:#38bdf8;color:#eaf8ff;box-shadow:inset 3px 0 #38bdf8}
+      .office-sidebar>button.active span{font-weight:800}
       .office-sidebar>button span{flex:1}
       .office-sidebar .office-sidebar-logout{margin-top:18px;border-top:1px solid #294258;border-radius:0;padding-top:17px}
     </style>
