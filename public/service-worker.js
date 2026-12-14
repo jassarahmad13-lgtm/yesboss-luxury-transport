@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v20-salik-efi-vehicle-match";
+const CACHE_NAME = "yesboss-shell-v21-customer-crm";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -48,13 +48,20 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Prefer the latest deployed assets; use the cached copy only when offline.
+  const canonicalAssetKey = new Request(url.origin + url.pathname);
   event.respondWith(
     fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        caches.open(CACHE_NAME).then(async (cache) => {
+          await cache.put(request, copy);
+          await cache.put(canonicalAssetKey, response.clone());
+        });
       }
       return response;
-    }).catch(() => caches.match(request))
+    }).catch(async () => {
+      const exact = await caches.match(request);
+      return exact || caches.match(canonicalAssetKey);
+    })
   );
 });
