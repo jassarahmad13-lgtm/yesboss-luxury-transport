@@ -65,7 +65,7 @@ jobs:
           grep -q 'Invoices & VAT Billing' public/app.js
           grep -q 'function saveYesbossInvoice' public/finance.js
           grep -q 'function updateInvoiceTotals' public/finance.js
-          grep -q 'Supplier TRN and registered address must be configured' public/finance.js
+          grep -q 'Supplier TRN and registered address are not both configured' public/finance.js
           grep -q 'loadInvoiceAuditHistory' public/finance.js
           test -s supabase/migrations/20261214114000_invoice_lifecycle_guard.sql
           test -s supabase/migrations/20261214115000_invoice_audit_trail.sql
