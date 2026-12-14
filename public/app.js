@@ -187,13 +187,15 @@ function yesbossDubaiPickupTimestamp(booking) {
 
 function getYesbossDispatchHealth(bookings, now = new Date()) {
   const active = (bookings || []).filter(b => !["completed", "cancelled"].includes(String(b.status || "").toLowerCase()));
-  const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const nowDate = now instanceof Date ? now : new Date(now);
+  const nowMs = nowDate.getTime();
+  const todayDubai = Number.isFinite(nowMs) ? nowDate.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" }) : "";
   let overdue = 0, dueSoon = 0;
   active.forEach(booking => {
     const pickup = yesbossDubaiPickupTimestamp(booking);
     if (!Number.isFinite(pickup) || !Number.isFinite(nowMs)) return;
-    if (pickup <= nowMs - 15 * 60 * 1000) overdue++;
-    else if (pickup >= nowMs && pickup <= nowMs + 60 * 60 * 1000) dueSoon++;
+    if (booking.booking_date === todayDubai && pickup <= nowMs - 15 * 60 * 1000) overdue++;
+    else if (booking.booking_date === todayDubai && pickup >= nowMs && pickup <= nowMs + 60 * 60 * 1000) dueSoon++;
   });
   return {
     total: (bookings || []).length,
@@ -208,12 +210,14 @@ function getYesbossDispatchHealth(bookings, now = new Date()) {
 
 function filterYesbossDispatchBookings(bookings, filter, now = new Date()) {
   const active = (bookings || []).filter(b => !["completed", "cancelled"].includes(String(b.status || "").toLowerCase()));
-  const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const nowDate = now instanceof Date ? now : new Date(now);
+  const nowMs = nowDate.getTime();
+  const todayDubai = Number.isFinite(nowMs) ? nowDate.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" }) : "";
   if (filter === "unassigned") return active.filter(b => !b.assigned_driver);
   if (filter === "missing-vehicle") return active.filter(b => !b.assigned_vehicle_id);
   if (filter === "at-risk") return active.filter(b => {
     const pickup = yesbossDubaiPickupTimestamp(b);
-    return Number.isFinite(pickup) && Number.isFinite(nowMs) && pickup <= nowMs - 15 * 60 * 1000;
+    return b.booking_date === todayDubai && Number.isFinite(pickup) && Number.isFinite(nowMs) && pickup <= nowMs - 15 * 60 * 1000;
   });
   return bookings || [];
 }
@@ -1706,7 +1710,7 @@ Date: 13-DEC-2026"></textarea>
         <label for="scheduleDate">Select Date</label>
         <input id="scheduleDate" type="date">
         <div class="dispatch-health-grid" aria-label="Dispatch health summary">
-          <div class="dispatch-health-item"><span>Today's jobs</span><strong id="dispatchHealthTotal">—</strong></div>
+          <div class="dispatch-health-item"><span>Scheduled jobs</span><strong id="dispatchHealthTotal">—</strong></div>
           <div class="dispatch-health-item"><span>Unassigned</span><strong id="dispatchHealthUnassigned">—</strong></div>
           <div class="dispatch-health-item"><span>Overdue 15+ min</span><strong id="dispatchHealthOverdue">—</strong></div>
           <div class="dispatch-health-item"><span>Due within 60 min</span><strong id="dispatchHealthDueSoon">—</strong></div>
@@ -3904,7 +3908,10 @@ async function loadDailySchedule() {
   }
   const list = bookings || [];
   if (!list.length) {
-    rows.innerHTML = '<tr><td colspan="9">No bookings for this date.</td></tr>';
+    dailyScheduleBookings = [];
+    dailyScheduleFilter = "all";
+    renderYesbossDispatchHealth(dailyScheduleBookings);
+    renderDailyScheduleRows();
     message.textContent = "No bookings scheduled for " + selectedDate + ".";
     return;
   }
