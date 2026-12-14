@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v31-bulk-duplicate-check";
+const CACHE_NAME = "yesboss-shell-v32-bulk-edit-preview";
 const APP_SHELL = [
   "/",
   "/index.html",
