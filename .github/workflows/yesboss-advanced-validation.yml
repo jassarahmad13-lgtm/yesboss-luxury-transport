@@ -49,7 +49,7 @@ jobs:
           grep -q 'Invoices & VAT Billing' public/app.js
           grep -q 'function saveYesbossInvoice' public/finance.js
           grep -q 'function updateInvoiceTotals' public/finance.js
-          grep -q 'invoice_vat_calculation_check' supabase/migrations/20261214112500_invoicing_vat_foundation.sql
+          grep -q 'invoices_vat_calculation_check' supabase/migrations/20261214112500_invoicing_vat_foundation.sql
           grep -q 'invoices_office_read' supabase/migrations/20261214113000_invoice_admin_manager_only.sql
           test -s supabase/migrations/20261214103500_customer_crm_foundation.sql
           grep -q '20261214-advanced-v4' public/index.html
