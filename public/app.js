@@ -4005,7 +4005,7 @@ async function suggestAndAssignDriver(bookingId) {
   weekStart.setUTCDate(weekStart.getUTCDate() - weekday);
   const weekEnd = new Date(weekStart);
   weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
-  const dateOnly = d => d.toLocaleDateString("en-CA", {timeZone:"Asia/Dubai"});
+  const dateOnly = d => d.toISOString().slice(0,10);
   const [driversResult,vehiclesResult,dayResult,attendanceResult,leaveResult,weekResult] = await Promise.all([
     db.from("profiles").select("id,full_name,driver_id,vehicle_id").eq("role","driver").eq("is_active",true).order("full_name"),
     db.from("vehicles").select("id,driver_id,make_model,plate_number,vehicle_type,status").eq("status","active").eq("vehicle_type",booking.required_vehicle_type),
