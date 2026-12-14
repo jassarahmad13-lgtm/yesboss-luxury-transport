@@ -54,9 +54,9 @@ jobs:
           code = 1000 + int(os.environ['GITHUB_RUN_NUMBER'])
           path = Path('android/app/build.gradle')
           source = path.read_text()
-          source, version_code_count = re.subn(r'versionCode\\s+\\d+', f'versionCode {code}', source, count=1)
-          source, version_name_count = re.subn(r'versionName\\s+[\"\\'][^\"\\']+[\"\\']', f'versionName \\\"{version}\\\"', source, count=1)
-          if version_code_count != 1 or version_name_count != 1:
+          source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {code}", source, count=1)
+          source, name_count = re.subn(r"""versionName\s+['"][^'"]+['"]""", f'versionName "{version}"', source, count=1)
+          if code_count != 1 or name_count != 1:
               raise SystemExit('Could not safely update Android versionCode/versionName')
           path.write_text(source)
           print(f'YESBOSS Android version {version}, versionCode {code}')
