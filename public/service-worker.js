@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v18-staff-platform-imports";
+const CACHE_NAME = "yesboss-shell-v19-salik-efi-vehicle-match";
 const APP_SHELL = [
   "/",
   "/index.html",
