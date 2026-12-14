@@ -85,7 +85,23 @@ begin
         where vv.status='active' and (vv.id=p.vehicle_id or vv.driver_id=p.id)
         order by (vv.id=p.vehicle_id) desc, vv.created_at asc limit 1
       ) veh on true
-      where p.id=v_driver and lower(p.role)='driver' and p.is_active=true;
+      where p.id=v_driver and lower(p.role)='driver' and p.is_active=true
+        and not exists (
+          select 1 from public.driver_leave_requests l
+          where l.driver_id=p.id and l.status='approved'
+            and l.start_date <= v_date and l.end_date >= v_date
+        )
+        and not exists (
+          select 1 from public.driver_attendance a
+          where a.driver_id=p.id and a.work_date=v_date
+            and lower(coalesce(a.attendance_status,'')) in ('absent','off','leave')
+        )
+        and exists (
+          select 1 from public.driver_shifts s
+          where s.driver_id=p.id and s.status in ('scheduled','confirmed')
+            and s.shift_start <= ((v_date + v_time) at time zone 'Asia/Dubai')
+            and s.shift_end >= ((v_date + v_time) at time zone 'Asia/Dubai')
+        );
 
       if v_vehicle is null or v_vehicle_type is distinct from v_required_vehicle then
         raise exception 'Booking row %: selected driver has no active matching % vehicle', v_index, v_required_vehicle;
@@ -108,6 +124,22 @@ begin
         order by (vv.id=p.vehicle_id) desc, vv.created_at asc limit 1
       ) veh on true
       where lower(p.role)='driver' and p.is_active=true and veh.vehicle_type=v_required_vehicle
+        and not exists (
+          select 1 from public.driver_leave_requests l
+          where l.driver_id=p.id and l.status='approved'
+            and l.start_date <= v_date and l.end_date >= v_date
+        )
+        and not exists (
+          select 1 from public.driver_attendance a
+          where a.driver_id=p.id and a.work_date=v_date
+            and lower(coalesce(a.attendance_status,'')) in ('absent','off','leave')
+        )
+        and exists (
+          select 1 from public.driver_shifts s
+          where s.driver_id=p.id and s.status in ('scheduled','confirmed')
+            and s.shift_start <= ((v_date + v_time) at time zone 'Asia/Dubai')
+            and s.shift_end >= ((v_date + v_time) at time zone 'Asia/Dubai')
+        )
         and not exists (
           select 1 from public.bookings b where b.assigned_driver=p.id
             and b.status not in ('cancelled','completed','rejected')
