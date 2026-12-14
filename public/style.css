@@ -111,3 +111,14 @@ button{background:linear-gradient(135deg,#7dd3fc,#0ea5e9)!important;color:#07192
 button.secondary{background:linear-gradient(135deg,#354b5a,#263846)!important;color:#edf5fa!important;border:1px solid #587184!important}
 .message{background:rgba(56,189,248,.09)!important;border-left:3px solid #38bdf8!important}
 th{background:#243744!important}
+
+
+/* YESBOSS live dispatch health and exception filters. */
+.dispatch-health-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:16px 0 10px}
+.dispatch-health-item{display:flex;flex-direction:column;gap:6px;min-width:0;padding:13px;border:1px solid rgba(125,211,252,.28);border-radius:13px;background:linear-gradient(145deg,#263d4c,#1a2d3a)}
+.dispatch-health-item span{font-size:12px;line-height:1.3;color:#b8c7d1}
+.dispatch-health-item strong{font-size:25px;line-height:1.1;color:#7dd3fc;font-variant-numeric:tabular-nums}
+.dispatch-filter-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.dispatch-filter-row button{min-height:38px}
+@media(max-width:900px){.dispatch-health-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.dispatch-health-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dispatch-health-item{padding:11px}.dispatch-health-item strong{font-size:22px}.dispatch-filter-row button{flex:1 1 calc(50% - 8px);font-size:11px;padding:9px 7px}}
