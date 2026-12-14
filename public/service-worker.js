@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v29-dispatch-race-alert-scope";
+const CACHE_NAME = "yesboss-shell-v30-dispatch-time-window";
 const APP_SHELL = [
   "/",
   "/index.html",
