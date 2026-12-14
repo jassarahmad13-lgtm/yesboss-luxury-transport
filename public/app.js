@@ -3989,6 +3989,20 @@ async function loadDailySchedule() {
 /* YESBOSS live booking notifications */
 let yesbossBookingChannel = null;
 let yesbossWhatsAppChannel = null;
+
+// Coalesce bursts of database change events into one dashboard refresh per role.
+const yesbossRealtimeRefreshTimers = new Map();
+function scheduleYesbossRealtimeRefresh(key, refresh, delay = 300) {
+  const previous = yesbossRealtimeRefreshTimers.get(key);
+  if (previous) window.clearTimeout(previous);
+  const timer = window.setTimeout(() => {
+    yesbossRealtimeRefreshTimers.delete(key);
+    Promise.resolve().then(refresh).catch(error => {
+      console.warn("YESBOSS realtime refresh failed (" + key + "):", error);
+    });
+  }, delay);
+  yesbossRealtimeRefreshTimers.set(key, timer);
+}
 function showYesbossToast(title, detail) {
   // Realtime booking and inbox alerts use the same sound as foreground push alerts.
   playYesbossNotificationSound();
@@ -4022,7 +4036,7 @@ function setupBookingNotifications() {
       if (role === "driver") {
         if (payload.eventType === "INSERT" && booking.assigned_driver === currentUser.id) {
           showYesbossToast("New booking assigned", ref + " has been assigned to you.");
-          loadDriverBookings();
+          scheduleYesbossRealtimeRefresh("driver-bookings", loadDriverBookings);
         } else if (payload.eventType === "UPDATE" &&
           (payload.new?.assigned_driver === currentUser.id || payload.old?.assigned_driver === currentUser.id)) {
           if (payload.old?.assigned_driver !== payload.new?.assigned_driver &&
@@ -4031,12 +4045,12 @@ function setupBookingNotifications() {
           } else if (payload.old?.status !== payload.new?.status) {
             showYesbossToast("Booking update", ref + " status: " + (payload.new?.status || "updated"));
           }
-          loadDriverBookings();
+          scheduleYesbossRealtimeRefresh("driver-bookings", loadDriverBookings);
         }
       } else if (["admin", "manager", "staff"].includes(role)) {
         if (payload.eventType === "INSERT") {
           showYesbossToast("New booking received", ref + " has entered the dispatch queue.");
-          refreshDashboard();
+          scheduleYesbossRealtimeRefresh("office-dashboard", refreshDashboard);
         } else if (payload.eventType === "UPDATE") {
           const assignedChanged = payload.old?.assigned_driver !== payload.new?.assigned_driver;
           const statusChanged = payload.old?.status !== payload.new?.status;
