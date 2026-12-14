@@ -35,5 +35,5 @@ for (const marker of [
 }
 
 assert.match(finance, /currentProfile\?\.role|currentProfile\.role/);
-assert.match(finance, /invoice_created|invoice_sent|invoice_paid|invoice_voided/);
+assert.ok(finance.includes("loadInvoiceAuditHistory"), "Invoice audit history must remain available.");
 console.log("YESBOSS CRM and invoice/VAT contract tests passed.");
