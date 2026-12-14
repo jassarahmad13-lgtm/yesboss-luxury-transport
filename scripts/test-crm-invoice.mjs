@@ -36,4 +36,15 @@ for (const marker of [
 
 assert.match(finance, /currentProfile\?\.role|currentProfile\.role/);
 assert.ok(finance.includes("loadInvoiceAuditHistory"), "Invoice audit history must remain available.");
+ 
+// Finance totals must include operational fuel and maintenance records, not only manual ledger rows.
+for (const marker of [
+  'db.from("fuel_logs").select',
+  'db.from("maintenance_records").select',
+  'category:"Fuel"',
+  'category:"Vehicle maintenance"',
+  '["bill","driver_payout","other","expense"]'
+]) {
+  assert.ok(finance.includes(marker), `Finance ledger is missing operational cost integration: ${marker}`);
+}
 console.log("YESBOSS CRM and invoice/VAT contract tests passed.");
