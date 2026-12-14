@@ -11,5 +11,5 @@ assert.match(sql, /lower\(btrim\(b\.source_reference\)\)/, "External source refe
 assert.equal((sql.match(/public\.driver_leave_requests/g) || []).length, 2, "Manual and automatic dispatch must both exclude approved leave.");
 assert.equal((sql.match(/public\.driver_attendance/g) || []).length, 2, "Manual and automatic dispatch must both exclude absent/off/leave attendance.");
 assert.equal((sql.match(/public\.driver_shifts/g) || []).length, 2, "Manual and automatic dispatch must both require a scheduled or confirmed shift.");
-assert.match(sql, /AT TIME ZONE 'Asia\/Dubai'/, "Shift checks must interpret pickup time in Dubai local time.");
+assert.match(sql, /at time zone 'Asia\/Dubai'/i, "Shift checks must interpret pickup time in Dubai local time.");
 console.log("YESBOSS server-side bulk duplicate protection tests passed.");
