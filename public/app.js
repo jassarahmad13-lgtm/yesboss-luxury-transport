@@ -876,7 +876,7 @@ function toggleOfficeMenu(force) {
   backdrop.classList.toggle("open", shouldOpen);
 }
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","whatsappInboxCard","financeManagement","financeLedgerCard","fleetIntegrationsCard","staffManagement","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","customerCRMCard","whatsappInboxCard","financeManagement","financeLedgerCard","fleetIntegrationsCard","staffManagement","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -992,6 +992,7 @@ async function showDashboard(profile) {
         <div class="office-menu-group">MANAGEMENT</div>
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
         <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
+        <button onclick="showOfficeSection('customerCRMCard');loadCustomerCRM()">♧ <span>Customer CRM & History</span></button>
         <button onclick="showOfficeSection('whatsappInboxCard');loadWhatsAppInbox()">☏ <span>WhatsApp Inbox</span></button>
         <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
         <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
@@ -1090,6 +1091,39 @@ async function showDashboard(profile) {
         <div class="topline"><h3>Customer Ride Requests</h3><button class="secondary" type="button" onclick="loadCustomerBookingRequests()">REFRESH</button></div>
         <p class="muted" id="customerRequestMessage">Customer self-service requests appear here.</p>
         <div class="table-wrap"><table><thead><tr><th>Customer / Contact</th><th>Date</th><th>Journey</th><th>Vehicle</th><th>Notes</th><th>Status</th><th>Call</th><th>Booking</th></tr></thead><tbody id="customerRequestRows"><tr><td colspan="8">Open this section to load requests.</td></tr></tbody></table></div>
+      </div>
+
+      <div class="card" id="customerCRMCard">
+        <div class="topline">
+          <div><p class="eyebrow">CUSTOMER RELATIONSHIP MANAGEMENT</p><h3>Customer CRM & Booking History</h3></div>
+          <div><button class="secondary" type="button" onclick="loadCustomerCRM()">REFRESH</button> <button class="secondary" type="button" onclick="exportCustomerCRM()">EXPORT CSV</button></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Active Customers</span><strong id="crmActiveCount">—</strong></div>
+          <div class="stat"><span>Corporate / Partners</span><strong id="crmBusinessCount">—</strong></div>
+          <div class="stat"><span>Archived</span><strong id="crmArchivedCount">—</strong></div>
+        </div>
+        <p class="message" id="crmMessage">Manage private, corporate, hotel and travel-agent customer profiles.</p>
+        <div class="form-grid">
+          <div><label for="crmSearch">Search customers</label><input id="crmSearch" type="search" placeholder="Name, phone, email or company"></div>
+          <div><label for="crmStatusFilter">Status</label><select id="crmStatusFilter"><option value="active">Active</option><option value="archived">Archived</option><option value="all">All customers</option></select></div>
+        </div>
+        <form id="customerCRMForm" class="card" style="padding:14px;margin:14px 0">
+          <h3 id="crmFormTitle">Add Customer</h3>
+          <input id="crmCustomerId" type="hidden">
+          <div class="form-grid">
+            <div><label for="crmFullName">Customer name *</label><input id="crmFullName" required maxlength="140"></div>
+            <div><label for="crmPhone">Mobile / WhatsApp *</label><input id="crmPhone" required type="tel" maxlength="40" placeholder="+971 5X XXX XXXX"></div>
+            <div><label for="crmEmail">Email</label><input id="crmEmail" type="email" maxlength="180"></div>
+            <div><label for="crmCompany">Company / Hotel / Agency</label><input id="crmCompany" maxlength="160"></div>
+            <div><label for="crmType">Customer type</label><select id="crmType"><option value="individual">Individual</option><option value="corporate">Corporate</option><option value="travel_agent">Travel Agent</option><option value="hotel_partner">Hotel Partner</option></select></div>
+            <div><label for="crmLanguage">Preferred language</label><select id="crmLanguage"><option>English</option><option>Arabic</option><option>Urdu</option><option>Russian</option><option>Hindi</option><option>Other</option></select></div>
+          </div>
+          <label for="crmNotes">Customer notes / preferences</label><textarea id="crmNotes" maxlength="2000" rows="2" placeholder="Preferred vehicle, pickup instructions, billing preferences..."></textarea>
+          <div class="topline"><span class="muted" id="crmFormHint">Customer contact information is visible to office roles only.</span><div><button type="submit" id="crmSaveButton">SAVE CUSTOMER</button> <button type="button" class="secondary" onclick="resetCustomerCRMForm()">CLEAR</button></div></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Type / Language</th><th>Bookings</th><th>Last Booking</th><th>Status</th><th>Actions</th></tr></thead><tbody id="crmCustomerRows"><tr><td colspan="7">Open Customer CRM to load records.</td></tr></tbody></table></div>
+        <div id="crmHistoryPanel" class="card" style="display:none;margin-top:14px"></div>
       </div>
 
       <div class="card" id="financeManagement">
