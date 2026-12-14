@@ -69,4 +69,5 @@ with check (exists (
     and p.role in ('admin','manager','staff')
 ));
 
+revoke all on public.customers from anon, authenticated;
 grant select, insert, update on public.customers to authenticated;
