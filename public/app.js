@@ -876,7 +876,7 @@ function toggleOfficeMenu(force) {
   backdrop.classList.toggle("open", shouldOpen);
 }
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","customerCRMCard","whatsappInboxCard","financeManagement","financeLedgerCard","fleetIntegrationsCard","staffManagement","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","customerCRMCard","invoiceManagement","whatsappInboxCard","financeManagement","financeLedgerCard","fleetIntegrationsCard","staffManagement","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard","peopleOperations"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -994,6 +994,7 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
         <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
         <button onclick="showOfficeSection('customerCRMCard');loadCustomerCRM()">♧ <span>Customer CRM & History</span></button>
+        <button onclick="showOfficeSection('invoiceManagement');loadInvoiceOptions();loadInvoices()">▤ <span>Invoices & VAT Billing</span></button>
         <button onclick="showOfficeSection('whatsappInboxCard');loadWhatsAppInbox()">☏ <span>WhatsApp Inbox</span></button>
         <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
         <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
@@ -1125,6 +1126,47 @@ async function showDashboard(profile) {
         </form>
         <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Type / Language</th><th>Bookings</th><th>Last Booking</th><th>Status</th><th>Actions</th></tr></thead><tbody id="crmCustomerRows"><tr><td colspan="7">Open Customer CRM to load records.</td></tr></tbody></table></div>
         <div id="crmHistoryPanel" class="card" style="display:none;margin-top:14px"></div>
+      </div>
+
+      <div class="card" id="invoiceManagement">
+        <div class="topline">
+          <div><p class="eyebrow">FINANCE · BILLING & TAX</p><h3>Invoices & VAT Billing</h3><p class="muted">Create customer invoices, track payments and export the invoice register.</p></div>
+          <div><button class="secondary" type="button" onclick="loadInvoices()">REFRESH</button> <button class="secondary" type="button" onclick="exportInvoices()">EXPORT</button></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Invoices</span><strong id="invoiceCount">—</strong></div>
+          <div class="stat"><span>Paid (AED)</span><strong id="invoicePaidTotal">—</strong></div>
+          <div class="stat"><span>Outstanding (AED)</span><strong id="invoiceOutstandingTotal">—</strong></div>
+        </div>
+        <p class="message" id="invoiceMessage">Invoice register ready. Select a customer or booking to prefill details.</p>
+        <form id="invoiceForm" class="card" style="padding:14px;margin:14px 0">
+          <h3>Create Invoice</h3>
+          <div class="form-grid">
+            <div><label for="invoiceBooking">Link Booking (optional)</label><select id="invoiceBooking"><option value="">No linked booking</option></select></div>
+            <div><label for="invoiceCustomer">CRM Customer (optional)</label><select id="invoiceCustomer"><option value="">Select customer</option></select></div>
+            <div><label for="invoiceDate">Invoice date *</label><input id="invoiceDate" type="date" required></div>
+            <div><label for="invoiceDueDate">Due date</label><input id="invoiceDueDate" type="date"></div>
+            <div><label for="invoiceCustomerName">Bill to / Customer name *</label><input id="invoiceCustomerName" required maxlength="160"></div>
+            <div><label for="invoiceCustomerPhone">Customer phone</label><input id="invoiceCustomerPhone" type="tel" maxlength="40"></div>
+            <div><label for="invoiceCompany">Company / Hotel</label><input id="invoiceCompany" maxlength="160"></div>
+            <div><label for="invoiceStatus">Initial status</label><select id="invoiceStatus"><option value="draft">Draft</option><option value="sent">Sent to customer</option></select></div>
+          </div>
+          <label for="invoiceDescription">Service description *</label>
+          <textarea id="invoiceDescription" required maxlength="2000" rows="2" placeholder="Chauffeur transfer, airport pickup, hourly service..."></textarea>
+          <div class="form-grid">
+            <div><label for="invoiceSubtotal">Subtotal (AED) *</label><input id="invoiceSubtotal" type="number" min="0" step="0.01" required value="0"></div>
+            <div><label for="invoiceVatRate">VAT rate (%)</label><input id="invoiceVatRate" type="number" min="0" max="100" step="0.01" value="5"></div>
+            <div><label>VAT amount (AED)</label><input id="invoiceVatAmount" readonly value="0.00"></div>
+            <div><label>Total (AED)</label><input id="invoiceTotalAmount" readonly value="0.00"></div>
+          </div>
+          <label for="invoiceNotes">Internal notes</label><textarea id="invoiceNotes" maxlength="1500" rows="2"></textarea>
+          <button type="submit" id="invoiceSaveButton">CREATE INVOICE</button>
+        </form>
+        <div class="form-grid">
+          <div><label for="invoiceFilterStatus">Filter by status</label><select id="invoiceFilterStatus"><option value="all">All statuses</option><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option><option value="void">Void</option></select></div>
+          <div><label for="invoiceSearch">Search invoice / customer</label><input id="invoiceSearch" type="search" placeholder="Invoice number, customer, booking"></div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Subtotal</th><th>VAT</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invoiceRows"><tr><td colspan="8">Open Invoices & VAT Billing to load records.</td></tr></tbody></table></div>
       </div>
 
       <div class="card" id="financeManagement">
