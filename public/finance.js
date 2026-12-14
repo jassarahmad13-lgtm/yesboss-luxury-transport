@@ -6,8 +6,7 @@ async function loadFinanceLedger() {
   const message = document.getElementById("ledgerMessage");
   if (!start || !end || start > end) { if (message) message.textContent = "Choose a valid date range."; return; }
 
-  const endExclusive = new Date(end + "T00:00:00+04:00");
-  endExclusive.setDate(endExclusive.getDate() + 1);
+  const endExclusive = new Date(new Date(end + "T00:00:00+04:00").getTime() + 86400000);
   const endIso = endExclusive.toISOString();
   const [tx, fuel, fuelImports, maintenance, platform, salik, vehicles, drivers] = await Promise.all([
     db.from("finance_transactions").select("id,transaction_date,transaction_type,category,amount,description,counterparty,payment_method,reference_number").gte("transaction_date", start).lte("transaction_date", end).order("transaction_date", {ascending:false}),
@@ -372,6 +371,13 @@ function yesbossDate(value, timeValue) {
   }
   return parsed.toISOString();
 }
+function yesbossDubaiDateTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-AE", {
+    timeZone: "Asia/Dubai", dateStyle: "medium", timeStyle: "short"
+  }).format(date);
+}
 function yesbossDubaiDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
@@ -485,10 +491,10 @@ async function loadFleetIntegrations() {
     x=>Number(x.gross_amount||0).toFixed(2),x=>Number(x.platform_commission||0).toFixed(2),x=>Number(x.net_amount||0).toFixed(2)
   ],"No imported platform trips yet.");
   yesbossRenderRows("salikImportRows",tRows.slice(0,100),[
-    x=>new Date(x.transaction_at).toLocaleString(),x=>x.plate_number,x=>x.toll_gate,x=>x.direction, x=>Number(x.amount||0).toFixed(2),x=>x.transaction_reference
+    x=>yesbossDubaiDateTime(x.transaction_at),x=>x.plate_number,x=>x.toll_gate,x=>x.direction, x=>Number(x.amount||0).toFixed(2),x=>x.transaction_reference
   ],"No Salik transactions yet.");
   yesbossRenderRows("fuelImportRows",fRows.slice(0,100),[
-    x=>new Date(x.transaction_at).toLocaleString(),x=>String(x.provider).replace(/_/g," ").toUpperCase(),x=>x.plate_number,
+    x=>yesbossDubaiDateTime(x.transaction_at),x=>String(x.provider).replace(/_/g," ").toUpperCase(),x=>x.plate_number,
     x=>Number(x.litres||0).toFixed(2),x=>Number(x.total_amount||0).toFixed(2),x=>x.transaction_reference
   ],"No imported fuel transactions yet.");
 }
