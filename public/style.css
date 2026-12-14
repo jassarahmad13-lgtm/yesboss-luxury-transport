@@ -122,3 +122,12 @@ th{background:#243744!important}
 .dispatch-filter-row button{min-height:38px}
 @media(max-width:900px){.dispatch-health-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.dispatch-health-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dispatch-health-item{padding:11px}.dispatch-health-item strong{font-size:22px}.dispatch-filter-row button{flex:1 1 calc(50% - 8px);font-size:11px;padding:9px 7px}}
+
+
+/* YESBOSS admin audit trail */
+.yb-audit-filter{display:flex;flex-direction:column;gap:5px;min-width:145px;flex:1;color:#c4d3dc;font-size:12px;font-weight:700}
+.yb-audit-filter input,.yb-audit-filter select{margin:0;min-height:42px;font-size:14px}
+.yb-audit-json{white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(72vw,680px);max-height:320px;overflow:auto;padding:12px;background:#071522;border:1px solid #40596a;border-radius:9px;color:#dce7ef;font:12px/1.5 ui-monospace,monospace}
+#yesbossAuditTrail details summary{color:#7dd3fc;cursor:pointer;font-weight:800}
+#yesbossAuditTrail td{vertical-align:top}
+#yesbossAuditTrail .dispatch-filter-row{align-items:end}
