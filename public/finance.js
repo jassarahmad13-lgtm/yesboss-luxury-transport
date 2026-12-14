@@ -65,3 +65,153 @@ async function saveMaintenanceRecord(event){
  const {error}=await db.from("maintenance_records").insert(payload);if(error){msg.textContent=error.message;return;}
  document.getElementById("serviceForm").reset();document.getElementById("serviceDate").value=new Date().toLocaleDateString("en-CA");msg.textContent="Maintenance record saved.";await loadFleetCostLogs();
 }
+
+
+/* Admin-only monthly driver payroll and salary register. */
+let yesbossPayrollRows = [];
+let yesbossPayrollDrivers = [];
+
+function payrollNumber(id) {
+  const value = Number(document.getElementById(id)?.value || 0);
+  return Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+function calculateDriverPayroll() {
+  const net = Math.round((payrollNumber("payrollBasic") + payrollNumber("payrollCommission") + payrollNumber("payrollBonus") - payrollNumber("payrollDeductions") - payrollNumber("payrollAdvances")) * 100) / 100;
+  const paid = payrollNumber("payrollPaid");
+  const balance = Math.round((net - paid) * 100) / 100;
+  const netEl = document.getElementById("payrollNet");
+  const balanceEl = document.getElementById("payrollBalance");
+  const statusEl = document.getElementById("payrollStatus");
+  if (netEl) netEl.textContent = net.toFixed(2);
+  if (balanceEl) balanceEl.textContent = balance.toFixed(2);
+  if (statusEl) statusEl.textContent = net <= 0 || paid <= 0 ? "Pending" : balance <= 0 ? "Paid" : "Part Paid";
+  const paidEl = document.getElementById("payrollPaid");
+  if (paidEl) paidEl.max = Math.max(0, net).toFixed(2);
+  return { net, paid, balance };
+}
+
+function resetPayrollFields() {
+  for (const id of ["payrollBasic","payrollCommission","payrollBonus","payrollDeductions","payrollAdvances","payrollPaid"]) {
+    const el = document.getElementById(id);
+    if (el) el.value = "0";
+  }
+  const notes = document.getElementById("payrollNotes");
+  if (notes) notes.value = "";
+  calculateDriverPayroll();
+}
+
+async function loadSelectedDriverPayroll() {
+  const driverId = document.getElementById("payrollDriver")?.value;
+  const month = document.getElementById("payrollMonth")?.value;
+  if (!driverId || !month) { resetPayrollFields(); return; }
+  const { data, error } = await db.from("driver_payroll").select("*")
+    .eq("driver_id", driverId).eq("pay_period", month + "-01").maybeSingle();
+  if (error) {
+    const msg = document.getElementById("payrollMessage");
+    if (msg) msg.textContent = "Could not load salary record: " + error.message;
+    return;
+  }
+  resetPayrollFields();
+  if (data) {
+    document.getElementById("payrollBasic").value = Number(data.basic_salary || 0).toFixed(2);
+    document.getElementById("payrollCommission").value = Number(data.trip_commission || 0).toFixed(2);
+    document.getElementById("payrollBonus").value = Number(data.bonus || 0).toFixed(2);
+    document.getElementById("payrollDeductions").value = Number(data.deductions || 0).toFixed(2);
+    document.getElementById("payrollAdvances").value = Number(data.advances || 0).toFixed(2);
+    document.getElementById("payrollPaid").value = Number(data.amount_paid || 0).toFixed(2);
+    document.getElementById("payrollNotes").value = data.notes || "";
+  }
+  calculateDriverPayroll();
+  const msg = document.getElementById("payrollMessage");
+  if (msg) msg.textContent = data ? "Existing salary record loaded. You can update it." : "New salary sheet. Enter the driver's monthly amounts.";
+}
+
+async function loadDriverPayroll() {
+  if (String(currentProfile?.role || "").toLowerCase() !== "admin") return;
+  const monthEl = document.getElementById("payrollMonth");
+  const driverEl = document.getElementById("payrollDriver");
+  const rowsEl = document.getElementById("payrollRows");
+  if (!monthEl || !driverEl || !rowsEl) return;
+  if (!monthEl.value) monthEl.value = new Date().toLocaleDateString("en-CA").slice(0,7);
+  if (!driverEl.dataset.loaded) {
+    const { data, error } = await db.from("profiles").select("id,full_name,driver_id")
+      .eq("role","driver").eq("is_active",true).order("full_name");
+    if (error) { rowsEl.innerHTML = '<tr><td colspan="10">' + escapeText(error.message) + '</td></tr>'; return; }
+    yesbossPayrollDrivers = data || [];
+    driverEl.innerHTML = '<option value="">Select driver</option>' + yesbossPayrollDrivers.map(d =>
+      '<option value="' + escapeText(d.id) + '">' + escapeText(d.full_name || d.driver_id || "Driver") + (d.driver_id ? " · " + escapeText(d.driver_id) : "") + '</option>'
+    ).join("");
+    driverEl.dataset.loaded = "1";
+  }
+  if (!monthEl.dataset.bound) {
+    monthEl.addEventListener("change", () => { loadSelectedDriverPayroll(); loadDriverPayrollRows(); });
+    driverEl.addEventListener("change", loadSelectedDriverPayroll);
+    for (const id of ["payrollBasic","payrollCommission","payrollBonus","payrollDeductions","payrollAdvances","payrollPaid"]) {
+      document.getElementById(id)?.addEventListener("input", calculateDriverPayroll);
+    }
+    monthEl.dataset.bound = "1";
+  }
+  await Promise.all([loadSelectedDriverPayroll(), loadDriverPayrollRows()]);
+}
+
+async function loadDriverPayrollRows() {
+  const month = document.getElementById("payrollMonth")?.value;
+  const target = document.getElementById("payrollRows");
+  if (!month || !target) return;
+  const { data, error } = await db.from("driver_payroll").select("driver_id,basic_salary,trip_commission,bonus,deductions,advances,net_payable,amount_paid")
+    .eq("pay_period", month + "-01").order("updated_at", {ascending:false});
+  if (error) { target.innerHTML = '<tr><td colspan="10">' + escapeText(error.message) + '</td></tr>'; return; }
+  yesbossPayrollRows = data || [];
+  const driverMap = new Map(yesbossPayrollDrivers.map(d => [d.id, d]));
+  target.innerHTML = yesbossPayrollRows.length ? yesbossPayrollRows.map(r => {
+    const driver = driverMap.get(r.driver_id);
+    const net = Number(r.net_payable || 0), paid = Number(r.amount_paid || 0), balance = net-paid;
+    const status = paid <= 0 ? "Pending" : balance <= 0 ? "Paid" : "Part Paid";
+    return '<tr><td>' + escapeText(driver?.full_name || driver?.driver_id || "Driver") + '</td><td>' + Number(r.basic_salary).toFixed(2) + '</td><td>' + Number(r.trip_commission).toFixed(2) + '</td><td>' + Number(r.bonus).toFixed(2) + '</td><td>' + Number(r.deductions).toFixed(2) + '</td><td>' + Number(r.advances).toFixed(2) + '</td><td>' + net.toFixed(2) + '</td><td>' + paid.toFixed(2) + '</td><td>' + balance.toFixed(2) + '</td><td>' + status + '</td></tr>';
+  }).join("") : '<tr><td colspan="10">No salary records for this month yet.</td></tr>';
+}
+
+async function saveDriverPayroll(event) {
+  event.preventDefault();
+  if (String(currentProfile?.role || "").toLowerCase() !== "admin" || !currentUser) return;
+  const driverId = document.getElementById("payrollDriver").value;
+  const month = document.getElementById("payrollMonth").value;
+  const message = document.getElementById("payrollMessage");
+  const button = document.getElementById("payrollSaveButton");
+  if (!driverId || !month) { message.textContent = "Select a driver and salary month."; return; }
+  const amounts = calculateDriverPayroll();
+  if (amounts.net < 0 || amounts.paid > amounts.net) { message.textContent = "Paid amount cannot exceed net salary. Check deductions and advances."; return; }
+  button.disabled = true;
+  button.textContent = "SAVING SALARY...";
+  const { data, error } = await db.rpc("yesboss_save_driver_payroll", {
+    p_driver_id: driverId,
+    p_pay_period: month + "-01",
+    p_basic_salary: payrollNumber("payrollBasic"),
+    p_trip_commission: payrollNumber("payrollCommission"),
+    p_bonus: payrollNumber("payrollBonus"),
+    p_deductions: payrollNumber("payrollDeductions"),
+    p_advances: payrollNumber("payrollAdvances"),
+    p_amount_paid: amounts.paid,
+    p_notes: document.getElementById("payrollNotes").value.trim() || null
+  });
+  if (error) message.textContent = "Salary not saved: " + error.message;
+  else {
+    message.textContent = "Salary sheet saved. Any new payment has also been recorded in Finance Ledger.";
+    await loadDriverPayrollRows();
+  }
+  button.disabled = false;
+  button.textContent = "SAVE / UPDATE SALARY SHEET";
+}
+
+function exportDriverPayroll() {
+  const month = document.getElementById("payrollMonth")?.value;
+  if (!month) { alert("Choose a salary month."); return; }
+  const driverMap = new Map(yesbossPayrollDrivers.map(d => [d.id,d]));
+  const columns = ["Month","Driver","Driver ID","Basic Salary AED","Trip Commission AED","Bonus AED","Deductions AED","Advances AED","Net Salary AED","Paid AED","Balance AED","Status"];
+  const rows = yesbossPayrollRows.map(r => {
+    const d = driverMap.get(r.driver_id), net = Number(r.net_payable || 0), paid = Number(r.amount_paid || 0);
+    return [month,d?.full_name || "Driver",d?.driver_id || "",r.basic_salary,r.trip_commission,r.bonus,r.deductions,r.advances,net,paid,net-paid,paid<=0?"Pending":paid>=net?"Paid":"Part Paid"];
+  });
+  yesbossExportExcel("YESBOSS-Driver-Salary-" + month + ".xlsx","Salary Sheet",columns,rows);
+}
