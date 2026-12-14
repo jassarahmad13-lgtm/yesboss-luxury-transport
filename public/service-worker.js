@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v23-invoice-print";
+const CACHE_NAME = "yesboss-shell-v24-invoice-audit";
 const APP_SHELL = [
   "/",
   "/index.html",
