@@ -44,7 +44,7 @@ assert.deepEqual(convert([]), []);
 assert.throws(() => convert([{"Name":"Missing headers"}]), /headings not recognized/);
 
 const duplicateStart = source.indexOf("function bulkDuplicateFingerprint(");
-const duplicateEnd = source.indexOf("\\nasync function previewBulkBookings(", duplicateStart);
+const duplicateEnd = source.indexOf("async function previewBulkBookings(", duplicateStart);
 assert.notEqual(duplicateStart, -1, "Bulk duplicate fingerprint helper must exist.");
 assert.ok(duplicateEnd > duplicateStart, "Duplicate helper boundary must exist.");
 const fingerprint = new Function(source.slice(duplicateStart, duplicateEnd) + "; return bulkDuplicateFingerprint;")();
