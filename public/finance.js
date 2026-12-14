@@ -510,7 +510,8 @@ async function importPlatformStatement() {
     msg.textContent = "Reading platform statement...";
     const platform = document.getElementById("platformImportType").value;
     const file = document.getElementById("platformImportFile").files[0];
-    const rows = await yesbossReadStatement(file);\n    yesbossAssertAED(rows, "Platform");\n    const lookups = await yesbossImportLookups();
+    const rows = await yesbossReadStatement(file);
+    yesbossAssertAED(rows, "Platform");\n    const lookups = await yesbossImportLookups();
     const records = [];
     rows.forEach((row,index) => {
       const date = yesbossDate(yesbossCell(row,["date","trip date","created at","completed at","timestamp"]));
@@ -545,7 +546,8 @@ async function importSalikStatement() {
     if(!isYesbossOffice()||!currentUser)throw new Error("Office access required.");
     msg.textContent="Reading Salik statement...";
     const file=document.getElementById("salikImportFile").files[0];
-    const rows=await yesbossReadStatement(file);\n    yesbossAssertAED(rows,"Salik");\n    const lookups=await yesbossImportLookups(),records=[];
+    const rows=await yesbossReadStatement(file);
+    yesbossAssertAED(rows,"Salik");\n    const lookups=await yesbossImportLookups(),records=[];
     rows.forEach((row,index)=>{
       const date=yesbossDate(yesbossCell(row,["date","transaction date","trip date","date time","transaction datetime","transaction date time"]),yesbossCell(row,["time","transaction time"]));
       const amount=yesbossAmount(yesbossCell(row,["amount","toll amount","charge","transaction amount","salik amount","amount aed"]));
@@ -569,7 +571,8 @@ async function importFuelStatement() {
     if(!isYesbossOffice()||!currentUser)throw new Error("Office access required.");
     msg.textContent="Reading fuel statement...";
     const provider=document.getElementById("fuelImportProvider").value,file=document.getElementById("fuelImportFile").files[0];
-    const rows=await yesbossReadStatement(file);\n    yesbossAssertAED(rows,"Fuel");\n    const lookups=await yesbossImportLookups(),records=[];
+    const rows=await yesbossReadStatement(file);
+    yesbossAssertAED(rows,"Fuel");\n    const lookups=await yesbossImportLookups(),records=[];
     rows.forEach((row,index)=>{
       const date=yesbossDate(yesbossCell(row,["date","transaction date","fuel date","date time","transaction datetime","transaction date time"]),yesbossCell(row,["time","transaction time"]));
       const amount=yesbossAmount(yesbossCell(row,["amount","total","total amount","total amount aed","total including vat","amount including vat","transaction amount","value","value aed","total aed","total price"]));
