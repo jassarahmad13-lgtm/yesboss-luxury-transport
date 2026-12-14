@@ -1913,7 +1913,7 @@ function yesbossSpreadsheetRowsToBookingBlocks(rows) {
     time: ["pickuptime","time","scheduledtime"],
     date: ["date","bookingdate","pickupdate","traveldate"],
     reference: ["reference","ref","bookingref","bookingreference","companyreference"],
-    vehicle: ["vehicletype","carType","vehiclecategory","requiredvehicletype"],
+    vehicle: ["vehicletype","cartype","vehiclecategory","requiredvehicletype"],
     driver: ["driver","drivername","assigneddriver"]
   };
   const headers = Object.keys(rows[0] || {});
