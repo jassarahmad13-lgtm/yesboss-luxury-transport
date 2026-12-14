@@ -45,3 +45,14 @@ This document records security controls and remaining release gates. It is not a
 - CI now blocks critical vulnerabilities across the complete dependency tree and blocks high/critical findings in production dependencies.
 - A remaining high-severity advisory is reported in the development-only transitive `tar` dependency used by Capacitor CLI 7.x. The available patched `tar` 8.x line is a breaking API change; it is not force-overridden into the Capacitor 7 toolchain. Track the upstream Capacitor CLI fix and reassess during a planned Capacitor 8 migration.
 - This build-tool finding is not represented as a production-runtime clean bill of health; it remains documented and visible in the full CI audit report.
+
+
+## CRM and billing controls (2026-12-14)
+
+- Customer records are protected by RLS for active office roles; delete access is not granted.
+- Invoice records are restricted to active admins and managers. Invoice events are read-only to those roles and written only by a trigger function whose EXECUTE privilege is revoked from API roles.
+- Issued invoices are immutable; paid and void invoices are locked. Status changes are recorded in the invoice audit trail.
+- Company billing identity can be read by admins/managers and edited only by active admins. Supplier identity is snapshotted onto each new invoice.
+- CRM, invoice, and invoice-event tables explicitly revoke default table privileges before granting only required operations; anon has no table grants.
+- Driver attendance, leave, and shift policies were consolidated to one policy per operation to remove overlapping permissive policies without changing staff/driver access.
+- Security Advisor currently reports no performance warnings for these changes. Remaining warnings: leaked-password protection disabled (requires Dashboard setting) and nine pre-existing SECURITY DEFINER RPCs that are intentionally authenticated-callable with internal role/ownership checks. These RPCs have fixed empty search paths and must retain their authorization guards.
