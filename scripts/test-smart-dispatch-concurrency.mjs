@@ -17,8 +17,23 @@ assert.match(dispatch, /Another dispatcher changed this booking first/, "Concurr
 console.log("YESBOSS smart dispatch concurrency checks passed.");
 
 assert.match(source, /function yesbossDispatchTimeConflict\\(candidateBookings, driverId, vehicleId, currentBookingId, minimumGapMinutes = 60\\)/, "Dispatch must enforce a conservative minimum time gap.");
-assert.match(dispatch, /yesbossDispatchTimeConflict\\(dayBookings,driver\\.id,vehicle\\.id,booking\\.id,60\\)/, "Driver and vehicle time-window checks must be used.");
+assert.match(dispatch, /yesbossDispatchTimeConflict\\(dayBookings,\\s*driver\\.id,\\s*vehicle\\.id,\\s*booking\\.id,\\s*60\\)/, "Driver and vehicle time-window checks must be used.");
 assert.match(dispatch, /vehicle_id/ , "Dispatch must support the vehicle linked from the driver profile.");
 assert.match(dispatch, /vehicles\\.find\\(v=>v\\.driver_id===driver\\.id \\|\\| \\(driver\\.vehicle_id && v\\.id===driver\\.vehicle_id\\)\\)/, "Vehicle lookup must support both fleet ownership and profile assignment.");
 
 console.log("YESBOSS dispatch time-window and vehicle-link checks passed.");
+const helperStart = source.indexOf("function yesbossDispatchTimeConflict(");
+const helperEnd = source.indexOf("async function suggestAndAssignDriver(", helperStart);
+assert.notEqual(helperStart, -1, "Dispatch time-conflict helper must exist.");
+assert.ok(helperEnd > helperStart, "Dispatch time-conflict helper boundary must exist.");
+const timeConflict = new Function(source.slice(helperStart, helperEnd) + "; return yesbossDispatchTimeConflict;")();
+const sampleDay = [
+  { id: "target", pickup_time: "10:00", status: "pending" },
+  { id: "nearby", assigned_driver: "driver-1", assigned_vehicle_id: "vehicle-1", pickup_time: "10:45", status: "assigned" },
+  { id: "far", assigned_driver: "driver-2", assigned_vehicle_id: "vehicle-2", pickup_time: "12:00", status: "assigned" }
+];
+assert.equal(timeConflict(sampleDay, "driver-1", "vehicle-9", "target", 60), true, "A driver trip inside the safety gap must block assignment.");
+assert.equal(timeConflict(sampleDay, "driver-9", "vehicle-1", "target", 60), true, "A vehicle trip inside the safety gap must block assignment.");
+assert.equal(timeConflict(sampleDay, "driver-2", "vehicle-9", "target", 60), false, "A different driver and vehicle outside the gap must remain eligible.");
+assert.equal(timeConflict(sampleDay, "driver-9", "vehicle-9", "missing-target", 60), true, "Unknown target time must fail closed.");
+
