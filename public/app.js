@@ -1167,6 +1167,7 @@ async function showDashboard(profile) {
           <div><label for="invoiceSearch">Search invoice / customer</label><input id="invoiceSearch" type="search" placeholder="Invoice number, customer, booking"></div>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Subtotal</th><th>VAT</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invoiceRows"><tr><td colspan="8">Open Invoices & VAT Billing to load records.</td></tr></tbody></table></div>
+        <div id="invoiceAuditPanel" class="card" style="display:none;margin-top:14px"></div>
       </div>
 
       <div class="card" id="financeManagement">
