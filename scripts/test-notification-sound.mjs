@@ -10,5 +10,16 @@ assert.match(app, /pushNotificationReceived[\s\S]*?playYesbossNotificationSound\
 assert.ok(app.includes('sound: "default"'), "Android notification channel must use the system notification sound.");
 assert.ok(sender.includes('channel_id: "yesboss-bookings"'), "FCM must target the YESBOSS Android notification channel.");
 assert.ok(sender.includes('sound: "default"'), "FCM background notifications must request the system notification sound.");
-assert.match(app, /function showYesbossToast\(title, detail\) \{[\s\S]*?playYesbossNotificationSound\(\)/, "Realtime booking and inbox alerts must play a sound.");
+const toastStart = app.indexOf("function showYesbossToast(title, detail) {");
+const bookingStart = app.indexOf("function setupBookingNotifications() {");
+const driverManagementStart = app.indexOf("/* YESBOSS Driver Management */", bookingStart);
+const inboxStart = app.indexOf("function setupWhatsAppInboxRealtime() {");
+const inboxEnd = app.indexOf("\\n}", inboxStart);
+assert.ok(toastStart >= 0 && bookingStart > toastStart && driverManagementStart > bookingStart, "Realtime booking handlers must exist.");
+const toastFunction = app.slice(toastStart, bookingStart);
+const bookingHandlers = app.slice(bookingStart, driverManagementStart);
+const inboxHandler = app.slice(inboxStart, inboxEnd);
+assert.doesNotMatch(toastFunction, /playYesbossNotificationSound\\(\\)/, "Informational and error toasts must remain silent.");
+assert.match(bookingHandlers, /playYesbossNotificationSound\\(\\);\\s*showYesbossToast\\(/, "Realtime booking alerts must play a sound.");
+assert.match(inboxHandler, /playYesbossNotificationSound\\(\\);\\s*showYesbossToast\\(/, "Incoming WhatsApp messages must play a sound.");
 console.log("YESBOSS notification sound checks passed.");
