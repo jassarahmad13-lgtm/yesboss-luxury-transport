@@ -335,6 +335,29 @@ function appStyles() {
     @media(max-width:700px){.header{flex-direction:column!important;align-items:center!important;padding:14px 12px!important}.brand-tagline{text-align:center!important}.brand-lockup{justify-content:center}.container{margin:8px auto!important}.yb-experience-scene{min-height:88dvh!important}.yb-experience-copy{padding:24px 12px 110px}.yb-cinematic-copy{padding:45px 12px 150px}}
     @media(prefers-reduced-motion:reduce){.yb-real-car-media img{animation:none!important}}
 
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .form-grid>div{min-width:0}
+    .office-toolbar{background:linear-gradient(110deg,#1b2b37,#243b4a)!important;border-color:#38bdf866!important;box-shadow:0 10px 26px #0005!important;backdrop-filter:blur(12px)}
+    .office-searchbar{background:#1b2b37!important;border-color:#526978!important}
+    .office-searchbar>span{color:#7dd3fc!important}
+    .office-sidebar{background:#111e28!important;border-right-color:#38bdf866!important}
+    .office-sidebar-brand strong{color:#7dd3fc!important}
+    .office-menu-group{color:#7dd3fc!important}
+    .office-sidebar>button:hover{background:#243b4a!important;border-color:#38bdf855!important}
+    .office-profile{border-bottom:1px solid #405463}
+    .office-avatar{background:#29485b!important;color:#eaf8ff!important}
+    .dashboard-actions button{border:1px solid #38bdf866!important}
+    .dashboard-actions .secondary{background:linear-gradient(135deg,#344b5b,#243441)!important;color:#edf6fa!important}
+    .customer-portal-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#243b4a,#172631)!important;border-color:#38bdf866!important}
+    .customer-portal-hero:after{content:"";position:absolute;width:220px;height:220px;right:-70px;top:-95px;border-radius:50%;border:1px solid #7dd3fc55;box-shadow:0 0 0 24px #7dd3fc0c,0 0 0 48px #7dd3fc08}
+    .customer-portal-hero h2{font-size:clamp(25px,4vw,36px)!important}
+    .customer-portal-hero .eyebrow{color:#7dd3fc!important}
+    .customer-form-card{border-top:2px solid #38bdf8!important}
+    .status{color:#7dd3fc!important}
+    .table-wrap{border:1px solid #405463;border-radius:12px}
+    th{background:#263b49!important}
+    @media(max-width:700px){.form-grid{grid-template-columns:1fr;gap:0}.office-toolbar{position:relative!important;flex-wrap:wrap}.office-toolbar-user{width:100%;margin-left:0;justify-content:space-between}.brand-tagline{max-width:100%;line-height:1.5}}
+
   `;
   document.head.appendChild(style);
 }
