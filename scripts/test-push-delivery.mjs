@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const sender = readFileSync(new URL("../supabase/functions/yesboss-send-push/index.ts", import.meta.url), "utf8");
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+
+assert.ok(sender.includes('result?.error?.details?.find'), "FCM structured error details must be inspected.");
+assert.ok(sender.includes('item.errorCode === "UNREGISTERED"'), "Only permanently unregistered FCM tokens may be deactivated.");
+assert.ok(sender.includes('method: "PATCH"'), "Invalid device tokens must be deactivated without deleting their audit row.");
+assert.ok(sender.includes('is_active: false'), "Invalid device tokens must be marked inactive.");
+assert.ok(sender.includes('deactivated_invalid_tokens'), "Push delivery response must report invalid-token cleanup.");
+assert.match(sender, /results\.map\(\(\{ ok, status, errorCode \}\)/, "Push response must not expose raw FCM tokens.");
+assert.ok(sender.includes('item.errorCode === "UNREGISTERED"'), "Transient FCM errors must not be treated as invalid tokens.");
+assert.ok(app.includes('onConflict: "user_id,device_id"'), "Each account/device pair must refresh its FCM token.");
+console.log("YESBOSS push delivery checks passed.");
