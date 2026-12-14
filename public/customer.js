@@ -3,10 +3,10 @@ async function showCustomerDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
     <main class="container">
-      <section class="card">
+      <section class="card customer-portal-hero">
         <div class="topline"><div><p class="eyebrow">YESBOSS CUSTOMER PORTAL</p><h2>Welcome, ${escapeText(profile.full_name || "Customer")}</h2><p class="muted">Request a private chauffeur transfer and follow its progress.</p></div><button class="secondary" onclick="logoutUser()">LOG OUT</button></div>
       </section>
-      <section class="card">
+      <section class="card customer-form-card">
         <h3>Request a Ride</h3>
         <form id="customerRideForm">
           <label>Your Name *</label><input id="customerRideName" required maxlength="100" value="${escapeText(profile.full_name || "")}">
@@ -84,7 +84,9 @@ async function submitCustomerRideRequest(event) {
     message.textContent = "Please complete all required fields.";
     return;
   }
-  if (payload.booking_date < new Date().toLocaleDateString("en-CA")) {
+  const now = new Date();
+  const localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  if (payload.booking_date < localToday) {
     message.textContent = "Please select today or a future date.";
     return;
   }
