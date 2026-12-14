@@ -1184,6 +1184,9 @@ async function showDashboard(profile) {
       <div class="card" id="bulkBookingImport">
         <h3>Bulk Booking Import & Auto Dispatch</h3>
         <p class="muted">Paste multiple WhatsApp booking messages below. Separate each booking with a blank line. Review the parsed details before importing.</p>
+        <label>Import WhatsApp booking text</label>
+        <input id="bulkBookingFile" type="file" accept=".txt,.csv,text/plain,text/csv" onchange="readWhatsAppBookingFile(event)">
+        <p class="muted">You can paste copied WhatsApp messages or upload a saved .txt/.csv booking export. Keep one booking per blank-line-separated block.</p>
         <label>WhatsApp Booking Messages</label>
         <textarea id="bulkBookingText" rows="10" placeholder="Customer: IZOITKO KRISTINA
 From: DWC
@@ -1395,6 +1398,30 @@ async function loadActiveDrivers() {
     : "No active drivers available.";
 }
 
+
+async function readWhatsAppBookingFile(event) {
+  const file = event.target.files?.[0];
+  const message = document.getElementById("bulkBookingMessage");
+  const textarea = document.getElementById("bulkBookingText");
+  if (!file || !textarea) return;
+  if (file.size > 2 * 1024 * 1024) {
+    if (message) message.textContent = "File is too large. Please upload a text file under 2 MB.";
+    event.target.value = "";
+    return;
+  }
+  try {
+    const content = await file.text();
+    if (!content.trim()) throw new Error("The selected file is empty.");
+    textarea.value = textarea.value.trim()
+      ? textarea.value.trim() + "\\n\\n" + content.trim()
+      : content.trim();
+    if (message) message.textContent = "Loaded " + file.name + ". Review the text, then tap PREVIEW BOOKINGS.";
+    textarea.scrollIntoView({behavior:"smooth",block:"center"});
+  } catch (error) {
+    if (message) message.textContent = "Could not read file: " + error.message;
+  }
+  event.target.value = "";
+}
 
 function bulkFindValue(text, labels) {
   for (const line of text.split(/\r?\n/)) {
