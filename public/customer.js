@@ -44,6 +44,15 @@ async function showCustomerDashboard(profile) {
       </section>
     </main>`;
   const form = document.getElementById("customerRideForm");
+  const dateInput = document.getElementById("customerRideDate");
+  if (dateInput) {
+    const today = new Date();
+    const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    dateInput.min = localToday;
+    dateInput.value = localToday;
+  }
+  const timeInput = document.getElementById("customerRideTime");
+  if (timeInput) timeInput.value = "09:00";
   form.addEventListener("submit", submitCustomerRideRequest);
   await loadMyCustomerRequests();
 }
@@ -75,10 +84,16 @@ async function submitCustomerRideRequest(event) {
     message.textContent = "Please complete all required fields.";
     return;
   }
+  if (payload.booking_date < new Date().toLocaleDateString("en-CA")) {
+    message.textContent = "Please select today or a future date.";
+    return;
+  }
   button.disabled = true;
-  message.textContent = "Sending your request...";
+  button.textContent = "SENDING REQUEST...";
+  message.textContent = "Sending your request securely to YESBOSS...";
   const { error } = await db.from("customer_booking_requests").insert(payload);
   button.disabled = false;
+  button.textContent = "SEND RIDE REQUEST";
   if (error) {
     message.textContent = "Could not send request: " + error.message;
     return;
