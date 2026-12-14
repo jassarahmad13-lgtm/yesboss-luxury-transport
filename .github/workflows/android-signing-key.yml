@@ -1,0 +1,54 @@
+name: Create YESBOSS upload signing key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-upload-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Validate signing password
+        env:
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY_PASSWORD" ]; then
+            echo "Add ANDROID_KEYSTORE_PASSWORD in GitHub Actions secrets before running this workflow."
+            exit 1
+          fi
+          if [ "${#KEY_PASSWORD}" -lt 12 ]; then
+            echo "Use a password with at least 12 characters."
+            exit 1
+          fi
+
+      - name: Generate one-time YESBOSS upload key
+        env:
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          keytool -genkeypair -v \
+            -keystore yesboss-upload-key.jks \
+            -storetype JKS \
+            -alias yesboss-upload \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KEY_PASSWORD" -keypass "$KEY_PASSWORD" \
+            -dname "CN=YESBOSS Luxury Transport, OU=Mobile, O=YESBOSS, L=Dubai, ST=Dubai, C=AE"
+          base64 -w 0 yesboss-upload-key.jks > YESBOSS_KEYSTORE_BASE64.txt
+          echo >> YESBOSS_KEYSTORE_BASE64.txt
+
+      - name: Upload private signing key securely as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YESBOSS-PRIVATE-UPLOAD-KEY
+          path: |
+            yesboss-upload-key.jks
+            YESBOSS_KEYSTORE_BASE64.txt
+          retention-days: 7
+          if-no-files-found: error
