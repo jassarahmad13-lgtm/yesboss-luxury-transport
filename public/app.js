@@ -2142,8 +2142,8 @@ async function recheckEditedBulkBookings() {
     if (!booking.guest_name) booking._errors.push("Guest name missing");
     if (!booking.pickup_location) booking._errors.push("From / pickup missing");
     if (!booking.dropoff_location) booking._errors.push("To / drop-off missing");
-    if (!/^20\\d{2}-\\d{2}-\\d{2}$/.test(booking.booking_date || "")) booking._errors.push("Date must be YYYY-MM-DD");
-    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(booking.pickup_time || "")) booking._errors.push("Time must be 24-hour HH:MM");
+    if (!/^20\d{2}-\d{2}-\d{2}$/.test(booking.booking_date || "")) booking._errors.push("Date must be YYYY-MM-DD");
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(booking.pickup_time || "")) booking._errors.push("Time must be 24-hour HH:MM");
     if (!["arrival","departure"].includes(String(booking.trip_type || "").toLowerCase())) booking._errors.push("Transfer must be Arrival or Departure");
     booking._duplicate_reason = "";
   }
@@ -2509,9 +2509,9 @@ async function loadDriverBookings() {
       </p>
 
       <p><strong>Customer phone:</strong>
-        ${booking.guest_phone ? '<a class="contact-phone" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+\\d]/g, "")) + '">' + escapeText(booking.guest_phone) + '</a>' : "N/A"}
+        ${booking.guest_phone ? '<a class="contact-phone" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+\d]/g, "")) + '">' + escapeText(booking.guest_phone) + '</a>' : "N/A"}
       </p>
-      ${booking.guest_phone ? '<div class="quick-nav" aria-label="Customer contact"><a class="button-link" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+\\d]/g, "")) + '">CALL CUSTOMER</a><a class="button-link secondary" target="_blank" rel="noopener" href="https://wa.me/' + escapeText(String(booking.guest_phone).replace(/\\D/g, "")) + '">WHATSAPP</a></div>' : ""}
+      ${booking.guest_phone ? '<div class="quick-nav" aria-label="Customer contact"><a class="button-link" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+\d]/g, "")) + '">CALL CUSTOMER</a><a class="button-link secondary" target="_blank" rel="noopener" href="https://wa.me/' + escapeText(String(booking.guest_phone).replace(/\\D/g, "")) + '">WHATSAPP</a></div>' : ""}
 
       <p><strong>Trip:</strong>
         ${escapeText(booking.trip_type || "")}
@@ -3933,7 +3933,7 @@ function exportFinanceExpenses() {
 /* YESBOSS daily dispatch schedule */
 function yesbossDispatchTimeConflict(candidateBookings, driverId, vehicleId, currentBookingId, minimumGapMinutes = 60) {
   const toMinutes = (value) => {
-    const match = String(value || "").trim().match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);
+    const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
     if (!match) return NaN;
     const hours = Number(match[1]), minutes = Number(match[2]);
     return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : NaN;
