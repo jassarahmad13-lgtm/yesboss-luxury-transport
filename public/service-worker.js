@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v30-dispatch-time-window";
+const CACHE_NAME = "yesboss-shell-v31-bulk-duplicate-check";
 const APP_SHELL = [
   "/",
   "/index.html",
