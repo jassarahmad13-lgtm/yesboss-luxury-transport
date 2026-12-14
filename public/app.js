@@ -1139,6 +1139,24 @@ async function showDashboard(profile) {
           <div class="stat"><span>Outstanding (AED)</span><strong id="invoiceOutstandingTotal">—</strong></div>
         </div>
         <p class="message" id="invoiceMessage">Invoice register ready. Select a customer or booking to prefill details.</p>
+        <details class="card" style="padding:14px;margin:12px 0">
+          <summary><strong>Company Billing Identity & VAT Settings</strong></summary>
+          <p class="muted">Store the registered supplier details once. Each new invoice keeps a snapshot of these details.</p>
+          <form id="companyBillingForm">
+            <div class="form-grid">
+              <div><label for="companyLegalName">Legal company name *</label><input id="companyLegalName" required maxlength="180"></div>
+              <div><label for="companyTRN">UAE Tax Registration Number (TRN)</label><input id="companyTRN" maxlength="40" placeholder="Enter the registered TRN"></div>
+              <div><label for="companyPhone">Company phone</label><input id="companyPhone" type="tel" maxlength="40"></div>
+              <div><label for="companyEmail">Billing email</label><input id="companyEmail" type="email" maxlength="180"></div>
+              <div><label for="companyWebsite">Website</label><input id="companyWebsite" type="url" maxlength="180"></div>
+              <div><label for="companyDefaultVatRate">Default VAT rate (%)</label><input id="companyDefaultVatRate" type="number" min="0" max="100" step="0.01"></div>
+            </div>
+            <label for="companyAddress">Registered business address</label>
+            <textarea id="companyAddress" rows="2" maxlength="1000"></textarea>
+            <button type="submit" id="companyBillingSaveButton">SAVE COMPANY SETTINGS</button>
+            <span class="muted" id="companyBillingMessage">Admin-only editing. Managers can view these details.</span>
+          </form>
+        </details>
         <form id="invoiceForm" class="card" style="padding:14px;margin:14px 0">
           <h3>Create Invoice</h3>
           <div class="form-grid">
