@@ -10,6 +10,6 @@
   "background_color": "#101820",
   "theme_color": "#101820",
   "icons": [
-    { "src": "/yesboss-icon.svg?v=20261214-fmonogram", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/yesboss-icon.svg?v=20261214-yesboss-wordmark", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
