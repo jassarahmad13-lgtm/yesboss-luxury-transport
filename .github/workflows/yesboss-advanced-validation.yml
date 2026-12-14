@@ -86,7 +86,7 @@ jobs:
           test -s supabase/migrations/20261214103225_customer_crm_foundation.sql
           test -s supabase/migrations/20261214103222_optimize_whatsapp_inbox_rls.sql
           test -s supabase/migrations/20261214103248_consolidate_driver_people_rls.sql
-          grep -q '20261214-advanced-v7' public/index.html
+          grep -q '20261214-notification-sound-v1' public/index.html
           grep -q '20261214-customer-v6' public/index.html
           grep -q 'readWhatsAppBookingFile' public/app.js
           grep -q 'IMPORT & ASSIGN BOOKINGS' public/app.js
