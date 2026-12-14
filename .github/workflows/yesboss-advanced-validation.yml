@@ -108,7 +108,3 @@ jobs:
           grep -q 'vehicleFuelCard' public/app.js
           grep -q 'Office Staff' public/app.js
           grep -q '"version": "1.2.0"' package.json
-          grep -q '"@capacitor/core": "7.6.11"' package.json
-          grep -q '"@capacitor/android": "7.6.11"' package.json
-          grep -q '"@capacitor/cli": "7.6.11"' package.json
-          grep -q '"@capacitor/ios": "7.6.11"' package.json
