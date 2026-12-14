@@ -49,10 +49,30 @@ begin
       where lower(btrim(b.source_reference)) = lower(btrim(v_reference))
       limit 1;
     end if;
+
+    -- Server-side fingerprint protection: the advisory lock above serializes
+    -- concurrent imports, and this query also catches duplicates without an
+    -- external WhatsApp/reference ID, including earlier rows in this batch.
+    if v_existing_ref is null then
+      select b.booking_reference into v_existing_ref
+      from public.bookings b
+      where b.booking_date = v_date
+        and b.pickup_time = v_time
+        and lower(regexp_replace(btrim(coalesce(b.guest_name,b.customer_name,'')), '\s+', ' ', 'g'))
+            = lower(regexp_replace(btrim(v_name), '\s+', ' ', 'g'))
+        and lower(regexp_replace(btrim(coalesce(b.pickup_location,'')), '\s+', ' ', 'g'))
+            = lower(regexp_replace(btrim(v_pickup), '\s+', ' ', 'g'))
+        and lower(regexp_replace(btrim(coalesce(b.dropoff_location,'')), '\s+', ' ', 'g'))
+            = lower(regexp_replace(btrim(v_dropoff), '\s+', ' ', 'g'))
+        and coalesce(b.status,'') <> 'cancelled'
+      order by b.created_at asc
+      limit 1;
+    end if;
     if v_existing_ref is not null then
       v_result := v_result || jsonb_build_array(jsonb_build_object(
         'booking_reference',v_existing_ref,'source_reference',v_reference,
-        'required_vehicle_type',v_required_vehicle,'status','duplicate'
+        'required_vehicle_type',v_required_vehicle,'status','duplicate',
+        'duplicate_reason','Matching guest, date, time and route already exist'
       ));
       continue;
     end if;
