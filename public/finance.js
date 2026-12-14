@@ -307,13 +307,13 @@ function yesbossAmount(value) {
   if (typeof value === "number") return Number.isFinite(value) ? Math.abs(value) : 0;
   let raw = String(value ?? "").trim();
   if (!raw) return 0;
-  raw = raw.replace(/[\\s\\u00a0,]/g, "").replace(/(?:AED|USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|\$)/gi, "").replace(/[−–]/g, "-");
+  raw = raw.replace(/[\s\u00a0,]/g, "").replace(/(?:AED|USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|\$)/gi, "").replace(/[−–]/g, "-");
   if (raw.startsWith("(") && raw.endsWith(")")) raw = raw.slice(1, -1);
   const n = Number(raw);
   return Number.isFinite(n) ? Math.abs(n) : 0;
 }
 function yesbossDate(value, timeValue) {
-  const timeMatch = String(timeValue ?? "").trim().match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)?$/i);
+  const timeMatch = String(timeValue ?? "").trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
   const applyTime = (year, month, day, fallbackHour = 12, fallbackMinute = 0, fallbackSecond = 0) => {
     let hour = fallbackHour, minute = fallbackMinute, second = fallbackSecond;
     if (timeMatch) {
@@ -321,7 +321,7 @@ function yesbossDate(value, timeValue) {
       if (timeMatch[4]?.toUpperCase() === "PM" && hour < 12) hour += 12;
       if (timeMatch[4]?.toUpperCase() === "AM" && hour === 12) hour = 0;
     }
-    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return null;
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return null;
     const utc = new Date(Date.UTC(year, month - 1, day, hour - 4, minute, second));
     if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) return null;
     return utc.toISOString();
@@ -337,7 +337,7 @@ function yesbossDate(value, timeValue) {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
   // UAE statements commonly use DD/MM/YYYY; parse explicitly instead of relying on phone locale.
-  const dmy = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{2,4})(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)?)?$/i);
+  const dmy = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i);
   if (dmy) {
     const year = Number(dmy[3]) < 100 ? 2000 + Number(dmy[3]) : Number(dmy[3]);
     if (dmy[4]) {
@@ -345,14 +345,14 @@ function yesbossDate(value, timeValue) {
       const meridiem = dmy[7]?.toUpperCase();
       if (meridiem === "PM" && hour < 12) hour += 12;
       if (meridiem === "AM" && hour === 12) hour = 0;
-      return applyTime(year, Number(dmy[2]), Number(dmy[1]), hour, Number(dmy[5]), Number(dmy[6] || 0));
+      return applyTime(year, Number(dmy[2]), Number(dmy[1]), hour, Number(dmy[5]), Number(dmy[6] || 0);
     }
     return applyTime(year, Number(dmy[2]), Number(dmy[1]), 12, 0, 0);
   }
   // Date-only ISO values are already unambiguous. Timestamp strings with offsets retain their offset.
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) return null;
-  if (timeMatch && !/[T ]\\d{1,2}:\\d{2}/.test(raw)) {
+  if (timeMatch && !/[T ]\d{1,2}:\d{2}/.test(raw)) {
     return applyTime(parsed.getUTCFullYear(), parsed.getUTCMonth() + 1, parsed.getUTCDate());
   }
   return parsed.toISOString();
