@@ -796,7 +796,7 @@ function toggleOfficeMenu(force) {
   backdrop.classList.toggle("open", shouldOpen);
 }
 function showOfficeSection(id) {
-  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
+  const sectionIds = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","payrollManagement","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   sectionIds.forEach(sectionId => {
     const node = document.getElementById(sectionId);
     if (node) node.style.display = sectionId === id ? "" : "none";
@@ -904,7 +904,7 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('customerRequestsCard');loadCustomerBookingRequests()">♧ <span>Customer Ride Requests</span></button>
         <button onclick="showOfficeSection('financeManagement')">＄ <span>Finance & Expenses</span></button>
         <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
-        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
+        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('payrollManagement');loadDriverPayroll()">▣ <span>Driver Salary Sheet</span></button><button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
         <button class="office-sidebar-logout" onclick="logoutUser()">↪ <span>Logout</span></button>
       </aside>
 
@@ -1079,6 +1079,21 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Amount</th><th>Workshop</th><th>Next Due</th></tr></thead><tbody id="maintenanceRows"></tbody></table></div>
       </div>
 
+      ${isAdmin ? `
+      <div class="card" id="payrollManagement">
+        <div class="topline"><div><p class="eyebrow">HUMAN RESOURCES · PAYROLL</p><h3>Monthly Driver Salary Sheet</h3></div><button class="secondary" type="button" onclick="loadDriverPayroll()">REFRESH</button></div>
+        <p class="muted">Record basic salary, trip commission, bonus, deductions, advances and payments. Net salary and remaining balance calculate automatically. Saving a new payment also records it in Finance Ledger.</p>
+        <div class="form-grid"><div><label>Salary Month *</label><input id="payrollMonth" type="month" required></div><div><label>Driver *</label><select id="payrollDriver" required><option value="">Select driver</option></select></div></div>
+        <form id="payrollForm" onsubmit="saveDriverPayroll(event)">
+          <div class="form-grid"><div><label>Basic Salary (AED)</label><input id="payrollBasic" type="number" min="0" step="0.01" value="0" required></div><div><label>Trip Commission (AED)</label><input id="payrollCommission" type="number" min="0" step="0.01" value="0" required></div><div><label>Bonus (AED)</label><input id="payrollBonus" type="number" min="0" step="0.01" value="0" required></div></div>
+          <div class="form-grid"><div><label>Deductions (AED)</label><input id="payrollDeductions" type="number" min="0" step="0.01" value="0" required></div><div><label>Salary Advance (AED)</label><input id="payrollAdvances" type="number" min="0" step="0.01" value="0" required></div><div><label>Amount Paid (AED)</label><input id="payrollPaid" type="number" min="0" step="0.01" value="0" required></div></div>
+          <div class="stats"><div class="stat"><span>Net Salary (AED)</span><strong id="payrollNet">0.00</strong></div><div class="stat"><span>Remaining (AED)</span><strong id="payrollBalance">0.00</strong></div><div class="stat"><span>Payment Status</span><strong id="payrollStatus">Pending</strong></div></div>
+          <label>Notes</label><input id="payrollNotes" maxlength="500" placeholder="Optional salary note">
+          <button class="full" type="submit" id="payrollSaveButton">SAVE / UPDATE SALARY SHEET</button><p class="message" id="payrollMessage"></p>
+        </form>
+        <div class="topline"><h3>Monthly Salary Register</h3><button type="button" class="secondary" onclick="exportDriverPayroll()">EXPORT EXCEL</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Basic</th><th>Commission</th><th>Bonus</th><th>Deductions</th><th>Advance</th><th>Net Salary</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody id="payrollRows"><tr><td colspan="10">Select a month.</td></tr></tbody></table></div>
+      </div>` : ''}
       <div class="card" id="vehicleManagement">
         <div class="topline">
           <h3>Vehicle Management</h3>
@@ -1337,7 +1352,7 @@ Date: 13-DEC-2026"></textarea>
     loadDailySchedule(),
     loadActiveDrivers(),
     loadVehicles(),
-    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests(), loadAccessRequests()] : [])
+    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests(), loadAccessRequests(), loadDriverPayroll()] : [])
   ]);
       }
 async function loadActiveDrivers() {
