@@ -1517,6 +1517,7 @@ Date: 13-DEC-2026"></textarea>
   if (reportEnd) reportEnd.value = todayForReport.toLocaleDateString("en-CA");
 
   setupBookingNotifications();
+  setupWhatsAppInboxRealtime();
   showOfficeSection("officeOverview");
 
   await Promise.all([
@@ -2972,6 +2973,8 @@ function setStat(elementId, result) {
 }
 
 async function logoutUser() {
+  if (yesbossWhatsAppChannel) { await db.removeChannel(yesbossWhatsAppChannel); yesbossWhatsAppChannel = null; }
+  if (yesbossBookingChannel) { await db.removeChannel(yesbossBookingChannel); yesbossBookingChannel = null; }
   const { error } = await db.auth.signOut();
 
   currentUser = null;
@@ -3660,6 +3663,7 @@ async function loadDailySchedule() {
 
 /* YESBOSS live booking notifications */
 let yesbossBookingChannel = null;
+let yesbossWhatsAppChannel = null;
 function showYesbossToast(title, detail) {
   let host = document.getElementById("yesbossNotificationHost");
   if (!host) {
@@ -4019,6 +4023,26 @@ async function loadMyDriverLeaveRequests(){
  host.innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="card"><strong>'+escapeText(x.start_date+" → "+x.end_date)+'</strong><p>'+escapeText(x.leave_type.toUpperCase())+' · '+escapeText(x.status.toUpperCase())+'</p>'+(x.review_note?'<small>'+escapeText(x.review_note)+'</small>':"")+'</div>').join(""):'No leave requests submitted yet.';
 }
 
+
+function setupWhatsAppInboxRealtime() {
+  if (!currentUser || !isYesbossOffice() || !db.channel) return;
+  if (yesbossWhatsAppChannel) {
+    db.removeChannel(yesbossWhatsAppChannel);
+    yesbossWhatsAppChannel = null;
+  }
+  yesbossWhatsAppChannel = db.channel("yesboss-whatsapp-inbox-" + currentUser.id)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "whatsapp_inbox" }, payload => {
+      const item = payload.new || {};
+      showYesbossToast("New WhatsApp message", (item.contact_name || item.from_phone || "A customer") + " sent a new message.");
+      const panel = document.getElementById("whatsappInboxCard");
+      if (panel && panel.style.display !== "none") loadWhatsAppInbox();
+    })
+    .subscribe(status => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        console.warn("YESBOSS WhatsApp live inbox unavailable:", status);
+      }
+    });
+}
 
 async function loadWhatsAppInbox() {
   const rows = document.getElementById("whatsappInboxRows");
