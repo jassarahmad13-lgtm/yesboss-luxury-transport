@@ -1949,6 +1949,7 @@ async function showDriverDashboard(profile) {
 
   setupBookingNotifications();
   await loadDriverBookings();
+  await loadMyDriverLeaveRequests();
 }
 
 let driverBookingFilter = "upcoming";
