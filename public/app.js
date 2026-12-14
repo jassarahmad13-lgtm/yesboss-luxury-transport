@@ -89,6 +89,50 @@ function showYesbossPushToast(notification = {}) {
   window.yesbossPushToastTimer = window.setTimeout(hideYesbossPushToast, 10000);
 }
 
+// Prime audio after the first real user interaction so foreground push alerts can sound on mobile.
+let yesbossNotificationAudioContext = null;
+function primeYesbossNotificationAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    if (!yesbossNotificationAudioContext) yesbossNotificationAudioContext = new AudioContextClass();
+    if (yesbossNotificationAudioContext.state === "suspended") {
+      yesbossNotificationAudioContext.resume().catch(() => {});
+    }
+  } catch (error) {
+    console.warn("YESBOSS notification audio is unavailable:", error);
+  }
+}
+document.addEventListener("pointerdown", primeYesbossNotificationAudio, { once: true, passive: true });
+
+function playYesbossNotificationSound() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    if (!yesbossNotificationAudioContext) yesbossNotificationAudioContext = new AudioContextClass();
+    const context = yesbossNotificationAudioContext;
+    if (context.state === "suspended") context.resume().catch(() => {});
+    if (context.state !== "running") return;
+    const now = context.currentTime;
+    [880, 1174].forEach((frequency, index) => {
+      const start = now + index * 0.16;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.15);
+    });
+  } catch (error) {
+    console.warn("YESBOSS foreground notification sound failed:", error);
+  }
+}
+
 function hideYesbossPushToast() {
   const toast = document.getElementById("yesbossPushToast");
   if (toast) toast.remove();
@@ -127,6 +171,7 @@ async function registerYesbossPushNotifications(user, role) {
 
     await plugin.addListener("pushNotificationReceived", (notification) => {
       window.dispatchEvent(new CustomEvent("yesboss:push-received", { detail: notification }));
+      playYesbossNotificationSound();
       showYesbossPushToast(notification);
     });
 
