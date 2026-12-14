@@ -43,6 +43,10 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Fix compatible dependency vulnerabilities
+        run: npm audit fix
+      - name: Enforce high and critical dependency audit
+        run: npm audit --audit-level=high
       - name: Validate application JavaScript
         run: npm run web:check
       - name: Prepare Capacitor Android project
