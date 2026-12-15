@@ -40,3 +40,9 @@ assert.match(locationDataGuard,/new\.recorded_at := now\(\)/,"Live location time
 assert.match(pkg.scripts["web:check"],/test-live-location\.mjs/,"Live-location lifecycle checks must run in CI.");
 
 console.log("YESBOSS live-location lifecycle, realtime and logout tests passed.");
+
+const locationStart = section("async function startDriverLocationSharing(bookingId)", "async function stopDriverLocationSharing");
+assert.match(locationStart,/Requesting location access/,"The app must not claim live location is active before permission and a GPS fix.");
+assert.match(locationStart,/firstLocationUpdate = false/,"Live location success must be confirmed only after the first GPS sample is saved.");
+assert.match(locationStart,/accuracy > 50000/,"Client must reject unusable GPS accuracy before saving a sample.");
+assert.match(locationStart,/navigator\.geolocation\.watchPosition/,"Driver location must be sampled using the device GPS watch.");

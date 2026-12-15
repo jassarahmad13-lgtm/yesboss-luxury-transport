@@ -2919,14 +2919,25 @@ async function startDriverLocationSharing(bookingId) {
   }
   if(driverLocationWatchId!==null) navigator.geolocation.clearWatch(driverLocationWatchId);
   activeLocationBookingId=bookingId;
-  showYesbossToast("Live location started","Your location is shared with authorized YESBOSS office staff for this active trip.");
+  showYesbossToast("Requesting location access","Allow location access so YESBOSS can share your position with authorized office staff during this active trip.");
+  let firstLocationUpdate = true;
   driverLocationWatchId=navigator.geolocation.watchPosition(async position=>{
     const {latitude,longitude,accuracy}=position.coords;
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+        !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 50000) {
+      showYesbossToast("Waiting for a better GPS fix","The current GPS reading is outside the accepted accuracy range.");
+      return;
+    }
     const {error:saveError}=await db.from("driver_live_locations").upsert({
       driver_user_id:currentUser.id,booking_id:bookingId,latitude,longitude,
       accuracy_m:accuracy,sharing_active:true,recorded_at:new Date().toISOString()
     },{onConflict:"driver_user_id"});
     if(saveError) showYesbossToast("Location update failed",saveError.message);
+    else if(firstLocationUpdate) {
+      firstLocationUpdate = false;
+      showYesbossToast("Live location active","Your first GPS update has been saved for this active trip.");
+    }
   },error=>{
     showYesbossToast("Location permission / GPS issue",error.message);
     stopDriverLocationSharing();

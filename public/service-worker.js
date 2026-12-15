@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v93-auto-location-on-accept";
-// v93 requests location sharing after driver acceptance and preserves manual stop controls.
+const CACHE_NAME = "yesboss-shell-v94-gps-fix-confirmation";
+// v94 validates GPS samples and confirms sharing only after the first saved location.
 const APP_SHELL = [
   "/",
   "/index.html",
