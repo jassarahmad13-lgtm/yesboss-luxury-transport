@@ -6,6 +6,10 @@ const fleetMigration = fs.readFileSync("supabase/migrations/20261215180000_stren
 const driverMigration = fs.readFileSync("supabase/migrations/20261215181000_validate_active_driver_vehicle_assignments.sql", "utf8");
 
 assert.match(app, /async function loadVehicles\(\)/, "Fleet register must load vehicles.");
+assert.match(app, /id="vehicleDirectorySearch"[^>]+oninput="filterVehicleDirectory\(\)"/, "Fleet register must expose an interactive vehicle search.");
+assert.match(app, /function filterVehicleDirectory\(\)/, "Fleet search must filter visible rows.");
+assert.match(app, /row\.textContent\.toLowerCase\(\)\.includes\(query\)/, "Fleet search must match plate, model, driver, owner and status text.");
+assert.match(app, /Showing .* matching vehicle\(s\)/, "Fleet search must report the filtered result count.");
 assert.match(app, /async function editVehicle\(vehicleId\)/, "Fleet register must support editing.");
 assert.match(app, /async function saveVehicle\(event\)/, "Fleet register must save vehicle records.");
 assert.match(app, /async function removeVehicle\(vehicleId\)/, "Fleet register must support safe removal.");
