@@ -106,7 +106,7 @@ assert.equal(complianceHelper({passport_expiry:"2027-01-14",emirates_id_expiry:"
 assert.equal(complianceHelper({passport_expiry:null,emirates_id_expiry:null,driving_license_expiry:null,visa_expiry:null},"2026-12-15").label,"NOT RECORDED","Missing document records must not appear compliant.");
 assert.equal(complianceHelper({passport_expiry:"2027-02-15",emirates_id_expiry:null,driving_license_expiry:"2027-02-15",visa_expiry:"2027-02-15"},"2026-12-15").label,"INCOMPLETE: 1 missing","Partially recorded documents must be identified.");
 assert.equal(complianceHelper({passport_expiry:"2026-02-31",emirates_id_expiry:"2027-02-15",driving_license_expiry:"2027-02-15",visa_expiry:"2027-02-15"},"2026-12-15").label,"INVALID DATE: 1","Invalid expiry dates must not appear compliant.");
-assert.match(driverDirectory,/EXPIRED: /,"Expired documents must be highlighted in the driver directory.");
-assert.match(driverDirectory,/DUE SOON: /,"Documents expiring within 30 days must be highlighted in the driver directory.");
+assert.match(app,/label = "EXPIRED: " \+ expired/,"Expired document counts must be represented by the compliance summary.");
+assert.match(app,/label = "DUE SOON: " \+ dueSoon/,"Upcoming expiry counts must be represented by the compliance summary.");
 assert.match(driverDirectory,/document compliance unavailable/,"HR lookup failures must not be shown as compliant or silently blank.");
 assert.match(app,/th>Document Compliance<\/th>/,"Driver management table must include a document compliance column.");
