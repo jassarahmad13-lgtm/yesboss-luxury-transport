@@ -105,3 +105,5 @@ async function loadFinanceReports(start,end){
     yesbossExportExcel("YESBOSS-Finance-Management-Report-"+start+"-to-"+end+".xlsx","Management Report",["Metric","AED"],rows);
   });
 }
+
+// Finance report security and reporting rules validated in the dedicated report test suite.
