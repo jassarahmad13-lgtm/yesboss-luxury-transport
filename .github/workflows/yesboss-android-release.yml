@@ -131,6 +131,12 @@ jobs:
           fi
           echo "alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
           echo "Release signing key alias detected."
+      - name: Verify cross-platform mobile release readiness
+        run: |
+          set -euo pipefail
+          test -s .github/workflows/yesboss-ios-validation.yml
+          grep -q 'generic/platform=iOS Simulator' .github/workflows/yesboss-ios-validation.yml
+          grep -q 'NSLocationAlwaysAndWhenInUseUsageDescription' .github/workflows/yesboss-ios-validation.yml
       - name: Build signed Android release APK
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
