@@ -109,6 +109,7 @@ async function loadFinanceLedger() {
   if (driver) driver.innerHTML = '<option value="">Select driver (optional)</option>'+driverOptions;
   message.textContent = rows.length+" ledger entries loaded. All amounts are shown as stored; check imported statement currency before combining non-AED files."+
     (optionalErrors.length ? " Some optional platform/Salik sources could not load: "+optionalErrors.map(x=>x.error.message).join(" · ") : "");
+  if(typeof loadFinanceReports==="function") await loadFinanceReports(start,end);
 }
 
 async function saveFinanceTransaction(event){
