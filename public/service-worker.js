@@ -5,6 +5,7 @@ const APP_SHELL = [
   "/app.js",
   "/customer.js",
   "/finance.js",
+  "/fleet.js",
   "/operations.js",
   "/audit.js",
   "/style.css",
