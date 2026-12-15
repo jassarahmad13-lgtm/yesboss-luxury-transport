@@ -4795,6 +4795,15 @@ async function saveDriverShift(e){
  if(!result.data){msg.textContent="No shift was changed. Check your office permissions.";return;}
  resetDriverShiftForm();msg.textContent=id?"Driver shift updated.":"Driver shift created.";await loadDriverShifts();
 }
+function driverAttendanceTimestamp(date,time,nextDay=false){
+ if(!date||!time)return null;
+ const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(date));
+ if(!match)return null;
+ const [year,month,day]=match.slice(1).map(Number);
+ const base=new Date(Date.UTC(year,month-1,day+(nextDay?1:0)));
+ const localDate=base.toISOString().slice(0,10);
+ return driverShiftTimestamp(localDate+"T"+time);
+}
 function driverAttendanceTimeDisplay(value){
  if(!value)return "—";
  const date=new Date(value);if(Number.isNaN(date.getTime()))return "—";
@@ -4811,10 +4820,10 @@ async function saveDriverAttendance(){
  const driver=document.getElementById("attendanceDriver").value,date=document.getElementById("attendanceDate").value,msg=document.getElementById("attendanceMessage"),status=document.getElementById("attendanceStatus").value;
  if(!driver||!date){msg.textContent="Select driver and date.";return;}
  const ci=document.getElementById("attendanceClockIn").value,co=document.getElementById("attendanceClockOut").value;
- if(ci&&co&&co<ci){msg.textContent="Clock-out cannot be earlier than clock-in.";return;}
- const iso=t=>t?driverShiftTimestamp(date+"T"+t):null;
- if((ci&&!iso(ci))||(co&&!iso(co))){msg.textContent="Enter valid attendance times for the selected Dubai date.";return;}
- const {data:saved,error}=await db.from("driver_attendance").upsert({driver_id:driver,work_date:date,attendance_status:status,clock_in:iso(ci),clock_out:iso(co),notes:document.getElementById("attendanceNotes").value.trim()||null,marked_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"driver_id,work_date"}).select("driver_id").single();
+ const clockInAt=ci?driverAttendanceTimestamp(date,ci):null;
+ const clockOutAt=co?driverAttendanceTimestamp(date,co,Boolean(ci&&co<ci)):null;
+ if((ci&&!clockInAt)||(co&&!clockOutAt)||(clockInAt&&clockOutAt&&Date.parse(clockOutAt)<=Date.parse(clockInAt))){msg.textContent="Enter valid attendance times; clock-out must be after clock-in.";return;}
+ const {data:saved,error}=await db.from("driver_attendance").upsert({driver_id:driver,work_date:date,attendance_status:status,clock_in:clockInAt,clock_out:clockOutAt,notes:document.getElementById("attendanceNotes").value.trim()||null,marked_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"driver_id,work_date"}).select("driver_id").single();
  if(error||!saved){msg.textContent=error?.message||"Attendance was not confirmed as saved. Check permissions and try again.";return;}msg.textContent="Attendance saved.";await loadAttendanceRegister();
 }
 async function loadLeaveRequests(){
