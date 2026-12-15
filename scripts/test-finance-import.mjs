@@ -44,6 +44,10 @@ assert.equal(numericHelpers.yesbossDubaiDate(midnightSerial), "2026-12-14",
 
 assert.match(source, /fuelImports.*Promise\.all/);
 assert.match(source, /fuel-import-/);
+assert.match(source, /db.from\\("expenses"\\)/);
+assert.match(source, /fuelFingerprint/);
+assert.match(source, /maintenanceExpenseKeys/);
+assert.match(source, /expenseRows/);
 assert.match(source, /yesbossDubaiDate\(date\)/);
 assert.match(source, /yesbossDubaiDate\(x\.transaction_at\)/);
 assert.match(source, /getTime\(\) \+ 86400000/);
