@@ -1499,12 +1499,14 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Counterparty</th><th>Amount</th><th>Payment</th></tr></thead><tbody id="ledgerRows"><tr><td colspan="7">Select a date range.</td></tr></tbody></table></div>
         <hr><h3>Fuel Logs</h3>
         <form id="fuelForm" onsubmit="saveFuelLog(event)">
+          <input id="fuelRecordId" type="hidden">
           <div class="form-grid"><div><label>Date</label><input id="fuelDate" type="date" required></div><div><label>Vehicle</label><select id="fuelVehicle" required><option value="">Select vehicle</option></select></div></div>
           <div class="form-grid"><div><label>Driver</label><select id="fuelDriver"><option value="">Select driver</option></select></div><div><label>Litres</label><input id="fuelLiters" type="number" min="0.01" step="0.01"></div><div><label>Amount AED</label><input id="fuelAmount" type="number" min="0.01" step="0.01" required></div></div>
           <div class="form-grid"><div><label>Odometer KM</label><input id="fuelOdometer" type="number" min="0"></div><div><label>Fuel Station</label><input id="fuelStation"></div><div><label>Payment</label><select id="fuelPayment"><option>Card</option><option>Cash</option><option>Company Account</option></select></div></div>
-          <button type="submit">SAVE FUEL LOG</button><p class="message" id="fuelMessage"></p>
+          <div class="dispatch-filter-row"><button id="saveFuelLogButton" type="submit">SAVE FUEL LOG</button><button id="cancelFuelEditButton" class="secondary" type="button" onclick="resetFuelForm()" hidden>EXIT EDIT</button></div>
+          <p class="message" id="fuelMessage"></p>
         </form>
-        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Litres</th><th>Amount AED</th><th>Station</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Litres</th><th>Amount AED</th><th>Station</th><th>Actions</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
         <hr><h3>Vehicle Maintenance</h3>
         <form id="serviceForm" onsubmit="saveMaintenanceRecord(event)">
           <input id="serviceRecordId" type="hidden">
