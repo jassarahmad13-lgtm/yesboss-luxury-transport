@@ -2823,8 +2823,8 @@ async function saveDriverPrivateProfile(event,driverId) {
     updated_at:new Date().toISOString()
   };
   message.textContent="Saving private HR details...";
-  const {error}=await db.from("driver_private_profiles").upsert(payload,{onConflict:"driver_user_id"});
-  message.textContent=error?"Save failed: "+error.message:"Private HR details saved. Only Admin can access this record.";
+  const {data:saved,error}=await db.from("driver_private_profiles").upsert(payload,{onConflict:"driver_user_id"}).select("driver_user_id").single();
+  message.textContent=error||!saved?"Save failed: "+(error?.message||"The HR record was not confirmed as saved."):"Private HR details saved. Only Admin can access this record.";
 }
 async function openTripNavigation(bookingId, destinationType, provider) {
   const {data,error}=await db.from("bookings").select("pickup_location,dropoff_location").eq("id",bookingId).single();
