@@ -7,6 +7,7 @@ const customer = readFileSync(new URL("../public/customer.js", import.meta.url),
 const reports = readFileSync(new URL("../public/finance-reports.js", import.meta.url), "utf8");
 const crmIntegrity = readFileSync(new URL("../supabase/migrations/20261215220000_crm_request_and_invoice_ledger_integrity.sql", import.meta.url), "utf8");
 const crmBookingLink = readFileSync(new URL("../supabase/migrations/20261216090000_link_customer_request_bookings_to_crm.sql", import.meta.url), "utf8");
+const crmPhoneGuard = readFileSync(new URL("../supabase/migrations/20261216100000_guard_empty_phone_crm_match.sql", import.meta.url), "utf8");
 
 // CRM must remain available to office staff and provide history/export workflows.
 for (const marker of [
@@ -79,6 +80,7 @@ assert.match(crmIntegrity,/finance_transactions_invoice_payment_ref_key/,"Invoic
 assert.match(crmBookingLink,/regexp_replace\(coalesce\(c\.phone/,"Customer request conversion must compare normalized phone numbers.");
 assert.match(crmBookingLink,/if customer_match_count <> 1 then\s+matched_customer_id := null;/,"Customer request conversion must refuse ambiguous or missing CRM matches.");
 assert.match(crmBookingLink,/customer_id/,"Converted bookings must retain a safe CRM customer link when uniquely matched.");
+assert.ok(crmPhoneGuard.includes("between 5 and 30"),"CRM phone auto-linking must reject empty or malformed digit-only phone values.");
 assert.match(crmBookingLink,/customer_match_count integer := 0/,"CRM match count must default safely when no customer exists.");
 assert.match(reports,/Paid invoice receipts appear in ledger cash income/,"Finance reports must explain invoice-to-ledger reconciliation.");
 console.log("YESBOSS CRM, customer request and invoice/VAT integration tests passed.");
