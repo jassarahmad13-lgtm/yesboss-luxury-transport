@@ -19,5 +19,5 @@ assert.ok(workflow.includes("apksigner"));
 assert.ok(workflow.includes("com.yesboss.luxurytransport"));
 assert.ok(workflow.includes("upload-artifact@v4"));
 assert.ok(workflow.includes("retention-days: 90"));
-assert.ok(!workflow.includes("assembleDebug"));
+assert.ok(!workflow.includes("assembleDebug"));\nconst iosWorkflow = readFileSync(".github/workflows/yesboss-ios-validation.yml", "utf8");\nassert.ok(iosWorkflow.includes("runs-on: macos-15"));\nassert.ok(iosWorkflow.includes("npx cap add ios"));\nassert.ok(iosWorkflow.includes("npx cap sync ios"));\nassert.ok(iosWorkflow.includes("NSLocationAlwaysAndWhenInUseUsageDescription"));\nassert.ok(iosWorkflow.includes("remote-notification"));\nassert.ok(iosWorkflow.includes("CODE_SIGNING_ALLOWED=NO"));\nassert.ok(iosWorkflow.includes("generic/platform=iOS Simulator"));
 console.log("YESBOSS mobile release readiness checks passed.");
