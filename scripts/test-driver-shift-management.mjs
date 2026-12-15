@@ -46,6 +46,7 @@ const attendanceTimestamp=new Function(app.slice(shiftHelperStart,shiftHelperEnd
 assert.equal(attendanceTimestamp("2026-12-15","22:00"),"2026-12-15T18:00:00.000Z","Dubai 22:00 clock-in must convert to UTC.");
 assert.equal(attendanceTimestamp("2026-12-15","02:00",true),"2026-12-15T22:00:00.000Z","Overnight Dubai 02:00 clock-out must be stored on the following local day (UTC timestamp).");
 assert.equal(attendanceTimestamp("2026-02-31","02:00"),null,"Invalid attendance dates must be rejected.");
+assert.equal(attendanceTimestamp("2026-12-15","25:00"),null,"Invalid attendance clock times must be rejected.");
 assert.equal(attendanceHelper("2026-12-15T06:00:00.000Z"), "10:00", "Attendance times must display in Dubai timezone regardless of device timezone.");
 assert.equal(attendanceHelper(null), "—", "Missing attendance times must display safely.");
 const attendanceStartSave = app.indexOf("async function saveDriverAttendance()");
