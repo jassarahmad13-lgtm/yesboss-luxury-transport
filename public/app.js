@@ -1507,12 +1507,13 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Litres</th><th>Amount AED</th><th>Station</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
         <hr><h3>Vehicle Maintenance</h3>
         <form id="serviceForm" onsubmit="saveMaintenanceRecord(event)">
+          <input id="serviceRecordId" type="hidden">
           <div class="form-grid"><div><label>Service Date</label><input id="serviceDate" type="date" required></div><div><label>Vehicle</label><select id="serviceVehicle" required><option value="">Select vehicle</option></select></div><div><label>Service Type</label><input id="serviceType" required placeholder="Oil, tyres, repair..."></div></div>
           <div class="form-grid"><div><label>Amount AED</label><input id="serviceAmount" type="number" min="0" step="0.01" value="0"></div><div><label>Odometer KM</label><input id="serviceOdometer" type="number" min="0"></div><div><label>Workshop</label><input id="serviceWorkshop"></div></div>
-          <div class="form-grid"><div><label>Next Service Date</label><input id="serviceNextDate" type="date"></div><div><label>Notes</label><input id="serviceNotes"></div></div>
-          <button type="submit">SAVE MAINTENANCE RECORD</button><p class="message" id="serviceMessage"></p>
+          <div class="form-grid"><div><label>Next Service Date</label><input id="serviceNextDate" type="date"></div><div><label>Next Service Odometer KM</label><input id="serviceNextOdometer" type="number" min="0" step="1" placeholder="e.g. 85000"></div><div><label>Notes</label><input id="serviceNotes"></div></div>
+          <button type="submit" id="saveServiceButton">SAVE MAINTENANCE RECORD</button><button type="button" class="secondary" onclick="resetMaintenanceForm()">CLEAR / NEW SERVICE</button><p class="message" id="serviceMessage"></p>
         </form>
-        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Amount</th><th>Workshop</th><th>Next Due</th></tr></thead><tbody id="maintenanceRows"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Amount</th><th>Workshop</th><th>Next Due Date / KM</th><th>Actions</th></tr></thead><tbody id="maintenanceRows"></tbody></table></div>
       </div>
 
       ${String(profile.role || "").toLowerCase() === "admin" ? `
@@ -1644,9 +1645,28 @@ async function showDashboard(profile) {
         <div class="table-wrap">
           <table>
             <thead><tr><th>Vehicle</th><th>Type</th><th>Color</th><th>Plate Number</th><th>Ownership</th><th>Owner</th><th>Registration / Insurance Expiry</th><th>Driver</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody id="vehicleRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+            <tbody id="vehicleRows"><tr><td colspan="10">Loading...</td></tr></tbody>
           </table>
         </div>
+        <section class="fleet-performance" id="fleetPerformancePanel">
+          <div class="topline"><div><p class="eyebrow">FLEET OPERATIONS</p><h3>Vehicle Cost & Utilization Control</h3></div>
+            <div class="button-row"><select id="fleetCostPeriod" onchange="loadFleetPerformance()"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 12 months</option></select>
+              <button type="button" class="secondary" onclick="loadFleetPerformance()">REFRESH</button><button type="button" onclick="exportFleetPerformance()">EXPORT EXCEL</button></div>
+          </div>
+          <p class="muted">Combines manual and imported fuel, maintenance, vehicle expenses, Salik and ride-platform settlements. Fuel records are fingerprint-deduplicated; only AED platform amounts are included.</p>
+          <div class="stats">
+            <div class="stat"><span>Vehicles / Active</span><strong id="fleetPerfVehicleCount">— / —</strong><small id="fleetPerfActiveCount">— active</small></div>
+            <div class="stat"><span>Fuel Cost · AED</span><strong id="fleetPerfFuel">—</strong></div>
+            <div class="stat"><span>Maintenance · AED</span><strong id="fleetPerfMaintenance">—</strong></div>
+            <div class="stat"><span>Other Vehicle Costs · AED</span><strong id="fleetPerfOther">—</strong></div>
+            <div class="stat"><span>Salik · AED</span><strong id="fleetPerfSalik">—</strong></div>
+            <div class="stat"><span>Total Fleet Cost · AED</span><strong id="fleetPerfTotalCost">—</strong></div>
+            <div class="stat"><span>Platform Net · AED</span><strong id="fleetPerfRevenue">—</strong></div>
+            <div class="stat"><span>Recorded Platform Trips</span><strong id="fleetPerfTrips">—</strong></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Vehicle</th><th>Plate</th><th>Type</th><th>Status</th><th>Trips</th><th>Fuel AED</th><th>Service AED</th><th>Other AED</th><th>Salik AED</th><th>Total Cost AED</th><th>Distance KM</th><th>Est. KM/L</th><th>Cost / KM</th><th>Platform Net AED</th></tr></thead><tbody id="fleetPerformanceRows"><tr><td colspan="14">Loading fleet analytics...</td></tr></tbody></table></div>
+          <p class="message" id="fleetPerformanceMessage">Fleet cost and utilization analytics are ready.</p>
+        </section>
       </div>
 
       <div class="card" id="globalSearchCard">
@@ -3477,9 +3497,11 @@ async function loadFleetCompliance() {
   const message = document.getElementById("fleetComplianceMessage");
   if (!rows) return;
   rows.innerHTML = '<tr><td colspan="5">Checking fleet documents and service dates...</td></tr>';
-  const [vehicleResult, serviceResult] = await Promise.all([
+  const [vehicleResult, serviceResult, fuelOdometerResult, importedOdometerResult] = await Promise.all([
     db.from("vehicles").select("id,make_model,plate_number,status,registration_expiry,insurance_expiry"),
-    db.from("maintenance_records").select("vehicle_id,next_service_date,vehicles(make_model,plate_number)").not("next_service_date","is",null).order("next_service_date",{ascending:true}).limit(300)
+    db.from("maintenance_records").select("id,vehicle_id,service_date,odometer_km,next_service_date,next_service_odometer_km,vehicles(make_model,plate_number)").order("service_date",{ascending:false}).limit(1000),
+    db.from("fuel_logs").select("vehicle_id,odometer_km").not("odometer_km","is",null).limit(5000),
+    db.from("fuel_transactions").select("vehicle_id,odometer_km").not("odometer_km","is",null).limit(5000)
   ]);
   if (vehicleResult.error) {
     rows.innerHTML = '<tr><td colspan="5">' + escapeText(vehicleResult.error.message) + '</td></tr>';
@@ -3511,19 +3533,43 @@ async function loadFleetCompliance() {
       else if (diff <= 30) { dueSoon++; alerts.push({vehicle:v.make_model,plate:v.plate_number,label:label+" expiry",date:value,priority:diff<=7?"URGENT":"DUE SOON",rank:1}); }
     }
   }
-  if (serviceResult.error) {
-    if (message) message.textContent = "Vehicle documents loaded; service reminders could not be loaded: " + serviceResult.error.message;
+  const odometerMap = new Map();
+  const recordOdometer = (vehicleId, value) => {
+    const number = Number(value);
+    if (!vehicleId || !Number.isFinite(number) || number < 0) return;
+    odometerMap.set(vehicleId, Math.max(odometerMap.get(vehicleId) || 0, number));
+  };
+  for (const item of (fuelOdometerResult.data || [])) recordOdometer(item.vehicle_id,item.odometer_km);
+  for (const item of (importedOdometerResult.data || [])) recordOdometer(item.vehicle_id,item.odometer_km);
+  for (const item of (serviceResult.data || [])) recordOdometer(item.vehicle_id,item.odometer_km);
+  const serviceErrors=[serviceResult.error,fuelOdometerResult.error,importedOdometerResult.error].filter(Boolean);
+  if (serviceErrors.length) {
+    if (message) message.textContent = "Vehicle documents loaded; service or odometer reminders are incomplete: " + serviceErrors.map(x=>x.message).join(" · ");
   } else {
     for (const item of (serviceResult.data || [])) {
-      const diff = dayDiff(item.next_service_date);
-      if (diff === null) continue;
-      if (diff <= 0) {
-        if (diff < 0) overdueService++;
-        alerts.push({vehicle:item.vehicles?.make_model || "Vehicle",plate:item.vehicles?.plate_number || "",label:diff<0?"Service overdue":"Service due today",date:item.next_service_date,priority:diff<0?"OVERDUE":"DUE TODAY",rank:diff<0?0:1});
-      } else if (diff <= 30) {
-        dueSoon++;
-        alerts.push({vehicle:item.vehicles?.make_model || "Vehicle",plate:item.vehicles?.plate_number || "",label:"Preventive service",date:item.next_service_date,priority:"DUE SOON",rank:2});
-      }
+      const dateDiff = item.next_service_date ? dayDiff(item.next_service_date) : null;
+      const nextKm = item.next_service_odometer_km === null ? null : Number(item.next_service_odometer_km);
+      const currentKm = odometerMap.get(item.vehicle_id);
+      const dateDue = dateDiff !== null && dateDiff <= 30;
+      const kmDue = Number.isFinite(nextKm) && currentKm !== undefined && currentKm >= nextKm;
+      const missingOdometer = Number.isFinite(nextKm) && currentKm === undefined;
+      if (!dateDue && !kmDue && !missingOdometer) continue;
+      const dateOverdue = dateDiff !== null && dateDiff < 0;
+      const kmOverdue = kmDue && currentKm > nextKm;
+      const labelParts=[];
+      if(dateDue)labelParts.push(dateOverdue?"Service date overdue":dateDiff===0?"Service due today":"Service date approaching");
+      if(kmDue)labelParts.push("Odometer service due");
+      if(missingOdometer)labelParts.push("Current odometer not recorded");
+      const overdue=dateOverdue||kmOverdue;
+      const priority=overdue?"OVERDUE":missingOdometer&&!dateDue?"MISSING ODOMETER":dateDiff===0?"DUE TODAY":"DUE SOON";
+      if(overdue)overdueService++;
+      else if(dateDue||kmDue)dueSoon++;
+      alerts.push({
+        vehicle:item.vehicles?.make_model||"Vehicle",plate:item.vehicles?.plate_number||"",
+        label:labelParts.join(" · "),
+        date:(item.next_service_date||"No date")+(Number.isFinite(nextKm)?" · "+nextKm.toLocaleString()+" km":""),
+        priority,rank:overdue?0:1
+      });
     }
   }
   const set = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
@@ -3584,6 +3630,7 @@ async function loadVehicles() {
   }).join("");
   if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
   await loadFleetCompliance();
+  if (typeof loadFleetPerformance === "function") await loadFleetPerformance();
 }
 async function editVehicle(vehicleId) {
   const { data, error } = await db.from("vehicles")
