@@ -19,6 +19,9 @@ assert.match(logout,/yesbossLiveLocationChannel/,"Office realtime channel must b
 const action = section("async function driverBookingAction(bookingId, action)", "async function showBookingDetails");
 assert.ok(action.indexOf("if (!confirm") < action.indexOf('db.rpc("yesboss_driver_update"'),"Driver action confirmation must happen before the status RPC.");
 assert.ok(action.indexOf('db.rpc("yesboss_driver_update"') < action.indexOf("navigator.geolocation.clearWatch"),"Local GPS tracking must stop only after the driver status update succeeds.");
+assert.match(action,/String\(action\)\.toLowerCase\(\) === "accepted"[\s\S]*?startDriverLocationSharing\(bookingId\)/,"Accepting a trip must request live location sharing after the status update succeeds.");
+assert.match(app,/After you accept this trip, YESBOSS can request location access/,"Drivers must be told when and why live location is requested.");
+
 
 const stop = section("async function stopDriverLocationSharing()", "function setupLiveLocationMonitorRealtime");
 assert.match(stop,/navigator\.geolocation\.clearWatch/,"Stopping location must clear the browser GPS watch.");

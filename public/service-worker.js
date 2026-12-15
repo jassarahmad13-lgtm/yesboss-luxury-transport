@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v92-live-location-realtime";
-// v92 adds realtime live-location monitoring and reliable location shutdown.
+const CACHE_NAME = "yesboss-shell-v93-auto-location-on-accept";
+// v93 requests location sharing after driver acceptance and preserves manual stop controls.
 const APP_SHELL = [
   "/",
   "/index.html",

@@ -2721,6 +2721,7 @@ async function loadDriverBookings() {
         <div id="driverActivity-${escapeText(booking.id)}" class="muted">Loading activity...</div>
       </div>
 
+      <p class="muted">After you accept this trip, YESBOSS can request location access to share your live position with authorized office staff. You can stop sharing at any time.</p>
       <div class="photo-panel">
         <h3>Trip Photo Evidence</h3>
         <p class="muted">${booking.trip_type === "departure" ? "Upload a clear photo of the hotel pickup / meeting point." : "Upload a clear photo of the airport terminal / meeting point."}</p>
@@ -3247,6 +3248,11 @@ async function driverBookingAction(bookingId, action) {
     if (driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
     driverLocationWatchId = null;
     activeLocationBookingId = null;
+  }
+
+  if (String(action).toLowerCase() === "accepted") {
+    // Ask for location permission only after the driver explicitly accepts the trip.
+    await startDriverLocationSharing(bookingId);
   }
 
   alert(data || "Booking updated successfully.");
