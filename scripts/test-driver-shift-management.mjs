@@ -91,7 +91,16 @@ assert.ok(driverDirectoryStart>=0&&driverDirectoryEnd>driverDirectoryStart,"Admi
 const driverDirectory=app.slice(driverDirectoryStart,driverDirectoryEnd);
 assert.match(driverDirectory,/from\("driver_private_profiles"\)/,"Driver directory must load HR document expiry metadata.");
 assert.match(driverDirectory,/passport_expiry,emirates_id_expiry,driving_license_expiry,visa_expiry/,"Driver directory must check all four required document expiry dates.");
-assert.match(driverDirectory,/driverDocumentExpiryStatus\(date\)/,"Driver directory must use the Dubai-aware expiry status helper.");
+assert.match(driverDirectory,/summarizeDriverDocumentCompliance\(info\)\.label/,"Driver directory must use the shared document compliance summary.");
+const complianceStart=app.indexOf("function summarizeDriverDocumentCompliance(");
+const complianceEnd=app.indexOf("async function loadDriverManagement(",complianceStart);
+assert.ok(complianceStart>=0&&complianceEnd>complianceStart,"Shared document compliance helper must exist.");
+const complianceHelper=new Function(app.slice(complianceStart,complianceEnd)+"; return summarizeDriverDocumentCompliance;")();
+assert.equal(complianceHelper({passport_expiry:"2026-12-14",emirates_id_expiry:"2027-02-15",driving_license_expiry:"2027-01-14",visa_expiry:"2027-02-15"},"2026-12-15").label,"EXPIRED: 1","Any expired document must make the driver non-compliant.");
+assert.equal(complianceHelper({passport_expiry:"2027-01-14",emirates_id_expiry:"2027-02-15",driving_license_expiry:"2027-01-14",visa_expiry:"2027-02-15"},"2026-12-15").label,"DUE SOON: 2","Documents expiring within 30 days must be highlighted.");
+assert.equal(complianceHelper({passport_expiry:null,emirates_id_expiry:null,driving_license_expiry:null,visa_expiry:null},"2026-12-15").label,"NOT RECORDED","Missing document records must not appear compliant.");
+assert.equal(complianceHelper({passport_expiry:"2027-02-15",emirates_id_expiry:null,driving_license_expiry:"2027-02-15",visa_expiry:"2027-02-15"},"2026-12-15").label,"INCOMPLETE: 1 missing","Partially recorded documents must be identified.");
+assert.equal(complianceHelper({passport_expiry:"2026-02-31",emirates_id_expiry:"2027-02-15",driving_license_expiry:"2027-02-15",visa_expiry:"2027-02-15"},"2026-12-15").label,"INVALID DATE: 1","Invalid expiry dates must not appear compliant.");
 assert.match(driverDirectory,/EXPIRED: /,"Expired documents must be highlighted in the driver directory.");
 assert.match(driverDirectory,/DUE SOON: /,"Documents expiring within 30 days must be highlighted in the driver directory.");
 assert.match(driverDirectory,/document compliance unavailable/,"HR lookup failures must not be shown as compliant or silently blank.");
