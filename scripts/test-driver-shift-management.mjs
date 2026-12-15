@@ -49,6 +49,17 @@ assert.equal(attendanceTimestamp("2026-02-31","02:00"),null,"Invalid attendance 
 assert.equal(attendanceTimestamp("2026-12-15","25:00"),null,"Invalid attendance clock times must be rejected.");
 assert.equal(attendanceHelper("2026-12-15T06:00:00.000Z"), "10:00", "Attendance times must display in Dubai timezone regardless of device timezone.");
 assert.equal(attendanceHelper(null), "—", "Missing attendance times must display safely.");
+const expiryStart=app.indexOf("function driverDocumentExpiryStatus(");
+const expiryEnd=app.indexOf("function driverAttendanceTimeDisplay(",expiryStart);
+assert.ok(expiryStart>=0&&expiryEnd>expiryStart,"Dubai-aware driver document expiry helper must exist.");
+const expiryHelper=new Function(app.slice(expiryStart,expiryEnd)+"; return driverDocumentExpiryStatus;")();
+assert.equal(expiryHelper(null,"2026-12-15"),"Not recorded","Missing document expiry must be explicit.");
+assert.equal(expiryHelper("2026-12-14","2026-12-15"),"Expired 1 day(s) ago","Expired documents must be flagged.");
+assert.equal(expiryHelper("2026-12-15","2026-12-15"),"Expires today","Documents expiring today must be flagged.");
+assert.equal(expiryHelper("2027-01-14","2026-12-15"),"Expires in 30 day(s)","Documents expiring within 30 days must be highlighted.");
+assert.equal(expiryHelper("2027-02-15","2026-12-15"),"Valid · 62 day(s) left","Future valid documents must show remaining days.");
+assert.equal(expiryHelper("2026-02-31","2026-12-15"),"Invalid date","Impossible expiry dates must not be treated as valid.");
+assert.match(app,/Document Expiry Alerts[\\s\\S]*driverDocumentExpiryStatus\\(date\\)/,"Admin driver profiles must display expiry alerts for passport, Emirates ID, licence and visa.");
 const attendanceStartSave = app.indexOf("async function saveDriverAttendance()");
 const attendanceEndSave = app.indexOf("async function loadLeaveRequests()", attendanceStartSave);
 const attendanceSave = app.slice(attendanceStartSave, attendanceEndSave);
