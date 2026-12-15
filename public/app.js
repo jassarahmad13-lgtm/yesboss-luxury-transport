@@ -2592,7 +2592,7 @@ async function loadDriverBookings() {
   }
 
   const allBookings = data || [];
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = yesbossOfficeDubaiDate();
   const terminal = item => ["completed","cancelled","rejected"].includes(String(item.status || "").toLowerCase());
   const countNode = document.getElementById("driverTripCount");
   const nextNode = document.getElementById("driverNextTrip");
