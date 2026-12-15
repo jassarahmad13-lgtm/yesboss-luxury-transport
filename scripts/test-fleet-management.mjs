@@ -34,4 +34,11 @@ assert.match(fleetMigration, /clear_vehicle_driver_profile_link_before_delete/, 
 assert.match(fleetMigration, /before delete on public\.vehicles/, "The profile reference must be cleared before vehicle deletion.");
 assert.match(fleetMigration, /security definer[\s\S]*set search_path = pg_catalog, public/, "Profile sync must use a fixed search path.");
 assert.match(driverMigration, /v_active is distinct from true/, "Only active driver profiles may be assigned.");
+assert.match(app,/async function saveDriverPrivateProfile\(event,driverId\)/,"Admin driver HR profile editor must exist.");
+const privateSaveStart=app.indexOf("async function saveDriverPrivateProfile(");
+const privateSaveEnd=app.indexOf("async function openTripNavigation(",privateSaveStart);
+const privateSave=app.slice(privateSaveStart,privateSaveEnd);
+assert.match(privateSave,/\.upsert\(payload,\{onConflict:"driver_user_id"\}\)\.select\("driver_user_id"\)\.single\(\)/,"Private HR saves must verify the persisted row.");
+assert.match(privateSave,/The HR record was not confirmed as saved/,"Private HR saves must not show success without a returned row.");
+assert.match(privateSave,/if\(!isYesbossAdmin\(\)\)/,"Only admins may edit private HR details.");
 console.log("Fleet Management checks passed.");
