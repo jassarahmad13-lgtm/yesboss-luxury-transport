@@ -3742,8 +3742,8 @@ async function saveVehicle(event) {
   const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, ownership_type: ownershipType, owner_name: ownerName || null, registration_expiry: registrationExpiry, insurance_expiry: insuranceExpiry, insurance_provider: insuranceProvider || null, fuel_card_reference: fuelCardReference || null, salik_tag_reference: salikTagReference || null };
   try {
     let result;
-    if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
-    else result = await db.from("vehicles").insert(payload);
+    if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId).select("id").maybeSingle();
+    else result = await db.from("vehicles").insert(payload).select("id").single();
     if (result.error) {
       if (result.error.code === "23505" && String(result.error.message).includes("vehicles_driver_id_unique")) {
         msg.textContent = "This driver already has a vehicle assigned. Unassign the existing vehicle before assigning another.";
@@ -3752,6 +3752,10 @@ async function saveVehicle(event) {
       } else {
         msg.textContent = "Vehicle save error: " + result.error.message;
       }
+      return;
+    }
+    if (!result.data?.id) {
+      msg.textContent = "No vehicle record was changed. Refresh the fleet register and verify your office permissions.";
       return;
     }
     msg.textContent = recordId ? "Vehicle updated successfully." : "Vehicle added successfully.";
@@ -3787,6 +3791,7 @@ async function exportFleetRegister() {
 }
 
 async function removeVehicle(vehicleId) {
+  if (!isYesbossOffice()) { alert("Office access required."); return; }
   const { data: vehicle, error: vehicleError } = await db.from("vehicles")
     .select("id, driver_id, make_model, plate_number").eq("id", vehicleId).single();
   if (vehicleError || !vehicle) { alert("Could not verify vehicle: " + (vehicleError?.message || "Not found")); return; }
@@ -3799,8 +3804,9 @@ async function removeVehicle(vehicleId) {
     return;
   }
   if (!confirm("Remove " + (vehicle.make_model || "this vehicle") + " · " + (vehicle.plate_number || "no plate") + "? This cannot be undone.")) return;
-  const { error } = await db.from("vehicles").delete().eq("id", vehicleId);
+  const { data: removed, error } = await db.from("vehicles").delete().eq("id", vehicleId).select("id").maybeSingle();
   if (error) { alert("Vehicle removal failed: " + error.message); return; }
+  if (!removed?.id) { alert("Vehicle was not removed. Refresh the fleet register and verify your office permissions."); return; }
   await loadVehicles();
   alert("Vehicle record removed.");
 }
