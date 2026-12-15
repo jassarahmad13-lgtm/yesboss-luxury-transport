@@ -77,7 +77,8 @@ assert.match(crmIntegrity,/customer_booking_requests_active_duplicate_key/,"Data
 assert.match(crmIntegrity,/yesboss_record_invoice_payment/,"Paid invoices must be posted to the cash ledger.");
 assert.match(crmIntegrity,/finance_transactions_invoice_payment_ref_key/,"Invoice ledger posting must be idempotent.");
 assert.match(crmBookingLink,/regexp_replace\(coalesce\(c\.phone/,"Customer request conversion must compare normalized phone numbers.");
-assert.match(crmBookingLink,/customer_match_count = 1/,"Customer request conversion must link CRM only when exactly one active customer matches.");
+assert.match(crmBookingLink,/if customer_match_count <> 1 then\s+matched_customer_id := null;/,"Customer request conversion must refuse ambiguous or missing CRM matches.");
 assert.match(crmBookingLink,/customer_id/,"Converted bookings must retain a safe CRM customer link when uniquely matched.");
+assert.match(crmBookingLink,/customer_match_count integer := 0/,"CRM match count must default safely when no customer exists.");
 assert.match(reports,/Paid invoice receipts appear in ledger cash income/,"Finance reports must explain invoice-to-ledger reconciliation.");
 console.log("YESBOSS CRM, customer request and invoice/VAT integration tests passed.");
