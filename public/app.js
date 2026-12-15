@@ -2799,7 +2799,14 @@ async function showDriverProfile(driverId) {
     (recentLeave.length?recentLeave.slice(0,5).map(x=>'<div class="message">'+escapeText(x.start_date+' → '+x.end_date)+' · '+escapeText(String(x.leave_type||"").toUpperCase())+' · '+escapeText(String(x.status||"").toUpperCase())+'</div>').join(""):'<p class="muted">No leave requests.</p>');
   let privateHtml="";
   if(isYesbossAdmin()){
+    const documentExpiryRows=[
+      ["Passport",privateInfo.passport_expiry],
+      ["Emirates ID",privateInfo.emirates_id_expiry],
+      ["Driving Licence",privateInfo.driving_license_expiry],
+      ["Visa",privateInfo.visa_expiry]
+    ].map(([label,date])=>'<div class="message"><strong>'+escapeText(label)+':</strong> '+escapeText(date||"Not recorded")+' · '+escapeText(driverDocumentExpiryStatus(date))+'</div>').join("");
     privateHtml='<h3>Private HR & Document Expiry Details</h3><p class="muted">Only last 4 characters are stored here. Full passport and Emirates ID numbers or document scans are not stored in this table.</p>'+
+      '<h4>Document Expiry Alerts</h4>'+documentExpiryRows+
       '<form id="driverPrivateProfileForm" onsubmit="saveDriverPrivateProfile(event,\''+escapeText(driverId)+'\')">'+
       '<label>Passport — last 4 characters</label><input id="dpPassportLast4" maxlength="4" value="'+escapeText(privateInfo.passport_last4||"")+'" pattern="[A-Za-z0-9]{4}" placeholder="Last 4 only">'+
       '<label>Passport Expiry</label><input id="dpPassportExpiry" type="date" value="'+escapeText(privateInfo.passport_expiry||"")+'">'+
@@ -4840,6 +4847,24 @@ function driverAttendanceTimestamp(date,time,nextDay=false){
  const base=new Date(Date.UTC(year,month-1,day+(nextDay?1:0)));
  const localDate=base.toISOString().slice(0,10);
  return driverShiftTimestamp(localDate+"T"+time);
+}
+function driverDocumentExpiryStatus(value,todayDubai=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"})){
+ if(!value)return "Not recorded";
+ const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value));
+ if(!match)return "Invalid date";
+ const [year,month,day]=match.slice(1).map(Number);
+ const expiry=new Date(Date.UTC(year,month-1,day));
+ if(expiry.getUTCFullYear()!==year||expiry.getUTCMonth()!==month-1||expiry.getUTCDate()!==day)return "Invalid date";
+ const todayMatch=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(todayDubai));
+ if(!todayMatch)return "Date unavailable";
+ const [ty,tm,td]=todayMatch.slice(1).map(Number);
+ const today=new Date(Date.UTC(ty,tm-1,td));
+ if(today.getUTCFullYear()!==ty||today.getUTCMonth()!==tm-1||today.getUTCDate()!==td)return "Date unavailable";
+ const days=Math.round((expiry.getTime()-today.getTime())/86400000);
+ if(days<0)return "Expired "+Math.abs(days)+" day(s) ago";
+ if(days===0)return "Expires today";
+ if(days<=30)return "Expires in "+days+" day(s)";
+ return "Valid · "+days+" day(s) left";
 }
 function driverAttendanceTimeDisplay(value){
  if(!value)return "—";
