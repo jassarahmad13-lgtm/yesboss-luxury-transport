@@ -1718,8 +1718,8 @@ async function showDashboard(profile) {
         <input id="driverDirectorySearch" type="search" placeholder="Search driver name or Driver ID" oninput="filterDriverDirectory()">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Driver</th><th>Driver ID</th><th>Account</th><th>Action</th></tr></thead>
-            <tbody id="driverManagementRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+            <thead><tr><th>Driver</th><th>Driver ID</th><th>Account</th><th>Document Compliance</th><th>Action</th></tr></thead>
+            <tbody id="driverManagementRows"><tr><td colspan="5">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -4551,21 +4551,37 @@ async function loadDriverManagement() {
     .eq("role", "driver")
     .order("full_name", { ascending: true });
   if (error) {
-    rows.innerHTML = '<tr><td colspan="4">' + escapeText(error.message) + '</td></tr>';
+    rows.innerHTML = '<tr><td colspan="5">' + escapeText(error.message) + '</td></tr>';
     message.textContent = "Could not load drivers.";
     return;
   }
   const list = drivers || [];
   window.yesbossDriverDirectory = list;
+  const privateResult = list.length ? await db.from("driver_private_profiles")
+    .select("driver_user_id,passport_expiry,emirates_id_expiry,driving_license_expiry,visa_expiry")
+    .in("driver_user_id", list.map(driver => driver.id)) : { data: [], error: null };
+  if (privateResult.error) {
+    rows.innerHTML = '<tr><td colspan="5">Driver list loaded, but document compliance could not be checked: ' + escapeText(privateResult.error.message) + '</td></tr>';
+    message.textContent = "Driver accounts loaded; document compliance unavailable.";
+    return;
+  }
+  const privateByDriver = new Map((privateResult.data || []).map(item => [item.driver_user_id, item]));
   if (!list.length) {
-    rows.innerHTML = '<tr><td colspan="4">No driver accounts found.</td></tr>';
+    rows.innerHTML = '<tr><td colspan="5">No driver accounts found.</td></tr>';
   } else {
     rows.innerHTML = list.map(driver => {
       const active = driver.is_active === true;
-      return '<tr><td><button type="button" class="secondary" onclick="showDriverProfile(\'' + escapeText(driver.id) + '\')">' + escapeText(driver.full_name || "Driver") + '</button>' +
+      const info = privateByDriver.get(driver.id) || {};
+      const statuses = [info.passport_expiry, info.emirates_id_expiry, info.driving_license_expiry, info.visa_expiry]
+        .map(date => driverDocumentExpiryStatus(date));
+      const expired = statuses.filter(status => status.startsWith("Expired")).length;
+      const dueSoon = statuses.filter(status => status.startsWith("Expires today") || status.startsWith("Expires in ")).length;
+      const missing = statuses.filter(status => status === "Not recorded").length;
+      const compliance = expired ? "EXPIRED: " + expired : dueSoon ? "DUE SOON: " + dueSoon : missing === 4 ? "NOT RECORDED" : "CHECKED";
+      return '<tr><td><button type="button" class="secondary" onclick="showDriverProfile(\\'' + escapeText(driver.id) + '\\')">' + escapeText(driver.full_name || "Driver") + '</button>' +
         '</td><td>' + escapeText(driver.driver_id || "—") +
         '</td><td class="status">' + (active ? "ACTIVE" : "INACTIVE") +
-        '</td><td><button type="button" class="' + (active ? "secondary" : "") +
+        '</td><td>' + escapeText(compliance) + '</td><td><button type="button" class="' + (active ? "secondary" : "") +
         '" data-driver-status-id="' + escapeText(driver.id) +
         '" data-next-status="' + (!active) + '">' +
         (active ? "DEACTIVATE" : "ACTIVATE") + '</button></td></tr>';
