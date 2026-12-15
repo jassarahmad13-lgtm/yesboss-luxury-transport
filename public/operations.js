@@ -177,7 +177,7 @@
       const latestServiceByVehicle=new Map();
       for(const record of maintenance)if(!latestServiceByVehicle.has(record.vehicle_id))latestServiceByVehicle.set(record.vehicle_id,record);
       const maintenanceDue = [...latestServiceByVehicle.values()].map(record => {
-        const dateDue=yesbossMaintenanceDue(record.next_service_date,today);
+        const dateDue=record.next_service_date?yesbossMaintenanceDue(record.next_service_date,today):{status:"none",days:null};
         const nextKm=record.next_service_odometer_km===null?null:Number(record.next_service_odometer_km);
         const currentKm=odometerByVehicle.get(record.vehicle_id);
         const kmDue=Number.isFinite(nextKm)&&currentKm!==undefined&&currentKm>=nextKm;
