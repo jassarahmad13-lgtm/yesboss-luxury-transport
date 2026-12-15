@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const finance = readFileSync(new URL("../public/finance.js", import.meta.url), "utf8");
+const customer = readFileSync(new URL("../public/customer.js", import.meta.url), "utf8");
+const reports = readFileSync(new URL("../public/finance-reports.js", import.meta.url), "utf8");
+const crmIntegrity = readFileSync(new URL("../supabase/migrations/20261215220000_crm_request_and_invoice_ledger_integrity.sql", import.meta.url), "utf8");
 
 // CRM must remain available to office staff and provide history/export workflows.
 for (const marker of [
@@ -49,4 +52,16 @@ for (const marker of [
 ]) {
   assert.ok((marker.startsWith("Do not enter") ? app : finance).includes(marker), `Finance ledger is missing operational cost integration: ${marker}`);
 }
-console.log("YESBOSS CRM and invoice/VAT contract tests passed.");
+
+assert.match(customer,/function yesbossCustomerDubaiToday\(\)/,"Customer booking dates must use Dubai local time.");
+assert.match(customer,/Passenger count must be a whole number from 1 to 20/,"Customer ride requests must validate passenger bounds.");
+assert.match(customer,/Choose a future pickup date and time in Dubai/,"Past pickup times must be rejected in Dubai time.");
+assert.match(customer,/already have an active request for this same journey and time/,"Duplicate ride requests need a clear message.");
+assert.doesNotMatch(customer,/\.eq\("guest_name",customer\.full_name\)/,"CRM history must not attach unrelated bookings by name alone.");
+assert.match(customer,/samePhoneProfiles\.length === 1/,"Legacy phone matching must be disabled for shared CRM phone numbers.");
+assert.match(customer,/Booking history could not be loaded/,"CRM must disclose booking-history query failures.");
+assert.match(crmIntegrity,/customer_booking_requests_active_duplicate_key/,"Database must block duplicate active ride requests.");
+assert.match(crmIntegrity,/yesboss_record_invoice_payment/,"Paid invoices must be posted to the cash ledger.");
+assert.match(crmIntegrity,/finance_transactions_invoice_payment_ref_key/,"Invoice ledger posting must be idempotent.");
+assert.match(reports,/Paid invoice receipts appear in ledger cash income/,"Finance reports must explain invoice-to-ledger reconciliation.");
+console.log("YESBOSS CRM, customer request and invoice/VAT integration tests passed.");
