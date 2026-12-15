@@ -29,6 +29,13 @@ assert.match(update, /\.select\("id"\)\s*\.maybeSingle\(\)/, "Booking edits must
 assert.match(update, /if \(!updated\)/, "Booking edits must not show success when the booking changed concurrently.");
 assert.match(update, /changed elsewhere or is no longer editable/);
 assert.match(app,/function yesbossVehicleComplianceForBookingDate\(vehicle, bookingDate\)/,"Manual booking assignment must validate vehicle documents on the pickup date.");
+const bookingGuard = readFileSync(new URL("../supabase/migrations/20261216120000_enforce_booking_vehicle_compliance.sql", import.meta.url), "utf8");
+assert.match(bookingGuard,/before insert on public\.bookings/i,"Database must enforce vehicle assignment on booking creation.");
+assert.match(bookingGuard,/before update of assigned_driver, assigned_vehicle_id, booking_date, required_vehicle_type on public\.bookings/i,"Database must enforce vehicle assignment when dispatch-relevant booking fields change.");
+assert.match(bookingGuard,/registration_expiry < new\.booking_date/i,"Database must reject vehicles with expired registration on pickup date.");
+assert.match(bookingGuard,/insurance_expiry < new\.booking_date/i,"Database must reject vehicles with expired insurance on pickup date.");
+assert.match(bookingGuard,/vehicle_type is distinct from new\.required_vehicle_type/i,"Database must reject vehicle class mismatches.");
+
 assert.match(app,/yesbossGetCompliantVehicleForDriver\(driverId, requiredVehicleType, bookingDate\)/,"New bookings must assign only a compliant vehicle for the selected class and date.");
 assert.match(app,/assigned_vehicle_id: assignedVehicleId/,"Booking edits must keep assigned vehicle and driver in sync.");
 assert.match(app,/if \(oldVehicleId\) updateQuery = updateQuery\.eq\("assigned_vehicle_id", oldVehicleId\)/,"Booking edits must guard against concurrent vehicle reassignment.");
