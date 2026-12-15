@@ -40,7 +40,9 @@ const attendanceHelper = new Function(app.slice(attendanceStart, attendanceEnd) 
 const attendanceTimestampStart=app.indexOf("function driverAttendanceTimestamp(");
 const attendanceTimestampEnd=app.indexOf("function driverAttendanceTimeDisplay(",attendanceTimestampStart);
 assert.ok(attendanceTimestampStart>=0&&attendanceTimestampEnd>attendanceTimestampStart,"Attendance timestamp helper must exist.");
-const attendanceTimestamp=new Function(app.slice(attendanceTimestampStart,attendanceTimestampEnd)+"; return driverAttendanceTimestamp;")();
+const shiftHelperStart=app.indexOf("function driverShiftTimestamp(");
+const shiftHelperEnd=app.indexOf("function driverShiftDisplay(",shiftHelperStart);
+const attendanceTimestamp=new Function(app.slice(shiftHelperStart,shiftHelperEnd)+app.slice(attendanceTimestampStart,attendanceTimestampEnd)+"; return driverAttendanceTimestamp;")();
 assert.equal(attendanceTimestamp("2026-12-15","22:00"),"2026-12-15T18:00:00.000Z","Dubai 22:00 clock-in must convert to UTC.");
 assert.equal(attendanceTimestamp("2026-12-15","02:00",true),"2026-12-14T22:00:00.000Z","Overnight Dubai 02:00 clock-out must be stored on the following local day.");
 assert.equal(attendanceTimestamp("2026-02-31","02:00"),null,"Invalid attendance dates must be rejected.");
