@@ -1,4 +1,10 @@
 /* YESBOSS customer self-service portal and office request inbox. */
+function yesbossCustomerDubaiToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone:"Asia/Dubai", year:"numeric", month:"2-digit", day:"2-digit"
+  }).format(new Date());
+}
+
 async function showCustomerDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
@@ -46,10 +52,9 @@ async function showCustomerDashboard(profile) {
   const form = document.getElementById("customerRideForm");
   const dateInput = document.getElementById("customerRideDate");
   if (dateInput) {
-    const today = new Date();
-    const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    dateInput.min = localToday;
-    dateInput.value = localToday;
+    const today = yesbossCustomerDubaiToday();
+    dateInput.min = today;
+    dateInput.value = today;
   }
   const timeInput = document.getElementById("customerRideTime");
   if (timeInput) timeInput.value = "09:00";
@@ -80,14 +85,26 @@ async function submitCustomerRideRequest(event) {
     vehicle_type: document.getElementById("customerRideVehicle").value,
     notes: combinedNotes || null
   };
-  if (!payload.customer_name || !payload.customer_phone || !payload.pickup_location || !payload.dropoff_location || !payload.booking_date || !payload.pickup_time) {
-    message.textContent = "Please complete all required fields.";
+  if (payload.customer_name.length < 2 || payload.customer_name.length > 100 ||
+      payload.customer_phone.length < 5 || payload.customer_phone.length > 30 ||
+      payload.pickup_location.length < 2 || payload.pickup_location.length > 300 ||
+      payload.dropoff_location.length < 2 || payload.dropoff_location.length > 300 ||
+      !payload.booking_date || !payload.pickup_time) {
+    message.textContent = "Please complete all required fields with valid lengths.";
     return;
   }
-  const now = new Date();
-  const localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  if (payload.booking_date < localToday) {
-    message.textContent = "Please select today or a future date.";
+  if (!Number.isInteger(payload.passenger_count) || payload.passenger_count < 1 || payload.passenger_count > 20) {
+    message.textContent = "Passenger count must be a whole number from 1 to 20.";
+    return;
+  }
+  if (!["Sedan","SUV","Van"].includes(payload.vehicle_type)) {
+    message.textContent = "Choose a valid vehicle class.";
+    return;
+  }
+  const dubaiToday = yesbossCustomerDubaiToday();
+  const requestedPickup = new Date(payload.booking_date + "T" + payload.pickup_time + ":00+04:00");
+  if (payload.booking_date < dubaiToday || !Number.isFinite(requestedPickup.getTime()) || requestedPickup.getTime() <= Date.now()) {
+    message.textContent = "Choose a future pickup date and time in Dubai.";
     return;
   }
   button.disabled = true;
@@ -97,12 +114,17 @@ async function submitCustomerRideRequest(event) {
   button.disabled = false;
   button.textContent = "SEND RIDE REQUEST";
   if (error) {
-    message.textContent = "Could not send request: " + error.message;
+    message.textContent = error.code === "23505"
+      ? "You already have an active request for this same journey and time. Check My Ride Requests."
+      : "Could not send request: " + error.message;
     return;
   }
   message.textContent = "Your ride request was sent to YESBOSS. The office will contact you.";
   document.getElementById("customerRideForm").reset();
   document.getElementById("customerRideName").value = currentProfile?.full_name || payload.customer_name;
+  document.getElementById("customerRideDate").min = yesbossCustomerDubaiToday();
+  document.getElementById("customerRideDate").value = yesbossCustomerDubaiToday();
+  document.getElementById("customerRideTime").value = "09:00";
   await loadMyCustomerRequests();
 }
 
@@ -246,11 +268,13 @@ async function loadCustomerCRM() {
   document.getElementById("crmArchivedCount").textContent = archived;
   const ids = yesbossCRMCustomers.map(x => x.id);
   let bookingRows = [];
+  let bookingLoadError = "";
   if(ids.length) {
     const {data:bookings,error:bookingError} = await db.from("bookings")
       .select("id,customer_id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location,guest_name,guest_phone")
       .in("customer_id",ids).order("booking_date",{ascending:false}).limit(3000);
-    if(!bookingError) bookingRows = bookings || [];
+    if(bookingError) bookingLoadError = bookingError.message;
+    else bookingRows = bookings || [];
   }
   const counts = {};
   const latest = {};
@@ -277,7 +301,9 @@ async function loadCustomerCRM() {
   rows.querySelectorAll("[data-crm-edit]").forEach(b => b.addEventListener("click",() => editCRMCustomer(b.dataset.crmEdit)));
   rows.querySelectorAll("[data-crm-history]").forEach(b => b.addEventListener("click",() => showCRMCustomerHistory(b.dataset.crmHistory)));
   rows.querySelectorAll("[data-crm-archive]").forEach(b => b.addEventListener("click",() => toggleCRMCustomerArchive(b.dataset.crmArchive)));
-  message.textContent = visible.length + " customer record(s) shown. " + (bookingRows.length ? bookingRows.length + " linked booking(s) found." : "New bookings can be linked to customer profiles.");
+  message.textContent = visible.length + " customer record(s) shown. " +
+    (bookingLoadError ? "Booking history could not be loaded: " + bookingLoadError :
+      bookingRows.length ? bookingRows.length + " linked booking(s) found." : "No linked bookings found yet.");
 }
 
 async function saveCRMCustomer(event) {
@@ -311,14 +337,23 @@ async function saveCRMCustomer(event) {
     button.textContent = id ? "UPDATE CUSTOMER" : "SAVE CUSTOMER";
     return;
   }
-  // Link legacy bookings only on an exact phone match; never guess between similar contacts.
+  let saveNotice = "Customer profile saved.";
+  // Link legacy bookings only when this phone belongs to one CRM profile.
   if(!id) {
-    await db.from("bookings").update({customer_id:result.data.id}).eq("guest_phone",payload.phone).is("customer_id",null);
+    const normalizedPhone = payload.phone.replace(/\D/g,"");
+    const sharedPhone = yesbossCRMCustomers.filter(c => String(c.phone||"").replace(/\D/g,"") === normalizedPhone).length > 0;
+    if(sharedPhone) {
+      saveNotice += " This phone is already used by another customer profile, so legacy bookings were not auto-linked.";
+    } else {
+      const {error:linkError} = await db.from("bookings").update({customer_id:result.data.id})
+        .eq("guest_phone",payload.phone).is("customer_id",null);
+      if(linkError) saveNotice += " Legacy booking links need office review: " + linkError.message;
+    }
   }
   resetCustomerCRMForm();
   button.disabled = false;
-  message.textContent = "Customer profile saved.";
   await loadCustomerCRM();
+  message.textContent = saveNotice;
 }
 
 async function toggleCRMCustomerArchive(id) {
@@ -337,13 +372,23 @@ async function showCRMCustomerHistory(id) {
   if(!customer || !panel) return;
   panel.style.display = "block";
   panel.innerHTML = '<h3>'+escapeText(customer.full_name)+' — Booking History</h3><p class="muted">Loading history...</p>';
-  const [linked,phone,name] = await Promise.all([
-    db.from("bookings").select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location").eq("customer_id",id).order("booking_date",{ascending:false}).limit(100),
-    db.from("bookings").select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location").eq("guest_phone",customer.phone).order("booking_date",{ascending:false}).limit(100),
-    db.from("bookings").select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location").eq("guest_name",customer.full_name).order("booking_date",{ascending:false}).limit(100)
-  ]);
+  const linked = await db.from("bookings")
+    .select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location")
+    .eq("customer_id",id).order("booking_date",{ascending:false}).limit(100);
+  const normalizedPhone = String(customer.phone||"").replace(/\D/g,"");
+  const samePhoneProfiles = yesbossCRMCustomers.filter(c => String(c.phone||"").replace(/\D/g,"") === normalizedPhone);
+  let phone = {data:[],error:null};
+  if(normalizedPhone && samePhoneProfiles.length === 1) {
+    phone = await db.from("bookings")
+      .select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location")
+      .eq("guest_phone",customer.phone).order("booking_date",{ascending:false}).limit(100);
+  }
+  if(linked.error || phone.error) {
+    panel.innerHTML = '<h3>Booking history unavailable</h3><p>'+escapeText(linked.error?.message||phone.error?.message)+'</p>';
+    return;
+  }
   const map = new Map();
-  [linked,phone,name].forEach(r => (r.data || []).forEach(b => map.set(b.id,b)));
+  [linked,phone].forEach(r => (r.data || []).forEach(b => map.set(b.id,b)));
   const items = [...map.values()].sort((a,b) => String(b.booking_date).localeCompare(String(a.booking_date)));
   panel.innerHTML = '<div class="topline"><h3>'+escapeText(customer.full_name)+' — Booking History</h3><button class="secondary" type="button" onclick="document.getElementById(\'crmHistoryPanel\').style.display=\'none\'">CLOSE</button></div>' +
     (items.length ? '<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Date / Time</th><th>Journey</th><th>Status</th></tr></thead><tbody>'+items.map(b => '<tr><td>'+escapeText(b.booking_reference || "—")+'</td><td>'+escapeText(b.booking_date)+' '+escapeText(String(b.pickup_time || "").slice(0,5))+'</td><td>'+escapeText(b.pickup_location)+' → '+escapeText(b.dropoff_location)+'</td><td>'+escapeText(String(b.status).toUpperCase())+'</td></tr>').join("")+'</tbody></table></div>' : '<p class="muted">No booking history matched this customer yet.</p>');
@@ -377,7 +422,7 @@ async function loadCRMBookingCustomerOptions() {
   const previous = select.value;
   select.innerHTML = '<option value="">New / Walk-in Customer</option><option value="" disabled>Loading customers...</option>';
   const {data,error} = await db.from("customers")
-    .select("id,full_name,phone").eq("status","active").order("full_name").limit(500);
+    .select("id,full_name,phone").eq("status","active").order("full_name").limit(1000);
   if(error) {
     select.innerHTML = '<option value="">New / Walk-in Customer</option>';
     showYesbossToast("Customer CRM list unavailable: " + error.message);
