@@ -12,12 +12,17 @@ on:
       - "scripts/**"
       - ".github/workflows/yesboss-ios-validation.yml"
 
+concurrency:
+  group: yesboss-ios-simulator-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
   ios-simulator:
     runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - name: Checkout YESBOSS
         uses: actions/checkout@v5
