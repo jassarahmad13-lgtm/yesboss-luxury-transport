@@ -781,8 +781,12 @@ async function saveStaffAttendance(){
   msg.textContent="Staff attendance saved.";
   await loadOfficeStaff();
 }
+let yesbossStaffPayrollRows = [];
 function staffPayrollAmounts(){
-  const val=id=>Math.max(0,Number(document.getElementById(id)?.value||0));
+  const val=id=>{
+    const parsed=Number(document.getElementById(id)?.value||0);
+    return Number.isFinite(parsed)&&parsed>=0?Math.round(parsed*100)/100:0;
+  };
   const net=Math.round((val("staffPayrollBasic")+val("staffPayrollBonus")-val("staffPayrollDeductions")-val("staffPayrollAdvances"))*100)/100;
   const paid=val("staffPayrollPaid");
   const el=document.getElementById("staffPayrollNet");if(el)el.textContent=net.toFixed(2);
@@ -806,10 +810,26 @@ async function loadStaffPayrollRows(){
   if(!isYesbossOffice()||String(currentProfile?.role||"").toLowerCase()==="staff")return;
   const month=document.getElementById("staffPayrollMonth")?.value,target=document.getElementById("staffPayrollRows");
   if(!month||!target)return;
-  const {data,error}=await db.from("staff_payroll").select("staff_id,pay_period,net_payable,amount_paid").eq("pay_period",month+"-01").order("updated_at",{ascending:false});
+  const {data,error}=await db.from("staff_payroll").select("staff_id,pay_period,basic_salary,bonus,deductions,advances,net_payable,amount_paid,notes").eq("pay_period",month+"-01").order("staff_id",{ascending:true});
   if(error){target.innerHTML='<tr><td colspan="5">'+escapeText(error.message)+'</td></tr>';return;}
+  yesbossStaffPayrollRows=data||[];
   const map=new Map(yesbossOfficeStaff.map(s=>[s.id,s]));
-  target.innerHTML=(data||[]).length?data.map(x=>'<tr><td>'+escapeText(map.get(x.staff_id)?.full_name||"Staff")+'</td><td>'+escapeText(x.pay_period)+'</td><td>'+Number(x.net_payable).toFixed(2)+'</td><td>'+Number(x.amount_paid).toFixed(2)+'</td><td>'+Math.max(0,Number(x.net_payable)-Number(x.amount_paid)).toFixed(2)+'</td></tr>').join(""):'<tr><td colspan="5">No staff payroll for this month.</td></tr>';
+  target.innerHTML=yesbossStaffPayrollRows.length?yesbossStaffPayrollRows.map(x=>{
+    const net=Number(x.net_payable||0),paid=Number(x.amount_paid||0),balance=Math.max(0,net-paid);
+    return '<tr><td>'+escapeText(map.get(x.staff_id)?.full_name||"Staff")+'</td><td>'+escapeText(x.pay_period)+'</td><td>'+net.toFixed(2)+'</td><td>'+paid.toFixed(2)+'</td><td>'+balance.toFixed(2)+'</td></tr>';
+  }).join(""):'<tr><td colspan="5">No staff payroll for this month.</td></tr>';
+}
+function exportStaffPayroll(){
+  if(!isYesbossOffice()||String(currentProfile?.role||"").toLowerCase()==="staff")return;
+  const month=document.getElementById("staffPayrollMonth")?.value;
+  if(!month){alert("Choose a staff salary month.");return;}
+  const map=new Map(yesbossOfficeStaff.map(s=>[s.id,s]));
+  const columns=["Month","Staff Member","Basic Salary AED","Bonus AED","Deductions AED","Advances AED","Net Payable AED","Paid AED","Balance AED","Status","Notes"];
+  const rows=yesbossStaffPayrollRows.map(x=>{
+    const net=Number(x.net_payable||0),paid=Number(x.amount_paid||0),balance=Math.max(0,net-paid);
+    return [month,map.get(x.staff_id)?.full_name||"Staff",x.basic_salary,x.bonus,x.deductions,x.advances,net,paid,balance,paid<=0?"Pending":balance<=0?"Paid":"Part Paid",x.notes||""];
+  });
+  yesbossExportExcel("YESBOSS-Staff-Salary-"+month+".xlsx","Staff Payroll",columns,rows);
 }
 
 
