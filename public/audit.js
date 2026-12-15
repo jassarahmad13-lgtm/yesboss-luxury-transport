@@ -42,7 +42,7 @@
     overview.insertAdjacentElement("afterend", card);
 
     const actions = document.querySelector(".dashboard-actions");
-    if (actions && !document.getElementById("ybAuditOpen")) {
+    if (isAdmin() && actions && !document.getElementById("ybAuditOpen")) {
       const button = document.createElement("button");
       button.type = "button";
       button.id = "ybAuditOpen";
@@ -180,7 +180,6 @@
     if (install()) return;
     const observer = new MutationObserver(() => { if (install()) observer.disconnect(); });
     observer.observe(document.body, {childList:true,subtree:true});
-    setTimeout(() => observer.disconnect(), 30000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, {once:true});
   else boot();
