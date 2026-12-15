@@ -44,5 +44,6 @@ const crossMidnight = [
 assert.equal(timeConflict(crossMidnight,"driver-1","vehicle-9","target",60),true,"Previous-day trips within 60 minutes must block assignment.");
 assert.equal(timeConflict(crossMidnight,"driver-2","vehicle-9","target",60),false,"A trip exactly 60 minutes away must not be blocked by a strict less-than gap.");
 assert.match(dispatch,/gte\("booking_date",dateOnly\(previousDay\)\)\.lte\("booking_date",dateOnly\(nextDay\)\)/,"Manual dispatch must load bookings from adjacent days to detect midnight conflicts.");
+assert.match(dispatch,/dayBookings\.filter\(b=>b\.booking_date===booking\.booking_date && b\.assigned_driver===driver\.id\)/,"Daily workload fairness must count only the target booking date.");
 assert.match(dispatch,/complianceBlocked\.slice\(0,3\).*x\.reasons\.join\(" \+ "\)/,"Compliance alerts must not label missing documents as expired.");
 
