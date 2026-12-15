@@ -61,8 +61,9 @@
     });
     document.getElementById("ybAuditTable").innerHTML += [
       "booking_events","bookings","customer_booking_requests","customers","driver_attendance","driver_leave_requests",
-      "driver_payroll","driver_shifts","expenses","fuel_logs","invoices","maintenance_records",
-      "platform_trip_transactions","salik_transactions","staff_attendance","staff_payroll","vehicles","whatsapp_inbox"
+      "driver_payroll","driver_shifts","driver_device_access","expenses","finance_transactions","fuel_logs","fuel_transactions",
+      "invoices","maintenance_records","office_access_requests","platform_trip_transactions","profiles","salik_transactions",
+      "staff_attendance","staff_payroll","vehicles","whatsapp_inbox"
     ].map(name => '<option value="' + name + '">' + name.replace(/_/g," ") + '</option>').join("");
     return true;
   }
@@ -84,12 +85,39 @@
     load();
   }
 
+  function maskPhone(value) {
+    const digits = String(value ?? "").replace(/\D/g,"");
+    return digits ? "•••• " + digits.slice(-4) : "[REDACTED]";
+  }
+
+  function maskEmail(value) {
+    const parts = String(value ?? "").split("@");
+    if (parts.length !== 2) return "[REDACTED]";
+    return (parts[0].slice(0,1) || "*") + "***@" + parts[1];
+  }
+
+  function redactAuditObject(value, key = "") {
+    if (value == null) return value;
+    if (/(password|secret|token|api.?key|authorization|device.?id|private.?key|refresh.?token|access.?token)/i.test(key)) return "[REDACTED]";
+    if (/(phone|mobile|guest_phone)/i.test(key)) return maskPhone(value);
+    if (/(email)/i.test(key)) return maskEmail(value);
+    if (Array.isArray(value)) return value.map(item => redactAuditObject(item,key));
+    if (typeof value === "object") {
+      const output = {};
+      Object.keys(value).forEach(childKey => { output[childKey] = redactAuditObject(value[childKey],childKey); });
+      return output;
+    }
+    return value;
+  }
+
   function jsonSummary(value) {
     if (value == null) return "—";
     try {
-      const raw = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+      const raw = typeof value === "string"
+        ? value
+        : JSON.stringify(redactAuditObject(value), null, 2);
       return raw.length > 12000 ? raw.slice(0,12000) + "\n… truncated for display" : raw;
-    } catch (_) { return String(value); }
+    } catch (_) { return "[Unable to render audit details]"; }
   }
 
   async function load() {
