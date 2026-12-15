@@ -49,13 +49,17 @@ assert.deepEqual(complianceHelper({
 "Expired insurance must block automatic dispatch.");
 assert.deepEqual(complianceHelper({
   registration_expiry:null, insurance_expiry:null
-},"2026-12-15"), {eligible:true,expired:[],missing:["Registration","Insurance"]},
-"Missing expiry dates are reported but do not falsely count as expired.");
+},"2026-12-15"), {eligible:false,expired:[],missing:["Registration","Insurance"]},
+"Missing expiry dates must block automatic dispatch until verified.");
+assert.deepEqual(complianceHelper({
+  registration_expiry:"not-a-date", insurance_expiry:"2027-01-01"
+},"2026-12-15"), {eligible:false,expired:[],missing:["Registration date invalid"]},
+"Invalid document dates must block automatic dispatch.");
 const dispatchStart = source.indexOf("async function suggestAndAssignDriver(");
 const dispatchEnd = source.indexOf("async function ", dispatchStart + 20);
 const dispatch = source.slice(dispatchStart, dispatchEnd);
 assert.match(dispatch,/registration_expiry,insurance_expiry/,"Smart dispatch must load vehicle document expiry dates.");
 assert.match(dispatch,/yesbossVehicleCompliance\(vehicle\)/,"Smart dispatch must enforce vehicle document compliance.");
-assert.match(dispatch,/Automatic dispatch blocked: vehicle document\(s\) expired/,"Dispatch must explain compliance blocks.");
+assert.match(dispatch,/Automatic dispatch blocked: vehicle documents are incomplete or expired/,"Dispatch must explain missing or expired compliance documents.");
 
 console.log("YESBOSS fleet register, compliance timezone, Excel export and dispatch compliance tests passed.");
