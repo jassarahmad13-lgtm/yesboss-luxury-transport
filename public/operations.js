@@ -213,7 +213,7 @@
         const r=x.record;const v=r.vehicles||{};
         const label=x.due.status==="overdue"?"OVERDUE":x.due.status==="due_soon"?"DUE SOON":x.due.status==="missing_odometer"?"MISSING ODOMETER":"CHECK DATE";
         const kmText=x.due.nextKm===null?"":(x.due.currentKm===undefined?" · Current KM not recorded":" · "+Math.max(0,x.due.nextKm-x.due.currentKm).toLocaleString()+" km remaining");
-        return "<tr><td>"+esc(v.make_model||"Vehicle")+"</td><td>"+esc(v.plate_number||"—")+"</td><td>"+esc(r.service_type||"Service")+"</td><td>"+esc(r.service_date||"—")+"</td><td>"+esc(r.next_service_date||"—")+(x.due.nextKm===null?"":" · "+x.due.nextKm.toLocaleString()+" km")+"</td><td class=\\"status\\">"+label+(x.due.days===null?"":" · "+Math.abs(x.due.days)+" days")+kmText+"</td></tr>";
+        return "<tr><td>"+esc(v.make_model||"Vehicle")+"</td><td>"+esc(v.plate_number||"—")+"</td><td>"+esc(r.service_type||"Service")+"</td><td>"+esc(r.service_date||"—")+"</td><td>"+esc(r.next_service_date||"—")+(x.due.nextKm===null?"":" · "+x.due.nextKm.toLocaleString()+" km")+"</td><td class=\"status\">"+label+(x.due.days===null?"":" · "+Math.abs(x.due.days)+" days")+kmText+"</td></tr>";
       }).join(""):'<tr><td colspan="6">No vehicle services due by date or odometer.</td></tr>';
       lastSnapshot={risks,bookings,drivers,vehicles,due,maintenanceDue,generatedAt:new Date().toISOString()};
       message.textContent="Analysis complete · "+bookings.length+" bookings checked · refreshed "+new Date().toLocaleTimeString()+". Conflicts are flagged using a 90-minute planning buffer; verify real journey duration before changing assignments.";
