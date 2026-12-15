@@ -19,5 +19,5 @@ for (const token of ["loadFinanceReports","Receivables Ageing","VAT on invoices"
 assert.ok(finance.includes("loadFinanceReports(start,end)"), "Ledger must refresh reports for the selected period.");
 assert.ok(index.includes("/finance-reports.js"), "Finance reports module must be loaded.");
 assert.ok(sw.includes('"/finance-reports.js"'), "Finance reports module must be cached for offline use.");
-assert.ok(sw.includes("yesboss-shell-v69-final-fleet-hr-cache"), "Updated app shell must invalidate the previous cache after asset changes.");
+assert.ok(sw.includes("yesboss-shell-v70-overnight-attendance"), "Updated app shell must invalidate the previous cache after asset changes.");
 console.log("Finance & Accounts report checks passed.");
