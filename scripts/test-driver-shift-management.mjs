@@ -59,7 +59,7 @@ assert.equal(expiryHelper("2026-12-15","2026-12-15"),"Expires today","Documents 
 assert.equal(expiryHelper("2027-01-14","2026-12-15"),"Expires in 30 day(s)","Documents expiring within 30 days must be highlighted.");
 assert.equal(expiryHelper("2027-02-15","2026-12-15"),"Valid · 62 day(s) left","Future valid documents must show remaining days.");
 assert.equal(expiryHelper("2026-02-31","2026-12-15"),"Invalid date","Impossible expiry dates must not be treated as valid.");
-assert.match(app,/Document Expiry Alerts[\\s\\S]*driverDocumentExpiryStatus\\(date\\)/,"Admin driver profiles must display expiry alerts for passport, Emirates ID, licence and visa.");
+assert.ok(app.includes("Document Expiry Alerts")&&app.includes("driverDocumentExpiryStatus(date)"),"Admin driver profiles must display expiry alerts for passport, Emirates ID, licence and visa.");
 const attendanceStartSave = app.indexOf("async function saveDriverAttendance()");
 const attendanceEndSave = app.indexOf("async function loadLeaveRequests()", attendanceStartSave);
 const attendanceSave = app.slice(attendanceStartSave, attendanceEndSave);
