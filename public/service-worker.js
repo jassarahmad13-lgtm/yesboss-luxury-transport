@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v78-driver-profile-history";
+const CACHE_NAME = "yesboss-shell-v79-searchable-fleet-directory";
 const APP_SHELL = [
   "/",
   "/index.html",
