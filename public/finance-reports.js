@@ -17,6 +17,29 @@ function yesbossReportDaysBetween(a,b){
   const end=new Date(String(b).slice(0,10)+"T00:00:00Z");
   return Math.floor((end-start)/86400000);
 }
+/* Finance report pagination: stable keys + an explicit cap, never silently accept API truncation. */
+async function yesbossFetchFinanceReportPages(buildPage, maxRows = 20000, pageSize = 1000) {
+  const rows = [];
+  for (let offset = 0; offset < maxRows; offset += pageSize) {
+    const { data, error } = await buildPage(offset, Math.min(offset + pageSize - 1, maxRows - 1));
+    if (error) return { data: null, error, truncated: false };
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < Math.min(pageSize, maxRows - offset)) return { data: rows, error: null, truncated: false };
+  }
+  const probe = await buildPage(maxRows, maxRows);
+  if (probe.error) return { data: null, error: probe.error, truncated: false };
+  return { data: rows, error: null, truncated: Boolean((probe.data || []).length) };
+}
+function yesbossReportNumber(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  const raw = String(value ?? "").trim().replace(/[\s,\u00a0]/g, "").replace(/^(AED|د\.إ)/i, "");
+  if (!raw) return 0;
+  const negative = raw.startsWith("(") && raw.endsWith(")");
+  const parsed = Number(negative ? raw.slice(1,-1) : raw);
+  return Number.isFinite(parsed) ? (negative ? -Math.abs(parsed) : parsed) : 0;
+}
+
 async function loadFinanceReports(start,end){
   if(typeof isYesbossInvoiceManager!=="function"||!isYesbossInvoiceManager())return;
   const ledger=document.getElementById("ledgerRows");
@@ -35,17 +58,18 @@ async function loadFinanceReports(start,end){
   const payrollEnd=yesbossReportMonthEnd(end);
   if(!payrollEnd){panel.innerHTML='<h3>Finance & Accounts Reports</h3><p class="message">Invalid payroll reporting month.</p>';return;}
   const [invoices,driverPayroll,staffPayroll,transactions,expenses]=await Promise.all([
-    db.from("invoices").select("invoice_number,invoice_date,due_date,status,subtotal,vat_rate,vat_amount,total_amount,currency").gte("invoice_date",start).lte("invoice_date",end).limit(2000),
-    db.from("driver_payroll").select("pay_period,net_payable,amount_paid").gte("pay_period",payrollStart).lte("pay_period",payrollEnd).limit(2000),
-    db.from("staff_payroll").select("pay_period,net_payable,amount_paid").gte("pay_period",payrollStart).lte("pay_period",payrollEnd).limit(2000),
-    db.from("finance_transactions").select("transaction_date,transaction_type,amount").gte("transaction_date",start).lte("transaction_date",end).limit(5000),
-    db.from("expenses").select("expense_date,category,amount").gte("expense_date",start).lte("expense_date",end).limit(5000)
+    yesbossFetchFinanceReportPages((from,to)=>db.from("invoices").select("invoice_number,invoice_date,due_date,status,subtotal,vat_rate,vat_amount,total_amount,currency").gte("invoice_date",start).lte("invoice_date",end).order("invoice_date").order("invoice_number").range(from,to)),
+    yesbossFetchFinanceReportPages((from,to)=>db.from("driver_payroll").select("driver_id,pay_period,net_payable,amount_paid").gte("pay_period",payrollStart).lte("pay_period",payrollEnd).order("pay_period").order("driver_id").range(from,to)),
+    yesbossFetchFinanceReportPages((from,to)=>db.from("staff_payroll").select("staff_id,pay_period,net_payable,amount_paid").gte("pay_period",payrollStart).lte("pay_period",payrollEnd).order("pay_period").order("staff_id").range(from,to)),
+    yesbossFetchFinanceReportPages((from,to)=>db.from("finance_transactions").select("id,transaction_date,transaction_type,amount").gte("transaction_date",start).lte("transaction_date",end).order("transaction_date").order("id").range(from,to)),
+    yesbossFetchFinanceReportPages((from,to)=>db.from("expenses").select("id,expense_date,category,amount").gte("expense_date",start).lte("expense_date",end).order("expense_date").order("id").range(from,to))
   ]);
   const failures=[invoices,driverPayroll,staffPayroll,transactions,expenses].filter(x=>x.error);
   if(failures.length){
     panel.innerHTML='<h3>Finance & Accounts Reports</h3><p class="message">Report could not load all sources: '+escapeText(failures.map(x=>x.error.message).join(" · "))+'</p>';
     return;
   }
+  const truncatedSources=[invoices,driverPayroll,staffPayroll,transactions,expenses].filter(x=>x.truncated);
   const allInvoices=invoices.data||[];
   const inv=allInvoices.filter(x=>!x.currency||["AED","UAE DIRHAM","DIRHAM","DHS","د.إ"].includes(String(x.currency).trim().toUpperCase()));
   const excludedCurrency=allInvoices.length-inv.length;
@@ -63,8 +87,8 @@ async function loadFinanceReports(start,end){
   const staffDue=sp.reduce((n,x)=>n+Math.max(0,Number(x.net_payable||0)-Number(x.amount_paid||0)),0);
   const driverPaid=dp.reduce((n,x)=>n+Number(x.amount_paid||0),0);
   const staffPaid=sp.reduce((n,x)=>n+Number(x.amount_paid||0),0);
-  const cashIncome=Number(document.getElementById("ledgerIncome")?.textContent||0);
-  const cashOut=Number(document.getElementById("ledgerOutgoing")?.textContent||0);
+  const cashIncome=yesbossReportNumber(document.getElementById("ledgerIncome")?.textContent);
+  const cashOut=yesbossReportNumber(document.getElementById("ledgerOutgoing")?.textContent);
   const netCash=cashIncome-cashOut;
   const aged=[0,0,0,0];
   for(const x of openInv){
@@ -92,7 +116,10 @@ async function loadFinanceReports(start,end){
     ["Staff payroll outstanding",yesbossReportMoney(staffDue)],
     ["Ledger cash income",yesbossReportMoney(cashIncome)],
     ["Ledger cash outflow",yesbossReportMoney(cashOut)],
-    ["Net ledger cash movement",yesbossReportMoney(netCash)]
+    ["Net ledger cash movement",yesbossReportMoney(netCash)],
+    ["Recorded finance-entry income",yesbossReportMoney((transactions.data||[]).filter(x=>x.transaction_type==="income").reduce((n,x)=>n+Number(x.amount||0),0))],
+    ["Recorded finance-entry outflow",yesbossReportMoney((transactions.data||[]).filter(x=>["bill","driver_payout","other","expense"].includes(x.transaction_type)).reduce((n,x)=>n+Number(x.amount||0),0))],
+    ["Recorded finance-entry refunds",yesbossReportMoney((transactions.data||[]).filter(x=>x.transaction_type==="refund").reduce((n,x)=>n+Number(x.amount||0),0))]
   ];
   panel.innerHTML='<div class="topline"><div><h3>Finance & Accounts Reports</h3><p class="muted">Period: '+escapeText(start)+' to '+escapeText(end)+' · AED</p></div><button type="button" class="secondary" id="financeReportsExport">EXPORT REPORT</button></div>'+
     '<div class="stats">'+
@@ -104,7 +131,8 @@ async function loadFinanceReports(start,end){
     '<div><h4>Receivables Ageing</h4><div class="table-wrap"><table><thead><tr><th>Due age</th><th>Amount AED</th></tr></thead><tbody>'+
     ['0–30 days','31–60 days','61–90 days','Over 90 days'].map((x,i)=>'<tr><td>'+x+'</td><td>'+yesbossReportMoney(aged[i])+'</td></tr>').join("")+
     '</tbody></table></div><h4>Expense by Category</h4><div class="table-wrap"><table><thead><tr><th>Category</th><th>Amount AED</th></tr></thead><tbody>'+ (expenseRows||'<tr><td colspan="2">No expenses.</td></tr>')+'</tbody></table></div></div></div>'+
-    '<p class="muted">Management report only. VAT figures are invoice summaries, not an FTA return or tax advice. Paid invoice receipts appear in ledger cash income; invoice totals and receivables are also shown separately for reconciliation. Payroll remains separate from cash ledger totals. Non-AED invoices are excluded from AED totals. Ageing includes overdue invoices only; future-due invoices are not overdue.</p>';
+    '<p class="muted">Management report only. VAT figures are invoice summaries, not an FTA return or tax advice. Paid invoice receipts appear in ledger cash income; invoice totals and receivables are also shown separately for reconciliation. Payroll remains separate from cash ledger totals. Non-AED invoices are excluded from AED totals. Ageing includes overdue invoices only; future-due invoices are not overdue.'+
+    (truncatedSources.length ? ' Warning: one or more report sources exceeded 20,000 rows. Narrow the date range; figures may be incomplete.' : '')+'</p>';
   document.getElementById("financeReportsExport")?.addEventListener("click",()=>{
     const rows=reportRows.map(x=>[x[0],Number(String(x[1]).replace(/,/g,""))]);
     rows.push(["Receivables ageing 0-30",aged[0]],["Receivables ageing 31-60",aged[1]],["Receivables ageing 61-90",aged[2]],["Receivables ageing over 90",aged[3]]);
