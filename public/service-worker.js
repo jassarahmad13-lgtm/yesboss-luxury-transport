@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v101-native-background-gps";
-// v101 adds native Android background GPS with a persistent trip notification and keeps browser geolocation as a fallback.
+const CACHE_NAME = "yesboss-shell-v102-stage8-business-analytics";
+// v102 adds expanded business analytics, scalable paginated reports and daily booking trends.
 const APP_SHELL = [
   "/",
   "/index.html",
