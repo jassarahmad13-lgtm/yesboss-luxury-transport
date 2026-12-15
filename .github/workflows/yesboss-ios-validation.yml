@@ -1,0 +1,56 @@
+name: YESBOSS iOS Simulator Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/bulk-booking-dispatch
+    paths:
+      - "public/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "scripts/**"
+      - ".github/workflows/yesboss-ios-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    steps:
+      - name: Checkout YESBOSS
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install app dependencies
+        run: npm install
+      - name: Run full application checks
+        run: npm run web:check
+      - name: Create and synchronize iOS app
+        run: |
+          npx cap add ios
+          npx cap sync ios
+      - name: Configure iOS privacy and background location declarations
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          p = Path('ios/App/App/Info.plist')
+          data = plistlib.loads(p.read_bytes())
+          data['NSLocationWhenInUseUsageDescription'] = 'YESBOSS uses your location to show your assigned pickup and trip progress while you are working.'
+          data['NSLocationAlwaysAndWhenInUseUsageDescription'] = 'YESBOSS uses background location only during an active assigned trip to share driver progress with the office.'
+          data['UIBackgroundModes'] = sorted(set(data.get('UIBackgroundModes', [])) | {'location', 'remote-notification'})
+          p.write_bytes(plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False))
+          print('iOS privacy descriptions and background capabilities configured.')
+          PY
+      - name: Build iOS Simulator app without signing
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
