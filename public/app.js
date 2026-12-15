@@ -2276,7 +2276,7 @@ async function importBulkBookings() {
   button.disabled = true; button.textContent = "IMPORTING...";
   message.textContent = "Importing bookings and assigning available drivers...";
   try {
-    const { data, error } = await db.rpc("yesboss_bulk_create_bookings_v2", {p_bookings:payload,p_auto_assign:autoAssign});
+    const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:payload,p_auto_assign:autoAssign});
     if (error) throw error;
     const assigned = (data || []).filter(x => x.status === "assigned").length;
     const pending = (data || []).filter(x => x.status === "pending").length;
