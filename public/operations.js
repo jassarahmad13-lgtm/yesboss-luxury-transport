@@ -12,9 +12,25 @@
     : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
   function localDate(offsetDays = 0) {
-    const d = new Date();
-    d.setDate(d.getDate() + offsetDays);
-    return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const base = values.year + "-" + values.month + "-" + values.day;
+    return new Date(Date.parse(base + "T00:00:00Z") + offsetDays * 86400000).toISOString().slice(0,10);
+  }
+
+  function yesbossMaintenanceDue(nextServiceDate, today) {
+    const due = String(nextServiceDate || "").trim();
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)) return {status:"invalid",days:null};
+    const dueMs = Date.parse(due + "T00:00:00Z");
+    const todayMs = Date.parse(String(today || "") + "T00:00:00Z");
+    if (!Number.isFinite(dueMs) || !Number.isFinite(todayMs) ||
+        new Date(dueMs).toISOString().slice(0,10) !== due) return {status:"invalid",days:null};
+    const days = Math.round((dueMs - todayMs) / 86400000);
+    if (days < 0) return {status:"overdue",days};
+    if (days <= 30) return {status:"due_soon",days};
+    return {status:"ok",days};
   }
 
   function install() {
@@ -44,6 +60,9 @@
       <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Upcoming Trips</th><th>Active Trips</th></tr></thead><tbody id="ybOpsDriverRows"><tr><td colspan="3">Loading...</td></tr></tbody></table></div>
       <h3>Fleet Compliance Watch</h3>
       <div class="table-wrap"><table><thead><tr><th>Vehicle</th><th>Plate</th><th>Registration</th><th>Insurance</th><th>Alert</th></tr></thead><tbody id="ybOpsFleetRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+      <div class="stats"><div class="stat"><span>Vehicle Services Due · 30d</span><strong id="ybOpsMaintenanceDue">—</strong></div></div>
+      <h3>Maintenance & Service Due Queue</h3>
+      <div class="table-wrap"><table><thead><tr><th>Vehicle</th><th>Plate</th><th>Service</th><th>Last Service</th><th>Next Due</th><th>Status</th></tr></thead><tbody id="ybOpsMaintenanceRows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
       <p class="message" id="ybOpsMessage">Operational analysis has not started.</p>
       <div class="quick-nav"><button type="button" class="secondary" id="ybOpsBack">BACK TO DASHBOARD</button><button type="button" id="ybOpsExport">EXPORT RISK REPORT · CSV</button></div>
     `;
@@ -102,16 +121,18 @@
       const yesterday = localDate(-1);
       const horizon = localDate(30);
       const week = localDate(7);
-      const [bookingResult, driverResult, vehicleResult] = await Promise.all([
+      const [bookingResult, driverResult, vehicleResult, maintenanceResult] = await Promise.all([
         db.from("bookings").select("id,booking_reference,guest_name,customer_name,booking_date,pickup_time,assigned_driver,assigned_vehicle_id,required_vehicle_type,status").gte("booking_date", yesterday).lte("booking_date", horizon).order("booking_date",{ascending:true}).order("pickup_time",{ascending:true}).limit(1500),
         db.from("profiles").select("id,full_name,driver_id,is_active,role").eq("role","driver").eq("is_active",true),
-        db.from("vehicles").select("id,make_model,plate_number,vehicle_type,color,status,registration_expiry,insurance_expiry,driver_id").eq("status","active")
+        db.from("vehicles").select("id,make_model,plate_number,vehicle_type,color,status,registration_expiry,insurance_expiry,driver_id").eq("status","active"),
+        db.from("maintenance_records").select("id,service_date,service_type,next_service_date,vehicles(make_model,plate_number)").not("next_service_date","is",null).order("next_service_date",{ascending:true}).limit(300)
       ]);
-      const errors = [bookingResult.error,driverResult.error,vehicleResult.error].filter(Boolean);
+      const errors = [bookingResult.error,driverResult.error,vehicleResult.error,maintenanceResult.error].filter(Boolean);
       if (errors.length) throw new Error(errors.map(e=>e.message).join(" · "));
       const bookings = bookingResult.data || [];
       const drivers = driverResult.data || [];
       const vehicles = vehicleResult.data || [];
+      const maintenance = maintenanceResult.data || [];
       const profileMap = new Map(drivers.map(d=>[d.id,d]));
       const now = new Date();
       const in24 = new Date(now.getTime()+24*60*60*1000);
@@ -142,6 +163,10 @@
           if(!Number.isNaN(d.getTime())&&d<=cutoff) due.push({vehicle:v,field,date:v[field],expired:d<todayStart});
         });
       });
+      const maintenanceDue = maintenance.map(record => ({
+        record,
+        due: yesbossMaintenanceDue(record.next_service_date, today)
+      })).filter(item => item.due.status !== "ok");
       const riskItems = [];
       unassigned24.forEach(b=>riskItems.push({b,risk:"UNASSIGNED",rank:1}));
       overdue.forEach(b=>riskItems.push({b,risk:"PAST PICKUP TIME",rank:0}));
@@ -157,14 +182,20 @@
       document.getElementById("ybOpsFleet").textContent=vehicles.length;
       document.getElementById("ybOpsCompliance").textContent=due.length;
       document.getElementById("ybOpsWeek").textContent=weekTrips.length;
+      document.getElementById("ybOpsMaintenanceDue").textContent=maintenanceDue.length;
       document.getElementById("ybOpsRiskRows").innerHTML=risks.length?risks.map(x=>{
         const b=x.b;const t=timeOf(b);
         return "<tr><td>"+esc(t?t.toLocaleString():"—")+"</td><td>"+esc(b.booking_reference||b.id?.slice(0,8)||"—")+"</td><td>"+esc(b.guest_name||b.customer_name||"—")+"</td><td>"+esc(b.assigned_driver?labelOf(b.assigned_driver,profileMap):"Unassigned")+"</td><td class=\"status\">"+esc(x.risk)+"</td></tr>";
       }).join(""):'<tr><td colspan="5">No dispatch risks detected in the current window.</td></tr>';
       const workload=[...byDriver.entries()].map(([id,list])=>({id,name:labelOf(id,profileMap),total:list.length,active:list.filter(b=>["accepted","arrived","guest_received","in_progress"].includes(String(b.status||"").toLowerCase())).length})).sort((a,b)=>b.total-a.total);
       document.getElementById("ybOpsDriverRows").innerHTML=workload.length?workload.map(x=>"<tr><td>"+esc(x.name)+"</td><td>"+x.total+"</td><td>"+x.active+"</td></tr>").join(""):'<tr><td colspan="3">No assigned upcoming trips.</td></tr>';
-      document.getElementById("ybOpsFleetRows").innerHTML=due.length?due.map(x=>"<tr><td>"+esc(x.vehicle.make_model||"Vehicle")+"</td><td>"+esc(x.vehicle.plate_number||"—")+"</td><td>"+esc(x.vehicle.registration_expiry||"—")+"</td><td>"+esc(x.vehicle.insurance_expiry||"—")+"</td><td class=\"status\">"+(x.expired?"EXPIRED":"DUE SOON")+" · "+esc(x.field.replace("_"," "))+"</td></tr>").join(""):'<tr><td colspan="5">No registration or insurance expiry due within 30 days.</td></tr>';
-      lastSnapshot={risks,bookings,drivers,vehicles,due,generatedAt:new Date().toISOString()};
+      document.getElementById("ybOpsFleetRows").innerHTML=due.length?due.map(x=>"<tr><td>"+esc(x.vehicle.make_model||"Vehicle")+"</td><td>"+esc(x.vehicle.plate_number||"—")+"</td><td>"+esc(x.vehicle.registration_expiry||"—")+"</td><td>"+esc(x.vehicle.insurance_expiry||"—")+"</td><td class="status">"+(x.expired?"EXPIRED":"DUE SOON")+" · "+esc(x.field.replace("_"," "))+"</td></tr>").join(""):'<tr><td colspan="5">No registration or insurance expiry due within 30 days.</td></tr>';
+      document.getElementById("ybOpsMaintenanceRows").innerHTML=maintenanceDue.length?maintenanceDue.map(x=>{
+        const r=x.record;const v=r.vehicles||{};
+        const label=x.due.status==="overdue"?"OVERDUE":x.due.status==="due_soon"?"DUE SOON":"CHECK DATE";
+        return "<tr><td>"+esc(v.make_model||"Vehicle")+"</td><td>"+esc(v.plate_number||"—")+"</td><td>"+esc(r.service_type||"Service")+"</td><td>"+esc(r.service_date||"—")+"</td><td>"+esc(r.next_service_date||"—")+"</td><td class="status">"+label+(x.due.days===null?"":" · "+Math.abs(x.due.days)+" days")+"</td></tr>";
+      }).join(""):'<tr><td colspan="6">No vehicle services due within 30 days.</td></tr>';
+      lastSnapshot={risks,bookings,drivers,vehicles,due,maintenanceDue,generatedAt:new Date().toISOString()};
       message.textContent="Analysis complete · "+bookings.length+" bookings checked · refreshed "+new Date().toLocaleTimeString()+". Conflicts are flagged using a 90-minute planning buffer; verify real journey duration before changing assignments.";
     } catch(error) {
       if(message) message.textContent="Operations analysis failed: "+(error?.message||"Unknown error");
@@ -176,6 +207,7 @@
     if(!lastSnapshot){alert("Refresh the Operations Command Center before exporting.");return;}
     const rows=[["Pickup","Reference","Guest","Driver","Risk"]];
     lastSnapshot.risks.forEach(x=>{const b=x.b;rows.push([b.booking_date+" "+(b.pickup_time||""),b.booking_reference||b.id,b.guest_name||b.customer_name||"",b.assigned_driver||"Unassigned",x.risk]);});
+    (lastSnapshot.maintenanceDue||[]).forEach(x=>{const r=x.record;rows.push([r.next_service_date||"",r.id,r.service_type||"Vehicle service",r.vehicles?.plate_number||"",x.due.status==="overdue"?"SERVICE OVERDUE":"SERVICE DUE SOON"]);});
     const csv=rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
     const a=document.createElement("a");a.href=url;a.download="YESBOSS-Operations-Risk-Report-"+localDate()+".csv";a.click();URL.revokeObjectURL(url);
