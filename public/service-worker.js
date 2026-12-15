@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v102-stage8-business-analytics";
-// v102 adds expanded business analytics, scalable paginated reports and daily booking trends.
+const CACHE_NAME = "yesboss-shell-v103-stage9-finance-accounts";
+// v103 adds paginated finance ledgers, accounting reports and AED reconciliation summaries.
 const APP_SHELL = [
   "/",
   "/index.html",
