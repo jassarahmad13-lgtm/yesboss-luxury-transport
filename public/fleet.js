@@ -145,11 +145,13 @@ function exportFleetPerformance() {
     rows.map(x=>[x.vehicle,x.plate,x.type,x.status,x.trips,x.fuel,x.maintenance,x.other,x.salik,x.total,x.distance||"",x.kmPerLitre??"",x.costPerKm??"",x.revenue]));
 }
 
-async function yesbossGetLatestVehicleOdometer(vehicleId) {
+async function yesbossGetLatestVehicleOdometer(vehicleId, excludeServiceRecordId = null) {
+  let serviceQuery=db.from("maintenance_records").select("id,odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).limit(1000);
+  if(excludeServiceRecordId)serviceQuery=serviceQuery.neq("id",excludeServiceRecordId);
   const [fuel,imports,service]=await Promise.all([
     db.from("fuel_logs").select("odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).limit(1000),
     db.from("fuel_transactions").select("odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).limit(1000),
-    db.from("maintenance_records").select("odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).limit(1000)
+    serviceQuery
   ]);
   const error=[fuel,imports,service].find(x=>x.error);
   if(error)throw new Error(error.error.message);
