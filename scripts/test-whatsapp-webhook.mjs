@@ -17,4 +17,14 @@ assert.equal(extract({type:"document",document:{caption:"Booking sheet"}}), "Boo
 assert.equal(extract({type:"image",image:{id:"media-123"}}), null);
 assert.equal(extract({type:"audio",audio:{id:"audio-123"}}), null);
 
+const equalStart = source.indexOf("function constantTimeEqual(");
+const equalEnd = source.indexOf("\n}\n", equalStart) + 2;
+assert.ok(equalStart >= 0 && equalEnd > equalStart, "Constant-time signature comparison helper must exist.");
+const equalSource = source.slice(equalStart, equalEnd).replace(/: string/g, "").replace(/: boolean/g, "");
+const constantTimeEqual = new Function("return (" + equalSource + ");")();
+assert.equal(constantTimeEqual("sha256=abcdef", "sha256=abcdef"), true);
+assert.equal(constantTimeEqual("sha256=abcdef", "sha256=abcdeg"), false);
+assert.equal(constantTimeEqual("sha256=abcdef", "sha256=abcdef00"), false);
+assert.match(source, /constantTimeEqual\("sha256=" \+ hex\(digest\), signature\.toLowerCase\(\)\)/, "Webhook HMAC verification must use constant-time comparison.");
+
 console.log("YESBOSS WhatsApp webhook extraction tests passed.");
