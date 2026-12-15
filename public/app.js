@@ -4578,7 +4578,7 @@ async function loadDriverManagement() {
       const dueSoon = statuses.filter(status => status.startsWith("Expires today") || status.startsWith("Expires in ")).length;
       const missing = statuses.filter(status => status === "Not recorded").length;
       const compliance = expired ? "EXPIRED: " + expired : dueSoon ? "DUE SOON: " + dueSoon : missing === 4 ? "NOT RECORDED" : "CHECKED";
-      return '<tr><td><button type="button" class="secondary" onclick="showDriverProfile(\'' + escapeText(driver.id) + ' \')">' + escapeText(driver.full_name || "Driver") + '</button>' +
+      return '<tr><td><button type="button" class="secondary" onclick="showDriverProfile(\'' + escapeText(driver.id) + '\')">' + escapeText(driver.full_name || "Driver") + '</button>' +
         '</td><td>' + escapeText(driver.driver_id || "—") +
         '</td><td class="status">' + (active ? "ACTIVE" : "INACTIVE") +
         '</td><td>' + escapeText(compliance) + '</td><td><button type="button" class="' + (active ? "secondary" : "") +
