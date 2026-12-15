@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v80-driver-document-expiry";
+const CACHE_NAME = "yesboss-shell-v81-driver-document-expiry";
 const APP_SHELL = [
   "/",
   "/index.html",
