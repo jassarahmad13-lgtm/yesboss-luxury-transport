@@ -11,7 +11,7 @@ function yesbossReportDaysBetween(a,b){
   return Math.floor((end-start)/86400000);
 }
 async function loadFinanceReports(start,end){
-  if(typeof isYesbossOffice!=="function"||!isYesbossOffice())return;
+  if(typeof isYesbossInvoiceManager!=="function"||!isYesbossInvoiceManager())return;
   const ledger=document.getElementById("ledgerRows");
   if(!ledger)return;
   let panel=document.getElementById("financeReportsPanel");
@@ -24,9 +24,12 @@ async function loadFinanceReports(start,end){
   }
   if(!panel)return;
   panel.innerHTML='<h3>Finance & Accounts Reports</h3><p class="muted">Preparing management summaries…</p>';
+  const payrollStart=start.slice(0,7)+"-01";
+  const endDate=new Date(end+"T00:00:00Z");
+  const payrollEnd=new Date(Date.UTC(endDate.getUTCFullYear(),endDate.getUTCMonth()+1,0)).toISOString().slice(0,10);
   const [invoices,driverPayroll,staffPayroll,transactions,expenses]=await Promise.all([
     db.from("invoices").select("invoice_number,invoice_date,due_date,status,subtotal,vat_rate,vat_amount,total_amount,currency").gte("invoice_date",start).lte("invoice_date",end).limit(2000),
-    db.from("driver_payroll").select("pay_period,net_payable,amount_paid").gte("pay_period",start.slice(0,7)+"-01").lte("pay_period",end.slice(0,7)+"-31").limit(2000),
+    db.from("driver_payroll").select("pay_period,net_payable,amount_paid").gte("pay_period",payrollStart).lte("pay_period",payrollEnd).limit(2000),
     db.from("staff_payroll").select("pay_period,net_payable,amount_paid").gte("pay_period",start.slice(0,7)+"-01").lte("pay_period",end.slice(0,7)+"-31").limit(2000),
     db.from("finance_transactions").select("transaction_date,transaction_type,amount").gte("transaction_date",start).lte("transaction_date",end).limit(5000),
     db.from("expenses").select("expense_date,category,amount").gte("expense_date",start).lte("expense_date",end).limit(5000)
@@ -36,7 +39,10 @@ async function loadFinanceReports(start,end){
     panel.innerHTML='<h3>Finance & Accounts Reports</h3><p class="message">Report could not load all sources: '+escapeText(failures.map(x=>x.error.message).join(" · "))+'</p>';
     return;
   }
-  const inv=invoices.data||[],dp=driverPayroll.data||[],sp=staffPayroll.data||[];
+  const allInvoices=invoices.data||[];
+  const inv=allInvoices.filter(x=>!x.currency||["AED","UAE DIRHAM","DIRHAM","DHS","د.إ"].includes(String(x.currency).trim().toUpperCase()));
+  const excludedCurrency=allInvoices.length-inv.length;
+  const dp=driverPayroll.data||[],sp=staffPayroll.data||[];
   const today=yesbossReportToday();
   const invoiceTotal=inv.reduce((n,x)=>n+Number(x.total_amount||0),0);
   const invoicedVat=inv.reduce((n,x)=>n+Number(x.vat_amount||0),0);
@@ -55,7 +61,8 @@ async function loadFinanceReports(start,end){
   const netCash=cashIncome-cashOut;
   const aged=[0,0,0,0];
   for(const x of openInv){
-    const days=x.due_date?Math.max(0,yesbossReportDaysBetween(x.due_date,today)):0;
+    if(!x.due_date||x.due_date>=today)continue;
+    const days=yesbossReportDaysBetween(x.due_date,today);
     aged[days<=30?0:days<=60?1:days<=90?2:3]+=Number(x.total_amount||0);
   }
   const categoryTotals=new Map();
@@ -90,7 +97,7 @@ async function loadFinanceReports(start,end){
     '<div><h4>Receivables Ageing</h4><div class="table-wrap"><table><thead><tr><th>Due age</th><th>Amount AED</th></tr></thead><tbody>'+
     ['0–30 days','31–60 days','61–90 days','Over 90 days'].map((x,i)=>'<tr><td>'+x+'</td><td>'+yesbossReportMoney(aged[i])+'</td></tr>').join("")+
     '</tbody></table></div><h4>Expense by Category</h4><div class="table-wrap"><table><thead><tr><th>Category</th><th>Amount AED</th></tr></thead><tbody>'+ (expenseRows||'<tr><td colspan="2">No expenses.</td></tr>')+'</tbody></table></div></div></div>'+
-    '<p class="muted">Management report only. VAT figures are invoice summaries, not an FTA return or tax advice. Cash movement uses the existing ledger; invoices and payroll are shown separately to avoid double counting.</p>';
+    '<p class="muted">Management report only. VAT figures are invoice summaries, not an FTA return or tax advice. Cash movement uses the existing ledger; invoices and payroll are shown separately to avoid double counting. Non-AED invoices are excluded from AED totals. Ageing includes overdue invoices only; future-due invoices are not overdue.</p>';
   document.getElementById("financeReportsExport")?.addEventListener("click",()=>{
     const rows=reportRows.map(x=>[x[0],Number(String(x[1]).replace(/,/g,""))]);
     rows.push(["Receivables ageing 0-30",aged[0]],["Receivables ageing 31-60",aged[1]],["Receivables ageing 61-90",aged[2]],["Receivables ageing over 90",aged[3]]);
