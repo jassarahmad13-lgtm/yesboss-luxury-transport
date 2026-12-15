@@ -41,6 +41,8 @@ assert.match(app,/id="editRequiredVehicleType"/,"Booking edit form must expose t
 assert.match(app,/Passengers:/,"Booking details must display passenger count.");
 
 assert.match(app,/function yesbossVehicleComplianceForBookingDate\(vehicle, bookingDate\)/,"Manual booking assignment must validate vehicle documents on the pickup date.");
+const activityStaffGuard = readFileSync(new URL("../supabase/migrations/20261216150000_include_staff_booking_activity.sql", import.meta.url), "utf8");
+assert.match(activityStaffGuard,/v_role not in \('admin', 'manager', 'staff'\)/,"Staff-created and staff-edited bookings must be recorded in the booking activity log.");
 const bookingGuard = readFileSync(new URL("../supabase/migrations/20261216120000_enforce_booking_vehicle_compliance.sql", import.meta.url), "utf8");
 assert.match(bookingGuard,/before insert on public\.bookings/i,"Database must enforce vehicle assignment on booking creation.");
 assert.match(bookingGuard,/before update of assigned_driver, assigned_vehicle_id, booking_date, required_vehicle_type on public\.bookings/i,"Database must enforce vehicle assignment when dispatch-relevant booking fields change.");
