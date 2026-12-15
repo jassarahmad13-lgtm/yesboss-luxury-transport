@@ -3042,7 +3042,7 @@ async function loadLiveLocationMonitor() {
       '<br>Booking: '+escapeText(booking?.booking_reference||"—")+' · '+escapeText(booking?.status||"")+
       '<br>Last update: '+(age===null?"Unknown":age+' sec ago')+' · GPS accuracy: '+escapeText(accuracy)+' · '+(stale?"STALE":"LIVE")+
       '<br>' + locationLinks + '</div>';
-  }));
+  });
   host.innerHTML=rows.join("");
 }
 
