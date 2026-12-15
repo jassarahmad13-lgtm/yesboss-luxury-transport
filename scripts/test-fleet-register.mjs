@@ -19,8 +19,6 @@ assert.match(compliance, /timeZone: "Asia\/Dubai"/, "Compliance calendar must us
 assert.match(compliance, /T00:00:00Z/, "Compliance date comparisons must be timezone independent.");
 assert.match(compliance, /expiry not recorded/, "Missing registration/insurance dates must appear as compliance alerts.");
 assert.match(compliance, /date invalid/, "Invalid document dates must be surfaced for correction.");
-assert.match(compliance, /expiry not recorded/, "Missing registration/insurance dates must appear as compliance alerts.");
-assert.match(compliance, /date invalid/, "Invalid document dates must be surfaced for correction.");
 
 const exportStart = source.indexOf("async function exportFleetRegister()");
 const exportEnd = source.indexOf("async function removeVehicle(", exportStart);
