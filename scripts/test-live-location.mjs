@@ -30,6 +30,10 @@ assert.match(app,/GPS accuracy:/,"Office monitor must show GPS accuracy and stal
 assert.match(migration,/new\.status in \('completed','cancelled','rejected'\)/,"Terminal booking statuses must stop live location sharing.");
 assert.match(migration,/old\.assigned_driver is distinct from new\.assigned_driver/,"Driver reassignment must stop the previous driver's location share.");
 assert.match(migration,/alter publication supabase_realtime add table public\.driver_live_locations/i,"Live locations must be enabled in the realtime publication.");
+const locationDataGuard = readFileSync(new URL("../supabase/migrations/20261216170000_harden_live_location_samples.sql", import.meta.url), "utf8");
+assert.match(locationDataGuard,/accuracy_m >= 0 and accuracy_m <= 50000/i,"GPS accuracy values must be within a safe range.");
+assert.match(locationDataGuard,/new\.recorded_at := now\(\)/,"Live location timestamps must be set by the database, not trusted from the device.");
+
 assert.match(pkg.scripts["web:check"],/test-live-location\.mjs/,"Live-location lifecycle checks must run in CI.");
 
 console.log("YESBOSS live-location lifecycle, realtime and logout tests passed.");
