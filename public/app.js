@@ -2767,17 +2767,35 @@ async function showDriverProfile(driverId) {
   const host=document.getElementById("bookingDetails");
   if(!host)return;
   host.innerHTML='<div class="card">Loading driver profile...</div>';
-  const [profile,privateResult,vehicle,trips]=await Promise.all([
+  const [profile,privateResult,vehicle,trips,shifts,attendance,leave]=await Promise.all([
     db.from("profiles").select("id,full_name,driver_id,mobile,is_active,created_at,vehicle_id").eq("id",driverId).single(),
     isYesbossAdmin()?db.from("driver_private_profiles").select("*").eq("driver_user_id",driverId).maybeSingle():Promise.resolve({data:null,error:null}),
-    db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type,status").eq("driver_id",driverId).maybeSingle(),
-    db.from("bookings").select("id,status,booking_date").eq("assigned_driver",driverId)
+    db.from("vehicles").select("id,make_model,plate_number,color,vehicle_type,status,registration_expiry,insurance_expiry").eq("driver_id",driverId).maybeSingle(),
+    db.from("bookings").select("id,status,booking_date").eq("assigned_driver",driverId).order("booking_date",{ascending:false}).limit(500),
+    db.from("driver_shifts").select("id,shift_start,shift_end,status,notes").eq("driver_id",driverId).order("shift_start",{ascending:false}).limit(10),
+    db.from("driver_attendance").select("work_date,attendance_status,clock_in,clock_out,notes").eq("driver_id",driverId).order("work_date",{ascending:false}).limit(10),
+    db.from("driver_leave_requests").select("start_date,end_date,leave_type,status,reason").eq("driver_id",driverId).order("start_date",{ascending:false}).limit(10)
   ]);
   if(profile.error){host.innerHTML='<div class="card">Could not load driver: '+escapeText(profile.error.message)+'</div>';return;}
+  const secondaryErrors=[privateResult.error,vehicle.error,trips.error,shifts.error,attendance.error,leave.error].filter(Boolean);
+  if(secondaryErrors.length){host.innerHTML='<div class="card">Driver profile is incomplete because some records could not be loaded: '+escapeText(secondaryErrors.map(x=>x.message).join(" · "))+'</div>';return;}
   const privateInfo=privateResult.data||{};
   const all=trips.data||[];
   const completed=all.filter(x=>x.status==="completed").length;
   const cancelled=all.filter(x=>x.status==="cancelled").length;
+  const recentShifts=shifts.data||[], recentAttendance=attendance.data||[], recentLeave=leave.data||[];
+  const vehicleInfo=vehicle.data;
+  const vehicleCompliance=vehicleInfo?[
+    ["Registration",vehicleInfo.registration_expiry],
+    ["Insurance",vehicleInfo.insurance_expiry]
+  ].map(([label,date])=>({label,date,valid:Boolean(date)&&date>=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"})})): [];
+  const operationalHtml='<h3>Shift & Attendance History</h3>'+
+    '<p><strong>Upcoming / recent shifts:</strong> '+recentShifts.length+'</p>'+
+    (recentShifts.length?recentShifts.slice(0,5).map(x=>'<div class="message">'+escapeText(driverShiftDisplay(x.shift_start)+' – '+driverShiftDisplay(x.shift_end))+' · '+escapeText(String(x.status||"").toUpperCase())+'</div>').join(""):'<p class="muted">No shifts recorded.</p>')+
+    '<p><strong>Recent attendance:</strong></p>'+
+    (recentAttendance.length?recentAttendance.slice(0,5).map(x=>'<div class="message">'+escapeText(x.work_date)+' · '+escapeText(String(x.attendance_status||"").toUpperCase())+' · In '+escapeText(driverAttendanceTimeDisplay(x.clock_in))+' · Out '+escapeText(driverAttendanceTimeDisplay(x.clock_out))+'</div>').join(""):'<p class="muted">No attendance records.</p>')+
+    '<h3>Leave History</h3>'+
+    (recentLeave.length?recentLeave.slice(0,5).map(x=>'<div class="message">'+escapeText(x.start_date+' → '+x.end_date)+' · '+escapeText(String(x.leave_type||"").toUpperCase())+' · '+escapeText(String(x.status||"").toUpperCase())+'</div>').join(""):'<p class="muted">No leave requests.</p>');
   let privateHtml="";
   if(isYesbossAdmin()){
     privateHtml='<h3>Private HR & Document Expiry Details</h3><p class="muted">Only last 4 characters are stored here. Full passport and Emirates ID numbers or document scans are not stored in this table.</p>'+
@@ -2798,8 +2816,9 @@ async function showDriverProfile(driverId) {
   host.innerHTML='<div class="card"><div class="topline"><h3>Driver Profile · '+escapeText(profile.data.full_name)+'</h3><button class="secondary" onclick="closeBookingDetails()">CLOSE</button></div>'+
     '<p><strong>Driver ID:</strong> '+escapeText(profile.data.driver_id||"—")+'</p><p><strong>Mobile:</strong> '+escapeText(profile.data.mobile||"—")+'</p>'+
     '<p><strong>Account:</strong> '+(profile.data.is_active?"ACTIVE":"INACTIVE")+'</p>'+
-    '<h3>Assigned Vehicle</h3><p>'+escapeText(vehicle.data?vehicle.data.make_model+" · "+vehicle.data.plate_number+" · "+vehicle.data.color+" · "+vehicle.data.vehicle_type:"No vehicle assigned")+'</p>'+
-    '<h3>Work Summary</h3><div class="stats"><div class="stat"><span>Total Trips</span><strong>'+all.length+'</strong></div><div class="stat"><span>Completed</span><strong>'+completed+'</strong></div><div class="stat"><span>Cancelled</span><strong>'+cancelled+'</strong></div></div>'+privateHtml+'</div>';
+    '<h3>Assigned Vehicle</h3><p>'+escapeText(vehicleInfo?vehicleInfo.make_model+" · "+vehicleInfo.plate_number+" · "+vehicleInfo.color+" · "+vehicleInfo.vehicle_type:"No vehicle assigned")+'</p>'+
+    (vehicleInfo?'<p><strong>Registration:</strong> '+escapeText(vehicleCompliance[0].date||"Not recorded")+' · '+(vehicleCompliance[0].valid?"Valid":"Check required")+'<br><strong>Insurance:</strong> '+escapeText(vehicleCompliance[1].date||"Not recorded")+' · '+(vehicleCompliance[1].valid?"Valid":"Check required")+'</p>':"")+
+    '<h3>Work Summary</h3><div class="stats"><div class="stat"><span>Total Trips</span><strong>'+all.length+'</strong></div><div class="stat"><span>Completed</span><strong>'+completed+'</strong></div><div class="stat"><span>Cancelled</span><strong>'+cancelled+'</strong></div></div>'+operationalHtml+privateHtml+'</div>';
   host.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function saveDriverPrivateProfile(event,driverId) {
