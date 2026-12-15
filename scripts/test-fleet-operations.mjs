@@ -14,7 +14,7 @@ const summary=build(
  {
   fuelLogs:[{vehicle_id:"v1",fuel_date:"2026-12-01",amount:100,quantity_liters:20,odometer_km:10000}],
   fuelImports:[
-   {vehicle_id:"v1",plate_number:"A123",transaction_at:"2026-12-01T08:00:00Z",total_amount:100,litres:20,odometer_km:10000},
+   {vehicle_id:"v1",plate_number:"A123",transaction_at:"2026-11-30T22:00:00Z",total_amount:100,litres:20,odometer_km:10000},
    {vehicle_id:"v1",plate_number:"A123",transaction_at:"2026-12-10T08:00:00Z",total_amount:50,litres:10,odometer_km:10500}
   ],
   maintenance:[{vehicle_id:"v1",service_date:"2026-12-03",amount:200,odometer_km:10300}],
@@ -48,6 +48,8 @@ assert.match(finance,/odometer is lower|Odometer is lower/);
 assert.match(fleet,/UPDATE SERVICE RECORD/);
 assert.match(finance,/next_service_odometer_km/);
 assert.match(fleet,/async function editMaintenanceRecord/);
+assert.match(fleet,/yesbossFleetDateKey/);
+assert.match(fleet,/timeZone:"Asia\\/Dubai"/);
 assert.match(fleet,/async function deleteMaintenanceRecord/);
 assert.match(index,/fleet.js\?v=20261215-fleet-ops-v1/);
 assert.match(sw,/"\/fleet.js"/);
