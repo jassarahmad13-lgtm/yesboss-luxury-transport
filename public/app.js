@@ -3699,7 +3699,16 @@ async function saveVehicle(event) {
     let result;
     if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId);
     else result = await db.from("vehicles").insert(payload);
-    if (result.error) { msg.textContent = "Vehicle save error: " + result.error.message; return; }
+    if (result.error) {
+      if (result.error.code === "23505" && String(result.error.message).includes("vehicles_driver_id_unique")) {
+        msg.textContent = "This driver already has a vehicle assigned. Unassign the existing vehicle before assigning another.";
+      } else if (result.error.code === "23505" && (String(result.error.message).includes("vehicles_plate_number_normalized_key") || String(result.error.message).includes("vehicles_plate_number_key"))) {
+        msg.textContent = "This plate number is already registered. Check the plate and remove extra spaces.";
+      } else {
+        msg.textContent = "Vehicle save error: " + result.error.message;
+      }
+      return;
+    }
     msg.textContent = recordId ? "Vehicle updated successfully." : "Vehicle added successfully.";
     resetVehicleForm();
     await loadVehicles();
