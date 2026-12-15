@@ -13,4 +13,6 @@ assert.equal((sql.match(/public\.driver_leave_requests/g) || []).length, 2, "Man
 assert.equal((sql.match(/public\.driver_attendance/g) || []).length, 2, "Manual and automatic dispatch must both exclude absent/off/leave attendance.");
 assert.equal((sql.match(/public\.driver_shifts/g) || []).length, 2, "Manual and automatic dispatch must both require a scheduled or confirmed shift.");
 assert.match(sql, /at time zone 'Asia\/Dubai'/i, "Shift checks must interpret pickup time in Dubai local time.");
+assert.equal((dispatchGapSql.match(/< 3600/g) || []).length, 4, "Bulk dispatch must use the same 60-minute gap for driver and vehicle checks.");
+assert.doesNotMatch(dispatchGapSql, /5400/, "Bulk dispatch must not retain the old 90-minute gap.");
 console.log("YESBOSS server-side bulk duplicate protection tests passed.");
