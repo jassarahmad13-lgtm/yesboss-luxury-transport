@@ -44,6 +44,11 @@ assert.throws(() => build([], "2026-12-02", "2026-12-01"), /valid ISO date range
 assert.throws(() => build([], "2020-01-01", "2031-01-01"), /ten years/);
 
 assert.match(app, /\.range\(reportOffset, reportOffset \+ reportPageSize - 1\)/, "Business reports must page beyond the default 1,000-row response limit.");
+assert.match(app, /\.order\("id", \{ ascending: true \}\)[\s\S]*?\.range\(reportOffset/, "Stable ordering must prevent page overlap when multiple bookings share a pickup time.");
+assert.match(app, /const reportDays =/);
+assert.match(app, /reporting period of ten years or less/);
+assert.match(app, /const visibleDays = analytics\.daily\.slice\(-90\)/, "Long date ranges must keep the on-screen daily trend bounded.");
+assert.match(app, /Export includes all days/);
 assert.match(app, /reportMaxRows = 20000/, "Large report retrieval must have an explicit safety cap.");
 assert.match(app, /Maximum 20,000 rows reached/, "Reports must disclose when the safety cap is reached.");
 assert.match(app, /buildYesbossBusinessAnalytics\(list, start, end\)/);
