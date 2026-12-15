@@ -59,7 +59,7 @@ const dispatchStart = source.indexOf("async function suggestAndAssignDriver(");
 const dispatchEnd = source.indexOf("async function ", dispatchStart + 20);
 const dispatch = source.slice(dispatchStart, dispatchEnd);
 assert.match(dispatch,/registration_expiry,insurance_expiry/,"Smart dispatch must load vehicle document expiry dates.");
-assert.match(dispatch,/yesbossVehicleCompliance\(vehicle\)/,"Smart dispatch must enforce vehicle document compliance.");
+assert.match(dispatch,/yesbossVehicleCompliance\(vehicle,\s*booking\.booking_date\)/,"Smart dispatch must validate vehicle documents through the booking date.");
 assert.match(dispatch,/Automatic dispatch blocked: vehicle documents are incomplete or expired/,"Dispatch must explain missing or expired compliance documents.");
 
 console.log("YESBOSS fleet register, compliance timezone, Excel export and dispatch compliance tests passed.");
