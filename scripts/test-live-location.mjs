@@ -27,7 +27,7 @@ assert.match(app,/After you accept this trip, YESBOSS can request location acces
 
 const stop = section("async function stopDriverLocationSharing()", "function setupLiveLocationMonitorRealtime");
 assert.match(stop,/navigator\.geolocation\.clearWatch/,"Stopping location must clear the browser GPS watch.");
-assert.match(stop,/sharing_active: false/,"Stopping location must mark the server record inactive.");
+assert.match(stop,/sharing_active\\s*:\\s*false/,"Stopping location must mark the server record inactive.");
 assert.match(app,/function setupLiveLocationMonitorRealtime\(\)/,"Office live-location monitor must subscribe to realtime updates.");
 assert.match(app,/setInterval\(\(\) => \{[\s\S]*?loadLiveLocationMonitor\(\);[\s\S]*?\}, 30000\)/,"Office monitor must periodically refresh to mark silent drivers stale.");
 
