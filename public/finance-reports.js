@@ -5,6 +5,13 @@ function yesbossReportMoney(value){
 function yesbossReportToday(){
   return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dubai"}).format(new Date());
 }
+function yesbossReportMonthEnd(value){
+  const match=String(value||"").slice(0,7).match(/^(\d{4})-(\d{2})$/);
+  if(!match)return "";
+  const year=Number(match[1]),month=Number(match[2]);
+  if(month<1||month>12)return "";
+  return new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
+}
 function yesbossReportDaysBetween(a,b){
   const start=new Date(String(a).slice(0,10)+"T00:00:00Z");
   const end=new Date(String(b).slice(0,10)+"T00:00:00Z");
@@ -25,12 +32,12 @@ async function loadFinanceReports(start,end){
   if(!panel)return;
   panel.innerHTML='<h3>Finance & Accounts Reports</h3><p class="muted">Preparing management summaries…</p>';
   const payrollStart=start.slice(0,7)+"-01";
-  const endDate=new Date(end+"T00:00:00Z");
-  const payrollEnd=new Date(Date.UTC(endDate.getUTCFullYear(),endDate.getUTCMonth()+1,0)).toISOString().slice(0,10);
+  const payrollEnd=yesbossReportMonthEnd(end);
+  if(!payrollEnd){panel.innerHTML='<h3>Finance & Accounts Reports</h3><p class="message">Invalid payroll reporting month.</p>';return;}
   const [invoices,driverPayroll,staffPayroll,transactions,expenses]=await Promise.all([
     db.from("invoices").select("invoice_number,invoice_date,due_date,status,subtotal,vat_rate,vat_amount,total_amount,currency").gte("invoice_date",start).lte("invoice_date",end).limit(2000),
     db.from("driver_payroll").select("pay_period,net_payable,amount_paid").gte("pay_period",payrollStart).lte("pay_period",payrollEnd).limit(2000),
-    db.from("staff_payroll").select("pay_period,net_payable,amount_paid").gte("pay_period",start.slice(0,7)+"-01").lte("pay_period",end.slice(0,7)+"-31").limit(2000),
+    db.from("staff_payroll").select("pay_period,net_payable,amount_paid").gte("pay_period",payrollStart).lte("pay_period",payrollEnd).limit(2000),
     db.from("finance_transactions").select("transaction_date,transaction_type,amount").gte("transaction_date",start).lte("transaction_date",end).limit(5000),
     db.from("expenses").select("expense_date,category,amount").gte("expense_date",start).lte("expense_date",end).limit(5000)
   ]);
