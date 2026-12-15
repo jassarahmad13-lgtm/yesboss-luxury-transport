@@ -67,12 +67,12 @@ assert.match(navigation,/google\.com\/maps\/dir\/\?api=1&destination=/,"Google M
 assert.doesNotMatch(navigation,/origin=/,"Google Maps must not treat the literal 'My Location' text as a fixed origin.");
 
 const locationStart = section("async function startDriverLocationSharing(bookingId)", "async function stopDriverLocationSharing");
-assert.match(locationStart,/saveError\.code\\s*===\\s*"42501"/,"A driver whose trip assignment is revoked must stop local GPS tracking on an RLS denial.");
+assert.ok(locationStart.includes('saveError.code==="42501"'),"A driver whose trip assignment is revoked must stop local GPS tracking on an RLS denial.");
 assert.match(locationStart,/This trip is no longer authorized for your account/,"The driver must be told why GPS sharing stopped after assignment revocation.");
 
 assert.match(locationStart,/Requesting location access/,"The app must not claim live location is active before permission and a GPS fix.");
 assert.ok(locationStart.includes("firstLocationUpdate=false"),"Live location success must be confirmed only after the first GPS sample is saved.");
-assert.ok(locationStart.includes("accuracy > 50000"),"Client must reject unusable GPS accuracy before saving a sample.");
+assert.ok(locationStart.includes("accuracy>50000"),"Client must reject unusable GPS accuracy before saving a sample.");
 assert.ok(locationStart.includes("navigator.geolocation.watchPosition"),"Browser fallback must use the device GPS watch.");
 
 const nativeLocation = section("async function startDriverLocationSharing(bookingId)", "async function stopDriverLocationSharing");
@@ -81,7 +81,7 @@ assert.match(nativeLocation,/backgroundMessage:/,"Native Android background GPS 
 assert.match(nativeLocation,/distanceFilter:25/,"Native background GPS must use a movement filter to reduce battery drain.");
 assert.match(nativeLocation,/LocalNotifications/,"Native Android must request notification permission before starting the foreground GPS service.");
 assert.match(nativeLocation,/removeWatcher/,"Revoked trip authorization must stop the native background watcher.");
-assert.match(nativeLocation,/navigator\\.geolocation\\.watchPosition/,"Browser fallback must retain standard GPS watch support.");
+assert.ok(nativeLocation.includes("navigator.geolocation.watchPosition"),"Browser fallback must retain standard GPS watch support.");
 assert.equal(pkg.dependencies["@capacitor-community/background-geolocation"],"1.2.25","Background geolocation plugin must be pinned to the Capacitor 7-compatible release.");
 assert.equal(pkg.dependencies["@capacitor/local-notifications"],"7.0.7","Local notifications plugin must match Capacitor 7.");
 const capacitorConfig=JSON.parse(readFileSync(new URL("../capacitor.config.json",import.meta.url),"utf8"));
