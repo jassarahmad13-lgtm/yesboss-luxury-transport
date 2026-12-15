@@ -100,7 +100,7 @@ const expiryHelperEnd=app.indexOf("function driverAttendanceTimeDisplay(",expiry
 const complianceHelperStart=app.indexOf("function summarizeDriverDocumentCompliance(");
 const complianceHelperEnd=app.indexOf("async function loadDriverManagement(",complianceHelperStart);
 assert.ok(expiryHelperStart>=0&&expiryHelperEnd>expiryHelperStart&&complianceHelperStart>=0&&complianceHelperEnd>complianceHelperStart,"Dubai-aware expiry and compliance summary helpers must exist.");
-const complianceHelper=new Function(app.slice(expiryHelperStart,expiryHelperEnd)+"\n"+app.slice(complianceHelperStart,complianceHelperEnd)+"; return summarizeDriverDocumentCompliance;")();
+const complianceHelper=new Function("driverDocumentExpiryStatus",app.slice(complianceHelperStart,complianceHelperEnd)+"; return summarizeDriverDocumentCompliance;")(expiryHelper);
 assert.equal(complianceHelper({passport_expiry:"2026-12-14",emirates_id_expiry:"2027-02-15",driving_license_expiry:"2027-01-14",visa_expiry:"2027-02-15"},"2026-12-15").label,"EXPIRED: 1","Any expired document must make the driver non-compliant.");
 assert.equal(complianceHelper({passport_expiry:"2027-01-14",emirates_id_expiry:"2027-02-15",driving_license_expiry:"2027-01-14",visa_expiry:"2027-02-15"},"2026-12-15").label,"DUE SOON: 2","Documents expiring within 30 days must be highlighted.");
 assert.equal(complianceHelper({passport_expiry:null,emirates_id_expiry:null,driving_license_expiry:null,visa_expiry:null},"2026-12-15").label,"NOT RECORDED","Missing document records must not appear compliant.");
