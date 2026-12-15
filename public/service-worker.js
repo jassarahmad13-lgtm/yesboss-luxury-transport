@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v60-crm-stage4";
+const CACHE_NAME = "yesboss-shell-v61-audit-stage5";
 const APP_SHELL = [
   "/",
   "/index.html",
