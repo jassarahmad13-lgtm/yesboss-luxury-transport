@@ -32,4 +32,18 @@ assert.equal(timeHelpers.driverShiftTimestamp("2026-02-31T10:00"), null, "Invali
 assert.equal(timeHelpers.driverShiftTimestamp("2026-12-15T25:00"), null, "Invalid clock times must be rejected.");
 assert.ok(app.includes("driverShiftDisplay(x.shift_start)"), "Shift register start times must display in Dubai timezone.");
 assert.ok(app.includes("driverShiftDisplay(x.shift_end)"), "Shift register end times must display in Dubai timezone.");
+
+const attendanceStart = app.indexOf("function driverAttendanceTimeDisplay(");
+const attendanceEnd = app.indexOf("async function loadAttendanceRegister(", attendanceStart);
+assert.ok(attendanceStart >= 0 && attendanceEnd > attendanceStart, "Dubai attendance display helper must exist.");
+const attendanceHelper = new Function(app.slice(attendanceStart, attendanceEnd) + "; return driverAttendanceTimeDisplay;")();
+assert.equal(attendanceHelper("2026-12-15T06:00:00.000Z"), "10:00", "Attendance times must display in Dubai timezone regardless of device timezone.");
+assert.equal(attendanceHelper(null), "—", "Missing attendance times must display safely.");
+const attendanceStartSave = app.indexOf("async function saveDriverAttendance()");
+const attendanceEndSave = app.indexOf("async function loadLeaveRequests()", attendanceStartSave);
+const attendanceSave = app.slice(attendanceStartSave, attendanceEndSave);
+assert.match(attendanceSave, /driverShiftTimestamp\(date\+"T"\+t\)/, "Attendance clock times must be converted from Dubai local time to UTC.");
+assert.match(attendanceSave, /Enter valid attendance times for the selected Dubai date/, "Invalid attendance times must be rejected.");
+assert.doesNotMatch(attendanceSave, /new Date\(date\+"T"\+t\)\.toISOString\(\)/, "Attendance save must not depend on the browser timezone.");
+
 console.log("Driver Shift Management checks passed.");
