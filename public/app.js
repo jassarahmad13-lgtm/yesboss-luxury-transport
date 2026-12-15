@@ -1734,7 +1734,7 @@ Transfer: Arrival
 Pickup time: 6:45 PM
 Date: 13-DEC-2026"></textarea>
         <label><input id="bulkAutoAssign" type="checkbox" checked> Automatically assign available drivers (basic schedule + workload balancing)</label>
-        <p class="muted">Dispatch checks active drivers, matching active vehicle class (Sedan / SUV / Van), existing driver and vehicle schedules, a 60-minute safety buffer, and balances daily / recent workload. Live GPS, road distance, traffic and flight API tracking are future integrations. If no suitable driver + vehicle is available, the booking stays Pending.</p>
+        <p class="muted">Dispatch checks active drivers, matching active vehicle class (Sedan / SUV / Van), existing driver and vehicle schedules, a minimum 60-minute scheduling gap, and balances daily / recent workload. Live GPS, road distance, traffic and flight API tracking are future integrations. If no suitable driver + vehicle is available, the booking stays Pending.</p>
         <button type="button" onclick="previewBulkBookings()">PREVIEW BOOKINGS</button>
         <div id="bulkBookingPreview" class="muted"></div>
         <button type="button" id="bulkImportButton" class="full" onclick="importBulkBookings()" disabled>IMPORT & ASSIGN BOOKINGS</button>
