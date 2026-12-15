@@ -17,6 +17,8 @@ assert.match(app, /Only an active driver profile can be assigned to a vehicle/, 
 assert.match(fleetMigration, /vehicles_plate_number_normalized_key/, "Plate uniqueness must ignore spaces and case.");
 assert.match(fleetMigration, /vehicles_driver_id_unique/, "A driver must have at most one linked vehicle.");
 assert.match(fleetMigration, /sync_vehicle_driver_profile_link/, "Profile and fleet vehicle links must stay synchronized.");
+assert.match(fleetMigration, /clear_vehicle_driver_profile_link_before_delete/, "Vehicle deletion must clear the profile link before the foreign-key check.");
+assert.match(fleetMigration, /before delete on public\\.vehicles/, "The profile reference must be cleared before vehicle deletion.");
 assert.match(fleetMigration, /security definer[\s\S]*set search_path = pg_catalog, public/, "Profile sync must use a fixed search path.");
 assert.match(driverMigration, /is_active is distinct from true/, "Only active driver profiles may be assigned.");
 console.log("Fleet Management checks passed.");
