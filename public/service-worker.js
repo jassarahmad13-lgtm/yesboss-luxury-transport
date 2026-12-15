@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v66-fleet-write-verification";
+const CACHE_NAME = "yesboss-shell-v67-maintenance-delete-verification";
 const APP_SHELL = [
   "/",
   "/index.html",
