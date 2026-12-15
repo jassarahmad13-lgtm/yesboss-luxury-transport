@@ -4669,6 +4669,8 @@ async function setDriverShiftStatus(id,status){
  if(status==="cancelled"&&!confirm("Cancel this driver shift?"))return;
  const {data:current,error:readError}=await db.from("driver_shifts").select("id,driver_id,shift_start,shift_end,status").eq("id",id).maybeSingle();
  if(readError||!current){msg.textContent=readError?.message||"Shift not found.";return;}
+ const allowed={scheduled:["confirmed","cancelled"],confirmed:["completed","cancelled"],completed:[],cancelled:[]};
+ if(!(allowed[current.status]||[]).includes(status)){msg.textContent="Invalid shift transition: "+current.status+" cannot become "+status+".";return;}
  if(status==="confirmed"||status==="completed"){
   if(status==="confirmed"){
    const {data:overlap,error:check}=await db.from("driver_shifts").select("id").eq("driver_id",current.driver_id).in("status",["scheduled","confirmed"]).neq("id",id).lt("shift_start",current.shift_end).gt("shift_end",current.shift_start).limit(1);
@@ -4686,6 +4688,13 @@ async function saveDriverShift(e){
  const startDate=new Date(start),endDate=new Date(end);
  if(!driver||!start||!end||Number.isNaN(startDate.getTime())||Number.isNaN(endDate.getTime())||endDate<=startDate){msg.textContent="Choose a driver and valid shift times. End must be after start.";return;}
  if(!["scheduled","confirmed","completed","cancelled"].includes(status)){msg.textContent="Choose a valid shift status.";return;}
+ if(!id&&status!=="scheduled"&&status!=="confirmed"){msg.textContent="A new shift must start as scheduled or confirmed.";return;}
+ if(id){
+  const {data:existing,error:existingError}=await db.from("driver_shifts").select("status").eq("id",id).maybeSingle();
+  if(existingError||!existing){msg.textContent=existingError?.message||"Shift not found.";return;}
+  const allowed={scheduled:["scheduled","confirmed","cancelled"],confirmed:["confirmed","completed","cancelled"],completed:["completed"],cancelled:["cancelled"]};
+  if(!(allowed[existing.status]||[]).includes(status)){msg.textContent="Invalid shift transition from "+existing.status+" to "+status+".";return;}
+ }
  msg.textContent="Checking overlapping shifts...";
  if(status==="scheduled"||status==="confirmed"){
   let query=db.from("driver_shifts").select("id").eq("driver_id",driver).in("status",["scheduled","confirmed"]).lt("shift_start",endDate.toISOString()).gt("shift_end",startDate.toISOString());
