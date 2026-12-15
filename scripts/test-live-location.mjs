@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261216160000_live_location_lifecycle_and_realtime.sql", import.meta.url), "utf8");
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+
+function section(startMarker, endMarker) {
+  const start = app.indexOf(startMarker);
+  const end = app.indexOf(endMarker, start);
+  assert.ok(start >= 0 && end > start, `Could not locate ${startMarker}`);
+  return app.slice(start, end);
+}
+
+const logout = section("async function logoutUser()", "/* YESBOSS Vehicle Management");
+assert.match(logout,/await stopDriverLocationSharing\(\)/,"Driver logout must stop the active location watch before signing out.");
+assert.match(logout,/yesbossLiveLocationChannel/,"Office realtime channel must be cleaned up on logout.");
+
+const action = section("async function driverBookingAction(bookingId, action)", "async function showBookingDetails");
+assert.ok(action.indexOf("if (!confirm") < action.indexOf('db.rpc("yesboss_driver_update"'),"Driver action confirmation must happen before the status RPC.");
+assert.ok(action.indexOf('db.rpc("yesboss_driver_update"') < action.indexOf("navigator.geolocation.clearWatch"),"Local GPS tracking must stop only after the driver status update succeeds.");
+
+const stop = section("async function stopDriverLocationSharing()", "function setupLiveLocationMonitorRealtime");
+assert.match(stop,/navigator\.geolocation\.clearWatch/,"Stopping location must clear the browser GPS watch.");
+assert.match(stop,/sharing_active: false/,"Stopping location must mark the server record inactive.");
+assert.match(app,/function setupLiveLocationMonitorRealtime\(\)/,"Office live-location monitor must subscribe to realtime updates.");
+assert.match(app,/table: "driver_live_locations"/,"Live-location updates must use the dedicated realtime table.");
+assert.match(app,/GPS accuracy:/,"Office monitor must show GPS accuracy and stale status.");
+
+assert.match(migration,/new\.status in \('completed','cancelled','rejected'\)/,"Terminal booking statuses must stop live location sharing.");
+assert.match(migration,/old\.assigned_driver is distinct from new\.assigned_driver/,"Driver reassignment must stop the previous driver's location share.");
+assert.match(migration,/alter publication supabase_realtime add table public\.driver_live_locations/i,"Live locations must be enabled in the realtime publication.");
+assert.match(pkg.scripts["web:check"],/test-live-location\.mjs/,"Live-location lifecycle checks must run in CI.");
+
+console.log("YESBOSS live-location lifecycle, realtime and logout tests passed.");

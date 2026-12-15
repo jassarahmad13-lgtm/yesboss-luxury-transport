@@ -1238,7 +1238,7 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('addDriverAccountCard')">♙ <span>Driver Accounts</span></button>
         ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('driverManagement')">♙ <span>All Drivers & Profiles</span></button>` : ''}
         <button onclick="showOfficeSection('vehicleManagement');loadVehicles()">◇ <span>Vehicles / Fleet</span></button>
-        <button onclick="showOfficeSection('liveLocationMonitor');loadLiveLocationMonitor()">◎ <span>Live Driver Location</span></button>
+        <button onclick="showOfficeSection('liveLocationMonitor');setupLiveLocationMonitorRealtime();loadLiveLocationMonitor()">◎ <span>Live Driver Location</span></button>
         <button onclick="showOfficeSection('peopleOperations');loadPeopleOperations()">◷ <span>Shifts & Attendance</span></button>
         <div class="office-menu-group">MANAGEMENT</div>
         <button onclick="showOfficeSection('businessReports')">▥ <span>Reports & Analytics</span></button>
@@ -2933,15 +2933,47 @@ async function startDriverLocationSharing(bookingId) {
   loadDriverBookings();
 }
 async function stopDriverLocationSharing() {
-  if(driverLocationWatchId!==null) navigator.geolocation.clearWatch(driverLocationWatchId);
-  driverLocationWatchId=null;
-  activeLocationBookingId=null;
-  if(currentUser){
-    const {error}=await db.from("driver_live_locations").update({sharing_active:false,recorded_at:new Date().toISOString()}).eq("driver_user_id",currentUser.id);
-    if(error) console.warn("Could not stop live location share:",error.message);
+  if (driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
+  driverLocationWatchId = null;
+  activeLocationBookingId = null;
+  let stopError = null;
+  if (currentUser) {
+    const { error } = await db.from("driver_live_locations")
+      .update({ sharing_active: false, recorded_at: new Date().toISOString() })
+      .eq("driver_user_id", currentUser.id)
+      .eq("sharing_active", true);
+    stopError = error;
   }
-  showYesbossToast("Live location stopped","Your phone has stopped sending location updates.");
-  loadDriverBookings();
+  if (stopError) {
+    console.warn("Could not confirm live location stop in the database:", stopError.message);
+    showYesbossToast("Location stopped on this phone", "The server could not confirm the sharing status: " + stopError.message);
+  } else {
+    showYesbossToast("Live location stopped", "Your phone has stopped sending location updates.");
+  }
+  if (currentUser && String(currentProfile?.role || "").toLowerCase() === "driver") await loadDriverBookings();
+}
+
+function setupLiveLocationMonitorRealtime() {
+  if (!isYesbossOffice() || !currentUser || !db.channel) return;
+  if (yesbossLiveLocationChannel) {
+    db.removeChannel(yesbossLiveLocationChannel);
+    yesbossLiveLocationChannel = null;
+  }
+  yesbossLiveLocationChannel = db.channel("yesboss-live-locations-" + currentUser.id)
+    .on("postgres_changes", { event: "*", schema: "public", table: "driver_live_locations" }, () => {
+      if (yesbossLiveLocationRefreshTimer) clearTimeout(yesbossLiveLocationRefreshTimer);
+      yesbossLiveLocationRefreshTimer = setTimeout(() => {
+        yesbossLiveLocationRefreshTimer = null;
+        const host = document.getElementById("liveLocationRows");
+        if (host && host.offsetParent !== null) loadLiveLocationMonitor();
+      }, 1500);
+    })
+    .subscribe(status => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        const host = document.getElementById("liveLocationRows");
+        if (host) host.textContent = "Live location updates are delayed. Use REFRESH to reload the latest locations.";
+      }
+    });
 }
 async function loadLiveLocationMonitor() {
   if(!isYesbossOffice())return;
@@ -2957,12 +2989,14 @@ async function loadLiveLocationMonitor() {
       db.from("profiles").select("full_name,driver_id").eq("id",loc.driver_user_id).maybeSingle(),
       db.from("bookings").select("booking_reference,guest_name,customer_name,status").eq("id",loc.booking_id).maybeSingle()
     ]);
-    const age=Math.max(0,Math.round((Date.now()-new Date(loc.recorded_at).getTime())/1000));
-    const stale=age>120;
+    const recordedAt = new Date(loc.recorded_at).getTime();
+    const age = Number.isFinite(recordedAt) ? Math.max(0,Math.round((Date.now()-recordedAt)/1000)) : null;
+    const stale = age === null || age > 120;
+    const accuracy = Number.isFinite(Number(loc.accuracy_m)) ? Math.round(Number(loc.accuracy_m)) + " m" : "Unknown";
     const mapUrl="https://www.google.com/maps?q="+encodeURIComponent(loc.latitude+","+loc.longitude);
     return '<div class="message"><strong>'+escapeText(profile.data?.full_name||"Driver")+'</strong> · '+escapeText(profile.data?.driver_id||"")+
       '<br>Booking: '+escapeText(booking.data?.booking_reference||"—")+' · '+escapeText(booking.data?.status||"")+
-      '<br>Last update: '+age+' sec ago · '+(stale?"STALE":"LIVE")+
+      '<br>Last update: '+(age===null?"Unknown":age+' sec ago')+' · GPS accuracy: '+escapeText(accuracy)+' · '+(stale?"STALE":"LIVE")+
       '<br><a href="'+mapUrl+'" target="_blank" rel="noopener">OPEN LOCATION IN MAP</a></div>';
   }));
   host.innerHTML=rows.join("");
@@ -3178,9 +3212,7 @@ async function loadBookingPhotoGallery(bookingId, targetId) {
 }
 
 async function driverBookingAction(bookingId, action) {
-  if(["completed","cancelled","rejected"].includes(String(action).toLowerCase()) && activeLocationBookingId===bookingId){
-    await stopDriverLocationSharing();
-  }
+  const shouldStopLocation = ["completed","cancelled","rejected"].includes(String(action).toLowerCase()) && activeLocationBookingId===bookingId;
   const messages = {
     accepted: "Accepting booking...",
     rejected: "Rejecting booking...",
@@ -3209,6 +3241,12 @@ async function driverBookingAction(bookingId, action) {
     alert("Booking Error: " + error.message);
     await loadDriverBookings();
     return;
+  }
+
+  if (shouldStopLocation) {
+    if (driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
+    driverLocationWatchId = null;
+    activeLocationBookingId = null;
   }
 
   alert(data || "Booking updated successfully.");
@@ -3684,6 +3722,9 @@ function setStat(elementId, result) {
 }
 
 async function logoutUser() {
+  if (driverLocationWatchId !== null || activeLocationBookingId) await stopDriverLocationSharing();
+  if (yesbossLiveLocationRefreshTimer) { clearTimeout(yesbossLiveLocationRefreshTimer); yesbossLiveLocationRefreshTimer = null; }
+  if (yesbossLiveLocationChannel) { await db.removeChannel(yesbossLiveLocationChannel); yesbossLiveLocationChannel = null; }
   if (yesbossWhatsAppChannel) { await db.removeChannel(yesbossWhatsAppChannel); yesbossWhatsAppChannel = null; }
   if (yesbossBookingChannel) { await db.removeChannel(yesbossBookingChannel); yesbossBookingChannel = null; }
   const { error } = await db.auth.signOut();
@@ -4567,6 +4608,8 @@ async function loadDailySchedule() {
 /* YESBOSS live booking notifications */
 let yesbossBookingChannel = null;
 let yesbossWhatsAppChannel = null;
+let yesbossLiveLocationChannel = null;
+let yesbossLiveLocationRefreshTimer = null;
 
 // Coalesce bursts of database change events into one dashboard refresh per role.
 const yesbossRealtimeRefreshTimers = new Map();

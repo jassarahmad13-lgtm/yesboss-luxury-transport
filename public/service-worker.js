@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v91-booking-edit-status-lock";
-// v91 locks edits for accepted, in-progress, completed and cancelled bookings.
+const CACHE_NAME = "yesboss-shell-v92-live-location-realtime";
+// v92 adds realtime live-location monitoring and reliable location shutdown.
 const APP_SHELL = [
   "/",
   "/index.html",
