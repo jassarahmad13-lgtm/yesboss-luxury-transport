@@ -9,6 +9,18 @@ assert.match(app, /async function loadVehicles\(\)/, "Fleet register must load v
 assert.match(app, /async function editVehicle\(vehicleId\)/, "Fleet register must support editing.");
 assert.match(app, /async function saveVehicle\(event\)/, "Fleet register must save vehicle records.");
 assert.match(app, /async function removeVehicle\(vehicleId\)/, "Fleet register must support safe removal.");
+const vehicleSaveStart = app.indexOf("async function saveVehicle(event)");
+const vehicleSaveEnd = app.indexOf("async function exportFleetRegister()", vehicleSaveStart);
+const vehicleSave = app.slice(vehicleSaveStart, vehicleSaveEnd);
+assert.match(vehicleSave, /update\(payload\)\.eq\("id", recordId\)\.select\("id"\)\.maybeSingle\(\)/, "Vehicle edits must verify a row was actually updated.");
+assert.match(vehicleSave, /insert\(payload\)\.select\("id"\)\.single\(\)/, "Vehicle creation must return the inserted row.");
+assert.match(vehicleSave, /No vehicle record was changed/, "RLS-filtered no-op edits must not be reported as success.");
+const vehicleRemoveStart = app.indexOf("async function removeVehicle(vehicleId)");
+const vehicleRemoveEnd = app.indexOf("async function exportDailySchedule()", vehicleRemoveStart);
+const vehicleRemove = app.slice(vehicleRemoveStart, vehicleRemoveEnd);
+assert.match(vehicleRemove, /if \(!isYesbossOffice\(\)\)/, "Vehicle removal must enforce office role in the client handler.");
+assert.match(vehicleRemove, /delete\(\)\.eq\("id", vehicleId\)\.select\("id"\)\.maybeSingle\(\)/, "Vehicle removal must verify a row was actually deleted.");
+assert.match(vehicleRemove, /Vehicle was not removed/, "RLS-filtered no-op deletes must not be reported as success.");
 assert.match(app, /async function exportFleetRegister\(\)/, "Fleet register must export to Excel.");
 assert.match(app, /async function loadFleetCompliance\(\)/, "Fleet register must show compliance alerts.");
 assert.match(app, /This driver already has a vehicle assigned/, "Duplicate driver assignments must have a clear error.");
