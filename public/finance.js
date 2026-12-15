@@ -8,31 +8,58 @@ async function loadFinanceLedger() {
 
   const endExclusive = new Date(new Date(end + "T00:00:00+04:00").getTime() + 86400000);
   const endIso = endExclusive.toISOString();
-  const [tx, fuel, fuelImports, maintenance, platform, salik, vehicles, drivers] = await Promise.all([
+  const [tx, fuel, fuelImports, maintenance, expenses, platform, salik, vehicles, drivers] = await Promise.all([
     db.from("finance_transactions").select("id,transaction_date,transaction_type,category,amount,description,counterparty,payment_method,reference_number").gte("transaction_date", start).lte("transaction_date", end).order("transaction_date", {ascending:false}),
-    db.from("fuel_logs").select("id,fuel_date,amount,station,payment_method,vehicles(make_model,plate_number)").gte("fuel_date", start).lte("fuel_date", end),
-    db.from("fuel_transactions").select("id,transaction_at,provider,plate_number,litres,total_amount,station_name,transaction_reference").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
-    db.from("maintenance_records").select("id,service_date,service_type,amount,workshop,vehicles(make_model,plate_number)").gte("service_date", start).lte("service_date", end),
-    db.from("platform_trip_transactions").select("id,platform,transaction_date,platform_trip_id,booking_reference,driver_name,vehicle_plate,gross_amount,platform_commission,toll_amount,bonus_amount,cash_collected,net_amount,currency").gte("transaction_date", start).lte("transaction_date", end),
-    db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,toll_gate,direction,amount").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
+    db.from("fuel_logs").select("id,vehicle_id,fuel_date,amount,quantity_liters,odometer_km,station,payment_method,vehicles(make_model,plate_number)").gte("fuel_date", start).lte("fuel_date", end),
+    db.from("fuel_transactions").select("id,transaction_at,provider,vehicle_id,plate_number,litres,total_amount,odometer_km,station_name,transaction_reference").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
+    db.from("maintenance_records").select("id,vehicle_id,service_date,service_type,amount,workshop,vehicles(make_model,plate_number)").gte("service_date", start).lte("service_date", end),
+    db.from("expenses").select("id,expense_date,category,amount,description,vendor,payment_method,vehicle_id").gte("expense_date", start).lte("expense_date", end),
+    db.from("platform_trip_transactions").select("id,platform,transaction_date,platform_trip_id,booking_reference,driver_name,vehicle_id,vehicle_plate,gross_amount,platform_commission,toll_amount,bonus_amount,cash_collected,net_amount,currency").gte("transaction_date", start).lte("transaction_date", end),
+    db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,toll_gate,direction,amount,vehicle_id").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
     db.from("vehicles").select("id,make_model,plate_number").order("make_model"),
     db.from("profiles").select("id,full_name,driver_id").eq("role", "driver").order("full_name")
   ]);
 
-  const requiredErrors = [tx, fuel, maintenance].filter(result => result.error);
+  const requiredErrors = [tx, fuel, maintenance, expenses].filter(result => result.error);
   if (requiredErrors.length) {
     message.textContent = "Finance ledger error: " + requiredErrors.map(result => result.error.message).join(" · ");
     return;
   }
   const optionalErrors = [fuelImports, platform, salik].filter(result => result.error);
+  const vehicleIdByPlate = new Map((vehicles.data||[]).map(v=>[String(v.plate_number||"").trim().toLowerCase(),v.id]));
+  const fuelFingerprint = (vehicleId,plate,date,amount,litres,odometer) => [
+    vehicleId||vehicleIdByPlate.get(String(plate||"").trim().toLowerCase())||String(plate||"").trim().toLowerCase(),
+    date,Number(amount||0).toFixed(2),Number(litres||0).toFixed(2),odometer??""
+  ].join("|");
+  const seenFuel = new Set((fuel.data||[]).map(x=>fuelFingerprint(x.vehicle_id,x.vehicles?.plate_number,x.fuel_date,x.amount,x.quantity_liters,x.odometer_km)));
+  const manualFuelExpenseKeys = new Set((fuel.data||[]).map(x=>[(x.vehicle_id||vehicleIdByPlate.get(String(x.vehicles?.plate_number||"").trim().toLowerCase())||""),x.fuel_date,Number(x.amount||0).toFixed(2)].join("|")));
+  const importedFuelRows = !fuelImports.error ? (fuelImports.data||[]).filter(x=>{
+    const key=fuelFingerprint(x.vehicle_id,x.plate_number,yesbossDubaiDate(x.transaction_at),x.total_amount,x.litres,x.odometer_km);
+    if(seenFuel.has(key))return false;
+    seenFuel.add(key);
+    manualFuelExpenseKeys.add([(x.vehicle_id||vehicleIdByPlate.get(String(x.plate_number||"").trim().toLowerCase())||""),yesbossDubaiDate(x.transaction_at),Number(x.total_amount||0).toFixed(2)].join("|"));
+    return true;
+  }) : [];
+  const maintenanceExpenseKeys = new Set((maintenance.data||[]).map(x=>[(x.vehicle_id||""),x.service_date,Number(x.amount||0).toFixed(2)].join("|")));
+  const expenseRows = (expenses.data||[]).filter(x=>{
+    const category=String(x.category||"").toLowerCase();
+    const key=[x.vehicle_id||"",x.expense_date,Number(x.amount||0).toFixed(2)].join("|");
+    if(/fuel/.test(category)&&manualFuelExpenseKeys.has(key))return false;
+    if(/maintenance|service|repair|workshop/.test(category)&&maintenanceExpenseKeys.has(key))return false;
+    return true;
+  }).map(x=>({
+    id:"expense-"+x.id,transaction_date:x.expense_date,transaction_type:"expense",category:x.category,
+    amount:x.amount,description:x.description,counterparty:x.vendor,payment_method:x.payment_method,reference_number:null
+  }));
   const rows = [
     ...(tx.data || []),
     ...(fuel.data || []).map(x => ({id:"fuel-"+x.id, transaction_date:x.fuel_date, transaction_type:"expense", category:"Fuel", amount:x.amount, description:"Fuel · "+(x.vehicles?.make_model||"Vehicle"), counterparty:x.station, payment_method:x.payment_method, reference_number:null})),
-    ...(!fuelImports.error ? (fuelImports.data || []).map(x => ({
+    ...importedFuelRows.map(x => ({
       id:"fuel-import-"+x.id, transaction_date:yesbossDubaiDate(x.transaction_at), transaction_type:"expense", category:"Imported fuel · "+String(x.provider||"FUEL").toUpperCase(),
       amount:x.total_amount, description:"Fuel "+Number(x.litres||0).toFixed(2)+" L · "+(x.plate_number||"Unassigned vehicle"), counterparty:x.station_name||x.provider,
       payment_method:"Fuel statement", reference_number:x.transaction_reference
-    })) : []),
+    })),
+    ...expenseRows,
     ...(maintenance.data || []).map(x => ({id:"maintenance-"+x.id, transaction_date:x.service_date, transaction_type:"expense", category:"Vehicle maintenance", amount:x.amount, description:x.service_type+" · "+(x.vehicles?.make_model||"Vehicle"), counterparty:x.workshop, payment_method:"—", reference_number:null})),
     ...(!platform.error ? (platform.data || []).map(x => ({
       id:"platform-"+x.id, transaction_date:x.transaction_date, transaction_type:"income", category:"Platform · "+String(x.platform||"Ride-hailing").toUpperCase(),
