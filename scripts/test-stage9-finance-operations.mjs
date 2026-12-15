@@ -57,6 +57,7 @@ assert.doesNotMatch(reports,/\.limit\((2000|5000)\)/,"Reports must not silently 
 assert.match(reports,/Recorded finance-entry income/);
 assert.match(reports,/Recorded finance-entry outflow/);
 assert.match(reports,/Recorded finance-entry refunds/);
+assert.match(reports,/const openInv=inv\.filter\(x=>!\["paid","void","cancelled","refunded"\]\.includes\(String\(x\.status\|\|""\)\.toLowerCase\(\)\)\)/,"Receivables must include unpaid overdue states beyond draft/sent.");
 assert.match(reports,/yesbossReportNumber\(document\.getElementById\("ledgerIncome"\)/);
 assert.match(finance,/Paid amount cannot exceed net salary/);
 assert.match(finance,/yesboss_save_driver_payroll/);
