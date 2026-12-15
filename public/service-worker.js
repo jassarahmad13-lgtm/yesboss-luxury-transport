@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v90-complete-booking-edit";
-// v90 includes vehicle-class and pickup-date concurrency guards in booking edits.
+const CACHE_NAME = "yesboss-shell-v91-booking-edit-status-lock";
+// v91 locks edits for accepted, in-progress, completed and cancelled bookings.
 const APP_SHELL = [
   "/",
   "/index.html",

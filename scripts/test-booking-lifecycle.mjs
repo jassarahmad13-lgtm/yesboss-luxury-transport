@@ -28,6 +28,10 @@ assert.match(update, /\.is\("assigned_vehicle_id", null\)/, "Unassigned vehicle 
 assert.match(update, /\.select\("id"\)\s*\.maybeSingle\(\)/, "Booking edits must verify that a row was actually updated.");
 assert.match(update, /if \(!updated\)/, "Booking edits must not show success when the booking changed concurrently.");
 assert.match(update, /changed elsewhere or is no longer editable/);
+assert.match(app,/function yesbossCanEditBookingStatus\(status\)/,"Booking edit permissions must be based on the current lifecycle status.");
+assert.match(app,/Only pending, assigned or rejected bookings can be edited/,"In-progress and terminal bookings must not be edited through the office form.");
+assert.match(app,/Editing is locked for this booking status/,"Booking details must explain when editing is locked.");
+
 assert.match(update,/requiredVehicleType !== \(oldRequiredVehicleType \|\| "Sedan"\)/,"In-progress trips must not change vehicle class.");
 assert.match(update,/bookingDate !== oldBookingDate/,"In-progress trips must not change pickup date.");
 assert.match(update,/\.eq\("booking_date", oldBookingDate\)/,"Booking edits must guard the original pickup date.");

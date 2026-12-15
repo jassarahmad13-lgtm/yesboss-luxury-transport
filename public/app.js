@@ -3304,9 +3304,11 @@ async function showBookingDetails(bookingId) {
         <div id="officeBookingActivity" class="muted">Loading activity...</div>
       </div>
 
+${yesbossCanEditBookingStatus(booking.status) ? `
       <button onclick="editBooking('${escapeText(booking.id)}')">
         EDIT BOOKING
       </button>
+      ` : '<p class="muted">Editing is locked for this booking status.</p>'}
 
       ${!["completed", "cancelled"].includes(String(booking.status || "").toLowerCase()) ? `
         <button class="secondary" onclick="cancelBooking('${escapeText(booking.id)}')">
@@ -3371,6 +3373,10 @@ async function cancelBooking(bookingId) {
   alert("Booking cancelled successfully.");
 }
 
+function yesbossCanEditBookingStatus(status) {
+  return ["pending","assigned","rejected"].includes(String(status || "").toLowerCase());
+}
+
 async function editBooking(bookingId) {
   const container = document.getElementById("bookingDetails");
 
@@ -3397,6 +3403,17 @@ async function editBooking(bookingId) {
       <div class="card">
         <p class="message">Booking Error: ${escapeText(error.message)}</p>
         <button onclick="closeBookingDetails()">CLOSE</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (!yesbossCanEditBookingStatus(booking.status)) {
+    container.innerHTML = `
+      <div class="card">
+        <h3>Booking Editing Locked</h3>
+        <p class="muted">This booking is ${escapeText(String(booking.status || "not editable").replaceAll("_"," ").toUpperCase())}. Only pending, assigned or rejected bookings can be edited. Use the operational cancellation workflow or contact an administrator if a correction is required.</p>
+        <button class="secondary" onclick="showBookingDetails('${escapeText(booking.id)}')">BACK TO BOOKING</button>
       </div>
     `;
     return;
@@ -3567,6 +3584,10 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus, oldVehicl
 
   const driverChanged = driverId !== (oldDriverId || "");
   const currentStatus = String(oldStatus || "").toLowerCase();
+  if (!yesbossCanEditBookingStatus(currentStatus)) {
+    message.textContent = "Only pending, assigned or rejected bookings can be edited. This trip is already accepted, in progress, completed or cancelled.";
+    return;
+  }
   const assignmentChanged = driverChanged ||
     bookingDate !== oldBookingDate ||
     requiredVehicleType !== (oldRequiredVehicleType || "Sedan");
