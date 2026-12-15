@@ -12,7 +12,7 @@ permissions:
   contents: write
 jobs:
   android-release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     env:
       HAS_FIREBASE_CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
     steps:
@@ -171,7 +171,6 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-linux-hw-accel: true
           disable-animations: true
           emulator-boot-timeout: 600
           script: |
