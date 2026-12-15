@@ -4690,7 +4690,7 @@ function driverShiftLocalInput(value){
  return values.year+"-"+values.month+"-"+values.day+"T"+values.hour+":"+values.minute;
 }
 function driverShiftTimestamp(value){
- const match=/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(String(value||""));
+ const match=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(value||""));
  if(!match)return null;
  const [year,month,day,hour,minute]=match.slice(1).map(Number);
  const check=new Date(Date.UTC(year,month-1,day,hour,minute));
