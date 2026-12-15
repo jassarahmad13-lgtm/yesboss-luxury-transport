@@ -84,3 +84,15 @@ const leaveEnd = app.indexOf("async function submitDriverLeave(", leaveStart);
 const leaveReview = app.slice(leaveStart, leaveEnd);
 assert.match(leaveReview, /\.select\("id"\)\.maybeSingle\(\)/, "Leave review must verify a pending request was actually updated.");
 assert.match(leaveReview, /no longer pending or you do not have permission/, "Concurrent leave reviews must be reported accurately.");
+
+const driverDirectoryStart=app.indexOf("async function loadDriverManagement()");
+const driverDirectoryEnd=app.indexOf("async function setDriverActiveStatus(",driverDirectoryStart);
+assert.ok(driverDirectoryStart>=0&&driverDirectoryEnd>driverDirectoryStart,"Admin driver directory must load.");
+const driverDirectory=app.slice(driverDirectoryStart,driverDirectoryEnd);
+assert.match(driverDirectory,/from\("driver_private_profiles"\)/,"Driver directory must load HR document expiry metadata.");
+assert.match(driverDirectory,/passport_expiry,emirates_id_expiry,driving_license_expiry,visa_expiry/,"Driver directory must check all four required document expiry dates.");
+assert.match(driverDirectory,/driverDocumentExpiryStatus\(date\)/,"Driver directory must use the Dubai-aware expiry status helper.");
+assert.match(driverDirectory,/EXPIRED: /,"Expired documents must be highlighted in the driver directory.");
+assert.match(driverDirectory,/DUE SOON: /,"Documents expiring within 30 days must be highlighted in the driver directory.");
+assert.match(driverDirectory,/document compliance unavailable/,"HR lookup failures must not be shown as compliant or silently blank.");
+assert.match(app,/th>Document Compliance<\/th>/,"Driver management table must include a document compliance column.");
