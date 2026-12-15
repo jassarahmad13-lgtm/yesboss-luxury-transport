@@ -81,6 +81,14 @@ assert.match(crmBookingLink,/regexp_replace\(coalesce\(c\.phone/,"Customer reque
 assert.match(crmBookingLink,/if customer_match_count <> 1 then\s+matched_customer_id := null;/,"Customer request conversion must refuse ambiguous or missing CRM matches.");
 assert.match(crmBookingLink,/customer_id/,"Converted bookings must retain a safe CRM customer link when uniquely matched.");
 assert.ok(crmPhoneGuard.includes("between 5 and 30"),"CRM phone auto-linking must reject empty or malformed digit-only phone values.");
+const requestWorkflow = readFileSync(new URL("../supabase/migrations/20261216110000_secure_customer_request_status_workflow.sql", import.meta.url), "utf8");
+assert.match(customer,/db\.rpc\("yesboss_review_customer_booking_request"/,"Office request status changes must use the guarded database workflow.");
+assert.doesNotMatch(customer,/from\("customer_booking_requests"\)\s*\.update\(/,"The browser must not directly update customer request state.");
+assert.match(requestWorkflow,/revoke update on table public\.customer_booking_requests from authenticated/i,"Direct authenticated table updates must be revoked.");
+assert.match(requestWorkflow,/security definer/i,"Request review must be performed by a guarded database function.");
+assert.match(requestWorkflow,/pending.*contacted.*confirmed/s,"Request state transitions must be explicitly constrained.");
+assert.match(requestWorkflow,/linked_booking_id is not null/i,"A request already converted to a booking must not be changed independently.");
+
 assert.match(crmBookingLink,/customer_match_count integer := 0/,"CRM match count must default safely when no customer exists.");
 assert.match(reports,/Paid invoice receipts appear in ledger cash income/,"Finance reports must explain invoice-to-ledger reconciliation.");
 console.log("YESBOSS CRM, customer request and invoice/VAT integration tests passed.");

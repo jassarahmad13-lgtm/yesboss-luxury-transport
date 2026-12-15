@@ -167,14 +167,19 @@ async function loadCustomerBookingRequests() {
     (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
     '</td></tr>').join("");
   target.querySelectorAll("[data-customer-request-status]").forEach(select => select.addEventListener("change", async () => {
-    const { data: updatedRequest, error: updateError } = await db.from("customer_booking_requests")
-      .update({ status: select.value, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
-      .eq("id", select.dataset.customerRequestStatus)
-      .select("id").maybeSingle();
-    if (updateError || !updatedRequest) {
-      alert("Could not confirm request update: " + (updateError?.message || "Request not found or permission denied."));
+    select.disabled = true;
+    const { data: updatedRequest, error: updateError } = await db.rpc("yesboss_review_customer_booking_request", {
+      p_request_id: select.dataset.customerRequestStatus,
+      p_status: select.value
+    });
+    const savedRequest = Array.isArray(updatedRequest) ? updatedRequest[0] : updatedRequest;
+    if (updateError || !savedRequest?.request_id) {
+      alert("Could not confirm request update: " + (updateError?.message || "The request may already be linked to a booking or its status may no longer allow this change."));
       await loadCustomerBookingRequests();
+      return;
     }
+    select.disabled = false;
+    message.textContent = "Request status saved: " + String(savedRequest.status || select.value).toUpperCase() + ".";
   }));
   target.querySelectorAll("[data-customer-convert]").forEach(button => button.addEventListener("click", async () => {
     if (!isYesbossOffice() || !currentUser) return;
