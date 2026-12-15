@@ -28,6 +28,14 @@ assert.match(update, /\.is\("assigned_vehicle_id", null\)/, "Unassigned vehicle 
 assert.match(update, /\.select\("id"\)\s*\.maybeSingle\(\)/, "Booking edits must verify that a row was actually updated.");
 assert.match(update, /if \(!updated\)/, "Booking edits must not show success when the booking changed concurrently.");
 assert.match(update, /changed elsewhere or is no longer editable/);
+assert.match(update,/requiredVehicleType !== \(oldRequiredVehicleType \|\| "Sedan"\)/,"In-progress trips must not change vehicle class.");
+assert.match(update,/bookingDate !== oldBookingDate/,"In-progress trips must not change pickup date.");
+assert.match(update,/\.eq\("booking_date", oldBookingDate\)/,"Booking edits must guard the original pickup date.");
+assert.match(update,/\.eq\("required_vehicle_type", oldRequiredVehicleType \|\| "Sedan"\)/,"Booking edits must guard the original vehicle class.");
+assert.match(update,/required_vehicle_type: requiredVehicleType/,"Booking edits must persist the selected vehicle class.");
+assert.match(app,/id="editRequiredVehicleType"/,"Booking edit form must expose the required vehicle class.");
+assert.match(app,/Passengers:/,"Booking details must display passenger count.");
+
 assert.match(app,/function yesbossVehicleComplianceForBookingDate\(vehicle, bookingDate\)/,"Manual booking assignment must validate vehicle documents on the pickup date.");
 const bookingGuard = readFileSync(new URL("../supabase/migrations/20261216120000_enforce_booking_vehicle_compliance.sql", import.meta.url), "utf8");
 assert.match(bookingGuard,/before insert on public\.bookings/i,"Database must enforce vehicle assignment on booking creation.");

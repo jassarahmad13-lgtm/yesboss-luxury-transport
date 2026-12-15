@@ -3282,6 +3282,14 @@ async function showBookingDetails(bookingId) {
         ${escapeText(booking.pickup_time || "N/A")}
       </p>
 
+      <p><strong>Passengers:</strong>
+        ${escapeText(String(booking.passenger_count || 1))}
+      </p>
+
+      <p><strong>Required Vehicle Class:</strong>
+        ${escapeText(booking.required_vehicle_type || "Sedan")}
+      </p>
+
       <p><strong>Status:</strong>
         ${escapeText(booking.status || "N/A")}
       </p>
@@ -3444,6 +3452,13 @@ async function editBooking(bookingId) {
         <input id="editPassengerCount" type="number" min="1" max="20" step="1" required
           value="${escapeText(String(booking.passenger_count || 1))}">
 
+        <label>Required Vehicle Class *</label>
+        <select id="editRequiredVehicleType" required>
+          <option value="Sedan" ${(booking.required_vehicle_type || "Sedan") === "Sedan" ? "selected" : ""}>Sedan</option>
+          <option value="SUV" ${booking.required_vehicle_type === "SUV" ? "selected" : ""}>SUV</option>
+          <option value="Van" ${booking.required_vehicle_type === "Van" ? "selected" : ""}>Van</option>
+        </select>
+
         <label>Pickup Location *</label>
         <input id="editPickupLocation" type="text" required
           value="${escapeText(booking.pickup_location || "")}">
@@ -3490,13 +3505,13 @@ async function editBooking(bookingId) {
 
   document.getElementById("editBookingForm")
     .addEventListener("submit", function(event) {
-      updateBooking(event, booking.id, booking.assigned_driver, booking.status, booking.assigned_vehicle_id, booking.required_vehicle_type);
+      updateBooking(event, booking.id, booking.assigned_driver, booking.status, booking.assigned_vehicle_id, booking.booking_date, booking.required_vehicle_type);
     });
 
   container.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function updateBooking(event, bookingId, oldDriverId, oldStatus, oldVehicleId, requiredVehicleType) {
+async function updateBooking(event, bookingId, oldDriverId, oldStatus, oldVehicleId, oldBookingDate, oldRequiredVehicleType) {
   event.preventDefault();
 
   const button = document.getElementById("updateBookingButton");
@@ -3522,6 +3537,7 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus, oldVehicl
   const bookingDate = document.getElementById("editBookingDate").value;
   const pickupTime = document.getElementById("editPickupTime").value;
   const passengerCount = Number(document.getElementById("editPassengerCount")?.value || 1);
+  const requiredVehicleType = document.getElementById("editRequiredVehicleType").value;
   const driverId = document.getElementById("editAssignedDriver").value;
 
   if (!guestName || !pickup || !dropoff || !bookingDate || !pickupTime) {
@@ -3536,6 +3552,10 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus, oldVehicl
     message.textContent = "Passenger count must be a whole number from 1 to 20.";
     return;
   }
+  if (!["Sedan","SUV","Van"].includes(requiredVehicleType)) {
+    message.textContent = "Choose a valid vehicle class.";
+    return;
+  }
 
   const validDriver = !driverId ||
     activeDrivers.some(driver => driver.id === driverId);
@@ -3547,15 +3567,18 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus, oldVehicl
 
   const driverChanged = driverId !== (oldDriverId || "");
   const currentStatus = String(oldStatus || "").toLowerCase();
+  const assignmentChanged = driverChanged ||
+    bookingDate !== oldBookingDate ||
+    requiredVehicleType !== (oldRequiredVehicleType || "Sedan");
 
-  if (driverChanged && !["pending","assigned","rejected"].includes(currentStatus)) {
-    message.textContent = "A driver who has accepted or started this trip cannot be replaced from the edit form. Contact operations to resolve an in-progress trip.";
+  if (assignmentChanged && !["pending","assigned","rejected"].includes(currentStatus)) {
+    message.textContent = "An accepted or in-progress trip cannot change its driver, vehicle class or pickup date from the edit form. Contact operations to resolve it.";
     return;
   }
 
   let assignedVehicleId = null;
   if (driverId) {
-    const vehicleCheck = await yesbossGetCompliantVehicleForDriver(driverId, requiredVehicleType || "Sedan", bookingDate);
+    const vehicleCheck = await yesbossGetCompliantVehicleForDriver(driverId, requiredVehicleType, bookingDate);
     if (vehicleCheck.error) {
       message.textContent = vehicleCheck.error;
       return;
@@ -3575,6 +3598,7 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus, oldVehicl
     booking_date: bookingDate,
     pickup_time: pickupTime,
     passenger_count: passengerCount,
+    required_vehicle_type: requiredVehicleType,
     assigned_driver: driverId || null,
     assigned_vehicle_id: assignedVehicleId
   };
@@ -3593,7 +3617,9 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus, oldVehicl
       .from("bookings")
       .update(updateData)
       .eq("id", bookingId)
-      .eq("status", currentStatus);
+      .eq("status", currentStatus)
+      .eq("booking_date", oldBookingDate)
+      .eq("required_vehicle_type", oldRequiredVehicleType || "Sedan");
     if (oldDriverId) updateQuery = updateQuery.eq("assigned_driver", oldDriverId);
     else updateQuery = updateQuery.is("assigned_driver", null);
     if (oldVehicleId) updateQuery = updateQuery.eq("assigned_vehicle_id", oldVehicleId);
