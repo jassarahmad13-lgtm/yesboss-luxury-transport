@@ -45,7 +45,7 @@ for (const marker of [
   'category:"Vehicle maintenance"',
   '["bill","driver_payout","other","expense"]',
   "Do not enter the same fuel or maintenance payment again as a manual finance entry",
-  "Promise.all([loadFleetCostLogs(),loadFinanceLedger()])"
+  "Promise.all([loadFleetCostLogs(),loadFinanceLedger(),loadFleetCompliance(),loadFleetPerformance()])"
 ]) {
   assert.ok((marker.startsWith("Do not enter") ? app : finance).includes(marker), `Finance ledger is missing operational cost integration: ${marker}`);
 }
