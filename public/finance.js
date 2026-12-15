@@ -136,6 +136,8 @@ async function loadFleetCostLogs(){
 function resetFuelForm(){
  const form=document.getElementById("fuelForm");if(form)form.reset();
  const id=document.getElementById("fuelRecordId");if(id)id.value="";
+ const originalOdo=document.getElementById("fuelOriginalOdometer");if(originalOdo)originalOdo.value="";
+ const originalVehicle=document.getElementById("fuelOriginalVehicle");if(originalVehicle)originalVehicle.value="";
  const button=document.getElementById("saveFuelLogButton");if(button)button.textContent="SAVE FUEL LOG";
  const cancel=document.getElementById("cancelFuelEditButton");if(cancel)cancel.hidden=true;
  const date=document.getElementById("fuelDate");if(date)date.value=typeof yesbossDubaiDateForFleet==="function"?yesbossDubaiDateForFleet():new Date().toLocaleDateString("en-CA");
@@ -146,6 +148,8 @@ async function editFuelLog(recordId){
  const {data,error}=await db.from("fuel_logs").select("id,fuel_date,vehicle_id,driver_id,quantity_liters,amount,odometer_km,station,payment_method").eq("id",recordId).maybeSingle();
  if(error||!data){msg.textContent=error?.message||"Fuel record not found.";return;}
  document.getElementById("fuelRecordId").value=data.id;
+ document.getElementById("fuelOriginalOdometer").value=data.odometer_km??"";
+ document.getElementById("fuelOriginalVehicle").value=data.vehicle_id||"";
  document.getElementById("fuelDate").value=data.fuel_date||"";
  document.getElementById("fuelVehicle").value=data.vehicle_id||"";
  document.getElementById("fuelDriver").value=data.driver_id||"";
@@ -174,7 +178,10 @@ async function saveFuelLog(event){
  const odoValue=document.getElementById("fuelOdometer").value;
  const payload={fuel_date:document.getElementById("fuelDate").value,vehicle_id:document.getElementById("fuelVehicle").value,driver_id:document.getElementById("fuelDriver").value||null,quantity_liters:Number(document.getElementById("fuelLiters").value)||null,amount:Number(document.getElementById("fuelAmount").value),odometer_km:odoValue===""?null:Number(odoValue),station:document.getElementById("fuelStation").value.trim()||null,payment_method:document.getElementById("fuelPayment").value};
  const msg=document.getElementById("fuelMessage");if(!payload.fuel_date||!payload.vehicle_id||!(payload.amount>0)||payload.odometer_km!==null&&(!Number.isFinite(payload.odometer_km)||payload.odometer_km<0)){msg.textContent="Choose a date and vehicle, enter a valid amount and check the odometer.";return;}
- if(payload.odometer_km!==null){try{const latest=await yesbossGetLatestVehicleOdometer(payload.vehicle_id,null,recordId||null);if(latest!==null&&payload.odometer_km<latest){msg.textContent="Odometer is lower than the latest other recorded reading ("+latest.toLocaleString()+" km). Check the entry before saving.";return;}}catch(error){msg.textContent="Odometer safety check failed: "+error.message;return;}}
+ const originalOdo=document.getElementById("fuelOriginalOdometer").value;
+ const originalVehicle=document.getElementById("fuelOriginalVehicle").value;
+ const odometerChanged=!recordId||String(payload.odometer_km??"")!==String(originalOdo)||payload.vehicle_id!==originalVehicle;
+ if(payload.odometer_km!==null&&odometerChanged){try{const latest=await yesbossGetLatestVehicleOdometer(payload.vehicle_id,null,recordId||null);if(latest!==null&&payload.odometer_km<latest){msg.textContent="Odometer is lower than the latest other recorded reading ("+latest.toLocaleString()+" km). Check the entry before saving.";return;}}catch(error){msg.textContent="Odometer safety check failed: "+error.message;return;}}
  const result=recordId
   ? await db.from("fuel_logs").update(payload).eq("id",recordId).select("id").maybeSingle()
   : await db.from("fuel_logs").insert({...payload,created_by:currentUser.id}).select("id").single();
