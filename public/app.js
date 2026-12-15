@@ -2908,7 +2908,7 @@ async function openTripNavigation(bookingId, destinationType, provider) {
   if(!destination){alert("This booking has no saved destination.");return;}
   const encoded=encodeURIComponent(destination);
   const url=provider==="waze"?"https://waze.com/ul?q="+encoded+"&navigate=yes":
-    "https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent("My Location")+"&destination="+encoded+"&travelmode=driving";
+    "https://www.google.com/maps/dir/?api=1&destination="+encoded+"&travelmode=driving";
   window.location.href=url;
 }
 async function startDriverLocationSharing(bookingId) {

@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v94-gps-fix-confirmation";
-// v94 validates GPS samples and confirms sharing only after the first saved location.
+const CACHE_NAME = "yesboss-shell-v95-navigation-origin-fix";
+// v95 uses the device's current position as the Google Maps route origin.
 const APP_SHELL = [
   "/",
   "/index.html",

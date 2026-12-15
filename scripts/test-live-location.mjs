@@ -41,6 +41,11 @@ assert.match(pkg.scripts["web:check"],/test-live-location\.mjs/,"Live-location l
 
 console.log("YESBOSS live-location lifecycle, realtime and logout tests passed.");
 
+const navigation = section("async function openTripNavigation(bookingId, destinationType, provider)", "async function startDriverLocationSharing");
+assert.match(navigation,/waze\.com\/ul\?q=/,"Waze navigation must receive the selected pickup or drop-off address.");
+assert.match(navigation,/google\.com\/maps\/dir\/\?api=1&destination=/,"Google Maps directions must route to the selected address from the device's current location.");
+assert.doesNotMatch(navigation,/origin=/,"Google Maps must not treat the literal 'My Location' text as a fixed origin.");
+
 const locationStart = section("async function startDriverLocationSharing(bookingId)", "async function stopDriverLocationSharing");
 assert.match(locationStart,/Requesting location access/,"The app must not claim live location is active before permission and a GPS fix.");
 assert.match(locationStart,/firstLocationUpdate = false/,"Live location success must be confirmed only after the first GPS sample is saved.");
