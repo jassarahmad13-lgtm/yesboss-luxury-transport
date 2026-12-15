@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v87-customer-request-workflow";
-// v87 includes guarded customer request status transitions and the latest CRM workflow assets.
+const CACHE_NAME = "yesboss-shell-v88-manual-booking-compliance";
+// v88 includes date-aware vehicle compliance and complete manual booking details.
 const APP_SHELL = [
   "/",
   "/index.html",

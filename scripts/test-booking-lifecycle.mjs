@@ -25,6 +25,7 @@ assert.match(update, /\.is\("assigned_driver", null\)/, "Unassigned booking edit
 assert.match(update, /\.select\("id"\)\s*\.maybeSingle\(\)/, "Booking edits must verify that a row was actually updated.");
 assert.match(update, /if \(!updated\)/, "Booking edits must not show success when the booking changed concurrently.");
 assert.match(update, /changed elsewhere or is no longer editable/);
+assert.match(app,/const match = \/\^\\(\\d\\{4\\}\\)-\\(\\d\\{2\\}\\)-\\(\\d\\{2\\}\\)\\$\//,"Calendar date validation must use a real digit-matching regular expression.");
 assert.match(app,/function yesbossVehicleComplianceForBookingDate\(vehicle, bookingDate\)/,"Manual booking assignment must validate vehicle documents on the pickup date.");
 assert.match(app,/yesbossGetCompliantVehicleForDriver\(driverId, requiredVehicleType, bookingDate\)/,"New bookings must assign only a compliant vehicle for the selected class and date.");
 assert.match(app,/assigned_vehicle_id: assignedVehicleId/,"Booking edits must keep assigned vehicle and driver in sync.");
