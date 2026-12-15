@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v86-booking-lifecycle";
-// v86 includes booking edit/cancellation concurrency guards and verified app assets.
+const CACHE_NAME = "yesboss-shell-v87-customer-request-workflow";
+// v87 includes guarded customer request status transitions and the latest CRM workflow assets.
 const APP_SHELL = [
   "/",
   "/index.html",
