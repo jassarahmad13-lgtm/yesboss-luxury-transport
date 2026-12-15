@@ -121,18 +121,29 @@
       const yesterday = localDate(-1);
       const horizon = localDate(30);
       const week = localDate(7);
-      const [bookingResult, driverResult, vehicleResult, maintenanceResult] = await Promise.all([
+      const [bookingResult, driverResult, vehicleResult, maintenanceResult, fuelOdometerResult, importedOdometerResult, serviceOdometerResult] = await Promise.all([
         db.from("bookings").select("id,booking_reference,guest_name,customer_name,booking_date,pickup_time,assigned_driver,assigned_vehicle_id,required_vehicle_type,status").gte("booking_date", yesterday).lte("booking_date", horizon).order("booking_date",{ascending:true}).order("pickup_time",{ascending:true}).limit(1500),
         db.from("profiles").select("id,full_name,driver_id,is_active,role").eq("role","driver").eq("is_active",true),
         db.from("vehicles").select("id,make_model,plate_number,vehicle_type,color,status,registration_expiry,insurance_expiry,driver_id").eq("status","active"),
-        db.from("maintenance_records").select("id,service_date,service_type,next_service_date,vehicles(make_model,plate_number)").not("next_service_date","is",null).order("next_service_date",{ascending:true}).limit(300)
+        db.from("maintenance_records").select("id,vehicle_id,service_date,service_type,next_service_date,next_service_odometer_km,odometer_km,vehicles(make_model,plate_number)").order("service_date",{ascending:false}).limit(1000),
+        db.from("fuel_logs").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
+        db.from("fuel_transactions").select("vehicle_id,plate_number,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
+        db.from("maintenance_records").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000)
       ]);
-      const errors = [bookingResult.error,driverResult.error,vehicleResult.error,maintenanceResult.error].filter(Boolean);
+      const errors = [bookingResult.error,driverResult.error,vehicleResult.error,maintenanceResult.error,fuelOdometerResult.error,importedOdometerResult.error,serviceOdometerResult.error].filter(Boolean);
       if (errors.length) throw new Error(errors.map(e=>e.message).join(" · "));
       const bookings = bookingResult.data || [];
       const drivers = driverResult.data || [];
       const vehicles = vehicleResult.data || [];
       const maintenance = maintenanceResult.data || [];
+      const odometerByVehicle = new Map();
+      const recordOdometer = (vehicleId,value) => {
+        const n=Number(value);
+        if(vehicleId&&Number.isFinite(n)&&n>=0)odometerByVehicle.set(vehicleId,Math.max(odometerByVehicle.get(vehicleId)||0,n));
+      };
+      for(const x of (fuelOdometerResult.data||[]))recordOdometer(x.vehicle_id,x.odometer_km);
+      for(const x of (importedOdometerResult.data||[]))recordOdometer(x.vehicle_id||vehicles.find(v=>String(v.plate_number||"").trim().toLowerCase()===String(x.plate_number||"").trim().toLowerCase())?.id,x.odometer_km);
+      for(const x of (serviceOdometerResult.data||[]))recordOdometer(x.vehicle_id,x.odometer_km);
       const profileMap = new Map(drivers.map(d=>[d.id,d]));
       const now = new Date();
       const in24 = new Date(now.getTime()+24*60*60*1000);
@@ -163,10 +174,18 @@
           if(!Number.isNaN(d.getTime())&&d<=cutoff) due.push({vehicle:v,field,date:v[field],expired:d<todayStart});
         });
       });
-      const maintenanceDue = maintenance.map(record => ({
-        record,
-        due: yesbossMaintenanceDue(record.next_service_date, today)
-      })).filter(item => item.due.status !== "ok");
+      const latestServiceByVehicle=new Map();
+      for(const record of maintenance)if(!latestServiceByVehicle.has(record.vehicle_id))latestServiceByVehicle.set(record.vehicle_id,record);
+      const maintenanceDue = [...latestServiceByVehicle.values()].map(record => {
+        const dateDue=yesbossMaintenanceDue(record.next_service_date,today);
+        const nextKm=record.next_service_odometer_km===null?null:Number(record.next_service_odometer_km);
+        const currentKm=odometerByVehicle.get(record.vehicle_id);
+        const kmDue=Number.isFinite(nextKm)&&currentKm!==undefined&&currentKm>=nextKm;
+        const missingOdometer=Number.isFinite(nextKm)&&currentKm===undefined;
+        const overdue=dateDue.status==="overdue"||(kmDue&&currentKm>nextKm);
+        const status=overdue?"overdue":dateDue.status==="due_soon"||kmDue?"due_soon":missingOdometer?"missing_odometer":dateDue.status==="invalid"?"invalid":"ok";
+        return {record,due:{status,days:dateDue.days,currentKm,nextKm}};
+      }).filter(item => item.due.status !== "ok");
       const riskItems = [];
       unassigned24.forEach(b=>riskItems.push({b,risk:"UNASSIGNED",rank:1}));
       overdue.forEach(b=>riskItems.push({b,risk:"PAST PICKUP TIME",rank:0}));
@@ -192,9 +211,10 @@
       document.getElementById("ybOpsFleetRows").innerHTML=due.length?due.map(x=>"<tr><td>"+esc(x.vehicle.make_model||"Vehicle")+"</td><td>"+esc(x.vehicle.plate_number||"—")+"</td><td>"+esc(x.vehicle.registration_expiry||"—")+"</td><td>"+esc(x.vehicle.insurance_expiry||"—")+"</td><td class=\"status\">"+(x.expired?"EXPIRED":"DUE SOON")+" · "+esc(x.field.replace("_"," "))+"</td></tr>").join(""):'<tr><td colspan="5">No registration or insurance expiry due within 30 days.</td></tr>';
       document.getElementById("ybOpsMaintenanceRows").innerHTML=maintenanceDue.length?maintenanceDue.map(x=>{
         const r=x.record;const v=r.vehicles||{};
-        const label=x.due.status==="overdue"?"OVERDUE":x.due.status==="due_soon"?"DUE SOON":"CHECK DATE";
-        return "<tr><td>"+esc(v.make_model||"Vehicle")+"</td><td>"+esc(v.plate_number||"—")+"</td><td>"+esc(r.service_type||"Service")+"</td><td>"+esc(r.service_date||"—")+"</td><td>"+esc(r.next_service_date||"—")+"</td><td class=\"status\">"+label+(x.due.days===null?"":" · "+Math.abs(x.due.days)+" days")+"</td></tr>";
-      }).join(""):'<tr><td colspan="6">No vehicle services due within 30 days.</td></tr>';
+        const label=x.due.status==="overdue"?"OVERDUE":x.due.status==="due_soon"?"DUE SOON":x.due.status==="missing_odometer"?"MISSING ODOMETER":"CHECK DATE";
+        const kmText=x.due.nextKm===null?"":(x.due.currentKm===undefined?" · Current KM not recorded":" · "+Math.max(0,x.due.nextKm-x.due.currentKm).toLocaleString()+" km remaining");
+        return "<tr><td>"+esc(v.make_model||"Vehicle")+"</td><td>"+esc(v.plate_number||"—")+"</td><td>"+esc(r.service_type||"Service")+"</td><td>"+esc(r.service_date||"—")+"</td><td>"+esc(r.next_service_date||"—")+(x.due.nextKm===null?"":" · "+x.due.nextKm.toLocaleString()+" km")+"</td><td class=\\"status\\">"+label+(x.due.days===null?"":" · "+Math.abs(x.due.days)+" days")+kmText+"</td></tr>";
+      }).join(""):'<tr><td colspan="6">No vehicle services due by date or odometer.</td></tr>';
       lastSnapshot={risks,bookings,drivers,vehicles,due,maintenanceDue,generatedAt:new Date().toISOString()};
       message.textContent="Analysis complete · "+bookings.length+" bookings checked · refreshed "+new Date().toLocaleTimeString()+". Conflicts are flagged using a 90-minute planning buffer; verify real journey duration before changing assignments.";
     } catch(error) {
