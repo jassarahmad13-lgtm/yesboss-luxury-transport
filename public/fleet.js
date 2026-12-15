@@ -188,8 +188,8 @@ async function editMaintenanceRecord(recordId) {
 
 async function deleteMaintenanceRecord(recordId) {
   if(!isYesbossOffice()||!confirm("Delete this maintenance record? This action will be recorded in the company audit trail."))return;
-  const {error}=await db.from("maintenance_records").delete().eq("id",recordId);
-  if(error){alert("Could not delete service record: "+error.message);return;}
+  const {data:deleted,error}=await db.from("maintenance_records").delete().eq("id",recordId).select("id").maybeSingle();
+  if(error||!deleted){alert("Could not confirm service record deletion: "+(error?.message||"Record not found or you do not have permission."));return;}
   await Promise.all([loadFleetCostLogs(),loadFinanceLedger(),loadFleetCompliance(),loadFleetPerformance()]);
 }
 
