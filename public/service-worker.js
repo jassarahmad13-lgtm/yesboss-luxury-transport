@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v47-maintenance-alerts";
+const CACHE_NAME = "yesboss-shell-v48-fleet-operations";
 const APP_SHELL = [
   "/",
   "/index.html",
