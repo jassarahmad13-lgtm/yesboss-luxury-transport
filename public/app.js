@@ -1310,6 +1310,14 @@ async function showDashboard(profile) {
           <span>Pending Bookings</span>
           <strong id="pendingBookings">...</strong>
         </div>
+        <div class="stat">
+          <span>Completed Today</span>
+          <strong id="todayCompletedBookings">...</strong>
+        </div>
+        <div class="stat">
+          <span>Unassigned Today</span>
+          <strong id="todayUnassignedBookings">...</strong>
+        </div>
       </div>
       <div class="dashboard-actions" aria-label="Quick actions">
         <button type="button" onclick="openBookingForm()">＋ NEW BOOKING</button>
@@ -1327,18 +1335,26 @@ async function showDashboard(profile) {
           <button class="secondary" type="button" onclick="loadBusinessReports()">REFRESH REPORTS</button>
         </div>
         <div class="stats">
+          <div class="stat"><span>Total Bookings</span><strong id="reportTotal">—</strong></div>
           <div class="stat"><span>Completed</span><strong id="reportCompleted">—</strong></div>
           <div class="stat"><span>Cancelled</span><strong id="reportCancelled">—</strong></div>
           <div class="stat"><span>Assigned</span><strong id="reportAssigned">—</strong></div>
           <div class="stat"><span>Unassigned</span><strong id="reportUnassigned">—</strong></div>
+          <div class="stat"><span>Completion Rate</span><strong id="reportCompletionRate">—</strong></div>
+          <div class="stat"><span>Assignment Rate</span><strong id="reportAssignmentRate">—</strong></div>
+          <div class="stat"><span>Daily Average</span><strong id="reportDailyAverage">—</strong></div>
         </div>
         <p class="muted">Today's report is generated automatically when the office dashboard loads. Choose a date range to review weekly or monthly performance and export the results.</p>
         <div class="topline">
           <div><label for="reportStartDate">From Date</label><input id="reportStartDate" type="date"></div>
           <div><label for="reportEndDate">To Date</label><input id="reportEndDate" type="date"></div>
-          <div><button type="button" onclick="loadBusinessReports()">GENERATE REPORT</button><button type="button" class="secondary" onclick="exportBusinessReports()">EXPORT CSV</button></div>
+          <div><button type="button" onclick="loadBusinessReports()">GENERATE REPORT</button><button type="button" class="secondary" onclick="exportBusinessReports()">EXPORT BOOKINGS</button><button type="button" class="secondary" onclick="exportBusinessAnalytics()">EXPORT ANALYTICS</button></div>
         </div>
         <p class="muted" id="reportMessage">Loading report...</p>
+        <h3>Daily Booking Trend</h3>
+        <p class="muted" id="reportTrendSummary">Daily totals and completion patterns appear after generating a report.</p>
+        <div id="reportTrendChart" role="img" aria-label="Daily booking volume chart"></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Total</th><th>Completed</th><th>Cancelled</th><th>Assigned</th><th>Unassigned</th></tr></thead><tbody id="reportAnalyticsRows"><tr><td colspan="6">Generate a report to view daily analytics.</td></tr></tbody></table></div>
         <h3>Booking Status Summary</h3>
         <div class="table-wrap"><table><thead><tr><th>Status</th><th>Bookings</th></tr></thead><tbody id="reportStatusRows"><tr><td colspan="2">Loading...</td></tr></tbody></table></div>
         <h3>Driver Workload</h3>
@@ -2492,6 +2508,8 @@ async function refreshDashboard() {
     todayResult,
     driverResult,
     pendingResult,
+    completedTodayResult,
+    unassignedTodayResult,
     recentResult
   ] = await Promise.all([
 
@@ -2512,6 +2530,17 @@ async function refreshDashboard() {
       .eq("status", "pending"),
 
     db.from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("booking_date", today)
+      .eq("status", "completed"),
+
+    db.from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("booking_date", today)
+      .is("assigned_driver", null)
+      .not("status", "in", '("cancelled","rejected")'),
+
+    db.from("bookings")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(10)
@@ -2521,6 +2550,8 @@ async function refreshDashboard() {
   setStat("todayBookings", todayResult);
   setStat("activeDrivers", driverResult);
   setStat("pendingBookings", pendingResult);
+  setStat("todayCompletedBookings", completedTodayResult);
+  setStat("todayUnassignedBookings", unassignedTodayResult);
 
   const tbody = document.getElementById("recentBookings");
 
@@ -4164,6 +4195,56 @@ async function exportDailySchedule() {
 
 let yesbossReportBookings = [];
 
+function buildYesbossBusinessAnalytics(bookings, start, end) {
+  const isoDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) &&
+    new Date(String(value) + "T00:00:00Z").toISOString().slice(0,10) === String(value);
+  if (!isoDate(start) || !isoDate(end) || start > end) {
+    throw new Error("A valid ISO date range is required.");
+  }
+  const startMs = Date.parse(start + "T00:00:00Z");
+  const endMs = Date.parse(end + "T00:00:00Z");
+  const dayCount = Math.floor((endMs - startMs) / 86400000) + 1;
+  if (!Number.isFinite(dayCount) || dayCount < 1 || dayCount > 3660) {
+    throw new Error("Report range must not exceed ten years.");
+  }
+  const byDay = new Map();
+  for (let offset = 0; offset < dayCount; offset++) {
+    const date = new Date(startMs + offset * 86400000).toISOString().slice(0,10);
+    byDay.set(date, { date, total: 0, completed: 0, cancelled: 0, assigned: 0, unassigned: 0 });
+  }
+  const hours = new Map();
+  let total = 0, completed = 0, cancelled = 0, assigned = 0, unassigned = 0;
+  (Array.isArray(bookings) ? bookings : []).forEach(booking => {
+    const day = byDay.get(String(booking.booking_date || ""));
+    if (!day) return;
+    const status = String(booking.status || "").toLowerCase();
+    day.total++; total++;
+    if (status === "completed") { day.completed++; completed++; }
+    if (status === "cancelled") { day.cancelled++; cancelled++; }
+    if (booking.assigned_driver) { day.assigned++; assigned++; }
+    else if (!["cancelled", "rejected"].includes(status)) { day.unassigned++; unassigned++; }
+    const hourMatch = String(booking.pickup_time || "").match(/^(\d{1,2})(?::\d{2})?/);
+    if (hourMatch) {
+      const hour = Number(hourMatch[1]);
+      if (hour >= 0 && hour <= 23) hours.set(hour, (hours.get(hour) || 0) + 1);
+    }
+  });
+  const daily = [...byDay.values()];
+  const peak = [...hours.entries()].sort((a,b) => b[1] - a[1] || a[0] - b[0])[0];
+  return {
+    total, completed, cancelled, assigned, unassigned,
+    completionRate: total ? completed / total * 100 : 0,
+    assignmentRate: total ? assigned / total * 100 : 0,
+    averagePerDay: total / dayCount,
+    peakHour: peak ? peak[0] : null,
+    peakHourBookings: peak ? peak[1] : 0,
+    daily
+  };
+}
+
+let yesbossReportBookings = [];
+let yesbossReportAnalytics = [];
+
 async function loadBusinessReports() {
   if (!isYesbossOffice()) return;
 
@@ -4180,24 +4261,67 @@ async function loadBusinessReports() {
   message.textContent = "Generating report...";
   statusRows.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
   driverRows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
-  const { data, error } = await db.from("bookings")
-    .select("id, booking_reference, guest_name, customer_name, trip_type, booking_date, pickup_time, assigned_driver, status, accepted_at, arrived_at, guest_received_at, completed_at")
-    .gte("booking_date", start).lte("booking_date", end)
-    .order("booking_date", { ascending: true }).order("pickup_time", { ascending: true });
-  if (error) {
-    message.textContent = "Report error: " + error.message;
+  const list = [];
+  const reportPageSize = 1000;
+  const reportMaxRows = 20000;
+  let reportOffset = 0;
+  let reportError = null;
+  while (reportOffset < reportMaxRows) {
+    const page = await db.from("bookings")
+      .select("id, booking_reference, guest_name, customer_name, trip_type, booking_date, pickup_time, assigned_driver, status, accepted_at, arrived_at, guest_received_at, completed_at")
+      .gte("booking_date", start).lte("booking_date", end)
+      .order("booking_date", { ascending: true }).order("pickup_time", { ascending: true })
+      .range(reportOffset, reportOffset + reportPageSize - 1);
+    if (page.error) { reportError = page.error; break; }
+    const records = page.data || [];
+    list.push(...records);
+    if (records.length < reportPageSize) break;
+    reportOffset += reportPageSize;
+  }
+  if (reportError) {
+    message.textContent = "Report error: " + reportError.message;
     statusRows.innerHTML = '<tr><td colspan="2">Could not load report.</td></tr>';
     driverRows.innerHTML = '<tr><td colspan="4">Could not load report.</td></tr>';
     return;
   }
-  yesbossReportBookings = data || [];
-  const list = yesbossReportBookings;
+  yesbossReportBookings = list;
+  const analytics = buildYesbossBusinessAnalytics(list, start, end);
+  yesbossReportAnalytics = analytics.daily;
+  const analyticsRows = document.getElementById("reportAnalyticsRows");
+  if (analyticsRows) analyticsRows.innerHTML = analytics.daily.length
+    ? analytics.daily.map(day => '<tr><td>' + day.date + '</td><td>' + day.total +
+      '</td><td>' + day.completed + '</td><td>' + day.cancelled +
+      '</td><td>' + day.assigned + '</td><td>' + day.unassigned + '</td></tr>').join("")
+    : '<tr><td colspan="6">No daily records.</td></tr>';
+  const trend = document.getElementById("reportTrendChart");
+  if (trend) {
+    const peak = Math.max(1, ...analytics.daily.map(day => day.total));
+    trend.innerHTML = analytics.daily.map(day => {
+      const width = Math.round(day.total / peak * 100);
+      return '<div class="yb-report-trend-row" style="display:grid;grid-template-columns:92px minmax(0,1fr) 42px;gap:9px;align-items:center;margin:7px 0">' +
+        '<span class="muted">' + day.date + '</span><span style="display:block;height:10px;border-radius:8px;background:#263b50;overflow:hidden"><span style="display:block;height:10px;width:' + width + '%;background:#55a6d8;border-radius:8px"></span></span>' +
+        '<strong style="text-align:right">' + day.total + '</strong></div>';
+    }).join("") || '<p class="muted">No data for this period.</p>';
+  }
+  const trendSummary = document.getElementById("reportTrendSummary");
+  if (trendSummary) trendSummary.textContent =
+    "Peak pickup hour: " + (analytics.peakHour === null ? "not recorded" : String(analytics.peakHour).padStart(2,"0") + ":00–" + String(analytics.peakHour + 1).padStart(2,"0") + ":00") +
+    " (" + analytics.peakHourBookings + " bookings) · " + analytics.daily.filter(day => day.total > 0).length +
+    " active booking day(s) · " + (list.length >= reportMaxRows ? "Maximum 20,000 rows reached; narrow the date range for a complete report." : list.length + " records analysed.");
+  document.getElementById("reportTotal").textContent = analytics.total;
+  document.getElementById("reportCompletionRate").textContent = analytics.completionRate.toFixed(1) + "%";
+  document.getElementById("reportAssignmentRate").textContent = analytics.assignmentRate.toFixed(1) + "%";
+  document.getElementById("reportDailyAverage").textContent = analytics.averagePerDay.toFixed(1);
+  const start = document.getElementById("reportStartDate")?.value;
+  const end = document.getElementById("reportEndDate")?.value;
+  const unusedRangeGuard = start && end && start <= end;
+  if (!unusedRangeGuard) throw new Error("Report date range changed while loading.");
   const statusCounts = {};
   list.forEach(b => { const key = String(b.status || "unknown").toLowerCase(); statusCounts[key] = (statusCounts[key] || 0) + 1; });
-  const completed = list.filter(b => b.status === "completed").length;
-  const cancelled = list.filter(b => b.status === "cancelled").length;
-  const assigned = list.filter(b => !!b.assigned_driver).length;
-  const unassigned = list.length - assigned;
+  const completed = analytics.completed;
+  const cancelled = analytics.cancelled;
+  const assigned = analytics.assigned;
+  const unassigned = analytics.unassigned;
   document.getElementById("reportCompleted").textContent = completed;
   document.getElementById("reportCancelled").textContent = cancelled;
   document.getElementById("reportAssigned").textContent = assigned;
@@ -4300,6 +4424,20 @@ async function loadBusinessReports() {
       (payrollResult.error ? " (payroll could not be loaded: " + payrollResult.error.message + ")" : ".");
   }
   message.textContent = list.length + " booking(s) from " + start + " to " + end + ".";
+}
+
+function exportBusinessAnalytics() {
+  const start = document.getElementById("reportStartDate")?.value;
+  const end = document.getElementById("reportEndDate")?.value;
+  if (!start || !end || start > end || !yesbossReportAnalytics.length) {
+    alert("Generate a valid business report before exporting analytics.");
+    return;
+  }
+  const columns = ["Date","Total Bookings","Completed","Cancelled","Assigned","Unassigned"];
+  const rows = yesbossReportAnalytics.map(day => [
+    day.date, day.total, day.completed, day.cancelled, day.assigned, day.unassigned
+  ]);
+  yesbossExportExcel("YESBOSS-Business-Analytics-" + start + "-to-" + end + ".xlsx","Daily Analytics",columns,rows);
 }
 
 function exportBusinessReports() {
