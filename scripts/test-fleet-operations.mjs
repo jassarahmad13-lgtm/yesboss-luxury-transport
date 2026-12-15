@@ -58,6 +58,6 @@ assert.match(fleet,/async function editMaintenanceRecord/);
 assert.match(fleet,/yesbossFleetDateKey/);
 assert.ok(fleet.includes('timeZone:"Asia/Dubai"'));
 assert.match(fleet,/async function deleteMaintenanceRecord/);
-assert.match(index,/fleet.js\?v=20261215-fleet-ops-v3/);
+assert.match(index,/fleet.js\?v=20261215-fleet-ops-v4/);
 assert.match(sw,/"\/fleet.js"/);
 console.log("YESBOSS Fleet Operations: cost rollup, duplicate fuel protection, AED-only platform revenue, utilization and service odometer tests passed.");
