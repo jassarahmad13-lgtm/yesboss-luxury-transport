@@ -19,6 +19,6 @@ assert.doesNotMatch(dispatchGapSql, /5400/, "Bulk dispatch must not retain the o
 assert.match(vehicleComplianceSql, /vv\.registration_expiry is not null and vv\.registration_expiry >= v_date/, "Bulk dispatch must require registration valid through the booking date.");
 assert.match(vehicleComplianceSql, /vv\.insurance_expiry is not null and vv\.insurance_expiry >= v_date/, "Bulk dispatch must require insurance valid through the booking date.");
 assert.match(vehicleComplianceSql, /if v_count <> 2 then/, "Both manual and automatic driver selection paths must receive the document-compliance gate.");
-assert.equal((dispatchGapSql.match(/vv\\.registration_expiry is not null and vv\\.registration_expiry >= v_date/g) || []).length, 2, "The later dispatch-gap migration must preserve registration validity checks in both driver-selection paths.");
-assert.equal((dispatchGapSql.match(/vv\\.insurance_expiry is not null and vv\\.insurance_expiry >= v_date/g) || []).length, 2, "The later dispatch-gap migration must preserve insurance validity checks in both driver-selection paths.");
+assert.equal(dispatchGapSql.split("vv.registration_expiry is not null and vv.registration_expiry >= v_date").length - 1, 2, "The later dispatch-gap migration must preserve registration validity checks in both driver-selection paths.");
+assert.equal(dispatchGapSql.split("vv.insurance_expiry is not null and vv.insurance_expiry >= v_date").length - 1, 2, "The later dispatch-gap migration must preserve insurance validity checks in both driver-selection paths.");
 console.log("YESBOSS server-side bulk duplicate protection tests passed.");
