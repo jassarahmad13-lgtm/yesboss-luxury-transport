@@ -1,4 +1,19 @@
 /* YESBOSS extended finance, income, fuel and maintenance ledger. */
+/* Fetch finance records in deterministic pages instead of silently losing rows at the API default limit. */
+async function yesbossFetchFinancePages(buildPage, maxRows = 20000, pageSize = 1000) {
+  const rows = [];
+  for (let offset = 0; offset < maxRows; offset += pageSize) {
+    const { data, error } = await buildPage(offset, Math.min(offset + pageSize - 1, maxRows - 1));
+    if (error) return { data: null, error, truncated: false };
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < Math.min(pageSize, maxRows - offset)) return { data: rows, error: null, truncated: false };
+  }
+  const probe = await buildPage(maxRows, maxRows);
+  if (probe.error) return { data: null, error: probe.error, truncated: false };
+  return { data: rows, error: null, truncated: Boolean((probe.data || []).length) };
+}
+
 async function loadFinanceLedger() {
   if (!isYesbossOffice()) return;
   const start = document.getElementById("ledgerStart")?.value;
@@ -9,15 +24,15 @@ async function loadFinanceLedger() {
   const endExclusive = new Date(new Date(end + "T00:00:00+04:00").getTime() + 86400000);
   const endIso = endExclusive.toISOString();
   const [tx, fuel, fuelImports, maintenance, expenses, platform, salik, vehicles, drivers] = await Promise.all([
-    db.from("finance_transactions").select("id,transaction_date,transaction_type,category,amount,description,counterparty,payment_method,reference_number").gte("transaction_date", start).lte("transaction_date", end).order("transaction_date", {ascending:false}),
-    db.from("fuel_logs").select("id,vehicle_id,fuel_date,amount,quantity_liters,odometer_km,station,payment_method,vehicles(make_model,plate_number)").gte("fuel_date", start).lte("fuel_date", end),
-    db.from("fuel_transactions").select("id,transaction_at,provider,vehicle_id,plate_number,litres,total_amount,odometer_km,station_name,transaction_reference").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
-    db.from("maintenance_records").select("id,vehicle_id,service_date,service_type,amount,workshop,vehicles(make_model,plate_number)").gte("service_date", start).lte("service_date", end),
-    db.from("expenses").select("id,expense_date,category,amount,description,vendor,payment_method,vehicle_id").gte("expense_date", start).lte("expense_date", end),
-    db.from("platform_trip_transactions").select("id,platform,transaction_date,platform_trip_id,booking_reference,driver_name,vehicle_id,vehicle_plate,gross_amount,platform_commission,toll_amount,bonus_amount,cash_collected,net_amount,currency").gte("transaction_date", start).lte("transaction_date", end),
-    db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,toll_gate,direction,amount,vehicle_id").gte("transaction_at", start + "T00:00:00+04:00").lt("transaction_at", endIso),
-    db.from("vehicles").select("id,make_model,plate_number").order("make_model"),
-    db.from("profiles").select("id,full_name,driver_id").eq("role", "driver").order("full_name")
+    yesbossFetchFinancePages((from,to)=>db.from("finance_transactions").select("id,transaction_date,transaction_type,category,amount,description,counterparty,payment_method,reference_number").gte("transaction_date",start).lte("transaction_date",end).order("transaction_date",{ascending:false}).order("id",{ascending:true}).range(from,to)),
+    yesbossFetchFinancePages((from,to)=>db.from("fuel_logs").select("id,vehicle_id,fuel_date,amount,quantity_liters,odometer_km,station,payment_method,vehicles(make_model,plate_number)").gte("fuel_date",start).lte("fuel_date",end).order("fuel_date",{ascending:false}).order("id",{ascending:true}).range(from,to)),
+    yesbossFetchFinancePages((from,to)=>db.from("fuel_transactions").select("id,transaction_at,provider,vehicle_id,plate_number,litres,total_amount,odometer_km,station_name,transaction_reference").gte("transaction_at",start+"T00:00:00+04:00").lt("transaction_at",endIso).order("transaction_at",{ascending:false}).order("id",{ascending:true}).range(from,to)),
+    yesbossFetchFinancePages((from,to)=>db.from("maintenance_records").select("id,vehicle_id,service_date,service_type,amount,workshop,vehicles(make_model,plate_number)").gte("service_date",start).lte("service_date",end).order("service_date",{ascending:false}).order("id",{ascending:true}).range(from,to)),
+    yesbossFetchFinancePages((from,to)=>db.from("expenses").select("id,expense_date,category,amount,description,vendor,payment_method,vehicle_id").gte("expense_date",start).lte("expense_date",end).order("expense_date",{ascending:false}).order("id",{ascending:true}).range(from,to)),
+    yesbossFetchFinancePages((from,to)=>db.from("platform_trip_transactions").select("id,platform,transaction_date,platform_trip_id,booking_reference,driver_name,vehicle_id,vehicle_plate,gross_amount,platform_commission,toll_amount,bonus_amount,cash_collected,net_amount,currency").gte("transaction_date",start).lte("transaction_date",end).order("transaction_date",{ascending:false}).order("id",{ascending:true}).range(from,to)),
+    yesbossFetchFinancePages((from,to)=>db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,toll_gate,direction,amount,vehicle_id").gte("transaction_at",start+"T00:00:00+04:00").lt("transaction_at",endIso).order("transaction_at",{ascending:false}).order("id",{ascending:true}).range(from,to)),
+    yesbossFetchFinancePages((from,to)=>db.from("vehicles").select("id,make_model,plate_number").order("make_model").order("id").range(from,to)),
+    yesbossFetchFinancePages((from,to)=>db.from("profiles").select("id,full_name,driver_id").eq("role","driver").order("full_name").order("id").range(from,to))
   ]);
 
   const requiredErrors = [tx, fuel, maintenance, expenses].filter(result => result.error);
@@ -26,6 +41,7 @@ async function loadFinanceLedger() {
     return;
   }
   const optionalErrors = [fuelImports, platform, salik].filter(result => result.error);
+  const truncatedSources = [tx,fuel,fuelImports,maintenance,expenses,platform,salik,vehicles,drivers].filter(result => result.truncated);
   const vehicleIdByPlate = new Map((vehicles.data||[]).map(v=>[String(v.plate_number||"").trim().toLowerCase(),v.id]));
   const fuelFingerprint = (vehicleId,plate,date,amount,litres,odometer) => [
     vehicleId||vehicleIdByPlate.get(String(plate||"").trim().toLowerCase())||String(plate||"").trim().toLowerCase(),
@@ -108,6 +124,7 @@ async function loadFinanceLedger() {
   const driver = document.getElementById("fuelDriver");
   if (driver) driver.innerHTML = '<option value="">Select driver (optional)</option>'+driverOptions;
   message.textContent = rows.length+" ledger entries loaded. All amounts are shown as stored; check imported statement currency before combining non-AED files."+
+    (truncatedSources.length ? " Warning: at least one source exceeded the 20,000-row report cap; narrow the date range." : "")+
     (optionalErrors.length ? " Some optional platform/Salik sources could not load: "+optionalErrors.map(x=>x.error.message).join(" · ") : "");
   if(typeof loadFinanceReports==="function") await loadFinanceReports(start,end);
 }
