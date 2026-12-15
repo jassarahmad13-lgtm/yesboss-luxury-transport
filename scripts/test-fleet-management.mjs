@@ -4,6 +4,7 @@ import fs from "node:fs";
 const app = fs.readFileSync("public/app.js", "utf8");
 const fleetMigration = fs.readFileSync("supabase/migrations/20261215180000_strengthen_fleet_vehicle_assignment_integrity.sql", "utf8");
 const driverMigration = fs.readFileSync("supabase/migrations/20261215181000_validate_active_driver_vehicle_assignments.sql", "utf8");
+const driverDeactivationMigration = fs.readFileSync("supabase/migrations/20261215240000_unlink_vehicle_on_driver_deactivation.sql", "utf8");
 
 assert.match(app, /async function loadVehicles\(\)/, "Fleet register must load vehicles.");
 assert.match(app, /id="vehicleDirectorySearch"[^>]+oninput="filterVehicleDirectory\(\)"/, "Fleet register must expose an interactive vehicle search.");
@@ -41,6 +42,9 @@ assert.match(fleetMigration, /clear_vehicle_driver_profile_link_before_delete/, 
 assert.match(fleetMigration, /before delete on public\.vehicles/, "The profile reference must be cleared before vehicle deletion.");
 assert.match(fleetMigration, /security definer[\s\S]*set search_path = pg_catalog, public/, "Profile sync must use a fixed search path.");
 assert.match(driverMigration, /v_active is distinct from true/, "Only active driver profiles may be assigned.");
+assert.match(driverDeactivationMigration, /Driver has active bookings\. Reassign or complete them first\./, "Driver deactivation must remain blocked while unfinished bookings exist.");
+assert.match(driverDeactivationMigration, /update public\.vehicles[\s\S]*set driver_id = null[\s\S]*where driver_id = p_driver_user_id/, "Deactivating an idle driver must unlink the assigned vehicle in the same transaction.");
+assert.match(driverDeactivationMigration, /revoke all on function public\.yesboss_set_driver_active_status\(uuid, boolean\) from public, anon/, "Driver activation RPC must not be executable by anonymous/public roles.");
 assert.match(app,/async function saveDriverPrivateProfile\(event,driverId\)/,"Admin driver HR profile editor must exist.");
 const privateSaveStart=app.indexOf("async function saveDriverPrivateProfile(");
 const privateSaveEnd=app.indexOf("async function openTripNavigation(",privateSaveStart);
