@@ -4018,6 +4018,26 @@ function yesbossDispatchTimeConflict(candidateBookings, driverId, vehicleId, cur
     return Number.isFinite(otherTime) && Math.abs(otherTime - targetTime) < gap;
   });
 }
+function yesbossVehicleCompliance(vehicle, today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" })) {
+  const todayMs = Date.parse(String(today).slice(0,10) + "T00:00:00Z");
+  const checks = [
+    ["Registration", vehicle?.registration_expiry],
+    ["Insurance", vehicle?.insurance_expiry]
+  ];
+  const expired = [];
+  const missing = [];
+  for (const [label, value] of checks) {
+    if (!value) { missing.push(label); continue; }
+    const expiry = Date.parse(String(value).slice(0,10) + "T00:00:00Z");
+    if (!Number.isFinite(expiry) || !Number.isFinite(todayMs)) {
+      missing.push(label + " date invalid");
+    } else if (expiry < todayMs) {
+      expired.push(label);
+    }
+  }
+  return { eligible: expired.length === 0, expired, missing };
+}
+
 async function suggestAndAssignDriver(bookingId) {
   if (!isYesbossOffice() || !currentUser) { alert("Office access required."); return; }
   const message = document.getElementById("scheduleMessage");
@@ -4053,7 +4073,7 @@ async function suggestAndAssignDriver(bookingId) {
   const dateOnly = d => d.toISOString().slice(0,10);
   const [driversResult,vehiclesResult,dayResult,attendanceResult,leaveResult,weekResult] = await Promise.all([
     db.from("profiles").select("id,full_name,driver_id,vehicle_id").eq("role","driver").eq("is_active",true).order("full_name"),
-    db.from("vehicles").select("id,driver_id,make_model,plate_number,vehicle_type,status").eq("status","active").eq("vehicle_type",booking.required_vehicle_type),
+    db.from("vehicles").select("id,driver_id,make_model,plate_number,vehicle_type,status,registration_expiry,insurance_expiry").eq("status","active").eq("vehicle_type",booking.required_vehicle_type),
     db.from("bookings").select("id,assigned_driver,assigned_vehicle_id,pickup_time,status").eq("booking_date",booking.booking_date).not("status","in",'("completed","cancelled")'),
     db.from("driver_attendance").select("driver_id,attendance_status").eq("work_date",booking.booking_date),
     db.from("driver_leave_requests").select("driver_id").eq("status","approved").lte("start_date",booking.booking_date).gte("end_date",booking.booking_date),
@@ -4084,9 +4104,15 @@ async function suggestAndAssignDriver(bookingId) {
     return;
   }
   const onShift=new Set((shiftResult.data||[]).map(s=>s.driver_id));
+  const complianceBlocked = [];
   const candidates=eligibleDrivers.filter(d=>onShift.has(d.id)).map(driver=>{
     const vehicle=vehicles.find(v=>v.driver_id===driver.id || (driver.vehicle_id && v.id===driver.vehicle_id));
     if(!vehicle) return null;
+    const compliance = yesbossVehicleCompliance(vehicle);
+    if (!compliance.eligible) {
+      complianceBlocked.push({ plate: vehicle.plate_number, reasons: compliance.expired });
+      return null;
+    }
     // Conservative 60-minute minimum separation; trip duration/route time is not stored in this schema.
     const timeConflict = yesbossDispatchTimeConflict(dayBookings, driver.id, vehicle.id, booking.id, 60);
     if (timeConflict) return null;
@@ -4099,7 +4125,14 @@ async function suggestAndAssignDriver(bookingId) {
     return {driver,vehicle,jobs:dayJobs,dayJobs,weekJobs,score,linkedVehicle};
   }).filter(Boolean).sort((a,b)=>a.score-b.score || a.weekJobs-b.weekJobs || String(a.driver.full_name||"").localeCompare(String(b.driver.full_name||"")));
   if(!candidates.length) {
-    if(message) message.textContent="No driver passed all checks. A driver must have an active matching vehicle, a scheduled/confirmed shift covering pickup time, no approved leave, no Absent/Off/Leave attendance and no same-time booking conflict. Review the board or assign manually after checking.";
+    if(message) {
+      if (complianceBlocked.length) {
+        const examples = complianceBlocked.slice(0,3).map(x => (x.plate || "Vehicle") + ": " + x.reasons.join(" + ") + " expired").join("; ");
+        message.textContent = "Automatic dispatch blocked: vehicle document(s) expired. " + examples + ". Update the registration/insurance expiry dates or choose a compliant vehicle. No assignment was made.";
+      } else {
+        message.textContent="No driver passed all checks. A driver must have an active matching vehicle, valid non-expired registration and insurance, a scheduled/confirmed shift covering pickup time, no approved leave, no Absent/Off/Leave attendance and no same-time booking conflict. Review the board or assign manually after checking.";
+      }
+    }
     return;
   }
   const best=candidates[0];
