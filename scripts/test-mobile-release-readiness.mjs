@@ -21,7 +21,7 @@ assert.ok(workflow.includes("upload-artifact@v4"));
 assert.ok(workflow.includes("retention-days: 90"));
 assert.ok(!workflow.includes("assembleDebug"));
 const iosWorkflow = readFileSync(".github/workflows/yesboss-ios-validation.yml", "utf8");
-assert.ok(iosWorkflow.includes("runs-on: macos-14"));
+assert.ok(iosWorkflow.includes("runs-on: macos-15"));
 assert.ok(iosWorkflow.includes("npx cap add ios"));
 assert.ok(iosWorkflow.includes("npx cap sync ios"));
 assert.ok(iosWorkflow.includes("NSLocationAlwaysAndWhenInUseUsageDescription"));
