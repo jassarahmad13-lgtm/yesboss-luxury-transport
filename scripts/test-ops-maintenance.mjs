@@ -11,7 +11,7 @@ assert.deepEqual(classify("2027-01-14","2026-12-15"),{status:"due_soon",days:30}
 assert.deepEqual(classify("2027-01-15","2026-12-15"),{status:"ok",days:31});
 assert.deepEqual(classify("2026-02-30","2026-02-01"),{status:"invalid",days:null});
 assert.deepEqual(classify(null,"2026-12-15"),{status:"invalid",days:null});
-assert.match(source,/timeZone: "Asia\\/Dubai"/);
+assert.ok(source.includes('timeZone: "Asia/Dubai"'));
 assert.match(source,/from\("maintenance_records"\)/);
 assert.match(source,/ybOpsMaintenanceRows/);
 assert.match(source,/ybOpsMaintenanceDue/);
