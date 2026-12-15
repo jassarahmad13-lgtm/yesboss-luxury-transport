@@ -4789,11 +4789,16 @@ async function saveDriverShift(e){
  if(!result.data){msg.textContent="No shift was changed. Check your office permissions.";return;}
  resetDriverShiftForm();msg.textContent=id?"Driver shift updated.":"Driver shift created.";await loadDriverShifts();
 }
+function driverAttendanceTimeDisplay(value){
+ if(!value)return "—";
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return "—";
+ return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
+}
 async function loadAttendanceRegister(){
  const el=document.getElementById("attendanceRows"),date=document.getElementById("attendanceDate")?.value;if(!el)return;if(!date){el.innerHTML="";return;}
  const {data,error}=await db.from("driver_attendance").select("driver_id,work_date,attendance_status,clock_in,clock_out,notes").eq("work_date",date);
  if(error){el.innerHTML='<tr><td colspan="6">'+escapeText(error.message)+'</td></tr>';return;}
- el.innerHTML=(data||[]).length?(data||[]).map(x=>'<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(x.work_date)+'</td><td>'+escapeText(x.attendance_status.toUpperCase())+'</td><td>'+escapeText(x.clock_in?new Date(x.clock_in).toLocaleTimeString():"—")+'</td><td>'+escapeText(x.clock_out?new Date(x.clock_out).toLocaleTimeString():"—")+'</td><td>'+escapeText(x.notes||"—")+'</td></tr>').join(""):'<tr><td colspan="6">No attendance records for this date.</td></tr>';
+ el.innerHTML=(data||[]).length?(data||[]).map(x=>'<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(x.work_date)+'</td><td>'+escapeText(x.attendance_status.toUpperCase())+'</td><td>'+escapeText(driverAttendanceTimeDisplay(x.clock_in))+'</td><td>'+escapeText(driverAttendanceTimeDisplay(x.clock_out))+'</td><td>'+escapeText(x.notes||"—")+'</td></tr>').join(""):'<tr><td colspan="6">No attendance records for this date.</td></tr>';
 }
 async function saveDriverAttendance(){
  if(!isYesbossOffice()||!currentUser)return;
@@ -4801,7 +4806,8 @@ async function saveDriverAttendance(){
  if(!driver||!date){msg.textContent="Select driver and date.";return;}
  const ci=document.getElementById("attendanceClockIn").value,co=document.getElementById("attendanceClockOut").value;
  if(ci&&co&&co<ci){msg.textContent="Clock-out cannot be earlier than clock-in.";return;}
- const iso=t=>t?new Date(date+"T"+t).toISOString():null;
+ const iso=t=>t?driverShiftTimestamp(date+"T"+t):null;
+ if((ci&&!iso(ci))||(co&&!iso(co))){msg.textContent="Enter valid attendance times for the selected Dubai date.";return;}
  const {error}=await db.from("driver_attendance").upsert({driver_id:driver,work_date:date,attendance_status:status,clock_in:iso(ci),clock_out:iso(co),notes:document.getElementById("attendanceNotes").value.trim()||null,marked_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"driver_id,work_date"});
  if(error){msg.textContent=error.message;return;}msg.textContent="Attendance saved.";await loadAttendanceRegister();
 }
