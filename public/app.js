@@ -1670,6 +1670,7 @@ async function showDashboard(profile) {
           <button type="submit" id="saveVehicleButton" class="full">SAVE VEHICLE</button>
           <button type="button" class="secondary full" onclick="resetVehicleForm()">CLEAR FORM</button>
         </form>
+        <input id="vehicleDirectorySearch" type="search" placeholder="Search plate, make/model, driver, owner or status" oninput="filterVehicleDirectory()">
         <div class="table-wrap">
           <table>
             <thead><tr><th>Vehicle</th><th>Type</th><th>Color</th><th>Plate Number</th><th>Ownership</th><th>Owner</th><th>Registration / Insurance Expiry</th><th>Driver</th><th>Status</th><th>Actions</th></tr></thead>
@@ -3709,8 +3710,23 @@ async function loadVehicles() {
       '<button type="button" class="secondary" onclick="removeVehicle(\'' + escapeText(v.id) + '\')">REMOVE</button></td></tr>';
   }).join("");
   if (message && !driverResult.error) message.textContent = vehicles.length + " vehicle(s) loaded.";
+  filterVehicleDirectory();
   await loadFleetCompliance();
   if (typeof loadFleetPerformance === "function") await loadFleetPerformance();
+}
+function filterVehicleDirectory() {
+  const query = (document.getElementById("vehicleDirectorySearch")?.value || "").trim().toLowerCase();
+  const rows = document.getElementById("vehicleRows");
+  const message = document.getElementById("vehicleMessage");
+  if (!rows) return;
+  const allRows = [...rows.querySelectorAll("tr")];
+  let visible = 0;
+  allRows.forEach(row => {
+    const match = !query || row.textContent.toLowerCase().includes(query);
+    row.style.display = match ? "" : "none";
+    if (match && row.querySelector("button")) visible++;
+  });
+  if (query && message) message.textContent = "Showing " + visible + " matching vehicle(s). Clear search to view the full fleet.";
 }
 async function editVehicle(vehicleId) {
   const { data, error } = await db.from("vehicles")
