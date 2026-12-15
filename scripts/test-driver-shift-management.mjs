@@ -22,4 +22,14 @@ assert.match(app, /confirmed:\["completed","cancelled"\]/, "Confirmed shifts may
 assert.match(migration, /pg_advisory_xact_lock/, "Concurrent shift writes must be serialized per driver.");
 assert.match(migration, /tstzrange\(s\.shift_start, s\.shift_end, '\[\)'\)/, "Database must reject intersecting active shift windows.");
 assert.match(migration, /s\.status in \('scheduled', 'confirmed'\)/, "Cancelled/completed shifts must not block future shifts.");
+const timeStart = app.indexOf("function driverShiftLocalInput(");
+const timeEnd = app.indexOf("function resetDriverShiftForm(", timeStart);
+assert.ok(timeStart >= 0 && timeEnd > timeStart, "Dubai shift timezone helpers must exist.");
+const timeHelpers = new Function(app.slice(timeStart, timeEnd) + "; return {driverShiftLocalInput,driverShiftTimestamp,driverShiftDisplay};")();
+assert.equal(timeHelpers.driverShiftLocalInput("2026-12-15T06:00:00.000Z"), "2026-12-15T10:00", "Shift edit form must display Dubai time regardless of device timezone.");
+assert.equal(timeHelpers.driverShiftTimestamp("2026-12-15T10:00"), "2026-12-15T06:00:00.000Z", "Shift form must store Dubai 10:00 as the correct UTC timestamp.");
+assert.equal(timeHelpers.driverShiftTimestamp("2026-02-31T10:00"), null, "Invalid calendar dates must be rejected.");
+assert.equal(timeHelpers.driverShiftTimestamp("2026-12-15T25:00"), null, "Invalid clock times must be rejected.");
+assert.match(app, /driverShiftDisplay\\(x\\.shift_start\\)/, "Shift register start times must display in Dubai timezone.");
+assert.match(app, /driverShiftDisplay\\(x\\.shift_end\\)/, "Shift register end times must display in Dubai timezone.");
 console.log("Driver Shift Management checks passed.");
