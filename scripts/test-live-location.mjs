@@ -72,7 +72,7 @@ assert.match(locationStart,/This trip is no longer authorized for your account/,
 
 assert.match(locationStart,/Requesting location access/,"The app must not claim live location is active before permission and a GPS fix.");
 assert.ok(locationStart.includes("firstLocationUpdate=false"),"Live location success must be confirmed only after the first GPS sample is saved.");
-assert.ok(locationStart.includes("accuracy>50000"),"Client must reject unusable GPS accuracy before saving a sample.");
+assert.ok(locationStart.includes("accuracy > 50000"),"Client must reject unusable GPS accuracy before saving a sample.");
 assert.ok(locationStart.includes("navigator.geolocation.watchPosition"),"Browser fallback must use the device GPS watch.");
 
 const nativeLocation = section("async function startDriverLocationSharing(bookingId)", "async function stopDriverLocationSharing");
