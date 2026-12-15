@@ -1577,9 +1577,21 @@ async function showDashboard(profile) {
 
       <div class="card" id="peopleOperations">
         <div class="topline"><div><p class="eyebrow">HUMAN RESOURCES · OPERATIONS</p><h3>Driver Shifts, Attendance & Leave</h3><p class="muted">Plan shifts, record daily attendance and review leave requests.</p></div><button class="secondary" type="button" onclick="loadPeopleOperations()">REFRESH</button></div>
-        <h4>Schedule a Driver Shift</h4>
-        <form onsubmit="saveDriverShift(event)"><div class="form-grid"><div><label>Driver *</label><select id="shiftDriver" required><option value="">Select driver</option></select></div><div><label>Shift Starts *</label><input id="shiftStart" type="datetime-local" required></div><div><label>Shift Ends *</label><input id="shiftEnd" type="datetime-local" required></div></div><label>Shift Notes</label><input id="shiftNotes" maxlength="300"><button type="submit">SAVE DRIVER SHIFT</button><p id="shiftMessage" class="message"></p></form>
-        <div class="topline"><h4>Upcoming / Recent Shifts</h4><span id="shiftSummary" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Driver</th><th>Start</th><th>End</th><th>Status</th><th>Notes</th></tr></thead><tbody id="shiftRows"></tbody></table></div>
+        <h4>Schedule / Edit a Driver Shift</h4>
+        <form id="driverShiftForm" onsubmit="saveDriverShift(event)">
+          <input id="shiftRecordId" type="hidden">
+          <div class="form-grid">
+            <div><label>Driver *</label><select id="shiftDriver" required><option value="">Select driver</option></select></div>
+            <div><label>Shift Starts *</label><input id="shiftStart" type="datetime-local" required></div>
+            <div><label>Shift Ends *</label><input id="shiftEnd" type="datetime-local" required></div>
+            <div><label>Shift Status</label><select id="shiftStatus"><option value="scheduled">Scheduled</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
+          </div>
+          <label>Shift Notes</label><input id="shiftNotes" maxlength="300">
+          <div class="dispatch-filter-row"><button id="saveDriverShiftButton" type="submit">SAVE DRIVER SHIFT</button><button id="cancelDriverShiftEdit" class="secondary" type="button" onclick="resetDriverShiftForm()" hidden>EXIT EDIT</button></div>
+          <p id="shiftMessage" class="message" aria-live="polite"></p>
+        </form>
+        <div class="topline"><h4>Upcoming / Recent Shifts</h4><span id="shiftSummary" class="muted"></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Start</th><th>End</th><th>Status</th><th>Notes</th><th>Actions</th></tr></thead><tbody id="shiftRows"></tbody></table></div>
         <hr><h4>Daily Attendance Register</h4><div class="form-grid"><div><label>Date</label><input id="attendanceDate" type="date"></div><div><label>Driver</label><select id="attendanceDriver"><option value="">Select driver</option></select></div><div><label>Status</label><select id="attendanceStatus"><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="off">Off</option><option value="leave">Leave</option></select></div></div>
         <div class="form-grid"><div><label>Clock In</label><input id="attendanceClockIn" type="time"></div><div><label>Clock Out</label><input id="attendanceClockOut" type="time"></div></div><label>Note</label><input id="attendanceNotes" maxlength="300"><button type="button" onclick="saveDriverAttendance()">SAVE ATTENDANCE</button><p id="attendanceMessage" class="message"></p>
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Note</th></tr></thead><tbody id="attendanceRows"></tbody></table></div>
@@ -4607,22 +4619,87 @@ async function loadPeopleOperations(){
  await Promise.all([loadDriverShifts(),loadAttendanceRegister(),loadLeaveRequests()]);
  if(msg)msg.textContent=(drivers||[]).length+" active drivers loaded.";
 }
+function driverShiftLocalInput(value){
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return "";
+ return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function resetDriverShiftForm(){
+ const form=document.getElementById("driverShiftForm");if(form)form.reset();
+ const id=document.getElementById("shiftRecordId");if(id)id.value="";
+ const button=document.getElementById("saveDriverShiftButton");if(button)button.textContent="SAVE DRIVER SHIFT";
+ const exit=document.getElementById("cancelDriverShiftEdit");if(exit)exit.hidden=true;
+ const msg=document.getElementById("shiftMessage");if(msg)msg.textContent="";
+}
 async function loadDriverShifts(){
  const el=document.getElementById("shiftRows");if(!el)return;
- const {data,error}=await db.from("driver_shifts").select("driver_id,shift_start,shift_end,status,notes").order("shift_start",{ascending:false}).limit(100);
- if(error){el.innerHTML='<tr><td colspan="5">'+escapeText(error.message)+'</td></tr>';return;}
- el.innerHTML=(data||[]).length?(data||[]).map(x=>'<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(peopleDateLocal(x.shift_start))+'</td><td>'+escapeText(peopleDateLocal(x.shift_end))+'</td><td>'+escapeText(x.status.toUpperCase())+'</td><td>'+escapeText(x.notes||"—")+'</td></tr>').join(""):'<tr><td colspan="5">No shifts scheduled.</td></tr>';
- document.getElementById("shiftSummary").textContent=(data||[]).length+" record(s)";
+ const {data,error}=await db.from("driver_shifts").select("id,driver_id,shift_start,shift_end,status,notes").order("shift_start",{ascending:false}).limit(250);
+ if(error){el.innerHTML='<tr><td colspan="6">'+escapeText(error.message)+'</td></tr>';return;}
+ const rows=data||[];
+ el.innerHTML=rows.length?rows.map(x=>{
+  const id=escapeText(x.id),status=String(x.status||"scheduled").toLowerCase();
+  const actions='<button class="secondary" type="button" onclick="editDriverShift(\''+id+'\')">EDIT</button>'+
+   (status==="scheduled"?'<button class="secondary" type="button" onclick="setDriverShiftStatus(\''+id+'\',\'confirmed\')">CONFIRM</button>':"")+
+   (status==="confirmed"?'<button class="secondary" type="button" onclick="setDriverShiftStatus(\''+id+'\',\'completed\')">COMPLETE</button>':"")+
+   (status==="scheduled"||status==="confirmed"?'<button class="secondary" type="button" onclick="setDriverShiftStatus(\''+id+'\',\'cancelled\')">CANCEL</button>':"");
+  return '<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(new Date(x.shift_start).toLocaleString())+'</td><td>'+escapeText(new Date(x.shift_end).toLocaleString())+'</td><td>'+escapeText(status.toUpperCase())+'</td><td>'+escapeText(x.notes||"—")+'</td><td><div class="dispatch-filter-row">'+actions+'</div></td></tr>';
+ }).join(""):'<tr><td colspan="6">No shifts scheduled.</td></tr>';
+ const counts=rows.reduce((acc,x)=>(acc[x.status]=(acc[x.status]||0)+1,acc),{});
+ const summary=document.getElementById("shiftSummary");
+ if(summary)summary.textContent=rows.length+" total · "+(counts.scheduled||0)+" scheduled · "+(counts.confirmed||0)+" confirmed · "+(counts.completed||0)+" completed · "+(counts.cancelled||0)+" cancelled";
+}
+async function editDriverShift(id){
+ if(!isYesbossOffice())return;
+ const msg=document.getElementById("shiftMessage");msg.textContent="Loading shift...";
+ const {data,error}=await db.from("driver_shifts").select("id,driver_id,shift_start,shift_end,status,notes").eq("id",id).maybeSingle();
+ if(error||!data){msg.textContent=error?.message||"Shift not found or access denied.";return;}
+ document.getElementById("shiftRecordId").value=data.id;
+ document.getElementById("shiftDriver").value=data.driver_id;
+ document.getElementById("shiftStart").value=driverShiftLocalInput(data.shift_start);
+ document.getElementById("shiftEnd").value=driverShiftLocalInput(data.shift_end);
+ document.getElementById("shiftStatus").value=data.status;
+ document.getElementById("shiftNotes").value=data.notes||"";
+ document.getElementById("saveDriverShiftButton").textContent="UPDATE DRIVER SHIFT";
+ document.getElementById("cancelDriverShiftEdit").hidden=false;
+ msg.textContent="Editing shift. Update the fields and save.";
+ document.getElementById("driverShiftForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function setDriverShiftStatus(id,status){
+ if(!isYesbossOffice()||!["confirmed","completed","cancelled"].includes(status))return;
+ const msg=document.getElementById("shiftMessage");
+ if(status==="cancelled"&&!confirm("Cancel this driver shift?"))return;
+ const {data:current,error:readError}=await db.from("driver_shifts").select("id,driver_id,shift_start,shift_end,status").eq("id",id).maybeSingle();
+ if(readError||!current){msg.textContent=readError?.message||"Shift not found.";return;}
+ if(status==="confirmed"||status==="completed"){
+  if(status==="confirmed"){
+   const {data:overlap,error:check}=await db.from("driver_shifts").select("id").eq("driver_id",current.driver_id).in("status",["scheduled","confirmed"]).neq("id",id).lt("shift_start",current.shift_end).gt("shift_end",current.shift_start).limit(1);
+   if(check||overlap?.length){msg.textContent=check?.message||"Cannot confirm: this driver has an overlapping active shift.";return;}
+  }
+ }
+ const {error}=await db.from("driver_shifts").update({status}).eq("id",id);
+ if(error){msg.textContent=error.message;return;}
+ msg.textContent="Shift "+status+" successfully.";await loadDriverShifts();
 }
 async function saveDriverShift(e){
  e.preventDefault();if(!isYesbossOffice()||!currentUser)return;
  const driver=document.getElementById("shiftDriver").value,start=document.getElementById("shiftStart").value,end=document.getElementById("shiftEnd").value,msg=document.getElementById("shiftMessage");
- if(!driver||!start||!end||new Date(end)<=new Date(start)){msg.textContent="Choose a driver and valid shift times.";return;}
+ const id=document.getElementById("shiftRecordId").value,status=document.getElementById("shiftStatus").value;
+ const startDate=new Date(start),endDate=new Date(end);
+ if(!driver||!start||!end||Number.isNaN(startDate.getTime())||Number.isNaN(endDate.getTime())||endDate<=startDate){msg.textContent="Choose a driver and valid shift times. End must be after start.";return;}
+ if(!["scheduled","confirmed","completed","cancelled"].includes(status)){msg.textContent="Choose a valid shift status.";return;}
  msg.textContent="Checking overlapping shifts...";
- const {data:overlap,error:check}=await db.from("driver_shifts").select("id").eq("driver_id",driver).in("status",["scheduled","confirmed"]).lt("shift_start",new Date(end).toISOString()).gt("shift_end",new Date(start).toISOString()).limit(1);
- if(check){msg.textContent=check.message;return;}if(overlap?.length){msg.textContent="This driver already has an overlapping shift.";return;}
- const {error}=await db.from("driver_shifts").insert({driver_id:driver,shift_start:new Date(start).toISOString(),shift_end:new Date(end).toISOString(),notes:document.getElementById("shiftNotes").value.trim()||null,created_by:currentUser.id});
- if(error){msg.textContent=error.message;return;}e.target.reset();msg.textContent="Shift saved.";await loadDriverShifts();
+ if(status==="scheduled"||status==="confirmed"){
+  let query=db.from("driver_shifts").select("id").eq("driver_id",driver).in("status",["scheduled","confirmed"]).lt("shift_start",endDate.toISOString()).gt("shift_end",startDate.toISOString());
+  if(id)query=query.neq("id",id);
+  const {data:overlap,error:check}=await query.limit(1);
+  if(check){msg.textContent=check.message;return;}if(overlap?.length){msg.textContent="This driver already has an overlapping scheduled/confirmed shift. No changes were saved.";return;}
+ }
+ const payload={driver_id:driver,shift_start:startDate.toISOString(),shift_end:endDate.toISOString(),status,notes:document.getElementById("shiftNotes").value.trim()||null};
+ let result;
+ if(id)result=await db.from("driver_shifts").update(payload).eq("id",id).select("id").maybeSingle();
+ else result=await db.from("driver_shifts").insert({...payload,created_by:currentUser.id}).select("id").single();
+ if(result.error){msg.textContent=result.error.message;return;}
+ if(!result.data){msg.textContent="No shift was changed. Check your office permissions.";return;}
+ resetDriverShiftForm();msg.textContent=id?"Driver shift updated.":"Driver shift created.";await loadDriverShifts();
 }
 async function loadAttendanceRegister(){
  const el=document.getElementById("attendanceRows"),date=document.getElementById("attendanceDate")?.value;if(!el)return;if(!date){el.innerHTML="";return;}
