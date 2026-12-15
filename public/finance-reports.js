@@ -104,7 +104,7 @@ async function loadFinanceReports(start,end){
     '<div><h4>Receivables Ageing</h4><div class="table-wrap"><table><thead><tr><th>Due age</th><th>Amount AED</th></tr></thead><tbody>'+
     ['0–30 days','31–60 days','61–90 days','Over 90 days'].map((x,i)=>'<tr><td>'+x+'</td><td>'+yesbossReportMoney(aged[i])+'</td></tr>').join("")+
     '</tbody></table></div><h4>Expense by Category</h4><div class="table-wrap"><table><thead><tr><th>Category</th><th>Amount AED</th></tr></thead><tbody>'+ (expenseRows||'<tr><td colspan="2">No expenses.</td></tr>')+'</tbody></table></div></div></div>'+
-    '<p class="muted">Management report only. VAT figures are invoice summaries, not an FTA return or tax advice. Cash movement uses the existing ledger; invoices and payroll are shown separately to avoid double counting. Non-AED invoices are excluded from AED totals. Ageing includes overdue invoices only; future-due invoices are not overdue.</p>';
+    '<p class="muted">Management report only. VAT figures are invoice summaries, not an FTA return or tax advice. Paid invoice receipts appear in ledger cash income; invoice totals and receivables are also shown separately for reconciliation. Payroll remains separate from cash ledger totals. Non-AED invoices are excluded from AED totals. Ageing includes overdue invoices only; future-due invoices are not overdue.</p>';
   document.getElementById("financeReportsExport")?.addEventListener("click",()=>{
     const rows=reportRows.map(x=>[x[0],Number(String(x[1]).replace(/,/g,""))]);
     rows.push(["Receivables ageing 0-30",aged[0]],["Receivables ageing 31-60",aged[1]],["Receivables ageing 61-90",aged[2]],["Receivables ageing over 90",aged[3]]);
