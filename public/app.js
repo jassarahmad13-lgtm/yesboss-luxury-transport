@@ -1997,6 +1997,29 @@ function yesbossSpreadsheetRowsToBookingBlocks(rows) {
   }).filter(block => block.trim());
 }
 
+function yesbossSpreadsheetWorkbookToBookingBlocks(workbook, xlsx = window.XLSX) {
+  if (!workbook || !Array.isArray(workbook.SheetNames) || !xlsx?.utils?.sheet_to_json) {
+    throw new Error("The spreadsheet workbook could not be read.");
+  }
+  const blocks = [];
+  const sheetErrors = [];
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets?.[sheetName];
+    if (!sheet) continue;
+    const rows = xlsx.utils.sheet_to_json(sheet, {defval:"",raw:false});
+    if (!rows.length) continue;
+    try {
+      blocks.push(...yesbossSpreadsheetRowsToBookingBlocks(rows));
+    } catch (error) {
+      sheetErrors.push(sheetName + ": " + (error.message || String(error)));
+    }
+  }
+  if (!blocks.length) {
+    throw new Error(sheetErrors[0] || "No booking rows found in any worksheet with recognized booking headings.");
+  }
+  return blocks;
+}
+
 async function readWhatsAppBookingFile(event) {
   const file = event.target.files?.[0];
   const message = document.getElementById("bulkBookingMessage");
@@ -2013,11 +2036,7 @@ async function readWhatsAppBookingFile(event) {
     if (["xlsx", "xls", "csv"].includes(extension)) {
       if (!window.XLSX) throw new Error("Spreadsheet reader is not loaded. Refresh the app and try again.");
       const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      if (!firstSheet) throw new Error("The spreadsheet has no readable worksheet.");
-      const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "", raw: false });
-      const blocks = yesbossSpreadsheetRowsToBookingBlocks(rows);
-      if (!blocks.length) throw new Error("No booking rows found in the first worksheet.");
+      const blocks = yesbossSpreadsheetWorkbookToBookingBlocks(workbook, XLSX);
       content = blocks.join("\n\n");
     } else {
       content = await file.text();
@@ -2050,24 +2069,31 @@ function bulkFindValue(text, labels) {
 function bulkNormalizeDate(value) {
   if (!value) return "";
   const raw = String(value).trim();
-  const iso = raw.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
-  if (iso) return iso[1] + "-" + iso[2].padStart(2,"0") + "-" + iso[3].padStart(2,"0");
   const months = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
-  const named = raw.match(/\b(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ,]+(20\d{2})\b/i);
-  if (named && months[named[2].slice(0,3).toLowerCase()]) return named[3] + "-" + months[named[2].slice(0,3).toLowerCase()] + "-" + named[1].padStart(2,"0");
-  const numeric = raw.match(/\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/);
-  if (numeric) return numeric[3] + "-" + numeric[2].padStart(2,"0") + "-" + numeric[1].padStart(2,"0");
+  const currentYear = Number(new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"}).slice(0,4));
+  let year = 0, month = 0, day = 0;
+  const iso = raw.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
+  const named = raw.match(/\b(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ,]+(\d{2,4})\b/i);
+  const numeric = raw.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
   const shortDate = raw.match(/\b(\d{1,2})[-/](\d{1,2})\b/);
-  if (shortDate) {
-    const year = new Date().getFullYear();
-    return year + "-" + shortDate[2].padStart(2,"0") + "-" + shortDate[1].padStart(2,"0");
-  }
-  return "";
+  if (iso) {
+    year=Number(iso[1]);month=Number(iso[2]);day=Number(iso[3]);
+  } else if (named && months[named[2].slice(0,3).toLowerCase()]) {
+    day=Number(named[1]);month=Number(months[named[2].slice(0,3).toLowerCase()]);year=Number(named[3]);
+  } else if (numeric) {
+    day=Number(numeric[1]);month=Number(numeric[2]);year=Number(numeric[3]);
+  } else if (shortDate) {
+    day=Number(shortDate[1]);month=Number(shortDate[2]);year=currentYear;
+  } else return "";
+  if (year < 100) year += year <= 79 ? 2000 : 1900;
+  const date = new Date(Date.UTC(year,month-1,day));
+  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear()!==year || date.getUTCMonth()!==month-1 || date.getUTCDate()!==day) return "";
+  return String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
 }
 
 function bulkNormalizeTime(value) {
   if (!value) return "";
-  const m = String(value).match(/\b(\d{1,2}):(\d{2})\s*(AM|PM)?\b/i);
+  const m = String(value).match(/\b(\d{1,2})[:.](\d{2})\s*(AM|PM)?\b/i);
   if (!m) return "";
   let h = Number(m[1]);
   const mins = Number(m[2]);
@@ -2088,9 +2114,11 @@ function parseOneBulkBooking(block) {
   const rawTime = bulkFindValue(block, ["pickup time","pick up time","arrival time","departure time","service time","time"]);
   const phone = bulkFindValue(block, ["phone","mobile","guest phone","contact","contact number","whatsapp"]);
   const reference = bulkFindValue(block, ["reference","ref","booking ref","booking reference","company reference","confirmation"]);
-  const passengerCount = Number((bulkFindValue(block, ["passengers","passenger count","pax","pax count","no. of passengers"]) || "1").match(/\d+/)?.[0] || 1);
+  const passengerText = bulkFindValue(block, ["passengers","passenger count","pax","pax count","no. of passengers"]) || "1";
+  const passengerMatch = String(passengerText).match(/\d+/);
+  const passengerCount = passengerMatch ? Number(passengerMatch[0]) : NaN;
   const specialInstructions = bulkFindValue(block, ["notes","remarks","special instructions","comments","requirements"]);
-  let driverName = bulkFindValue(block, ["driver name","assigned driver"]);
+  let driverName = bulkFindValue(block, ["driver","driver name","assigned driver"]);
   if (!driverName) {
     const driverMatch = block.match(/\bDriver\s+([A-Z][A-Za-z .'-]{1,50})(?=,|;|\r?$)/m);
     if (driverMatch && !/vehicle|details/i.test(driverMatch[1])) driverName = driverMatch[1].trim();
@@ -2110,6 +2138,7 @@ function parseOneBulkBooking(block) {
   if (!date) errors.push("Date missing or unsupported");
   if (!time) errors.push("Pickup time missing or unsupported");
   if (!tripType) errors.push("Trip direction unclear. Add Arrival or Departure, or specify airport pickup / hotel-to-airport.");
+  if (!Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 50) errors.push("Passenger count must be 1–50.");
   let assignedDriver = "";
   if (driverName) {
     const match = activeDrivers.find(d => String(d.full_name || "").trim().toLowerCase() === driverName.toLowerCase()
@@ -2121,7 +2150,7 @@ function parseOneBulkBooking(block) {
     guest_name: guest, guest_phone: phone, trip_type: tripType,
     pickup_location: pickup, dropoff_location: dropoff,
     flight_number: flight, booking_date: date, pickup_time: time,
-    passenger_count: Math.max(1, Math.min(50, passengerCount)),
+    passenger_count: Number.isInteger(passengerCount) && passengerCount >= 1 && passengerCount <= 50 ? passengerCount : 1,
     special_instructions: specialInstructions,
     required_vehicle_type: requiredVehicleType,
     source_reference: reference, assigned_driver: assignedDriver,
