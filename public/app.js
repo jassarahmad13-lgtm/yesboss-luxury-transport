@@ -5,6 +5,7 @@ const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let yesbossPushReady = false;
+let yesbossPushActiveUserId = null;
 
 function getPushDeviceId() {
   const key = "yesboss_push_device_id";
@@ -143,18 +144,31 @@ function hideYesbossPushToast() {
 }
 
 async function registerYesbossPushNotifications(user, role) {
-  if (yesbossPushReady) return;
   const plugin = window.Capacitor?.Plugins?.PushNotifications;
   const isNative = !!window.Capacitor?.isNativePlatform?.();
   if (!isNative || !plugin || !user?.id) return;
+
+  // The same physical phone can be used by different staff/driver accounts.
+  // Keep the registration callback bound to the currently signed-in account.
+  yesbossPushActiveUserId = user.id;
+  if (yesbossPushReady) {
+    try {
+      await plugin.register();
+    } catch (error) {
+      console.error("YESBOSS push re-registration failed:", error);
+    }
+    return;
+  }
 
   try {
     await plugin.addListener("registration", async (tokenResult) => {
       const token = tokenResult?.value || tokenResult?.token;
       if (!token) return;
+      const targetUserId = yesbossPushActiveUserId;
+      if (!targetUserId) return;
       const now = new Date().toISOString();
       const { error } = await db.from("push_device_tokens").upsert({
-        user_id: user.id,
+        user_id: targetUserId,
         device_id: getPushDeviceId(),
         fcm_token: token,
         platform: "android",
@@ -3782,6 +3796,15 @@ async function logoutUser() {
   if (yesbossLiveLocationChannel) { await db.removeChannel(yesbossLiveLocationChannel); yesbossLiveLocationChannel = null; }
   if (yesbossWhatsAppChannel) { await db.removeChannel(yesbossWhatsAppChannel); yesbossWhatsAppChannel = null; }
   if (yesbossBookingChannel) { await db.removeChannel(yesbossBookingChannel); yesbossBookingChannel = null; }
+  const pushUserId = yesbossPushActiveUserId || currentUser?.id;
+  if (pushUserId) {
+    const { error: pushTokenError } = await db.from("push_device_tokens")
+      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .eq("user_id", pushUserId)
+      .eq("device_id", getPushDeviceId());
+    if (pushTokenError) console.warn("YESBOSS push token deactivation failed:", pushTokenError.message);
+  }
+  yesbossPushActiveUserId = null;
   const { error } = await db.auth.signOut();
 
   currentUser = null;
