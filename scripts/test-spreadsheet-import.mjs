@@ -6,7 +6,8 @@ const start = source.indexOf("function yesbossSpreadsheetRowsToBookingBlocks(");
 const end = source.indexOf("\nasync function readWhatsAppBookingFile(", start);
 assert.notEqual(start, -1, "Spreadsheet row converter must exist.");
 assert.ok(end > start, "Spreadsheet converter boundary must exist.");
-const convert = new Function(source.slice(start, end) + "; return yesbossSpreadsheetRowsToBookingBlocks;")();
+const spreadsheetHelpers = new Function(source.slice(start, end) + "; return {yesbossSpreadsheetRowsToBookingBlocks,yesbossSpreadsheetWorkbookToBookingBlocks};")();
+const convert = spreadsheetHelpers.yesbossSpreadsheetRowsToBookingBlocks;
 
 const blocks = convert([
   {
@@ -42,6 +43,18 @@ assert.match(blocks[1], /Customer: Another Guest/);
 assert.match(blocks[1], /Transfer: Departure/);
 assert.deepEqual(convert([]), []);
 assert.throws(() => convert([{"Name":"Missing headers"}]), /headings not recognized/);
+const workbook = {
+  SheetNames: ["Cover", "Bookings Day 1", "Bookings Day 2"],
+  Sheets: {
+    "Cover": {rows:[{"Title":"Daily Transport Schedule"}]},
+    "Bookings Day 1": {rows:[{"Guest Name":"Guest One","Pickup":"DXB","Drop-off":"Hotel One","Date":"13/12/2026","Pickup Time":"09:00"}]},
+    "Bookings Day 2": {rows:[{"Guest Name":"Guest Two","Pickup":"DWC","Drop-off":"Hotel Two","Date":"14/12/2026","Pickup Time":"10:00"}]}
+  }
+};
+const allSheetBlocks = spreadsheetHelpers.yesbossSpreadsheetWorkbookToBookingBlocks(workbook,{utils:{sheet_to_json:sheet=>sheet.rows}});
+assert.equal(allSheetBlocks.length,2,"All booking worksheets must be imported, not only the first tab.");
+assert.match(allSheetBlocks[1],/Customer: Guest Two/);
+assert.throws(()=>spreadsheetHelpers.yesbossSpreadsheetWorkbookToBookingBlocks({SheetNames:["Empty"],Sheets:{Empty:{rows:[]}}},{utils:{sheet_to_json:sheet=>sheet.rows}}),/No booking rows found/);
 
 const duplicateStart = source.indexOf("function bulkDuplicateFingerprint(");
 const duplicateEnd = source.indexOf("async function previewBulkBookings(", duplicateStart);
