@@ -19,6 +19,8 @@ assert.match(compliance, /timeZone: "Asia\/Dubai"/, "Compliance calendar must us
 assert.match(compliance, /T00:00:00Z/, "Compliance date comparisons must be timezone independent.");
 assert.match(compliance, /expiry not recorded/, "Missing registration/insurance dates must appear as compliance alerts.");
 assert.match(compliance, /date invalid/, "Invalid document dates must be surfaced for correction.");
+assert.match(compliance, /expiry not recorded/, "Missing registration/insurance dates must appear as compliance alerts.");
+assert.match(compliance, /date invalid/, "Invalid document dates must be surfaced for correction.");
 
 const exportStart = source.indexOf("async function exportFleetRegister()");
 const exportEnd = source.indexOf("async function removeVehicle(", exportStart);
@@ -30,10 +32,10 @@ for (const field of ["plate_number", "vehicle_type", "registration_expiry", "ins
 assert.match(exportSource, /yesbossExportExcel\(/, "Fleet register must export an Excel workbook.");
 assert.match(source, /onclick="exportFleetRegister\(\)"/, "Fleet export control must be available in the app.");
 
-const complianceStart = source.indexOf("function yesbossVehicleCompliance(");
-const complianceEnd = source.indexOf("async function suggestAndAssignDriver(", complianceStart);
-assert.ok(complianceStart >= 0 && complianceEnd > complianceStart, "Vehicle dispatch compliance helper must exist.");
-const complianceHelper = new Function(source.slice(complianceStart, complianceEnd) +
+const dispatchComplianceStart = source.indexOf("function yesbossVehicleCompliance(");
+const dispatchComplianceEnd = source.indexOf("async function suggestAndAssignDriver(", dispatchComplianceStart);
+assert.ok(dispatchComplianceStart >= 0 && dispatchComplianceEnd > dispatchComplianceStart, "Vehicle dispatch compliance helper must exist.");
+const complianceHelper = new Function(source.slice(dispatchComplianceStart, dispatchComplianceEnd) +
   "; return yesbossVehicleCompliance;")();
 assert.deepEqual(complianceHelper({
   registration_expiry:"2026-12-15", insurance_expiry:"2027-01-01"
