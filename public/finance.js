@@ -134,7 +134,11 @@ async function loadFleetCostLogs(){
   fuelRows.querySelectorAll("[data-fuel-edit]").forEach(button=>button.addEventListener("click",()=>editFuelLog(button.getAttribute("data-fuel-edit"))));
   fuelRows.querySelectorAll("[data-fuel-delete]").forEach(button=>button.addEventListener("click",()=>deleteFuelLog(button.getAttribute("data-fuel-delete"))));
  }
- if(serviceRows)serviceRows.innerHTML=service.error?'<tr><td colspan="7">'+escapeText(service.error.message)+'</td></tr>':(service.data||[]).map(x=>'<tr><td>'+escapeText(x.service_date)+'</td><td>'+escapeText(x.vehicles?.make_model||"Vehicle")+'</td><td>'+escapeText(x.service_type)+'</td><td>'+Number(x.amount).toFixed(2)+'</td><td>'+escapeText(x.workshop||"—")+'</td><td>'+escapeText(x.next_service_date||"—")+(x.next_service_odometer_km?' · '+Number(x.next_service_odometer_km).toLocaleString()+' km':'')+'</td><td><button type="button" class="secondary" onclick="editMaintenanceRecord(\\''+escapeText(x.id)+'\\')">EDIT</button><button type="button" class="secondary" onclick="deleteMaintenanceRecord(\\''+escapeText(x.id)+'\\')">DELETE</button></td></tr>').join("")||'<tr><td colspan="7">No maintenance records.</td></tr>';
+ if(serviceRows){
+  serviceRows.innerHTML=service.error?'<tr><td colspan="7">'+escapeText(service.error.message)+'</td></tr>':(service.data||[]).map(x=>'<tr><td>'+escapeText(x.service_date)+'</td><td>'+escapeText(x.vehicles?.make_model||"Vehicle")+'</td><td>'+escapeText(x.service_type)+'</td><td>'+Number(x.amount).toFixed(2)+'</td><td>'+escapeText(x.workshop||"—")+'</td><td>'+escapeText(x.next_service_date||"—")+(x.next_service_odometer_km?' · '+Number(x.next_service_odometer_km).toLocaleString()+' km':'')+'</td><td><button type="button" class="secondary" data-service-edit="'+escapeText(x.id)+'">EDIT</button><button type="button" class="secondary" data-service-delete="'+escapeText(x.id)+'">DELETE</button></td></tr>').join("")||'<tr><td colspan="7">No maintenance records.</td></tr>';
+  serviceRows.querySelectorAll("[data-service-edit]").forEach(button=>button.addEventListener("click",()=>editMaintenanceRecord(button.getAttribute("data-service-edit"))));
+  serviceRows.querySelectorAll("[data-service-delete]").forEach(button=>button.addEventListener("click",()=>deleteMaintenanceRecord(button.getAttribute("data-service-delete"))));
+ }
 }
 
 function resetFuelForm(){
