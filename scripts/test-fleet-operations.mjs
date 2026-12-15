@@ -45,7 +45,7 @@ assert.match(app,/fleetPerformanceRows/);
 assert.match(app,/exportFleetPerformance\(\)/);
 assert.match(finance,/yesbossGetLatestVehicleOdometer/);
 assert.match(finance,/odometer is lower|Odometer is lower/);
-assert.match(finance,/UPDATE SERVICE RECORD/);
+assert.match(fleet,/UPDATE SERVICE RECORD/);
 assert.match(finance,/next_service_odometer_km/);
 assert.match(fleet,/async function editMaintenanceRecord/);
 assert.match(fleet,/async function deleteMaintenanceRecord/);
