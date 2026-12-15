@@ -3677,7 +3677,7 @@ async function saveVehicle(event) {
   const button = document.getElementById("saveVehicleButton");
   const recordId = document.getElementById("vehicleRecordId").value;
   const makeModel = document.getElementById("vehicleMakeModel").value.trim();
-  const plate = document.getElementById("vehiclePlate").value.trim();
+  const plate = document.getElementById("vehiclePlate").value.trim().toUpperCase().replace(/\\s+/g, " ");
   const salikTagReference = document.getElementById("vehicleSalikTag").value.trim();
   const fuelCardReference = document.getElementById("vehicleFuelCard").value.trim();
   const vehicleType = document.getElementById("vehicleType").value;
