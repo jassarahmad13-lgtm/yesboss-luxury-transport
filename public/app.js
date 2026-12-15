@@ -2970,6 +2970,11 @@ async function stopDriverLocationSharing() {
 
 function setupLiveLocationMonitorRealtime() {
   if (!isYesbossOffice() || !currentUser || !db.channel) return;
+  if (yesbossLiveLocationPollTimer) clearInterval(yesbossLiveLocationPollTimer);
+  yesbossLiveLocationPollTimer = setInterval(() => {
+    const host = document.getElementById("liveLocationRows");
+    if (host && host.offsetParent !== null) loadLiveLocationMonitor();
+  }, 30000);
   if (yesbossLiveLocationChannel) {
     db.removeChannel(yesbossLiveLocationChannel);
     yesbossLiveLocationChannel = null;
@@ -3757,6 +3762,7 @@ function setStat(elementId, result) {
 async function logoutUser() {
   if (driverLocationWatchId !== null || activeLocationBookingId) await stopDriverLocationSharing();
   if (yesbossLiveLocationRefreshTimer) { clearTimeout(yesbossLiveLocationRefreshTimer); yesbossLiveLocationRefreshTimer = null; }
+  if (yesbossLiveLocationPollTimer) { clearInterval(yesbossLiveLocationPollTimer); yesbossLiveLocationPollTimer = null; }
   if (yesbossLiveLocationChannel) { await db.removeChannel(yesbossLiveLocationChannel); yesbossLiveLocationChannel = null; }
   if (yesbossWhatsAppChannel) { await db.removeChannel(yesbossWhatsAppChannel); yesbossWhatsAppChannel = null; }
   if (yesbossBookingChannel) { await db.removeChannel(yesbossBookingChannel); yesbossBookingChannel = null; }
@@ -4643,6 +4649,7 @@ let yesbossBookingChannel = null;
 let yesbossWhatsAppChannel = null;
 let yesbossLiveLocationChannel = null;
 let yesbossLiveLocationRefreshTimer = null;
+let yesbossLiveLocationPollTimer = null;
 
 // Coalesce bursts of database change events into one dashboard refresh per role.
 const yesbossRealtimeRefreshTimers = new Map();

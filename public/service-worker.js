@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v97-office-map-links";
-// v97 adds validated Google Maps, Waze and Yango-compatible links to office live-location records.
+const CACHE_NAME = "yesboss-shell-v98-office-stale-poll";
+// v98 refreshes the office live-location list every 30 seconds so stale drivers are identified without a new GPS event.
 const APP_SHELL = [
   "/",
   "/index.html",

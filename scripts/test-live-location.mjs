@@ -13,6 +13,7 @@ function section(startMarker, endMarker) {
 }
 
 const logout = section("async function logoutUser()", "/* YESBOSS Vehicle Management");
+const logoutUser = logout;
 assert.match(logout,/await stopDriverLocationSharing\(\)/,"Driver logout must stop the active location watch before signing out.");
 assert.match(logout,/yesbossLiveLocationChannel/,"Office realtime channel must be cleaned up on logout.");
 
@@ -27,6 +28,9 @@ const stop = section("async function stopDriverLocationSharing()", "function set
 assert.match(stop,/navigator\.geolocation\.clearWatch/,"Stopping location must clear the browser GPS watch.");
 assert.match(stop,/sharing_active: false/,"Stopping location must mark the server record inactive.");
 assert.match(app,/function setupLiveLocationMonitorRealtime\(\)/,"Office live-location monitor must subscribe to realtime updates.");
+assert.match(app,/setInterval\(\(\) => \{[\s\S]*?loadLiveLocationMonitor\(\);[\s\S]*?\}, 30000\)/,"Office monitor must periodically refresh to mark silent drivers stale.");
+assert.match(logoutUser,/yesbossLiveLocationPollTimer[\s\S]*?clearInterval/,"Office live-location polling must stop on logout.");
+
 assert.match(app,/table: "driver_live_locations"/,"Live-location updates must use the dedicated realtime table.");
 assert.match(app,/GPS accuracy:/,"Office monitor must show GPS accuracy and stale status.");
 const monitor = section("async function loadLiveLocationMonitor()", "function bookingEventLabel");
