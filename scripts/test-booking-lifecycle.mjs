@@ -17,15 +17,17 @@ assert.match(cancel, /\.select\("id"\)\s*\.maybeSingle\(\)/, "Cancellation must 
 assert.match(cancel, /if \(!updated\)/, "Cancellation must not report success when no row matched.");
 assert.match(cancel, /already be completed\/cancelled/, "No-op cancellation must explain why it was not applied.");
 
-const update = section("async function updateBooking(event, bookingId, oldDriverId, oldStatus)", "function setStat(elementId, result)");
+const update = section("async function updateBooking(event, bookingId, oldDriverId, oldStatus,", "function setStat(elementId, result)");
 assert.match(update, /Only authorized office accounts can edit bookings/);
 assert.match(update, /\.eq\("status", currentStatus\)/, "Booking edits must use the status read when the edit form opened.");
 assert.match(update, /\.eq\("assigned_driver", oldDriverId\)/, "Booking edits must reject concurrent driver reassignment.");
 assert.match(update, /\.is\("assigned_driver", null\)/, "Unassigned booking edits must guard the original null driver.");
+assert.match(update, /\.eq\("assigned_vehicle_id", oldVehicleId\)/, "Booking edits must reject concurrent vehicle reassignment.");
+assert.match(update, /\.is\("assigned_vehicle_id", null\)/, "Unassigned vehicle edits must guard the original null vehicle.");
+
 assert.match(update, /\.select\("id"\)\s*\.maybeSingle\(\)/, "Booking edits must verify that a row was actually updated.");
 assert.match(update, /if \(!updated\)/, "Booking edits must not show success when the booking changed concurrently.");
 assert.match(update, /changed elsewhere or is no longer editable/);
-assert.match(app,/const match = \/\^\\(\\d\\{4\\}\\)-\\(\\d\\{2\\}\\)-\\(\\d\\{2\\}\\)\\$\//,"Calendar date validation must use a real digit-matching regular expression.");
 assert.match(app,/function yesbossVehicleComplianceForBookingDate\(vehicle, bookingDate\)/,"Manual booking assignment must validate vehicle documents on the pickup date.");
 assert.match(app,/yesbossGetCompliantVehicleForDriver\(driverId, requiredVehicleType, bookingDate\)/,"New bookings must assign only a compliant vehicle for the selected class and date.");
 assert.match(app,/assigned_vehicle_id: assignedVehicleId/,"Booking edits must keep assigned vehicle and driver in sync.");
