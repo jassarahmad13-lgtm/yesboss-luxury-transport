@@ -52,7 +52,7 @@ assert.equal(attendanceHelper(null), "—", "Missing attendance times must displ
 const attendanceStartSave = app.indexOf("async function saveDriverAttendance()");
 const attendanceEndSave = app.indexOf("async function loadLeaveRequests()", attendanceStartSave);
 const attendanceSave = app.slice(attendanceStartSave, attendanceEndSave);
-assert.match(attendanceSave, /driverShiftTimestamp\(date\+"T"\+t\)/, "Attendance clock times must be converted from Dubai local time to UTC.");
+assert.match(attendanceSave, /driverAttendanceTimestamp\(date,ci\)/, "Attendance clock-in must be converted from Dubai local time to UTC.");
 assert.match(attendanceSave, /clock-out must be after clock-in/, "Invalid attendance time ordering must be rejected.");
 assert.match(attendanceSave, /driverAttendanceTimestamp\(date,co,Boolean\(ci&&co<ci\)\)/, "Overnight clock-out must roll into the next Dubai calendar day.");
 assert.doesNotMatch(attendanceSave, /new Date\(date\+"T"\+t\)\.toISOString\(\)/, "Attendance save must not depend on the browser timezone.");
