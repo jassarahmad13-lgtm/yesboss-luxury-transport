@@ -146,6 +146,21 @@ async function loadMyCustomerRequests() {
     '</tbody></table></div>';
 }
 
+function yesbossCustomerRequestStatusOptions(item) {
+  const transitions = {
+    pending: ["pending","contacted","confirmed","declined","cancelled"],
+    contacted: ["contacted","confirmed","declined","cancelled"],
+    confirmed: ["confirmed","declined","cancelled"],
+    declined: ["declined"],
+    cancelled: ["cancelled"]
+  };
+  const allowed = item.linked_booking_id ? [item.status] : (transitions[item.status] || [item.status]);
+  return ["pending","contacted","confirmed","declined","cancelled"].map(status =>
+    '<option value="' + status + '"' + (item.status === status ? ' selected' : '') +
+    (allowed.includes(status) ? '' : ' disabled') + '>' + status.toUpperCase() + '</option>'
+  ).join("");
+}
+
 async function loadCustomerBookingRequests() {
   if (!isYesbossOffice()) return;
   const target = document.getElementById("customerRequestRows");
@@ -162,7 +177,7 @@ async function loadCustomerBookingRequests() {
     '<td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) + '</td>' +
     '<td>' + escapeText(item.vehicle_type) + ' / ' + Number(item.passenger_count) + '</td>' +
     '<td>' + escapeText(item.notes || "—") + '</td><td><select data-customer-request-status="' + escapeText(item.id) + '">' +
-    ["pending","contacted","confirmed","declined","cancelled"].map(status => '<option value="' + status + '"' + (item.status === status ? ' selected' : '') + '>' + status.toUpperCase() + '</option>').join("") +
+    yesbossCustomerRequestStatusOptions(item) +
     '</select></td><td><button type="button" data-customer-call="' + escapeText(item.customer_phone) + '">CALL</button></td><td>' +
     (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
     '</td></tr>').join("");

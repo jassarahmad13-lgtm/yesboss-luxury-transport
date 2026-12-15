@@ -83,6 +83,9 @@ assert.match(crmBookingLink,/customer_id/,"Converted bookings must retain a safe
 assert.ok(crmPhoneGuard.includes("between 5 and 30"),"CRM phone auto-linking must reject empty or malformed digit-only phone values.");
 const requestWorkflow = readFileSync(new URL("../supabase/migrations/20261216110000_secure_customer_request_status_workflow.sql", import.meta.url), "utf8");
 assert.match(customer,/db\.rpc\("yesboss_review_customer_booking_request"/,"Office request status changes must use the guarded database workflow.");
+assert.match(customer,/function yesbossCustomerRequestStatusOptions\(item\)/,"Office UI must show only valid request status transitions.");
+assert.match(customer,/item\.linked_booking_id \? \[item\.status\]/,"Converted requests must have their status selector locked to the linked booking state.");
+
 assert.doesNotMatch(customer,/from\("customer_booking_requests"\)\s*\.update\(/,"The browser must not directly update customer request state.");
 assert.match(requestWorkflow,/revoke update on table public\.customer_booking_requests from authenticated/i,"Direct authenticated table updates must be revoked.");
 assert.match(requestWorkflow,/security definer/i,"Request review must be performed by a guarded database function.");
