@@ -6,6 +6,7 @@ const finance = readFileSync(new URL("../public/finance.js", import.meta.url), "
 const customer = readFileSync(new URL("../public/customer.js", import.meta.url), "utf8");
 const reports = readFileSync(new URL("../public/finance-reports.js", import.meta.url), "utf8");
 const crmIntegrity = readFileSync(new URL("../supabase/migrations/20261215220000_crm_request_and_invoice_ledger_integrity.sql", import.meta.url), "utf8");
+const crmBookingLink = readFileSync(new URL("../supabase/migrations/20261216090000_link_customer_request_bookings_to_crm.sql", import.meta.url), "utf8");
 
 // CRM must remain available to office staff and provide history/export workflows.
 for (const marker of [
@@ -75,5 +76,8 @@ assert.match(customer,/Booking history could not be loaded/,"CRM must disclose b
 assert.match(crmIntegrity,/customer_booking_requests_active_duplicate_key/,"Database must block duplicate active ride requests.");
 assert.match(crmIntegrity,/yesboss_record_invoice_payment/,"Paid invoices must be posted to the cash ledger.");
 assert.match(crmIntegrity,/finance_transactions_invoice_payment_ref_key/,"Invoice ledger posting must be idempotent.");
+assert.match(crmBookingLink,/regexp_replace\(coalesce\(c\.phone/,"Customer request conversion must compare normalized phone numbers.");
+assert.match(crmBookingLink,/customer_match_count = 1/,"Customer request conversion must link CRM only when exactly one active customer matches.");
+assert.match(crmBookingLink,/customer_id/,"Converted bookings must retain a safe CRM customer link when uniquely matched.");
 assert.match(reports,/Paid invoice receipts appear in ledger cash income/,"Finance reports must explain invoice-to-ledger reconciliation.");
 console.log("YESBOSS CRM, customer request and invoice/VAT integration tests passed.");
