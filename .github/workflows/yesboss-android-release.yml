@@ -163,6 +163,33 @@ jobs:
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
           "$AAPT" dump badging "$APK" | grep -F "package: name='com.yesboss.luxurytransport'"
           sha256sum "$APK"
+      - name: Launch signed APK on Android emulator (startup smoke test)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: |
+            set -euo pipefail
+            APK="release-output/YESBOSS-Android-Release.apk"
+            adb logcat -c
+            adb install -r "$APK"
+            adb shell am force-stop com.yesboss.luxurytransport
+            adb shell am start -W -n com.yesboss.luxurytransport/.MainActivity
+            sleep 20
+            if ! adb shell pidof com.yesboss.luxurytransport >/dev/null; then
+              echo "::error::YESBOSS process exited after launch. Android logcat follows."
+              adb logcat -d -v time | tail -n 500
+              exit 1
+            fi
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F 'com.yesboss.luxurytransport' || {
+              echo "::error::YESBOSS did not remain in the foreground. Android logcat follows."
+              adb logcat -d -v time | tail -n 500
+              exit 1
+            }
+            echo "YESBOSS remained running in the Android emulator for 20 seconds."
       - name: Publish YESBOSS Android release
         uses: softprops/action-gh-release@v2
         with:
