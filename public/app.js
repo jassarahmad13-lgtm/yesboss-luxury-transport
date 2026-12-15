@@ -3497,11 +3497,12 @@ async function loadFleetCompliance() {
   const message = document.getElementById("fleetComplianceMessage");
   if (!rows) return;
   rows.innerHTML = '<tr><td colspan="5">Checking fleet documents and service dates...</td></tr>';
-  const [vehicleResult, serviceResult, fuelOdometerResult, importedOdometerResult] = await Promise.all([
+  const [vehicleResult, serviceResult, fuelOdometerResult, importedOdometerResult, serviceOdometerResult] = await Promise.all([
     db.from("vehicles").select("id,make_model,plate_number,status,registration_expiry,insurance_expiry"),
     db.from("maintenance_records").select("id,vehicle_id,service_date,odometer_km,next_service_date,next_service_odometer_km,vehicles(make_model,plate_number)").order("service_date",{ascending:false}).limit(1000),
-    db.from("fuel_logs").select("vehicle_id,odometer_km").not("odometer_km","is",null).limit(5000),
-    db.from("fuel_transactions").select("vehicle_id,odometer_km").not("odometer_km","is",null).limit(5000)
+    db.from("fuel_logs").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
+    db.from("fuel_transactions").select("vehicle_id,plate_number,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
+    db.from("maintenance_records").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000)
   ]);
   if (vehicleResult.error) {
     rows.innerHTML = '<tr><td colspan="5">' + escapeText(vehicleResult.error.message) + '</td></tr>';
@@ -3539,14 +3540,17 @@ async function loadFleetCompliance() {
     if (!vehicleId || !Number.isFinite(number) || number < 0) return;
     odometerMap.set(vehicleId, Math.max(odometerMap.get(vehicleId) || 0, number));
   };
+  const vehicleByPlate=new Map((vehicleResult.data||[]).map(v=>[String(v.plate_number||"").trim().toLowerCase(),v.id]));
   for (const item of (fuelOdometerResult.data || [])) recordOdometer(item.vehicle_id,item.odometer_km);
-  for (const item of (importedOdometerResult.data || [])) recordOdometer(item.vehicle_id,item.odometer_km);
-  for (const item of (serviceResult.data || [])) recordOdometer(item.vehicle_id,item.odometer_km);
-  const serviceErrors=[serviceResult.error,fuelOdometerResult.error,importedOdometerResult.error].filter(Boolean);
+  for (const item of (importedOdometerResult.data || [])) recordOdometer(item.vehicle_id||vehicleByPlate.get(String(item.plate_number||"").trim().toLowerCase()),item.odometer_km);
+  for (const item of (serviceOdometerResult.data || [])) recordOdometer(item.vehicle_id,item.odometer_km);
+  const serviceErrors=[serviceResult.error,fuelOdometerResult.error,importedOdometerResult.error,serviceOdometerResult.error].filter(Boolean);
   if (serviceErrors.length) {
     if (message) message.textContent = "Vehicle documents loaded; service or odometer reminders are incomplete: " + serviceErrors.map(x=>x.message).join(" · ");
   } else {
-    for (const item of (serviceResult.data || [])) {
+    const latestServiceByVehicle=new Map();
+    for(const item of (serviceResult.data||[]))if(!latestServiceByVehicle.has(item.vehicle_id))latestServiceByVehicle.set(item.vehicle_id,item);
+    for (const item of latestServiceByVehicle.values()) {
       const dateDiff = item.next_service_date ? dayDiff(item.next_service_date) : null;
       const nextKm = item.next_service_odometer_km === null ? null : Number(item.next_service_odometer_km);
       const currentKm = odometerMap.get(item.vehicle_id);
