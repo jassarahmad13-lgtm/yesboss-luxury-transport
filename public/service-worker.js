@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v99-batched-live-location";
-// v99 batches driver and booking metadata lookups for the live-location monitor.
+const CACHE_NAME = "yesboss-shell-v100-revoked-location-stop";
+// v100 stops local GPS tracking when the server rejects a location update after assignment or trip authorization is revoked.
 const APP_SHELL = [
   "/",
   "/index.html",

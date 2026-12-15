@@ -2936,8 +2936,15 @@ async function startDriverLocationSharing(bookingId) {
       driver_user_id:currentUser.id,booking_id:bookingId,latitude,longitude,
       accuracy_m:accuracy,sharing_active:true,recorded_at:new Date().toISOString()
     },{onConflict:"driver_user_id"});
-    if(saveError) showYesbossToast("Location update failed",saveError.message);
-    else if(firstLocationUpdate) {
+    if(saveError) {
+      showYesbossToast("Location update failed",saveError.message);
+      if(saveError.code === "42501" || /row-level security/i.test(String(saveError.message||""))) {
+        if(driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
+        driverLocationWatchId = null;
+        activeLocationBookingId = null;
+        showYesbossToast("Live location stopped","This trip is no longer authorized for your account. GPS sharing has been stopped.");
+      }
+    } else if(firstLocationUpdate) {
       firstLocationUpdate = false;
       showYesbossToast("Live location active","Your first GPS update has been saved for this active trip.");
     }
