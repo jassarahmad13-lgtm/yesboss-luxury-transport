@@ -5,6 +5,19 @@ const finance=readFileSync(new URL("../public/finance.js",import.meta.url),"utf8
 const fleet=readFileSync(new URL("../public/fleet.js",import.meta.url),"utf8");
 const index=readFileSync(new URL("../public/index.html",import.meta.url),"utf8");
 const sw=readFileSync(new URL("../public/service-worker.js",import.meta.url),"utf8");
+const rangeStart=fleet.indexOf("function yesbossDubaiDateRangeForFleet(");
+const rangeEnd=fleet.indexOf("async function loadFleetPerformance(",rangeStart);
+assert.ok(rangeStart>=0&&rangeEnd>rangeStart,"Dubai fleet reporting range helper must exist.");
+const rangeHelper=new Function(fleet.slice(rangeStart,rangeEnd)+"; return yesbossDubaiDateRangeForFleet;")();
+assert.deepEqual(rangeHelper("2026-12-15",7),{
+ startDate:"2026-12-09",endDate:"2026-12-16",
+ startAt:"2026-12-09T00:00:00+04:00",endAt:"2026-12-16T00:00:00+04:00"
+},"Fleet timestamp ledgers must use exact Dubai calendar-day boundaries.");
+assert.deepEqual(rangeHelper("2026-12-15",1),{
+ startDate:"2026-12-15",endDate:"2026-12-16",
+ startAt:"2026-12-15T00:00:00+04:00",endAt:"2026-12-16T00:00:00+04:00"
+},"One-day fleet reports must include exactly one Dubai calendar day.");
+assert.match(fleet,/gte\("transaction_at",range\.startAt\)\.lt\("transaction_at",range\.endAt\)/g);
 const start=fleet.indexOf("function yesbossFleetNumber(");
 const end=fleet.indexOf("function yesbossDubaiDateForFleet(",start);
 assert.ok(start>=0&&end>start,"Fleet analytics pure helper must exist.");
