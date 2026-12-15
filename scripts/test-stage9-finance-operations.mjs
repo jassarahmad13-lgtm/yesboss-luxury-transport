@@ -46,12 +46,12 @@ assert.equal(reportHelpers.yesbossReportNumber("invalid"),0);
 
 assert.match(finance,/yesbossFetchFinancePages\(\(from,to\)=>db\.from\("finance_transactions"\)/);
 for (const table of ["fuel_logs","fuel_transactions","maintenance_records","expenses","platform_trip_transactions","salik_transactions","vehicles","profiles"]) {
-  assert.match(finance,new RegExp("yesbossFetchFinancePages\\(\\(from,to\\)=>db\\.from\\(\\"" + table + "\\"\\)"),"Finance ledger must page "+table);
+  assert.ok(finance.includes('yesbossFetchFinancePages((from,to)=>db.from("' + table + '")'),"Finance ledger must page "+table);
 }
 assert.match(finance,/truncatedSources\.length/,"Ledger must disclose when the safety cap is reached.");
 assert.match(reports,/yesbossFetchFinanceReportPages\(\(from,to\)=>db\.from\("invoices"\)/);
 for (const table of ["driver_payroll","staff_payroll","finance_transactions","expenses"]) {
-  assert.match(reports,new RegExp("yesbossFetchFinanceReportPages\\(\\(from,to\\)=>db\\.from\\(\\"" + table + "\\"\\)"),"Finance report must page "+table);
+  assert.ok(reports.includes('yesbossFetchFinanceReportPages((from,to)=>db.from("' + table + '")'),"Finance report must page "+table);
 }
 assert.doesNotMatch(reports,/\.limit\((2000|5000)\)/,"Reports must not silently truncate at fixed row limits.");
 assert.match(reports,/Recorded finance-entry income/);
