@@ -3483,12 +3483,13 @@ async function loadFleetCompliance() {
     if (message) message.textContent = "Could not load vehicle compliance.";
     return;
   }
-  const today = new Date();
-  today.setHours(0,0,0,0);
+  // Compliance dates are calendar dates in Dubai, independent of the phone's timezone.
+  const todayDubai = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
+  const todayDay = Date.parse(todayDubai + "T00:00:00Z");
   const dayDiff = (value) => {
     if (!value) return null;
-    const d = new Date(value + "T00:00:00");
-    return Number.isNaN(d.getTime()) ? null : Math.round((d.getTime()-today.getTime())/86400000);
+    const d = Date.parse(String(value).slice(0,10) + "T00:00:00Z");
+    return Number.isFinite(d) && Number.isFinite(todayDay) ? Math.round((d-todayDay)/86400000) : null;
   };
   const alerts = [];
   let expired = 0, dueSoon = 0, overdueService = 0;
@@ -3549,18 +3550,23 @@ async function loadVehicles() {
     }
   }
   if (vehicleResult.error) {
-    rows.innerHTML = '<tr><td colspan="7">' + escapeText(vehicleResult.error.message) + '</td></tr>';
+    rows.innerHTML = '<tr><td colspan="10">' + escapeText(vehicleResult.error.message) + '</td></tr>';
     if (message) message.textContent = "Could not load vehicles.";
     return;
   }
   const vehicles = vehicleResult.data || [];
-  if (!vehicles.length) rows.innerHTML = '<tr><td colspan="7">No vehicles added yet.</td></tr>';
+  if (!vehicles.length) rows.innerHTML = '<tr><td colspan="10">No vehicles added yet.</td></tr>';
   else rows.innerHTML = vehicles.map(v => {
     const driver = activeDrivers.find(d => d.id === v.driver_id);
+    const ownership = ({company:"Company",leased:"Leased",third_party:"Third-party"})[v.ownership_type] || "Company";
+    const expiry = "Reg: " + (v.registration_expiry || "Not set") + " · Ins: " + (v.insurance_expiry || "Not set");
     return '<tr><td>' + escapeText(decodeVehicleMakeModel(v.make_model)) +
       '</td><td>' + escapeText(v.vehicle_type || "Sedan") +
       '</td><td>' + escapeText(v.color || "Black") +
       '</td><td>' + escapeText(v.plate_number || "") +
+      '</td><td>' + escapeText(ownership) +
+      '</td><td>' + escapeText(v.owner_name || "—") +
+      '</td><td>' + escapeText(expiry) +
       '</td><td>' + escapeText(driver?.full_name || (v.driver_id || "Unassigned")) +
       '</td><td>' + escapeText((v.status || "active").toUpperCase()) +
       '</td><td><button type="button" onclick="editVehicle(\'' + escapeText(v.id) + '\')">EDIT</button>' +
@@ -3629,6 +3635,30 @@ async function saveVehicle(event) {
     if (button.isConnected) button.textContent = recordId ? "UPDATE VEHICLE" : "SAVE VEHICLE";
   }
 }
+async function exportFleetRegister() {
+  if (!isYesbossOffice()) return;
+  const { data: vehicles, error } = await db.from("vehicles")
+    .select("make_model,plate_number,vehicle_type,color,status,ownership_type,owner_name,registration_expiry,insurance_expiry,insurance_provider,salik_tag_reference,fuel_card_reference,driver_id")
+    .order("plate_number", { ascending: true });
+  if (error) { alert("Could not export fleet register: " + error.message); return; }
+  const records = vehicles || [];
+  const driverIds = [...new Set(records.map(v => v.driver_id).filter(Boolean))];
+  let driverMap = new Map();
+  if (driverIds.length) {
+    const result = await db.from("profiles").select("id,full_name,driver_id").in("id", driverIds);
+    if (result.error) { alert("Could not load assigned driver names: " + result.error.message); return; }
+    driverMap = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+  }
+  const columns = ["Make / Model","Plate Number","Vehicle Type","Color","Status","Ownership","Owner / Leasing Company","Registration Expiry","Insurance Expiry","Insurance Provider","Assigned Driver","Salik Tag Reference","Fuel Card Reference"];
+  const values = records.map(v => [
+    decodeVehicleMakeModel(v.make_model),v.plate_number,v.vehicle_type,v.color,v.status,
+    v.ownership_type,v.owner_name,v.registration_expiry,v.insurance_expiry,
+    v.insurance_provider,v.driver_id ? (driverMap.get(v.driver_id) || "Assigned") : "Unassigned",
+    v.salik_tag_reference,v.fuel_card_reference
+  ]);
+  yesbossExportExcel("YESBOSS-Fleet-Register-" + new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"}) + ".xlsx","Fleet Register",columns,values);
+}
+
 async function removeVehicle(vehicleId) {
   const { data: vehicle, error: vehicleError } = await db.from("vehicles")
     .select("id, driver_id").eq("id", vehicleId).single();
