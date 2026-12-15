@@ -3783,6 +3783,28 @@ async function saveVehicle(event) {
   msg.textContent = "Saving vehicle...";
   const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, ownership_type: ownershipType, owner_name: ownerName || null, registration_expiry: registrationExpiry, insurance_expiry: insuranceExpiry, insurance_provider: insuranceProvider || null, fuel_card_reference: fuelCardReference || null, salik_tag_reference: salikTagReference || null };
   try {
+    if (recordId) {
+      const { data: currentVehicle, error: currentVehicleError } = await db.from("vehicles")
+        .select("id, driver_id, status").eq("id", recordId).maybeSingle();
+      if (currentVehicleError || !currentVehicle) {
+        msg.textContent = "Could not verify the existing vehicle before saving: " + (currentVehicleError?.message || "Vehicle not found.");
+        return;
+      }
+      const assignmentChanging = (currentVehicle.driver_id || null) !== driverId;
+      const vehicleDeactivating = currentVehicle.status === "active" && status !== "active";
+      if (assignmentChanging || vehicleDeactivating) {
+        const activeBookings = await db.from("bookings").select("id", { count: "exact", head: true })
+          .eq("assigned_vehicle_id", recordId).not("status", "in", '("completed","cancelled","rejected")');
+        if (activeBookings.error) {
+          msg.textContent = "Safety check failed; vehicle assignment was not changed: " + activeBookings.error.message;
+          return;
+        }
+        if ((activeBookings.count || 0) > 0) {
+          msg.textContent = "This vehicle has " + activeBookings.count + " active booking(s). Complete or reassign those trips before changing its driver or deactivating it.";
+          return;
+        }
+      }
+    }
     let result;
     if (recordId) result = await db.from("vehicles").update(payload).eq("id", recordId).select("id").maybeSingle();
     else result = await db.from("vehicles").insert(payload).select("id").single();
