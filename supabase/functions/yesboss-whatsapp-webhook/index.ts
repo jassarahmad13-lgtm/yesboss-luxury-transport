@@ -16,7 +16,16 @@ async function verifySignature(raw: string, signature: string | null, secret: st
     "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
   );
   const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw));
-  return "sha256=" + hex(digest) === signature.toLowerCase();
+  return constantTimeEqual("sha256=" + hex(digest), signature.toLowerCase());
+}
+
+function constantTimeEqual(left: string, right: string): boolean {
+  const a = String(left || "");
+  const b = String(right || "");
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return mismatch === 0;
 }
 
 function extractWhatsAppMessageText(message: Record<string, any>): string | null {
