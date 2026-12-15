@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v95-navigation-origin-fix";
-// v95 uses the device's current position as the Google Maps route origin.
+const CACHE_NAME = "yesboss-shell-v96-yango-map-option";
+// v96 adds a Yango-compatible Android map intent for pickup and drop-off navigation.
 const APP_SHELL = [
   "/",
   "/index.html",

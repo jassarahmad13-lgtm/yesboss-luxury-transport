@@ -43,6 +43,10 @@ console.log("YESBOSS live-location lifecycle, realtime and logout tests passed."
 
 const navigation = section("async function openTripNavigation(bookingId, destinationType, provider)", "async function startDriverLocationSharing");
 assert.match(navigation,/waze\.com\/ul\?q=/,"Waze navigation must receive the selected pickup or drop-off address.");
+assert.match(navigation,/geo:0,0\?q=/,"Yango Maps uses Android's standard geo intent so an installed compatible map app can handle the address.");
+assert.match(app,/Yango Maps · Pickup/,"Driver pickup navigation must include a Yango Maps option.");
+assert.match(app,/Yango Maps · Drop-off/,"Driver drop-off navigation must include a Yango Maps option.");
+
 assert.match(navigation,/google\.com\/maps\/dir\/\?api=1&destination=/,"Google Maps directions must route to the selected address from the device's current location.");
 assert.doesNotMatch(navigation,/origin=/,"Google Maps must not treat the literal 'My Location' text as a fixed origin.");
 

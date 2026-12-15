@@ -2711,8 +2711,10 @@ async function loadDriverBookings() {
       <div class="quick-nav" aria-label="Trip navigation">
         <button type="button" onclick="openTripNavigation('${escapeText(booking.id)}','pickup','google')">Google Maps · Pickup</button>
         <button type="button" class="secondary" onclick="openTripNavigation('${escapeText(booking.id)}','pickup','waze')">Waze · Pickup</button>
+        <button type="button" class="secondary" onclick="openTripNavigation('${escapeText(booking.id)}','pickup','yango')">Yango Maps · Pickup</button>
         <button type="button" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','google')">Google Maps · Drop-off</button>
         <button type="button" class="secondary" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','waze')">Waze · Drop-off</button>
+        <button type="button" class="secondary" onclick="openTripNavigation('${escapeText(booking.id)}','dropoff','yango')">Yango Maps · Drop-off</button>
       </div>
       ${["accepted","arrived","guest_received"].includes(String(booking.status||"").toLowerCase()) ? (activeLocationBookingId===booking.id ? '<button type="button" class="secondary" onclick="stopDriverLocationSharing()">STOP LIVE LOCATION SHARING</button>' : '<button type="button" onclick="startDriverLocationSharing(\''+escapeText(booking.id)+'\')">START LIVE LOCATION SHARING</button>') : ""}
 
@@ -2908,6 +2910,7 @@ async function openTripNavigation(bookingId, destinationType, provider) {
   if(!destination){alert("This booking has no saved destination.");return;}
   const encoded=encodeURIComponent(destination);
   const url=provider==="waze"?"https://waze.com/ul?q="+encoded+"&navigate=yes":
+    provider==="yango"?"geo:0,0?q="+encoded:
     "https://www.google.com/maps/dir/?api=1&destination="+encoded+"&travelmode=driving";
   window.location.href=url;
 }
