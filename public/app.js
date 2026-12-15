@@ -1734,7 +1734,7 @@ Transfer: Arrival
 Pickup time: 6:45 PM
 Date: 13-DEC-2026"></textarea>
         <label><input id="bulkAutoAssign" type="checkbox" checked> Automatically assign available drivers (basic schedule + workload balancing)</label>
-        <p class="muted">Dispatch checks active drivers, matching active vehicle class (Sedan / SUV / Van), existing driver and vehicle schedules, a 90-minute buffer, and balances daily / recent workload. Live GPS, road distance, traffic and flight API tracking are future integrations. If no suitable driver + vehicle is available, the booking stays Pending.</p>
+        <p class="muted">Dispatch checks active drivers, matching active vehicle class (Sedan / SUV / Van), existing driver and vehicle schedules, a 60-minute safety buffer, and balances daily / recent workload. Live GPS, road distance, traffic and flight API tracking are future integrations. If no suitable driver + vehicle is available, the booking stays Pending.</p>
         <button type="button" onclick="previewBulkBookings()">PREVIEW BOOKINGS</button>
         <div id="bulkBookingPreview" class="muted"></div>
         <button type="button" id="bulkImportButton" class="full" onclick="importBulkBookings()" disabled>IMPORT & ASSIGN BOOKINGS</button>
@@ -4093,7 +4093,7 @@ function yesbossVehicleCompliance(vehicle, today = new Date().toLocaleDateString
       expired.push(label);
     }
   }
-  return { eligible: expired.length === 0, expired, missing };
+  return { eligible: expired.length === 0 && missing.length === 0, expired, missing };
 }
 
 async function suggestAndAssignDriver(bookingId) {
@@ -4168,7 +4168,10 @@ async function suggestAndAssignDriver(bookingId) {
     if(!vehicle) return null;
     const compliance = yesbossVehicleCompliance(vehicle);
     if (!compliance.eligible) {
-      complianceBlocked.push({ plate: vehicle.plate_number, reasons: compliance.expired });
+      complianceBlocked.push({ plate: vehicle.plate_number, reasons: [
+        ...compliance.expired.map(label => label + " expired"),
+        ...compliance.missing.map(label => label + " expiry not recorded")
+      ] });
       return null;
     }
     // Conservative 60-minute minimum separation; trip duration/route time is not stored in this schema.
@@ -4186,7 +4189,7 @@ async function suggestAndAssignDriver(bookingId) {
     if(message) {
       if (complianceBlocked.length) {
         const examples = complianceBlocked.slice(0,3).map(x => (x.plate || "Vehicle") + ": " + x.reasons.join(" + ") + " expired").join("; ");
-        message.textContent = "Automatic dispatch blocked: vehicle document(s) expired. " + examples + ". Update the registration/insurance expiry dates or choose a compliant vehicle. No assignment was made.";
+        message.textContent = "Automatic dispatch blocked: vehicle documents are incomplete or expired. " + examples + ". Update the registration/insurance expiry dates or choose a compliant vehicle. No assignment was made.";
       } else {
         message.textContent="No driver passed all checks. A driver must have an active matching vehicle, valid non-expired registration and insurance, a scheduled/confirmed shift covering pickup time, no approved leave, no Absent/Off/Leave attendance and no same-time booking conflict. Review the board or assign manually after checking.";
       }
