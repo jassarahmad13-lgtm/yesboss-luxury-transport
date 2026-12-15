@@ -68,6 +68,13 @@ for (const marker of [
 }
 
 assert.match(customer,/function yesbossCustomerDubaiToday\(\)/,"Customer booking dates must use Dubai local time.");
+const customerTracking = readFileSync(new URL("../supabase/migrations/20261216130000_customer_booking_tracking_rpc.sql", import.meta.url), "utf8");
+assert.match(customer,/db\.rpc\("yesboss_get_my_customer_bookings"\)/,"Customer portal must read operational booking status through a safe RPC.");
+assert.match(customer,/linked_booking_id/,"Customer request history must link to its created booking.");
+assert.match(customerTracking,/r\.customer_user_id = auth\.uid\(\)/,"Customer tracking must be scoped to the signed-in customer's own requests.");
+assert.match(customerTracking,/booking_reference/,"Customer tracking must return the booking reference.");
+assert.doesNotMatch(customerTracking,/guest_phone|special_instructions|assigned_driver|assigned_by/,"Customer tracking must not expose private guest or internal dispatch fields.");
+
 assert.match(customer,/Passenger count must be a whole number from 1 to 20/,"Customer ride requests must validate passenger bounds.");
 assert.match(customer,/Choose a future pickup date and time in Dubai/,"Past pickup times must be rejected in Dubai time.");
 assert.match(customer,/already have an active request for this same journey and time/,"Duplicate ride requests need a clear message.");

@@ -133,16 +133,27 @@ async function loadMyCustomerRequests() {
   if (!target || !currentUser) return;
   target.textContent = "Loading your requests...";
   const { data, error } = await db.from("customer_booking_requests")
-    .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, created_at")
+    .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, linked_booking_id, created_at")
     .eq("customer_user_id", currentUser.id)
     .order("created_at", { ascending: false });
   if (error) { target.textContent = "Could not load requests: " + error.message; return; }
   if (!data?.length) { target.innerHTML = '<p class="muted">You have not sent any ride requests yet.</p>'; return; }
-  target.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Journey</th><th>Vehicle</th><th>Status</th></tr></thead><tbody>' +
-    data.map(item => '<tr><td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) +
-    '</td><td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) +
-    '</td><td>' + escapeText(item.vehicle_type) + ' · ' + Number(item.passenger_count) +
-    '</td><td>' + escapeText(String(item.status).replaceAll("_"," ").toUpperCase()) + '</td></tr>').join("") +
+  const { data: linkedBookings, error: trackingError } = await db.rpc("yesboss_get_my_customer_bookings");
+  const bookingById = new Map((linkedBookings || []).map(booking => [booking.booking_id, booking]));
+  const trackingNotice = trackingError
+    ? '<p class="muted">Live booking tracking is temporarily unavailable. Your ride requests are still shown below.</p>'
+    : '';
+  target.innerHTML = trackingNotice + '<div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Journey</th><th>Vehicle</th><th>Request Status</th><th>Booking Reference</th><th>Trip Status</th></tr></thead><tbody>' +
+    data.map(item => {
+      const booking = item.linked_booking_id ? bookingById.get(item.linked_booking_id) : null;
+      const tripStatus = trackingError ? "Temporarily unavailable" : booking ? String(booking.status).replaceAll("_"," ").toUpperCase() : item.linked_booking_id ? "Tracking unavailable" : "Not booked yet";
+      return '<tr><td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) +
+      '</td><td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) +
+      '</td><td>' + escapeText(item.vehicle_type) + ' · ' + Number(item.passenger_count) +
+      '</td><td>' + escapeText(String(item.status).replaceAll("_"," ").toUpperCase()) +
+      '</td><td>' + escapeText(booking?.booking_reference || (item.linked_booking_id ? "—" : "—")) +
+      '</td><td>' + escapeText(tripStatus) + '</td></tr>';
+    }).join("") +
     '</tbody></table></div>';
 }
 

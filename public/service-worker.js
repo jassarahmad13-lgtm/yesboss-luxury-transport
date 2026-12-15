@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v88-manual-booking-compliance";
-// v88 includes date-aware vehicle compliance and complete manual booking details.
+const CACHE_NAME = "yesboss-shell-v89-customer-booking-tracking";
+// v89 includes customer booking tracking and date-aware manual booking compliance.
 const APP_SHELL = [
   "/",
   "/index.html",
