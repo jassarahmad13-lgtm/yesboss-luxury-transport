@@ -4850,12 +4850,12 @@ function driverAttendanceTimestamp(date,time,nextDay=false){
 }
 function driverDocumentExpiryStatus(value,todayDubai=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"})){
  if(!value)return "Not recorded";
- const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value));
+ const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
  if(!match)return "Invalid date";
  const [year,month,day]=match.slice(1).map(Number);
  const expiry=new Date(Date.UTC(year,month-1,day));
  if(expiry.getUTCFullYear()!==year||expiry.getUTCMonth()!==month-1||expiry.getUTCDate()!==day)return "Invalid date";
- const todayMatch=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(todayDubai));
+ const todayMatch=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(todayDubai));
  if(!todayMatch)return "Date unavailable";
  const [ty,tm,td]=todayMatch.slice(1).map(Number);
  const today=new Date(Date.UTC(ty,tm-1,td));
