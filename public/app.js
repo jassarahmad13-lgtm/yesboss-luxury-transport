@@ -4109,20 +4109,25 @@ function exportFinanceExpenses() {
 
 /* YESBOSS daily dispatch schedule */
 function yesbossDispatchTimeConflict(candidateBookings, driverId, vehicleId, currentBookingId, minimumGapMinutes = 60) {
-  const toMinutes = value => {
-    const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  const toMinutes = booking => {
+    const match = String(booking?.pickup_time || "").trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
     if (!match) return NaN;
     const hours = Number(match[1]), minutes = Number(match[2]);
-    return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59 ? hours * 60 + minutes : NaN;
+    if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return NaN;
+    if (booking?.booking_date) {
+      const stamp = Date.parse(String(booking.booking_date).slice(0,10) + "T" + String(booking.pickup_time).slice(0,8) + "Z");
+      return Number.isFinite(stamp) ? stamp / 60000 : NaN;
+    }
+    return hours * 60 + minutes;
   };
   const target = (candidateBookings || []).find(b => b.id === currentBookingId);
-  const targetTime = toMinutes(target?.pickup_time);
+  const targetTime = toMinutes(target);
   if (!Number.isFinite(targetTime)) return true;
   const gap = Math.max(0, Number(minimumGapMinutes) || 0);
   return (candidateBookings || []).some(b => {
     if (!b || b.id === currentBookingId || ["completed", "cancelled"].includes(String(b.status || "").toLowerCase())) return false;
     if (b.assigned_driver !== driverId && b.assigned_vehicle_id !== vehicleId) return false;
-    const otherTime = toMinutes(b.pickup_time);
+    const otherTime = toMinutes(b);
     return Number.isFinite(otherTime) && Math.abs(otherTime - targetTime) < gap;
   });
 }
@@ -4179,10 +4184,12 @@ async function suggestAndAssignDriver(bookingId) {
   const weekEnd = new Date(weekStart);
   weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
   const dateOnly = d => d.toISOString().slice(0,10);
+  const previousDay = new Date(targetDay); previousDay.setUTCDate(previousDay.getUTCDate()-1);
+  const nextDay = new Date(targetDay); nextDay.setUTCDate(nextDay.getUTCDate()+1);
   const [driversResult,vehiclesResult,dayResult,attendanceResult,leaveResult,weekResult] = await Promise.all([
     db.from("profiles").select("id,full_name,driver_id,vehicle_id").eq("role","driver").eq("is_active",true).order("full_name"),
     db.from("vehicles").select("id,driver_id,make_model,plate_number,vehicle_type,status,registration_expiry,insurance_expiry").eq("status","active").eq("vehicle_type",booking.required_vehicle_type),
-    db.from("bookings").select("id,assigned_driver,assigned_vehicle_id,pickup_time,status").eq("booking_date",booking.booking_date).not("status","in",'("completed","cancelled")'),
+    db.from("bookings").select("id,assigned_driver,assigned_vehicle_id,booking_date,pickup_time,status").gte("booking_date",dateOnly(previousDay)).lte("booking_date",dateOnly(nextDay)).not("status","in",'("completed","cancelled")'),
     db.from("driver_attendance").select("driver_id,attendance_status").eq("work_date",booking.booking_date),
     db.from("driver_leave_requests").select("driver_id").eq("status","approved").lte("start_date",booking.booking_date).gte("end_date",booking.booking_date),
     db.from("bookings").select("id,assigned_driver,status").gte("booking_date",dateOnly(weekStart)).lte("booking_date",dateOnly(weekEnd)).not("status","in",'("completed","cancelled")')
@@ -4238,7 +4245,7 @@ async function suggestAndAssignDriver(bookingId) {
   if(!candidates.length) {
     if(message) {
       if (complianceBlocked.length) {
-        const examples = complianceBlocked.slice(0,3).map(x => (x.plate || "Vehicle") + ": " + x.reasons.join(" + ") + " expired").join("; ");
+        const examples = complianceBlocked.slice(0,3).map(x => (x.plate || "Vehicle") + ": " + x.reasons.join(" + ")).join("; ");
         message.textContent = "Automatic dispatch blocked: vehicle documents are incomplete or expired. " + examples + ". Update the registration/insurance expiry dates or choose a compliant vehicle. No assignment was made.";
       } else {
         message.textContent="No driver passed all checks. A driver must have an active matching vehicle, valid non-expired registration and insurance, a scheduled/confirmed shift covering pickup time, no approved leave, no Absent/Off/Leave attendance and no same-time booking conflict. Review the board or assign manually after checking.";
