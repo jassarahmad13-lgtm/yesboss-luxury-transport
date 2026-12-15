@@ -78,7 +78,7 @@ begin
       from public.profiles p
       join lateral (
         select vv.id, vv.vehicle_type from public.vehicles vv
-        where vv.status='active' and (vv.id=p.vehicle_id or vv.driver_id=p.id)
+        where vv.status='active' and vv.registration_expiry is not null and vv.registration_expiry >= v_date and vv.insurance_expiry is not null and vv.insurance_expiry >= v_date and (vv.id=p.vehicle_id or vv.driver_id=p.id)
         order by (vv.id=p.vehicle_id) desc, vv.created_at asc limit 1
       ) veh on true
       where p.id=v_driver and lower(p.role)='driver' and p.is_active=true
@@ -116,7 +116,7 @@ begin
       from public.profiles p
       join lateral (
         select vv.id, vv.vehicle_type from public.vehicles vv
-        where vv.status='active' and (vv.id=p.vehicle_id or vv.driver_id=p.id)
+        where vv.status='active' and vv.registration_expiry is not null and vv.registration_expiry >= v_date and vv.insurance_expiry is not null and vv.insurance_expiry >= v_date and (vv.id=p.vehicle_id or vv.driver_id=p.id)
         order by (vv.id=p.vehicle_id) desc, vv.created_at asc limit 1
       ) veh on true
       where lower(p.role)='driver' and p.is_active=true and veh.vehicle_type=v_required_vehicle
