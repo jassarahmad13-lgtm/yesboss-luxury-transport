@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v74-attendance-validated";
+const CACHE_NAME = "yesboss-shell-v75-attendance-final";
 const APP_SHELL = [
   "/",
   "/index.html",
