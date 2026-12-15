@@ -13,7 +13,7 @@ assert.match(app, /async function exportFleetRegister\(\)/, "Fleet register must
 assert.match(app, /async function loadFleetCompliance\(\)/, "Fleet register must show compliance alerts.");
 assert.match(app, /This driver already has a vehicle assigned/, "Duplicate driver assignments must have a clear error.");
 assert.match(app, /This plate number is already registered/, "Duplicate normalized plates must have a clear error.");
-assert.match(app, /toUpperCase\(\)\.replace\(\/\\s\+\/g, " "\)/, "Plate values must be stored in a consistent display format.");
+assert.ok(app.includes('toUpperCase().replace(/\\s+/g, " ")'), "Plate values must be stored in a consistent display format.");
 assert.match(driverMigration, /Only an active driver profile can be assigned to a vehicle/, "Database must reject inactive/non-driver assignments.");
 assert.match(fleetMigration, /vehicles_plate_number_normalized_key/, "Plate uniqueness must ignore spaces and case.");
 assert.match(fleetMigration, /vehicles_driver_id_unique/, "A driver must have at most one linked vehicle.");
