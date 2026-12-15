@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v98-office-stale-poll";
-// v98 refreshes the office live-location list every 30 seconds so stale drivers are identified without a new GPS event.
+const CACHE_NAME = "yesboss-shell-v99-batched-live-location";
+// v99 batches driver and booking metadata lookups for the live-location monitor.
 const APP_SHELL = [
   "/",
   "/index.html",

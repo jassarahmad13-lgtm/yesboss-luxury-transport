@@ -35,6 +35,10 @@ assert.match(app,/setInterval\(\(\) => \{[\s\S]*?loadLiveLocationMonitor\(\);[\s
 assert.match(app,/table: "driver_live_locations"/,"Live-location updates must use the dedicated realtime table.");
 assert.match(app,/GPS accuracy:/,"Office monitor must show GPS accuracy and stale status.");
 const monitor = section("async function loadLiveLocationMonitor()", "function bookingEventLabel");
+assert.match(monitor,/profiles.*\.in\("id",driverIds\)/s,"Office live-location monitor must batch driver profile lookups.");
+assert.match(monitor,/bookings.*\.in\("id",bookingIds\)/s,"Office live-location monitor must batch booking lookups.");
+assert.doesNotMatch(monitor,/list\.map\(async loc/,"Office live-location monitor must not issue per-driver N+1 queries.");
+
 assert.match(monitor,/validCoordinates/,"Office map links must only be shown for valid latitude and longitude values.");
 assert.match(monitor,/GOOGLE MAPS/,"Office location monitor must include Google Maps.");
 assert.match(monitor,/WAZE/,"Office location monitor must include Waze.");

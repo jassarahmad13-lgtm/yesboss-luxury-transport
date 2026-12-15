@@ -3004,11 +3004,22 @@ async function loadLiveLocationMonitor() {
   if(error){host.textContent="Could not load locations: "+error.message;return;}
   const list=data||[];
   if(!list.length){host.innerHTML='<div class="empty-state">No drivers are currently sharing location.</div>';return;}
-  const rows=await Promise.all(list.map(async loc=>{
-    const [profile,booking]=await Promise.all([
-      db.from("profiles").select("full_name,driver_id").eq("id",loc.driver_user_id).maybeSingle(),
-      db.from("bookings").select("booking_reference,guest_name,customer_name,status").eq("id",loc.booking_id).maybeSingle()
-    ]);
+  const driverIds=[...new Set(list.map(loc=>loc.driver_user_id).filter(Boolean))];
+  const bookingIds=[...new Set(list.map(loc=>loc.booking_id).filter(Boolean))];
+  const [profileResult,bookingResult]=await Promise.all([
+    driverIds.length ? db.from("profiles").select("id,full_name,driver_id").in("id",driverIds) : Promise.resolve({data:[],error:null}),
+    bookingIds.length ? db.from("bookings").select("id,booking_reference,guest_name,customer_name,status").in("id",bookingIds) : Promise.resolve({data:[],error:null})
+  ]);
+  if(profileResult.error || bookingResult.error) {
+    host.textContent="Could not load live-location driver/booking details: "+
+      (profileResult.error?.message || bookingResult.error?.message);
+    return;
+  }
+  const profilesById=new Map((profileResult.data||[]).map(profile=>[profile.id,profile]));
+  const bookingsById=new Map((bookingResult.data||[]).map(booking=>[booking.id,booking]));
+  const rows=list.map(loc=>{
+    const profile=profilesById.get(loc.driver_user_id);
+    const booking=bookingsById.get(loc.booking_id);
     const recordedAt = new Date(loc.recorded_at).getTime();
     const age = Number.isFinite(recordedAt) ? Math.max(0,Math.round((Date.now()-recordedAt)/1000)) : null;
     const stale = age === null || age > 120;
@@ -3027,8 +3038,8 @@ async function loadLiveLocationMonitor() {
         '<a href="' + wazeUrl + '" target="_blank" rel="noopener">WAZE</a> · ' +
         '<a href="' + yangoUrl + '" target="_blank" rel="noopener">YANGO / MAP APP</a>'
       : '<span class="muted">Invalid GPS coordinates — map link hidden.</span>';
-    return '<div class="message"><strong>'+escapeText(profile.data?.full_name||"Driver")+'</strong> · '+escapeText(profile.data?.driver_id||"")+
-      '<br>Booking: '+escapeText(booking.data?.booking_reference||"—")+' · '+escapeText(booking.data?.status||"")+
+    return '<div class="message"><strong>'+escapeText(profile?.full_name||"Driver")+'</strong> · '+escapeText(profile?.driver_id||"")+
+      '<br>Booking: '+escapeText(booking?.booking_reference||"—")+' · '+escapeText(booking?.status||"")+
       '<br>Last update: '+(age===null?"Unknown":age+' sec ago')+' · GPS accuracy: '+escapeText(accuracy)+' · '+(stale?"STALE":"LIVE")+
       '<br>' + locationLinks + '</div>';
   }));
