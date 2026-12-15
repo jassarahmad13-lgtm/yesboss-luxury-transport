@@ -49,7 +49,7 @@ const departure = parser.parseOneBulkBooking([
   "Pickup time: 06:45 AM",
   "Date: 14/12/2026",
   "Vehicle Type: SUV",
-  "Driver Name: Test Driver"
+  "Driver: Test Driver"
 ].join("\n"));
 
 assert.equal(departure.trip_type, "departure");
@@ -59,6 +59,11 @@ assert.equal(departure.required_vehicle_type, "SUV");
 assert.equal(departure.guest_phone, "+971501234567");
 assert.equal(departure.assigned_driver, "driver-001");
 assert.deepEqual(departure._errors, []);
+const tooManyPassengers = parser.parseOneBulkBooking([
+  "Customer: Group Guest","From: DXB","To: Marina","Transfer: Arrival",
+  "Pickup time: 09:00","Date: 13/12/2026","Passengers: 75"
+].join("\n"));
+assert.ok(tooManyPassengers._errors.includes("Passenger count must be 1–50."));
 
 const invalid = parser.parseOneBulkBooking("Customer: Incomplete");
 assert.ok(invalid._errors.length >= 5, "Incomplete bookings must be blocked for review.");
@@ -66,5 +71,11 @@ assert.ok(invalid._errors.length >= 5, "Incomplete bookings must be blocked for 
 assert.equal(parser.bulkNormalizeDate("2026-12-14"), "2026-12-14");
 assert.equal(parser.bulkNormalizeTime("12:00 AM"), "00:00");
 assert.equal(parser.bulkNormalizeTime("12:00 PM"), "12:00");
+assert.equal(parser.bulkNormalizeTime("5.35 PM"), "17:35");
+assert.equal(parser.bulkNormalizeDate("13/12/26"), "2026-12-13");
+assert.equal(parser.bulkNormalizeDate("29/02/2028"), "2028-02-29");
+assert.equal(parser.bulkNormalizeDate("29/02/2027"), "");
+assert.equal(parser.bulkNormalizeDate("31/04/2027"), "");
+assert.equal(parser.bulkNormalizeDate("2027-13-01"), "");
 
 console.log("YESBOSS WhatsApp booking parser tests passed.");
