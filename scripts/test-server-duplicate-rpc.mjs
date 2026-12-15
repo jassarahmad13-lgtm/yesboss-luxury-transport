@@ -5,6 +5,7 @@ const sql = readFileSync(new URL("../supabase/migrations/20261214120000_prevent_
 const dispatchGapSql = readFileSync(new URL("../supabase/migrations/20261215190000_align_bulk_dispatch_gap.sql", import.meta.url), "utf8");
 const vehicleComplianceSql = readFileSync(new URL("../supabase/migrations/20261215090000_bulk_dispatch_require_vehicle_compliance.sql", import.meta.url), "utf8");
 const guestDetailsSql = readFileSync(new URL("../supabase/migrations/20261215200000_bulk_booking_preserve_guest_details.sql", import.meta.url), "utf8");
+const whitespaceRegexSql = readFileSync(new URL("../supabase/migrations/20261215210000_fix_bulk_duplicate_whitespace_regex.sql", import.meta.url), "utf8");
 assert.match(sql, /pg_advisory_xact_lock\(hashtext\('yesboss_bulk_dispatch'\)\)/, "Imports must be serialized to prevent concurrent duplicate races.");
 assert.match(sql, /b\.booking_date = v_date[\s\S]*b\.pickup_time = v_time/, "Server must compare exact booking date and pickup time.");
 assert.match(sql, /regexp_replace\(btrim\(coalesce\(b\.guest_name,b\.customer_name,''\)\)/, "Guest-name matching must normalize whitespace and case.");
@@ -27,4 +28,7 @@ assert.match(guestDetailsSql, /v_special_instructions text/, "Bulk import must r
 assert.match(guestDetailsSql, /v_customer_id uuid/, "Bulk import must retain linked customer IDs.");
 assert.match(guestDetailsSql, /passenger_count,special_instructions,customer_id,status/, "Bulk insert must persist all supported guest details.");
 assert.match(guestDetailsSql, /passenger count must be between 1 and 50/, "Server must validate passenger count.");
+assert.match(whitespaceRegexSql, /replace\(v_def, v_double_escaped, v_single_escaped\)/, "Migration must correct the double-escaped whitespace regex in the live RPC.");
+assert.match(whitespaceRegexSql, /v_double_escaped text := E'\\\\\\\\s\+'/, "Migration must identify the double-escaped whitespace pattern.");
+assert.match(whitespaceRegexSql, /v_single_escaped text := E'\\\\s\+'/, "Migration must replace it with PostgreSQL's whitespace pattern.");
 console.log("YESBOSS server-side bulk duplicate protection tests passed.");
