@@ -28,7 +28,7 @@ assert.match(photoGallery, /escapeText\(url\)/, "Signed photo URLs must be escap
 
 // Daily schedule: Dubai office date, chronological pickup order, driver/vehicle labels and filters.
 assert.match(app, /async function loadDailySchedule\(\)/);
-const schedule = section("async function loadDailySchedule()", "function exportDailySchedule");
+const schedule = section("async function loadDailySchedule()", "/* YESBOSS live booking notifications */");
 assert.match(schedule, /\.eq\("booking_date", selectedDate\)/);
 assert.match(schedule, /\.order\("pickup_time", \{ ascending: true \}\)/);
 assert.match(schedule, /\.from\("profiles"\)[\s\S]*?\.in\("id", driverIds\)/);
