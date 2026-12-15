@@ -103,22 +103,35 @@ function yesbossDubaiDateForFleet(value = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit"}).format(value);
 }
 
+function yesbossDubaiDateRangeForFleet(today, periodDays) {
+  const days = Math.max(1, Math.floor(Number(periodDays) || 1));
+  const todayUtc = Date.parse(String(today) + "T00:00:00Z");
+  if (!Number.isFinite(todayUtc)) throw new Error("Invalid Dubai fleet report date.");
+  const startDate = new Date(todayUtc - (days - 1) * 86400000).toISOString().slice(0, 10);
+  const endDate = new Date(todayUtc + 86400000).toISOString().slice(0, 10);
+  return {
+    startDate,
+    endDate,
+    startAt: startDate + "T00:00:00+04:00",
+    endAt: endDate + "T00:00:00+04:00"
+  };
+}
+
 async function loadFleetPerformance() {
   if (!isYesbossOffice()) return;
   const message = document.getElementById("fleetPerformanceMessage");
   const period = Number(document.getElementById("fleetCostPeriod")?.value || 90);
   const today = yesbossDubaiDateForFleet();
-  const endDay = Date.parse(today + "T00:00:00Z");
-  const start = new Date(endDay - (Math.max(1,period)-1)*86400000).toISOString().slice(0,10);
-  const endExclusive = new Date(endDay + 86400000).toISOString();
+  const range = yesbossDubaiDateRangeForFleet(today, period);
+  const start = range.startDate;
   if (message) message.textContent = "Calculating vehicle costs and utilization...";
   const [vehicles,fuelLogs,fuelImports,maintenance,expenses,salik,platform] = await Promise.all([
     db.from("vehicles").select("id,make_model,plate_number,vehicle_type,status").order("plate_number"),
     db.from("fuel_logs").select("vehicle_id,fuel_date,amount,quantity_liters,odometer_km").gte("fuel_date",start).lte("fuel_date",today).limit(5000),
-    db.from("fuel_transactions").select("vehicle_id,transaction_at,total_amount,litres,odometer_km,plate_number").gte("transaction_at",start+"T00:00:00+04:00").lt("transaction_at",endExclusive).limit(5000),
+    db.from("fuel_transactions").select("vehicle_id,transaction_at,total_amount,litres,odometer_km,plate_number").gte("transaction_at",range.startAt).lt("transaction_at",range.endAt).limit(5000),
     db.from("maintenance_records").select("vehicle_id,service_date,amount,odometer_km").gte("service_date",start).lte("service_date",today).limit(5000),
     db.from("expenses").select("vehicle_id,expense_date,category,amount").not("vehicle_id","is",null).gte("expense_date",start).lte("expense_date",today).limit(5000),
-    db.from("salik_transactions").select("vehicle_id,transaction_at,amount,plate_number").gte("transaction_at",start+"T00:00:00+04:00").lt("transaction_at",endExclusive).limit(5000),
+    db.from("salik_transactions").select("vehicle_id,transaction_at,amount,plate_number").gte("transaction_at",range.startAt).lt("transaction_at",range.endAt).limit(5000),
     db.from("platform_trip_transactions").select("vehicle_id,vehicle_plate,transaction_date,net_amount,currency").gte("transaction_date",start).lte("transaction_date",today).limit(5000)
   ]);
   const results=[vehicles,fuelLogs,fuelImports,maintenance,expenses,salik,platform];
