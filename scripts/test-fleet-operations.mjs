@@ -49,7 +49,7 @@ assert.match(fleet,/UPDATE SERVICE RECORD/);
 assert.match(finance,/next_service_odometer_km/);
 assert.match(fleet,/async function editMaintenanceRecord/);
 assert.match(fleet,/yesbossFleetDateKey/);
-assert.match(fleet,/timeZone:"Asia\\/Dubai"/);
+assert.ok(fleet.includes('timeZone:"Asia/Dubai"'));
 assert.match(fleet,/async function deleteMaintenanceRecord/);
 assert.match(index,/fleet.js\?v=20261215-fleet-ops-v1/);
 assert.match(sw,/"\/fleet.js"/);
