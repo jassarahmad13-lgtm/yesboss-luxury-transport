@@ -4823,6 +4823,29 @@ async function createDriverAccount(event) {
   }
 }
 
+function summarizeDriverDocumentCompliance(info = {}, todayDubai = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" })) {
+  const fields = [
+    info.passport_expiry,
+    info.emirates_id_expiry,
+    info.driving_license_expiry,
+    info.visa_expiry
+  ];
+  const statuses = fields.map(date => driverDocumentExpiryStatus(date, todayDubai));
+  const expired = statuses.filter(status => status.startsWith("Expired")).length;
+  const dueSoon = statuses.filter(status => status === "Expires today" || status.startsWith("Expires in ")).length;
+  const missing = statuses.filter(status => status === "Not recorded").length;
+  const invalid = statuses.filter(status => status === "Invalid date" || status === "Date unavailable").length;
+  const valid = statuses.filter(status => status.startsWith("Valid")).length;
+  let label = "VALID";
+  if (expired) label = "EXPIRED: " + expired;
+  else if (dueSoon) label = "DUE SOON: " + dueSoon;
+  else if (invalid) label = "INVALID DATE: " + invalid;
+  else if (missing === fields.length) label = "NOT RECORDED";
+  else if (missing) label = "INCOMPLETE: " + missing + " missing";
+  else if (valid !== fields.length) label = "REVIEW REQUIRED";
+  return { label, expired, dueSoon, missing, invalid, valid, total: fields.length };
+}
+
 async function loadDriverManagement() {
   if (!isYesbossAdmin()) return;
   const rows = document.getElementById("driverManagementRows");
@@ -4855,12 +4878,7 @@ async function loadDriverManagement() {
     rows.innerHTML = list.map(driver => {
       const active = driver.is_active === true;
       const info = privateByDriver.get(driver.id) || {};
-      const statuses = [info.passport_expiry, info.emirates_id_expiry, info.driving_license_expiry, info.visa_expiry]
-        .map(date => driverDocumentExpiryStatus(date));
-      const expired = statuses.filter(status => status.startsWith("Expired")).length;
-      const dueSoon = statuses.filter(status => status.startsWith("Expires today") || status.startsWith("Expires in ")).length;
-      const missing = statuses.filter(status => status === "Not recorded").length;
-      const compliance = expired ? "EXPIRED: " + expired : dueSoon ? "DUE SOON: " + dueSoon : missing === 4 ? "NOT RECORDED" : "CHECKED";
+      const compliance = summarizeDriverDocumentCompliance(info).label;
       return '<tr><td><button type="button" class="secondary" onclick="showDriverProfile(\'' + escapeText(driver.id) + '\')">' + escapeText(driver.full_name || "Driver") + '</button>' +
         '</td><td>' + escapeText(driver.driver_id || "—") +
         '</td><td class="status">' + (active ? "ACTIVE" : "INACTIVE") +
