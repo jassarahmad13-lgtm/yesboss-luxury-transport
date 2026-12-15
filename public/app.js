@@ -4234,7 +4234,7 @@ async function suggestAndAssignDriver(bookingId) {
     // Conservative 60-minute minimum separation; trip duration/route time is not stored in this schema.
     const timeConflict = yesbossDispatchTimeConflict(dayBookings, driver.id, vehicle.id, booking.id, 60);
     if (timeConflict) return null;
-    const dayJobs=dayBookings.filter(b=>b.assigned_driver===driver.id).length;
+    const dayJobs=dayBookings.filter(b=>b.booking_date===booking.booking_date && b.assigned_driver===driver.id).length;
     const weekJobs=weekBookings.filter(b=>b.assigned_driver===driver.id).length;
     // Fairness score: daily workload weighs more, weekly workload breaks ties.
     // A vehicle already linked to this driver receives a small continuity preference.
