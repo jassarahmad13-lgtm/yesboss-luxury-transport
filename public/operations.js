@@ -22,7 +22,7 @@
 
   function yesbossMaintenanceDue(nextServiceDate, today) {
     const due = String(nextServiceDate || "").trim();
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)) return {status:"invalid",days:null};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return {status:"invalid",days:null};
     const dueMs = Date.parse(due + "T00:00:00Z");
     const todayMs = Date.parse(String(today || "") + "T00:00:00Z");
     if (!Number.isFinite(dueMs) || !Number.isFinite(todayMs) ||
