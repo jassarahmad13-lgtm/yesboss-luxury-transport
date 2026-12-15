@@ -1588,7 +1588,10 @@ async function showDashboard(profile) {
       <div class="card" id="vehicleManagement">
         <div class="topline">
           <h3>Vehicle Management</h3>
-          <button class="secondary" type="button" onclick="loadVehicles()">REFRESH VEHICLES</button>
+          <div class="dispatch-filter-row">
+            <button class="secondary" type="button" onclick="exportFleetRegister()">EXPORT FLEET EXCEL</button>
+            <button class="secondary" type="button" onclick="loadVehicles()">REFRESH VEHICLES</button>
+          </div>
         </div>
         <section class="card" style="margin:14px 0;background:#172631;border-color:#38bdf855">
           <div class="topline"><div><p class="eyebrow">FLEET CONTROL CENTRE</p><h3>Compliance & Service Alerts</h3><p class="muted">Registration, insurance and preventive maintenance visibility.</p></div><button class="secondary" type="button" onclick="loadFleetCompliance()">REFRESH ALERTS</button></div>
