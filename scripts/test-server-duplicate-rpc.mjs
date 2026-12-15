@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const sql = readFileSync(new URL("../supabase/migrations/20261214120000_prevent_duplicate_whatsapp_imports.sql", import.meta.url), "utf8");
 const dispatchGapSql = readFileSync(new URL("../supabase/migrations/20261215190000_align_bulk_dispatch_gap.sql", import.meta.url), "utf8");
+const vehicleComplianceSql = readFileSync(new URL("../supabase/migrations/20261215090000_bulk_dispatch_require_vehicle_compliance.sql", import.meta.url), "utf8");
 assert.match(sql, /pg_advisory_xact_lock\(hashtext\('yesboss_bulk_dispatch'\)\)/, "Imports must be serialized to prevent concurrent duplicate races.");
 assert.match(sql, /b\.booking_date = v_date[\s\S]*b\.pickup_time = v_time/, "Server must compare exact booking date and pickup time.");
 assert.match(sql, /regexp_replace\(btrim\(coalesce\(b\.guest_name,b\.customer_name,''\)\)/, "Guest-name matching must normalize whitespace and case.");
@@ -15,4 +16,7 @@ assert.equal((sql.match(/public\.driver_shifts/g) || []).length, 2, "Manual and 
 assert.match(sql, /at time zone 'Asia\/Dubai'/i, "Shift checks must interpret pickup time in Dubai local time.");
 assert.equal((dispatchGapSql.match(/< 3600/g) || []).length, 4, "Bulk dispatch must use the same 60-minute gap for driver and vehicle checks.");
 assert.doesNotMatch(dispatchGapSql, /5400/, "Bulk dispatch must not retain the old 90-minute gap.");
+assert.match(vehicleComplianceSql, /vv\.registration_expiry is not null and vv\.registration_expiry >= v_date/, "Bulk dispatch must require registration valid through the booking date.");
+assert.match(vehicleComplianceSql, /vv\.insurance_expiry is not null and vv\.insurance_expiry >= v_date/, "Bulk dispatch must require insurance valid through the booking date.");
+assert.match(vehicleComplianceSql, /if v_count <> 2 then/, "Both manual and automatic driver selection paths must receive the document-compliance gate.");
 console.log("YESBOSS server-side bulk duplicate protection tests passed.");
