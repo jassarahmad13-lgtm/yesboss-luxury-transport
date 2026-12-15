@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const sql = readFileSync(new URL("../supabase/migrations/20261214120000_prevent_duplicate_whatsapp_imports.sql", import.meta.url), "utf8");
+const dispatchGapSql = readFileSync(new URL("../supabase/migrations/20261215190000_align_bulk_dispatch_gap.sql", import.meta.url), "utf8");
 assert.match(sql, /pg_advisory_xact_lock\(hashtext\('yesboss_bulk_dispatch'\)\)/, "Imports must be serialized to prevent concurrent duplicate races.");
 assert.match(sql, /b\.booking_date = v_date[\s\S]*b\.pickup_time = v_time/, "Server must compare exact booking date and pickup time.");
 assert.match(sql, /regexp_replace\(btrim\(coalesce\(b\.guest_name,b\.customer_name,''\)\)/, "Guest-name matching must normalize whitespace and case.");
