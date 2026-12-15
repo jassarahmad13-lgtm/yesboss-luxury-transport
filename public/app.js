@@ -3498,8 +3498,15 @@ async function loadFleetCompliance() {
   let expired = 0, dueSoon = 0, overdueService = 0;
   for (const v of (vehicleResult.data || [])) {
     for (const [label, value] of [["Registration",v.registration_expiry],["Insurance",v.insurance_expiry]]) {
+      if (!value) {
+        alerts.push({vehicle:v.make_model,plate:v.plate_number,label:label+" expiry not recorded",date:"Not recorded",priority:"MISSING DATA",rank:1});
+        continue;
+      }
       const diff = dayDiff(value);
-      if (diff === null) continue;
+      if (diff === null) {
+        alerts.push({vehicle:v.make_model,plate:v.plate_number,label:label+" date invalid",date:String(value),priority:"CHECK DATA",rank:1});
+        continue;
+      }
       if (diff < 0) { expired++; alerts.push({vehicle:v.make_model,plate:v.plate_number,label:label+" expired",date:value,priority:"EXPIRED",rank:0}); }
       else if (diff <= 30) { dueSoon++; alerts.push({vehicle:v.make_model,plate:v.plate_number,label:label+" expiry",date:value,priority:diff<=7?"URGENT":"DUE SOON",rank:1}); }
     }
