@@ -12,7 +12,7 @@ function section(startMarker, endMarker) {
 
 const cancel = section("async function cancelBooking(bookingId)", "async function editBooking(bookingId)");
 assert.match(cancel, /Only authorized office accounts can cancel bookings/);
-assert.match(cancel, /\.not\("status", "in", '\\("completed","cancelled"\\)'\)/);
+assert.ok(cancel.includes('.not("status", "in", \'("completed","cancelled")\')'), "Completed and cancelled bookings must be excluded from cancellation.");
 assert.match(cancel, /\.select\("id"\)\.maybeSingle\(\)/, "Cancellation must verify that a booking row was actually updated.");
 assert.match(cancel, /if \(!updated\)/, "Cancellation must not report success when no row matched.");
 assert.match(cancel, /already be completed\/cancelled/, "No-op cancellation must explain why it was not applied.");
