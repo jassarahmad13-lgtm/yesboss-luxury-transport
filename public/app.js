@@ -1592,6 +1592,7 @@ async function showDashboard(profile) {
         <div class="form-grid"><div><label>Basic Salary AED</label><input id="staffPayrollBasic" type="number" min="0" step="0.01" value="0"></div><div><label>Bonus AED</label><input id="staffPayrollBonus" type="number" min="0" step="0.01" value="0"></div><div><label>Deductions AED</label><input id="staffPayrollDeductions" type="number" min="0" step="0.01" value="0"></div></div>
         <div class="form-grid"><div><label>Advance AED</label><input id="staffPayrollAdvances" type="number" min="0" step="0.01" value="0"></div><div><label>Paid AED</label><input id="staffPayrollPaid" type="number" min="0" step="0.01" value="0"></div><div><label>Net Payable AED</label><strong id="staffPayrollNet">0.00</strong></div></div>
         <label>Payroll Notes</label><input id="staffPayrollNotes" maxlength="500"><button type="button" onclick="saveStaffPayroll()">SAVE STAFF PAYROLL</button><p class="message" id="staffPayrollMessage"></p>
+        <div class="topline"><h4>Staff Salary Register</h4><button type="button" class="secondary" onclick="exportStaffPayroll()">EXPORT EXCEL</button></div>
         <div class="table-wrap"><table><thead><tr><th>Staff</th><th>Month</th><th>Net Payable</th><th>Paid</th><th>Balance</th></tr></thead><tbody id="staffPayrollRows"><tr><td colspan="5">Select month.</td></tr></tbody></table></div>` : ""}
       </div>
 
