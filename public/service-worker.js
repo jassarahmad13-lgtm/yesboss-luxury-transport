@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v100-revoked-location-stop";
-// v100 stops local GPS tracking when the server rejects a location update after assignment or trip authorization is revoked.
+const CACHE_NAME = "yesboss-shell-v101-native-background-gps";
+// v101 adds native Android background GPS with a persistent trip notification and keeps browser geolocation as a fallback.
 const APP_SHELL = [
   "/",
   "/index.html",

@@ -218,6 +218,7 @@ let activeDrivers = [];
 let bulkParsedBookings = [];
 let pendingWhatsAppImportIds = [];
 let driverLocationWatchId = null;
+let driverBackgroundWatcherId = null;
 let activeLocationBookingId = null;
 let isPasswordRecovery = false;
 let dailyScheduleBookings = [];
@@ -2915,66 +2916,63 @@ async function openTripNavigation(bookingId, destinationType, provider) {
   window.location.href=url;
 }
 async function startDriverLocationSharing(bookingId) {
-  if(!currentUser || !navigator.geolocation){alert("Location is not available on this device.");return;}
+  if(!currentUser){alert("Please sign in again before sharing location.");return;}
   const {data:booking,error}=await db.from("bookings").select("id,status,assigned_driver").eq("id",bookingId).single();
   if(error || !booking || booking.assigned_driver!==currentUser.id || !["accepted","arrived","guest_received"].includes(String(booking.status).toLowerCase())){
     alert("Live location is available only for your active assigned trip.");return;
   }
-  if(driverLocationWatchId!==null) navigator.geolocation.clearWatch(driverLocationWatchId);
+  const capacitor=window.Capacitor,plugins=capacitor?.Plugins||{};
+  const backgroundGeolocation=plugins.BackgroundGeolocation,localNotifications=plugins.LocalNotifications;
+  const isNativeAndroid=Boolean(capacitor?.isNativePlatform?.()&&capacitor?.getPlatform?.()==="android");
+  if(isNativeAndroid&&(!backgroundGeolocation||!localNotifications)){alert("Background location support is not installed in this app version. Please update YESBOSS before starting this trip.");return;}
+  if(!backgroundGeolocation&&!navigator.geolocation){alert("Location is not available on this device.");return;}
+  if(driverLocationWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(driverLocationWatchId);
+  if(driverBackgroundWatcherId&&backgroundGeolocation){try{await backgroundGeolocation.removeWatcher({id:driverBackgroundWatcherId});}catch(error){console.warn("Could not remove previous GPS watcher:",error);}driverBackgroundWatcherId=null;}
   activeLocationBookingId=bookingId;
-  showYesbossToast("Requesting location access","Allow location access so YESBOSS can share your position with authorized office staff during this active trip.");
-  let firstLocationUpdate = true;
-  driverLocationWatchId=navigator.geolocation.watchPosition(async position=>{
-    const {latitude,longitude,accuracy}=position.coords;
-    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
-        !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
-        !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 50000) {
-      showYesbossToast("Waiting for a better GPS fix","The current GPS reading is outside the accepted accuracy range.");
-      return;
-    }
-    const {error:saveError}=await db.from("driver_live_locations").upsert({
-      driver_user_id:currentUser.id,booking_id:bookingId,latitude,longitude,
-      accuracy_m:accuracy,sharing_active:true,recorded_at:new Date().toISOString()
-    },{onConflict:"driver_user_id"});
-    if(saveError) {
+  showYesbossToast("Requesting location access","YESBOSS shares your position with authorized office staff only while your assigned trip is active.");
+  let firstLocationUpdate=true;
+  const saveLocation=async location=>{
+    if(!location||activeLocationBookingId!==bookingId||!currentUser)return;
+    const latitude=Number(location.latitude),longitude=Number(location.longitude),accuracy=Number(location.accuracy);
+    if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180||!Number.isFinite(accuracy)||accuracy < 0||accuracy > 50000){showYesbossToast("Waiting for a better GPS fix","The current GPS reading is outside the accepted accuracy range.");return;}
+    const {error:saveError}=await db.from("driver_live_locations").upsert({driver_user_id:currentUser.id,booking_id:bookingId,latitude,longitude,accuracy_m:accuracy,sharing_active:true,recorded_at:new Date().toISOString()},{onConflict:"driver_user_id"});
+    if(saveError){
       showYesbossToast("Location update failed",saveError.message);
-      if(saveError.code === "42501" || /row-level security/i.test(String(saveError.message||""))) {
-        if(driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
-        driverLocationWatchId = null;
-        activeLocationBookingId = null;
-        showYesbossToast("Live location stopped","This trip is no longer authorized for your account. GPS sharing has been stopped.");
+      if(saveError.code==="42501"||/row-level security/i.test(String(saveError.message||""))){
+        if(driverLocationWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(driverLocationWatchId);driverLocationWatchId=null;
+        if(driverBackgroundWatcherId&&backgroundGeolocation){try{await backgroundGeolocation.removeWatcher({id:driverBackgroundWatcherId});}catch(error){console.warn("Could not stop revoked background GPS watcher:",error);}driverBackgroundWatcherId=null;}
+        activeLocationBookingId=null;showYesbossToast("Live location stopped","This trip is no longer authorized for your account. GPS sharing has been stopped.");
       }
-    } else if(firstLocationUpdate) {
-      firstLocationUpdate = false;
-      showYesbossToast("Live location active","Your first GPS update has been saved for this active trip.");
-    }
-  },error=>{
-    showYesbossToast("Location permission / GPS issue",error.message);
-    stopDriverLocationSharing();
-  },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+    }else if(firstLocationUpdate){firstLocationUpdate=false;showYesbossToast("Live location active",isNativeAndroid?"Background GPS is running with the YESBOSS location notification.":"Your first GPS update has been saved for this active trip.");}
+  };
+  if(isNativeAndroid&&backgroundGeolocation){
+    try{
+      const permission=await localNotifications.checkPermissions();
+      const notificationPermission=permission?.display==="granted"?permission:await localNotifications.requestPermissions();
+      if(notificationPermission?.display!=="granted"){activeLocationBookingId=null;alert("Allow notifications so Android can show the persistent YESBOSS location-sharing notification during your trip.");return;}
+      driverBackgroundWatcherId=await backgroundGeolocation.addWatcher({backgroundTitle:"YESBOSS Trip Location",backgroundMessage:"YESBOSS is sharing your live location with authorized office staff during your active trip.",requestPermissions:true,stale:false,distanceFilter:25},(location,watchError)=>{
+        if(watchError){showYesbossToast("Background GPS issue",watchError.message||"Location permission or GPS is unavailable.");stopDriverLocationSharing();return;}
+        if(location)void saveLocation(location);
+      });
+      showYesbossToast("Background GPS started","A persistent notification will remain visible while your active trip is being tracked.");
+    }catch(error){activeLocationBookingId=null;driverBackgroundWatcherId=null;showYesbossToast("Could not start background GPS",error?.message||String(error));return;}
+  }else{
+    driverLocationWatchId=navigator.geolocation.watchPosition(position=>void saveLocation({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy,time:position.timestamp}),error=>{showYesbossToast("Location permission / GPS issue",error.message);stopDriverLocationSharing();},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+  }
   loadDriverBookings();
 }
 async function stopDriverLocationSharing() {
-  if (driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
-  driverLocationWatchId = null;
-  activeLocationBookingId = null;
-  let stopError = null;
-  if (currentUser) {
-    const { error } = await db.from("driver_live_locations")
-      .update({ sharing_active: false, recorded_at: new Date().toISOString() })
-      .eq("driver_user_id", currentUser.id)
-      .eq("sharing_active", true);
-    stopError = error;
-  }
-  if (stopError) {
-    console.warn("Could not confirm live location stop in the database:", stopError.message);
-    showYesbossToast("Location stopped on this phone", "The server could not confirm the sharing status: " + stopError.message);
-  } else {
-    showYesbossToast("Live location stopped", "Your phone has stopped sending location updates.");
-  }
-  if (currentUser && String(currentProfile?.role || "").toLowerCase() === "driver") await loadDriverBookings();
+  if(driverLocationWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(driverLocationWatchId);
+  driverLocationWatchId=null;
+  const backgroundGeolocation=window.Capacitor?.Plugins?.BackgroundGeolocation;
+  if(driverBackgroundWatcherId&&backgroundGeolocation){try{await backgroundGeolocation.removeWatcher({id:driverBackgroundWatcherId});}catch(error){console.warn("Could not remove native background GPS watcher:",error);showYesbossToast("GPS stop needs attention",error?.message||String(error));}}
+  driverBackgroundWatcherId=null;activeLocationBookingId=null;
+  let stopError=null;
+  if(currentUser){const {error}=await db.from("driver_live_locations").update({sharing_active:false,recorded_at:new Date().toISOString()}).eq("driver_user_id",currentUser.id).eq("sharing_active",true);stopError=error;}
+  if(stopError){console.warn("Could not confirm live location stop in the database:",stopError.message);showYesbossToast("Location stopped on this phone","The server could not confirm the sharing status: "+stopError.message);}
+  else showYesbossToast("Live location stopped","Your phone has stopped sending location updates.");
+  if(currentUser&&String(currentProfile?.role||"").toLowerCase()==="driver")await loadDriverBookings();
 }
-
 function setupLiveLocationMonitorRealtime() {
   if (!isYesbossOffice() || !currentUser || !db.channel) return;
   if (yesbossLiveLocationPollTimer) clearInterval(yesbossLiveLocationPollTimer);

@@ -74,3 +74,15 @@ assert.match(locationStart,/Requesting location access/,"The app must not claim 
 assert.match(locationStart,/firstLocationUpdate = false/,"Live location success must be confirmed only after the first GPS sample is saved.");
 assert.match(locationStart,/accuracy > 50000/,"Client must reject unusable GPS accuracy before saving a sample.");
 assert.match(locationStart,/navigator\.geolocation\.watchPosition/,"Driver location must be sampled using the device GPS watch.");
+
+const nativeLocation = section("async function startDriverLocationSharing(bookingId)", "async function stopDriverLocationSharing");
+assert.match(nativeLocation,/BackgroundGeolocation/,"Native Android must use the background geolocation plugin.");
+assert.match(nativeLocation,/backgroundMessage:/,"Native Android background GPS must show a persistent tracking notification.");
+assert.match(nativeLocation,/distanceFilter:25/,"Native background GPS must use a movement filter to reduce battery drain.");
+assert.match(nativeLocation,/LocalNotifications/,"Native Android must request notification permission before starting the foreground GPS service.");
+assert.match(nativeLocation,/removeWatcher/,"Revoked trip authorization must stop the native background watcher.");
+assert.match(nativeLocation,/navigator\\.geolocation\\.watchPosition/,"Browser fallback must retain standard GPS watch support.");
+assert.equal(pkg.dependencies["@capacitor-community/background-geolocation"],"1.2.25","Background geolocation plugin must be pinned to the Capacitor 7-compatible release.");
+assert.equal(pkg.dependencies["@capacitor/local-notifications"],"7.0.7","Local notifications plugin must match Capacitor 7.");
+const capacitorConfig=JSON.parse(readFileSync(new URL("../capacitor.config.json",import.meta.url),"utf8"));
+assert.equal(capacitorConfig.android.useLegacyBridge,true,"Background geolocation requires the Android legacy bridge.");

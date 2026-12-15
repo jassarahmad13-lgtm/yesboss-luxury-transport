@@ -9,5 +9,8 @@
   "ios": {
     "contentInset": "automatic",
     "preferredContentMode": "mobile"
+  },
+  "android": {
+    "useLegacyBridge": true
   }
 }
