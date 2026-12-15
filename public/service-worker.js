@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v96-yango-map-option";
-// v96 adds a Yango-compatible Android map intent for pickup and drop-off navigation.
+const CACHE_NAME = "yesboss-shell-v97-office-map-links";
+// v97 adds validated Google Maps, Waze and Yango-compatible links to office live-location records.
 const APP_SHELL = [
   "/",
   "/index.html",

@@ -3007,12 +3007,25 @@ async function loadLiveLocationMonitor() {
     const recordedAt = new Date(loc.recorded_at).getTime();
     const age = Number.isFinite(recordedAt) ? Math.max(0,Math.round((Date.now()-recordedAt)/1000)) : null;
     const stale = age === null || age > 120;
-    const accuracy = Number.isFinite(Number(loc.accuracy_m)) ? Math.round(Number(loc.accuracy_m)) + " m" : "Unknown";
-    const mapUrl="https://www.google.com/maps?q="+encodeURIComponent(loc.latitude+","+loc.longitude);
+    const latitude = Number(loc.latitude);
+    const longitude = Number(loc.longitude);
+    const validCoordinates = Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
+      Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
+    const accuracy = Number.isFinite(Number(loc.accuracy_m)) && Number(loc.accuracy_m) >= 0
+      ? Math.round(Number(loc.accuracy_m)) + " m" : "Unknown";
+    const coordinates = latitude + "," + longitude;
+    const mapUrl = validCoordinates ? "https://www.google.com/maps?q=" + encodeURIComponent(coordinates) : "";
+    const wazeUrl = validCoordinates ? "https://waze.com/ul?ll=" + encodeURIComponent(coordinates) + "&navigate=yes" : "";
+    const yangoUrl = validCoordinates ? "geo:" + encodeURIComponent(coordinates) + "?q=" + encodeURIComponent(coordinates) : "";
+    const locationLinks = validCoordinates
+      ? '<a href="' + mapUrl + '" target="_blank" rel="noopener">GOOGLE MAPS</a> · ' +
+        '<a href="' + wazeUrl + '" target="_blank" rel="noopener">WAZE</a> · ' +
+        '<a href="' + yangoUrl + '" target="_blank" rel="noopener">YANGO / MAP APP</a>'
+      : '<span class="muted">Invalid GPS coordinates — map link hidden.</span>';
     return '<div class="message"><strong>'+escapeText(profile.data?.full_name||"Driver")+'</strong> · '+escapeText(profile.data?.driver_id||"")+
       '<br>Booking: '+escapeText(booking.data?.booking_reference||"—")+' · '+escapeText(booking.data?.status||"")+
       '<br>Last update: '+(age===null?"Unknown":age+' sec ago')+' · GPS accuracy: '+escapeText(accuracy)+' · '+(stale?"STALE":"LIVE")+
-      '<br><a href="'+mapUrl+'" target="_blank" rel="noopener">OPEN LOCATION IN MAP</a></div>';
+      '<br>' + locationLinks + '</div>';
   }));
   host.innerHTML=rows.join("");
 }

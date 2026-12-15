@@ -29,6 +29,13 @@ assert.match(stop,/sharing_active: false/,"Stopping location must mark the serve
 assert.match(app,/function setupLiveLocationMonitorRealtime\(\)/,"Office live-location monitor must subscribe to realtime updates.");
 assert.match(app,/table: "driver_live_locations"/,"Live-location updates must use the dedicated realtime table.");
 assert.match(app,/GPS accuracy:/,"Office monitor must show GPS accuracy and stale status.");
+const monitor = section("async function loadLiveLocationMonitor()", "function bookingEventLabel");
+assert.match(monitor,/validCoordinates/,"Office map links must only be shown for valid latitude and longitude values.");
+assert.match(monitor,/GOOGLE MAPS/,"Office location monitor must include Google Maps.");
+assert.match(monitor,/WAZE/,"Office location monitor must include Waze.");
+assert.match(monitor,/YANGO \/ MAP APP/,"Office location monitor must include a Yango-compatible map link.");
+assert.match(monitor,/Invalid GPS coordinates/,"Invalid location coordinates must not be turned into map URLs.");
+
 
 assert.match(migration,/new\.status in \('completed','cancelled','rejected'\)/,"Terminal booking statuses must stop live location sharing.");
 assert.match(migration,/old\.assigned_driver is distinct from new\.assigned_driver/,"Driver reassignment must stop the previous driver's location share.");
