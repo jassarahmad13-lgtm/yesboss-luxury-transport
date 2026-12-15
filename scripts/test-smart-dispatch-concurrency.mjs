@@ -36,4 +36,13 @@ assert.equal(timeConflict(sampleDay, "driver-1", "vehicle-9", "target", 60), tru
 assert.equal(timeConflict(sampleDay, "driver-9", "vehicle-1", "target", 60), true, "A vehicle trip inside the safety gap must block assignment.");
 assert.equal(timeConflict(sampleDay, "driver-2", "vehicle-9", "target", 60), false, "A different driver and vehicle outside the gap must remain eligible.");
 assert.equal(timeConflict(sampleDay, "driver-9", "vehicle-9", "missing-target", 60), true, "Unknown target time must fail closed.");
+const crossMidnight = [
+  {id:"target",booking_date:"2026-12-14",pickup_time:"00:15",status:"pending"},
+  {id:"previous-day",booking_date:"2026-12-13",pickup_time:"23:45",assigned_driver:"driver-1",status:"assigned"},
+  {id:"exact-gap",booking_date:"2026-12-13",pickup_time:"23:15",assigned_driver:"driver-2",status:"assigned"}
+];
+assert.equal(timeConflict(crossMidnight,"driver-1","vehicle-9","target",60),true,"Previous-day trips within 60 minutes must block assignment.");
+assert.equal(timeConflict(crossMidnight,"driver-2","vehicle-9","target",60),false,"A trip exactly 60 minutes away must not be blocked by a strict less-than gap.");
+assert.match(dispatch,/gte\("booking_date",dateOnly\(previousDay\)\)\.lte\("booking_date",dateOnly\(nextDay\)\)/,"Manual dispatch must load bookings from adjacent days to detect midnight conflicts.");
+assert.match(dispatch,/complianceBlocked\.slice\(0,3\).*x\.reasons\.join\(" \+ "\)/,"Compliance alerts must not label missing documents as expired.");
 
