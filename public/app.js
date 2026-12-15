@@ -3294,14 +3294,20 @@ async function cancelBooking(bookingId) {
 
   if (!confirmed) return;
 
-  const { error } = await db
+  const { data: updated, error } = await db
     .from("bookings")
     .update({ status: "cancelled" })
     .eq("id", bookingId)
-    .not("status", "in", '("completed","cancelled")');
+    .not("status", "in", '("completed","cancelled")')
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     alert("Cancellation failed: " + error.message);
+    return;
+  }
+  if (!updated) {
+    alert("This booking was not cancelled. It may already be completed/cancelled, no longer exist, or you may not have permission.");
     return;
   }
 
@@ -3507,13 +3513,21 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus) {
   message.textContent = "Updating booking. Please wait...";
 
   try {
-    const { error } = await db
+    let updateQuery = db
       .from("bookings")
       .update(updateData)
-      .eq("id", bookingId);
+      .eq("id", bookingId)
+      .eq("status", currentStatus);
+    if (oldDriverId) updateQuery = updateQuery.eq("assigned_driver", oldDriverId);
+    else updateQuery = updateQuery.is("assigned_driver", null);
+    const { data: updated, error } = await updateQuery.select("id").maybeSingle();
 
     if (error) {
       message.textContent = "Update Error: " + error.message;
+      return;
+    }
+    if (!updated) {
+      message.textContent = "This booking changed elsewhere or is no longer editable. Reload the booking and try again.";
       return;
     }
 
