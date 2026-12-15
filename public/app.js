@@ -4761,8 +4761,8 @@ async function setDriverShiftStatus(id,status){
    if(check||overlap?.length){msg.textContent=check?.message||"Cannot confirm: this driver has an overlapping active shift.";return;}
   }
  }
- const {error}=await db.from("driver_shifts").update({status}).eq("id",id);
- if(error){msg.textContent=error.message;return;}
+ const {data:updated,error}=await db.from("driver_shifts").update({status}).eq("id",id).eq("status",current.status).select("id").maybeSingle();
+ if(error||!updated){msg.textContent=error?.message||"Shift changed elsewhere. Reload the register and try again.";return;}
  msg.textContent="Shift "+status+" successfully.";await loadDriverShifts();
 }
 async function saveDriverShift(e){
@@ -4814,8 +4814,8 @@ async function saveDriverAttendance(){
  if(ci&&co&&co<ci){msg.textContent="Clock-out cannot be earlier than clock-in.";return;}
  const iso=t=>t?driverShiftTimestamp(date+"T"+t):null;
  if((ci&&!iso(ci))||(co&&!iso(co))){msg.textContent="Enter valid attendance times for the selected Dubai date.";return;}
- const {error}=await db.from("driver_attendance").upsert({driver_id:driver,work_date:date,attendance_status:status,clock_in:iso(ci),clock_out:iso(co),notes:document.getElementById("attendanceNotes").value.trim()||null,marked_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"driver_id,work_date"});
- if(error){msg.textContent=error.message;return;}msg.textContent="Attendance saved.";await loadAttendanceRegister();
+ const {data:saved,error}=await db.from("driver_attendance").upsert({driver_id:driver,work_date:date,attendance_status:status,clock_in:iso(ci),clock_out:iso(co),notes:document.getElementById("attendanceNotes").value.trim()||null,marked_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"driver_id,work_date"}).select("driver_id").single();
+ if(error||!saved){msg.textContent=error?.message||"Attendance was not confirmed as saved. Check permissions and try again.";return;}msg.textContent="Attendance saved.";await loadAttendanceRegister();
 }
 async function loadLeaveRequests(){
  const el=document.getElementById("leaveRows");if(!el)return;
@@ -4827,8 +4827,8 @@ async function loadLeaveRequests(){
 }
 async function reviewDriverLeave(id,status){
  if(!isYesbossOffice()||!currentUser)return;
- const {error}=await db.from("driver_leave_requests").update({status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
- if(error){alert(error.message);return;}await loadLeaveRequests();
+ const {data:updated,error}=await db.from("driver_leave_requests").update({status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id").maybeSingle();
+ if(error||!updated){alert(error?.message||"This request is no longer pending or you do not have permission to review it.");await loadLeaveRequests();return;}await loadLeaveRequests();
 }
 
 
