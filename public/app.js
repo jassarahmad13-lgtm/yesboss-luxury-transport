@@ -3664,16 +3664,17 @@ async function exportFleetRegister() {
 
 async function removeVehicle(vehicleId) {
   const { data: vehicle, error: vehicleError } = await db.from("vehicles")
-    .select("id, driver_id").eq("id", vehicleId).single();
+    .select("id, driver_id, make_model, plate_number").eq("id", vehicleId).single();
   if (vehicleError || !vehicle) { alert("Could not verify vehicle: " + (vehicleError?.message || "Not found")); return; }
-  const driver = activeDrivers.find(d => d.id === vehicle.driver_id);
-  if (driver) {
-    const active = await db.from("bookings").select("id", {count:"exact", head:true})
-      .eq("assigned_driver", driver.id).not("status", "in", '("completed","cancelled")');
-    if (active.error) { alert("Safety check failed; vehicle was not removed: " + active.error.message); return; }
-    if ((active.count || 0) > 0) { alert("This driver has active bookings. Reassign or complete them before removing this vehicle."); return; }
+  // Protect trips linked to this exact vehicle; a driver's unrelated bookings must not block removal.
+  const active = await db.from("bookings").select("id", {count:"exact", head:true})
+    .eq("assigned_vehicle_id", vehicle.id).not("status", "in", '("completed","cancelled","rejected")');
+  if (active.error) { alert("Safety check failed; vehicle was not removed: " + active.error.message); return; }
+  if ((active.count || 0) > 0) {
+    alert("This vehicle has " + active.count + " active booking(s). Reassign or complete those trips before removing " + (vehicle.plate_number || "this vehicle") + ".");
+    return;
   }
-  if (!confirm("Remove this vehicle record? This cannot be undone.")) return;
+  if (!confirm("Remove " + (vehicle.make_model || "this vehicle") + " · " + (vehicle.plate_number || "no plate") + "? This cannot be undone.")) return;
   const { error } = await db.from("vehicles").delete().eq("id", vehicleId);
   if (error) { alert("Vehicle removal failed: " + error.message); return; }
   await loadVehicles();
