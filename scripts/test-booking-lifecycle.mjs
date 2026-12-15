@@ -13,7 +13,7 @@ function section(startMarker, endMarker) {
 const cancel = section("async function cancelBooking(bookingId)", "async function editBooking(bookingId)");
 assert.match(cancel, /Only authorized office accounts can cancel bookings/);
 assert.ok(cancel.includes('.not("status", "in", \'("completed","cancelled")\')'), "Completed and cancelled bookings must be excluded from cancellation.");
-assert.match(cancel, /\.select\("id"\)\.maybeSingle\(\)/, "Cancellation must verify that a booking row was actually updated.");
+assert.ok(cancel.includes('.select("id").maybeSingle()'), "Cancellation must verify that a booking row was actually updated.");
 assert.match(cancel, /if \(!updated\)/, "Cancellation must not report success when no row matched.");
 assert.match(cancel, /already be completed\/cancelled/, "No-op cancellation must explain why it was not applied.");
 
@@ -22,7 +22,7 @@ assert.match(update, /Only authorized office accounts can edit bookings/);
 assert.match(update, /\.eq\("status", currentStatus\)/, "Booking edits must use the status read when the edit form opened.");
 assert.match(update, /\.eq\("assigned_driver", oldDriverId\)/, "Booking edits must reject concurrent driver reassignment.");
 assert.match(update, /\.is\("assigned_driver", null\)/, "Unassigned booking edits must guard the original null driver.");
-assert.match(update, /\.select\("id"\)\.maybeSingle\(\)/, "Booking edits must verify that a row was actually updated.");
+assert.ok(update.includes('.select("id").maybeSingle()'), "Booking edits must verify that a row was actually updated.");
 assert.match(update, /if \(!updated\)/, "Booking edits must not show success when the booking changed concurrently.");
 assert.match(update, /changed elsewhere or is no longer editable/);
 
