@@ -42,6 +42,26 @@ const midnightSerial = numericHelpers.yesbossDate(46000);
 assert.equal(numericHelpers.yesbossDubaiDate(midnightSerial), "2026-12-14",
   "Excel midnight serials must retain the correct Dubai calendar day.");
 
+const headerStart=source.indexOf("function yesbossHeaderKey(");
+const headerEnd=source.indexOf("\nfunction yesbossCell",headerStart);
+const headerKey=new Function(source.slice(headerStart,headerEnd)+"; return yesbossHeaderKey;")();
+const statementStart=source.indexOf("function yesbossStatementRowsFromWorkbook(");
+const statementEnd=source.indexOf("\nasync function yesbossReadStatement",statementStart);
+assert.ok(statementStart>=0&&statementEnd>statementStart,"Multi-sheet finance statement reader must exist.");
+const readWorkbook=new Function("yesbossHeaderKey",source.slice(statementStart,statementEnd)+"; return yesbossStatementRowsFromWorkbook;")(headerKey);
+const workbook={SheetNames:["Cover","Fuel","Salik"],Sheets:{
+  Cover:{matrix:[["Monthly statement"],["Generated for YESBOSS"]],rows:[]},
+  Fuel:{matrix:[["Fuel Provider"],["Transaction Date","Total Amount","Plate Number"],["14/12/2026",125,"A123"]],rows:[{"Transaction Date":"14/12/2026","Total Amount":125,"Plate Number":"A123"}]},
+  Salik:{matrix:[["Date","Amount","Plate Number"],["15/12/2026",4,"A123"]],rows:[{"Date":"15/12/2026","Amount":4,"Plate Number":"A123"}]}
+}};
+const statementRows=readWorkbook(workbook,{utils:{sheet_to_json:(sheet,opts)=>opts.header===1?sheet.matrix:sheet.rows}});
+assert.equal(statementRows.length,2,"Finance import must combine statement rows from all valid worksheets.");
+assert.equal(statementRows[1].Amount,4);
+assert.throws(()=>readWorkbook({SheetNames:["Cover"],Sheets:{Cover:{matrix:[["Title"]],rows:[]}}},{utils:{sheet_to_json:(sheet,opts)=>opts.header===1?sheet.matrix:sheet.rows}}),/No transaction rows/);
+
+const payrollMigration=readFileSync(new URL("../supabase/migrations/20261215200000_staff_payroll_payment_cap.sql",import.meta.url),"utf8");
+assert.match(payrollMigration,/amount_paid <= net_payable/,"Database must prevent staff payroll paid above net payable.");
+
 assert.match(source, /fuelImports.*Promise\.all/);
 assert.match(source, /fuel-import-/);
 assert.ok(source.includes('db.from("expenses")'));
