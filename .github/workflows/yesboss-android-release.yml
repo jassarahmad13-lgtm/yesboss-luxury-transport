@@ -135,7 +135,7 @@ jobs:
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ steps.release-key.outputs.alias }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           cd android
@@ -151,7 +151,12 @@ jobs:
         run: |
           set -euo pipefail
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          "$APKSIGNER" verify --verbose release-output/YESBOSS-Android-Release.apk
+          APK="release-output/YESBOSS-Android-Release.apk"
+          test -s "$APK"
+          "$APKSIGNER" verify --verbose "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.yesboss.luxurytransport'"
+          sha256sum "$APK"
       - name: Publish YESBOSS Android release
         uses: softprops/action-gh-release@v2
         with:
