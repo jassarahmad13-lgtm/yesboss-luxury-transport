@@ -4800,6 +4800,8 @@ function driverAttendanceTimestamp(date,time,nextDay=false){
  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
  if(!match)return null;
  const [year,month,day]=match.slice(1).map(Number);
+ const original=new Date(Date.UTC(year,month-1,day));
+ if(original.getUTCFullYear()!==year||original.getUTCMonth()!==month-1||original.getUTCDate()!==day)return null;
  const base=new Date(Date.UTC(year,month-1,day+(nextDay?1:0)));
  const localDate=base.toISOString().slice(0,10);
  return driverShiftTimestamp(localDate+"T"+time);
