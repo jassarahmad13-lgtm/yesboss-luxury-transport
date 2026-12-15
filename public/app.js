@@ -1149,6 +1149,20 @@ function closeBookingForm() {
   if (panel) panel.style.display = "none";
 }
 
+function yesbossOfficeDubaiDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit"
+  }).format(new Date());
+}
+function yesbossBusinessPayrollBounds(start,end) {
+  const startMonth=String(start||"").slice(0,7);
+  const endMonth=String(end||"").slice(0,7);
+  if(!/^\d{4}-\d{2}$/.test(startMonth)||!/^\d{4}-\d{2}$/.test(endMonth)||startMonth>endMonth)return null;
+  const [year,month]=endMonth.split("-").map(Number);
+  if(month<1||month>12)return null;
+  return {start:startMonth+"-01",end:new Date(Date.UTC(year,month,0)).toISOString().slice(0,10)};
+}
+
 async function showDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
@@ -1888,23 +1902,23 @@ Date: 13-DEC-2026"></textarea>
 
   document.getElementById("vehicleForm")?.addEventListener("submit", saveVehicle);
   document.getElementById("expenseForm")?.addEventListener("submit", saveExpense);
-  const expenseToday = new Date().toLocaleDateString("en-CA");
-  const expenseMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA");
+  const expenseToday = yesbossOfficeDubaiDate();
+  const expenseMonthStart = expenseToday.slice(0,7) + "-01";
   if (document.getElementById("expenseDate")) document.getElementById("expenseDate").value = expenseToday;
   if (document.getElementById("expenseStartDate")) document.getElementById("expenseStartDate").value = expenseMonthStart;
   if (document.getElementById("expenseEndDate")) document.getElementById("expenseEndDate").value = expenseToday;
 
   const scheduleDate = document.getElementById("scheduleDate");
   if (scheduleDate) {
-    scheduleDate.value = new Date().toLocaleDateString("en-CA");
+    scheduleDate.value = yesbossOfficeDubaiDate();
     scheduleDate.addEventListener("change", loadDailySchedule);
   }
 
   const reportStart = document.getElementById("reportStartDate");
   const reportEnd = document.getElementById("reportEndDate");
-  const todayForReport = new Date();
-  if (reportStart) reportStart.value = todayForReport.toLocaleDateString("en-CA");
-  if (reportEnd) reportEnd.value = todayForReport.toLocaleDateString("en-CA");
+  const todayForReport = yesbossOfficeDubaiDate();
+  if (reportStart) reportStart.value = todayForReport;
+  if (reportEnd) reportEnd.value = todayForReport;
 
   setupBookingNotifications();
   setupWhatsAppInboxRealtime();
@@ -2408,7 +2422,7 @@ async function refreshDashboard() {
     message.textContent = "Updating dashboard...";
   }
 
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = yesbossOfficeDubaiDate();
 
   const [
     totalResult,
@@ -3871,9 +3885,12 @@ async function loadBusinessReports() {
   driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(driverMap.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
   const performanceRows = document.getElementById("reportPerformanceRows");
   if (performanceRows) {
-    const payrollResult = await db.from("driver_payroll")
-      .select("driver_id, pay_period, net_payable, amount_paid")
-      .gte("pay_period", start).lte("pay_period", end);
+    const payrollBounds=yesbossBusinessPayrollBounds(start,end);
+    const payrollResult = payrollBounds
+      ? await db.from("driver_payroll")
+          .select("driver_id, pay_period, net_payable, amount_paid")
+          .gte("pay_period", payrollBounds.start).lte("pay_period", payrollBounds.end)
+      : {data:[],error:{message:"Invalid payroll reporting period"}};
     const payrollByDriver = new Map();
     (payrollResult.data || []).forEach(p => {
       if (!payrollByDriver.has(p.driver_id)) payrollByDriver.set(p.driver_id, { payable: 0, paid: 0 });
@@ -3965,7 +3982,7 @@ function resetExpenseForm() {
   const id = document.getElementById("expenseRecordId");
   if (id) id.value = "";
   const date = document.getElementById("expenseDate");
-  if (date) date.value = new Date().toLocaleDateString("en-CA");
+  if (date) date.value = yesbossOfficeDubaiDate();
   const title = document.getElementById("expenseFormTitle");
   if (title) title.textContent = "Add Expense";
   const button = document.getElementById("saveExpenseButton");
@@ -4662,7 +4679,7 @@ async function loadPeopleOperations(){
  if(error){if(msg)msg.textContent=error.message;return;}
  yesbossPeopleDriverMap=new Map((drivers||[]).map(d=>[d.id,d]));
  ["shiftDriver","attendanceDriver"].forEach(id=>{const s=document.getElementById(id);if(!s)return;const old=s.value;s.innerHTML='<option value="">Select driver</option>'+(drivers||[]).map(d=>'<option value="'+escapeText(d.id)+'">'+escapeText(d.full_name||d.driver_id||"Driver")+'</option>').join("");if(old&&yesbossPeopleDriverMap.has(old))s.value=old;});
- const dt=document.getElementById("attendanceDate");if(dt&&!dt.value)dt.value=new Date().toISOString().slice(0,10);
+ const dt=document.getElementById("attendanceDate");if(dt&&!dt.value)dt.value=yesbossOfficeDubaiDate();
  await Promise.all([loadDriverShifts(),loadAttendanceRegister(),loadLeaveRequests()]);
  if(msg)msg.textContent=(drivers||[]).length+" active drivers loaded.";
 }
