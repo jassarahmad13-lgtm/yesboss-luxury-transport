@@ -4242,7 +4242,7 @@ async function suggestAndAssignDriver(bookingId) {
   const candidates=eligibleDrivers.filter(d=>onShift.has(d.id)).map(driver=>{
     const vehicle=vehicles.find(v=>v.driver_id===driver.id || (driver.vehicle_id && v.id===driver.vehicle_id));
     if(!vehicle) return null;
-    const compliance = yesbossVehicleCompliance(vehicle);
+    const compliance = yesbossVehicleCompliance(vehicle, booking.booking_date);
     if (!compliance.eligible) {
       complianceBlocked.push({ plate: vehicle.plate_number, reasons: [
         ...compliance.expired.map(label => label + " expired"),
