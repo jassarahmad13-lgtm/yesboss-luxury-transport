@@ -4685,7 +4685,21 @@ async function loadPeopleOperations(){
 }
 function driverShiftLocalInput(value){
  const date=new Date(value);if(Number.isNaN(date.getTime()))return "";
- return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+ const values=Object.fromEntries(parts.filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));
+ return values.year+"-"+values.month+"-"+values.day+"T"+values.hour+":"+values.minute;
+}
+function driverShiftTimestamp(value){
+ const match=/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(String(value||""));
+ if(!match)return null;
+ const [year,month,day,hour,minute]=match.slice(1).map(Number);
+ const check=new Date(Date.UTC(year,month-1,day,hour,minute));
+ if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||check.getUTCHours()!==hour||check.getUTCMinutes()!==minute)return null;
+ return new Date(Date.UTC(year,month-1,day,hour-4,minute)).toISOString();
+}
+function driverShiftDisplay(value){
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return "—";
+ return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
 }
 function resetDriverShiftForm(){
  const form=document.getElementById("driverShiftForm");if(form)form.reset();
@@ -4705,7 +4719,7 @@ async function loadDriverShifts(){
    (status==="scheduled"?'<button class="secondary" type="button" onclick="setDriverShiftStatus(\''+id+'\',\'confirmed\')">CONFIRM</button>':"")+
    (status==="confirmed"?'<button class="secondary" type="button" onclick="setDriverShiftStatus(\''+id+'\',\'completed\')">COMPLETE</button>':"")+
    (status==="scheduled"||status==="confirmed"?'<button class="secondary" type="button" onclick="setDriverShiftStatus(\''+id+'\',\'cancelled\')">CANCEL</button>':"");
-  return '<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(new Date(x.shift_start).toLocaleString())+'</td><td>'+escapeText(new Date(x.shift_end).toLocaleString())+'</td><td>'+escapeText(status.toUpperCase())+'</td><td>'+escapeText(x.notes||"—")+'</td><td><div class="dispatch-filter-row">'+actions+'</div></td></tr>';
+  return '<tr><td>'+escapeText(yesbossPeopleDriverMap.get(x.driver_id)?.full_name||"Driver")+'</td><td>'+escapeText(driverShiftDisplay(x.shift_start))+'</td><td>'+escapeText(driverShiftDisplay(x.shift_end))+'</td><td>'+escapeText(status.toUpperCase())+'</td><td>'+escapeText(x.notes||"—")+'</td><td><div class="dispatch-filter-row">'+actions+'</div></td></tr>';
  }).join(""):'<tr><td colspan="6">No shifts scheduled.</td></tr>';
  const counts=rows.reduce((acc,x)=>(acc[x.status]=(acc[x.status]||0)+1,acc),{});
  const summary=document.getElementById("shiftSummary");
@@ -4749,8 +4763,9 @@ async function saveDriverShift(e){
  e.preventDefault();if(!isYesbossOffice()||!currentUser)return;
  const driver=document.getElementById("shiftDriver").value,start=document.getElementById("shiftStart").value,end=document.getElementById("shiftEnd").value,msg=document.getElementById("shiftMessage");
  const id=document.getElementById("shiftRecordId").value,status=document.getElementById("shiftStatus").value;
- const startDate=new Date(start),endDate=new Date(end);
- if(!driver||!start||!end||Number.isNaN(startDate.getTime())||Number.isNaN(endDate.getTime())||endDate<=startDate){msg.textContent="Choose a driver and valid shift times. End must be after start.";return;}
+ const startIso=driverShiftTimestamp(start),endIso=driverShiftTimestamp(end);
+ const startDate=startIso?new Date(startIso):new Date(NaN),endDate=endIso?new Date(endIso):new Date(NaN);
+ if(!driver||!startIso||!endIso||Number.isNaN(startDate.getTime())||Number.isNaN(endDate.getTime())||endDate<=startDate){msg.textContent="Choose a driver and valid Dubai shift times. End must be after start.";return;}
  if(!["scheduled","confirmed","completed","cancelled"].includes(status)){msg.textContent="Choose a valid shift status.";return;}
  if(!id&&status!=="scheduled"&&status!=="confirmed"){msg.textContent="A new shift must start as scheduled or confirmed.";return;}
  if(id){
@@ -4766,7 +4781,7 @@ async function saveDriverShift(e){
   const {data:overlap,error:check}=await query.limit(1);
   if(check){msg.textContent=check.message;return;}if(overlap?.length){msg.textContent="This driver already has an overlapping scheduled/confirmed shift. No changes were saved.";return;}
  }
- const payload={driver_id:driver,shift_start:startDate.toISOString(),shift_end:endDate.toISOString(),status,notes:document.getElementById("shiftNotes").value.trim()||null};
+ const payload={driver_id:driver,shift_start:startIso,shift_end:endIso,status,notes:document.getElementById("shiftNotes").value.trim()||null};
  let result;
  if(id)result=await db.from("driver_shifts").update(payload).eq("id",id).select("id").maybeSingle();
  else result=await db.from("driver_shifts").insert({...payload,created_by:currentUser.id}).select("id").single();
