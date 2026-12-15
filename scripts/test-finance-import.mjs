@@ -60,6 +60,12 @@ assert.equal(statementRows[1].Amount,4);
 assert.throws(()=>readWorkbook({SheetNames:["Cover"],Sheets:{Cover:{matrix:[["Title"]],rows:[]}}},{utils:{sheet_to_json:(sheet,opts)=>opts.header===1?sheet.matrix:sheet.rows}}),/No transaction rows/);
 
 const payrollMigration=readFileSync(new URL("../supabase/migrations/20261215200000_staff_payroll_payment_cap.sql",import.meta.url),"utf8");
+const accessMigration=readFileSync(new URL("../supabase/migrations/20261215210000_restore_finance_fuel_table_access.sql",import.meta.url),"utf8");
+assert.match(accessMigration,/grant select, insert, update, delete on table public\.finance_transactions to authenticated/i);
+assert.match(accessMigration,/grant select, insert, update, delete on table public\.fuel_logs to authenticated/i);
+assert.match(accessMigration,/revoke all privileges on table public\.finance_transactions, public\.fuel_logs from anon/i);
+assert.match(accessMigration,/create policy fuel_logs_staff_update[\s\S]*using \(is_staff\(\)\)[\s\S]*with check \(is_staff\(\)\)/i);
+assert.match(accessMigration,/create policy fuel_logs_staff_delete[\s\S]*using \(is_staff\(\)\)/i);
 assert.match(payrollMigration,/amount_paid <= net_payable/,"Database must prevent staff payroll paid above net payable.");
 
 assert.match(source, /fuelImports.*Promise\.all/);
