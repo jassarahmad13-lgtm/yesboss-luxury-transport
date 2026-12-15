@@ -434,23 +434,34 @@ function yesbossStableRef(row, index, prefix) {
   }
   return prefix + Math.abs(hash >>> 0).toString(36).toUpperCase();
 }
+function yesbossStatementRowsFromWorkbook(workbook, xlsx = window.XLSX) {
+  if (!workbook || !Array.isArray(workbook.SheetNames) || !xlsx?.utils?.sheet_to_json) {
+    throw new Error("The statement workbook could not be read.");
+  }
+  const allRows = [];
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets?.[sheetName];
+    if (!sheet) continue;
+    const matrix = xlsx.utils.sheet_to_json(sheet, {header:1,defval:"",raw:true});
+    const headerRow = matrix.findIndex(row => {
+      const keys = row.map(yesbossHeaderKey);
+      const hasDate = keys.some(k => ["date","transactiondate","transactiondatetime","tripdate","fueldate"].includes(k));
+      const hasValue = keys.some(k => ["amount","totalamount","totalamountaed","grossfare","fare","netearnings","tollamount","transactionamount"].includes(k));
+      return hasDate && hasValue;
+    });
+    if (headerRow < 0) continue;
+    const rows = xlsx.utils.sheet_to_json(sheet, {range:headerRow,defval:"",raw:true});
+    allRows.push(...rows);
+  }
+  if (!allRows.length) throw new Error("No transaction rows with date and amount columns were found in any worksheet.");
+  return allRows;
+}
 async function yesbossReadStatement(file) {
   if (!file) throw new Error("Choose a statement file first.");
   if (!window.XLSX) throw new Error("Excel/CSV reader is unavailable. Reload with internet.");
   const buffer = await file.arrayBuffer();
   const workbook = window.XLSX.read(buffer, { type: "array", cellDates: true });
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  // Some fuel-card and fleet exports have a title block above the actual column headers.
-  const matrix = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: true });
-  const headerRow = matrix.findIndex(row => {
-    const keys = row.map(yesbossHeaderKey);
-    const hasDate = keys.some(k => ["date","transactiondate","transactiondatetime","tripdate","fueldate"].includes(k));
-    const hasValue = keys.some(k => ["amount","totalamount","totalamountaed","grossfare","fare","netearnings","tollamount","transactionamount"].includes(k));
-    return hasDate && hasValue;
-  });
-  const rows = window.XLSX.utils.sheet_to_json(sheet, { range: headerRow >= 0 ? headerRow : 0, defval: "", raw: true });
-  if (!rows.length) throw new Error("The selected statement has no data rows.");
-  return rows;
+  return yesbossStatementRowsFromWorkbook(workbook, window.XLSX);
 }
 async function yesbossImportLookups() {
   const [drivers, vehicles] = await Promise.all([
