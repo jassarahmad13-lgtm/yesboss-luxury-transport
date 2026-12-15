@@ -1,4 +1,5 @@
 const CACHE_NAME = "yesboss-shell-v85-active-trip-vehicle-guard";
+// v85 includes the active-trip vehicle reassignment safety guard.
 const APP_SHELL = [
   "/",
   "/index.html",
