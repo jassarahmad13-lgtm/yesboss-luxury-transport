@@ -27,4 +27,33 @@ for (const field of ["plate_number", "vehicle_type", "registration_expiry", "ins
 }
 assert.match(exportSource, /yesbossExportExcel\(/, "Fleet register must export an Excel workbook.");
 assert.match(source, /onclick="exportFleetRegister\(\)"/, "Fleet export control must be available in the app.");
-console.log("YESBOSS fleet register, compliance timezone and Excel export tests passed.");
+
+const complianceStart = source.indexOf("function yesbossVehicleCompliance(");
+const complianceEnd = source.indexOf("async function suggestAndAssignDriver(", complianceStart);
+assert.ok(complianceStart >= 0 && complianceEnd > complianceStart, "Vehicle dispatch compliance helper must exist.");
+const complianceHelper = new Function(source.slice(complianceStart, complianceEnd) +
+  "; return yesbossVehicleCompliance;")();
+assert.deepEqual(complianceHelper({
+  registration_expiry:"2026-12-15", insurance_expiry:"2027-01-01"
+},"2026-12-15"), {eligible:true,expired:[],missing:[]},
+"Expiry today remains valid for the full Dubai calendar day.");
+assert.deepEqual(complianceHelper({
+  registration_expiry:"2026-12-14", insurance_expiry:"2027-01-01"
+},"2026-12-15"), {eligible:false,expired:["Registration"],missing:[]},
+"Expired registration must block automatic dispatch.");
+assert.deepEqual(complianceHelper({
+  registration_expiry:"2027-01-01", insurance_expiry:"2026-12-14"
+},"2026-12-15"), {eligible:false,expired:["Insurance"],missing:[]},
+"Expired insurance must block automatic dispatch.");
+assert.deepEqual(complianceHelper({
+  registration_expiry:null, insurance_expiry:null
+},"2026-12-15"), {eligible:true,expired:[],missing:["Registration","Insurance"]},
+"Missing expiry dates are reported but do not falsely count as expired.");
+const dispatchStart = source.indexOf("async function suggestAndAssignDriver(");
+const dispatchEnd = source.indexOf("async function ", dispatchStart + 20);
+const dispatch = source.slice(dispatchStart, dispatchEnd);
+assert.match(dispatch,/registration_expiry,insurance_expiry/,"Smart dispatch must load vehicle document expiry dates.");
+assert.match(dispatch,/yesbossVehicleCompliance\(vehicle\)/,"Smart dispatch must enforce vehicle document compliance.");
+assert.match(dispatch,/Automatic dispatch blocked: vehicle document\(s\) expired/,"Dispatch must explain compliance blocks.");
+
+console.log("YESBOSS fleet register, compliance timezone, Excel export and dispatch compliance tests passed.");
