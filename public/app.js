@@ -4261,6 +4261,11 @@ async function loadBusinessReports() {
     message.textContent = "Please choose a valid date range.";
     return;
   }
+  const reportDays = (Date.parse(end + "T00:00:00Z") - Date.parse(start + "T00:00:00Z")) / 86400000 + 1;
+  if (!Number.isFinite(reportDays) || reportDays > 3660) {
+    message.textContent = "Please choose a reporting period of ten years or less.";
+    return;
+  }
   message.textContent = "Generating report...";
   statusRows.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
   driverRows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
@@ -4274,6 +4279,7 @@ async function loadBusinessReports() {
       .select("id, booking_reference, guest_name, customer_name, trip_type, booking_date, pickup_time, assigned_driver, status, accepted_at, arrived_at, guest_received_at, completed_at")
       .gte("booking_date", start).lte("booking_date", end)
       .order("booking_date", { ascending: true }).order("pickup_time", { ascending: true })
+      .order("id", { ascending: true })
       .range(reportOffset, reportOffset + reportPageSize - 1);
     if (page.error) { reportError = page.error; break; }
     const records = page.data || [];
@@ -4290,16 +4296,17 @@ async function loadBusinessReports() {
   yesbossReportBookings = list;
   const analytics = buildYesbossBusinessAnalytics(list, start, end);
   yesbossReportAnalytics = analytics.daily;
+  const visibleDays = analytics.daily.slice(-90);
   const analyticsRows = document.getElementById("reportAnalyticsRows");
-  if (analyticsRows) analyticsRows.innerHTML = analytics.daily.length
-    ? analytics.daily.map(day => '<tr><td>' + day.date + '</td><td>' + day.total +
+  if (analyticsRows) analyticsRows.innerHTML = visibleDays.length
+    ? visibleDays.map(day => '<tr><td>' + day.date + '</td><td>' + day.total +
       '</td><td>' + day.completed + '</td><td>' + day.cancelled +
       '</td><td>' + day.assigned + '</td><td>' + day.unassigned + '</td></tr>').join("")
     : '<tr><td colspan="6">No daily records.</td></tr>';
   const trend = document.getElementById("reportTrendChart");
   if (trend) {
-    const peak = Math.max(1, ...analytics.daily.map(day => day.total));
-    trend.innerHTML = analytics.daily.map(day => {
+    const peak = Math.max(1, ...visibleDays.map(day => day.total));
+    trend.innerHTML = visibleDays.map(day => {
       const width = Math.round(day.total / peak * 100);
       return '<div class="yb-report-trend-row" style="display:grid;grid-template-columns:92px minmax(0,1fr) 42px;gap:9px;align-items:center;margin:7px 0">' +
         '<span class="muted">' + day.date + '</span><span style="display:block;height:10px;border-radius:8px;background:#263b50;overflow:hidden"><span style="display:block;height:10px;width:' + width + '%;background:#55a6d8;border-radius:8px"></span></span>' +
@@ -4310,7 +4317,8 @@ async function loadBusinessReports() {
   if (trendSummary) trendSummary.textContent =
     "Peak pickup hour: " + (analytics.peakHour === null ? "not recorded" : String(analytics.peakHour).padStart(2,"0") + ":00–" + String(analytics.peakHour + 1).padStart(2,"0") + ":00") +
     " (" + analytics.peakHourBookings + " bookings) · " + analytics.daily.filter(day => day.total > 0).length +
-    " active booking day(s) · " + (list.length >= reportMaxRows ? "Maximum 20,000 rows reached; narrow the date range for a complete report." : list.length + " records analysed.");
+    " active booking day(s) · Showing " + visibleDays.length + " of " + analytics.daily.length + " days in the daily view. Export includes all days. · " +
+    (list.length >= reportMaxRows ? "Maximum 20,000 rows reached; narrow the date range for a complete report." : list.length + " records analysed.");
   document.getElementById("reportTotal").textContent = analytics.total;
   document.getElementById("reportCompletionRate").textContent = analytics.completionRate.toFixed(1) + "%";
   document.getElementById("reportAssignmentRate").textContent = analytics.assignmentRate.toFixed(1) + "%";
