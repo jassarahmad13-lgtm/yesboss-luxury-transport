@@ -78,8 +78,8 @@ async function loadFinanceReports(start,end){
   const today=yesbossReportToday();
   const invoiceTotal=inv.reduce((n,x)=>n+Number(x.total_amount||0),0);
   const invoicedVat=inv.reduce((n,x)=>n+Number(x.vat_amount||0),0);
-  const paidInv=inv.filter(x=>x.status==="paid");
-  const openInv=inv.filter(x=>["draft","sent"].includes(x.status));
+  const paidInv=inv.filter(x=>String(x.status||"").toLowerCase()==="paid");
+  const openInv=inv.filter(x=>!["paid","void","cancelled","refunded"].includes(String(x.status||"").toLowerCase()));
   const paidVat=paidInv.reduce((n,x)=>n+Number(x.vat_amount||0),0);
   const openVat=openInv.reduce((n,x)=>n+Number(x.vat_amount||0),0);
   const receivable=openInv.reduce((n,x)=>n+Number(x.total_amount||0),0);
