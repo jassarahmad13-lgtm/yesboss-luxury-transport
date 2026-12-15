@@ -7,7 +7,7 @@ const index = fs.readFileSync("public/index.html","utf8");
 const runbook = fs.readFileSync("docs/SECURITY_BACKUP_RUNBOOK_UR.md","utf8");
 
 for (const table of ["profiles","driver_device_access","office_access_requests","finance_transactions","fuel_transactions"]) {
-  assert.match(migration,new RegExp("on public\\\\."+table,"i"),"Audit trigger must cover "+table+".");
+  assert.ok(migration.includes("on public."+table),"Audit trigger must cover "+table+".");
   assert.ok(audit.includes('"'+table+'"'),"Admin audit filter must include "+table+".");
 }
 assert.match(audit,/function redactAuditObject\(/,"Audit viewer must redact sensitive data.");
