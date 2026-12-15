@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const sql = readFileSync(new URL("../supabase/migrations/20261214120000_prevent_duplicate_whatsapp_imports.sql", import.meta.url), "utf8");
 const dispatchGapSql = readFileSync(new URL("../supabase/migrations/20261215190000_align_bulk_dispatch_gap.sql", import.meta.url), "utf8");
 const vehicleComplianceSql = readFileSync(new URL("../supabase/migrations/20261215090000_bulk_dispatch_require_vehicle_compliance.sql", import.meta.url), "utf8");
+const guestDetailsSql = readFileSync(new URL("../supabase/migrations/20261215200000_bulk_booking_preserve_guest_details.sql", import.meta.url), "utf8");
 assert.match(sql, /pg_advisory_xact_lock\(hashtext\('yesboss_bulk_dispatch'\)\)/, "Imports must be serialized to prevent concurrent duplicate races.");
 assert.match(sql, /b\.booking_date = v_date[\s\S]*b\.pickup_time = v_time/, "Server must compare exact booking date and pickup time.");
 assert.match(sql, /regexp_replace\(btrim\(coalesce\(b\.guest_name,b\.customer_name,''\)\)/, "Guest-name matching must normalize whitespace and case.");
@@ -21,4 +22,9 @@ assert.match(vehicleComplianceSql, /vv\.insurance_expiry is not null and vv\.ins
 assert.match(vehicleComplianceSql, /if v_count <> 2 then/, "Both manual and automatic driver selection paths must receive the document-compliance gate.");
 assert.equal(dispatchGapSql.split("vv.registration_expiry is not null and vv.registration_expiry >= v_date").length - 1, 2, "The later dispatch-gap migration must preserve registration validity checks in both driver-selection paths.");
 assert.equal(dispatchGapSql.split("vv.insurance_expiry is not null and vv.insurance_expiry >= v_date").length - 1, 2, "The later dispatch-gap migration must preserve insurance validity checks in both driver-selection paths.");
+assert.match(guestDetailsSql, /v_passenger_count integer/, "Bulk import must retain passenger count.");
+assert.match(guestDetailsSql, /v_special_instructions text/, "Bulk import must retain special instructions.");
+assert.match(guestDetailsSql, /v_customer_id uuid/, "Bulk import must retain linked customer IDs.");
+assert.match(guestDetailsSql, /passenger_count,special_instructions,customer_id,status/, "Bulk insert must persist all supported guest details.");
+assert.match(guestDetailsSql, /passenger count must be between 1 and 50/, "Server must validate passenger count.");
 console.log("YESBOSS server-side bulk duplicate protection tests passed.");
