@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v84-driver-directory-compliance";
+const CACHE_NAME = "yesboss-shell-v85-active-trip-vehicle-guard";
 const APP_SHELL = [
   "/",
   "/index.html",
