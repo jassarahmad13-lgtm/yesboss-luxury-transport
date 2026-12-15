@@ -146,11 +146,11 @@ function exportFleetPerformance() {
 }
 
 async function yesbossGetLatestVehicleOdometer(vehicleId, excludeServiceRecordId = null) {
-  let serviceQuery=db.from("maintenance_records").select("id,odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).limit(1000);
+  let serviceQuery=db.from("maintenance_records").select("id,odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(1);
   if(excludeServiceRecordId)serviceQuery=serviceQuery.neq("id",excludeServiceRecordId);
   const [fuel,imports,service]=await Promise.all([
-    db.from("fuel_logs").select("odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).limit(1000),
-    db.from("fuel_transactions").select("odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).limit(1000),
+    db.from("fuel_logs").select("odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(1),
+    db.from("fuel_transactions").select("odometer_km").eq("vehicle_id",vehicleId).not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(1),
     serviceQuery
   ]);
   const error=[fuel,imports,service].find(x=>x.error);
