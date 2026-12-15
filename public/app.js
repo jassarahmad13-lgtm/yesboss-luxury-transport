@@ -3579,7 +3579,7 @@ async function loadFleetCompliance() {
   set("fleetServiceCount",overdueService);
   alerts.sort((a,b)=>a.rank-b.rank || String(a.date).localeCompare(String(b.date)));
   rows.innerHTML = alerts.length ? alerts.map(a=>'<tr><td>'+escapeText(a.vehicle||"Vehicle")+'</td><td>'+escapeText(a.plate||"—")+'</td><td>'+escapeText(a.label)+'</td><td>'+escapeText(a.date)+'</td><td><strong>'+escapeText(a.priority)+'</strong></td></tr>').join("") : '<tr><td colspan="5">No upcoming document or service alerts found.</td></tr>';
-  if (message && !serviceResult.error) message.textContent = "Fleet compliance checked. " + alerts.length + " alert(s) require attention.";
+  if (message && !serviceErrors.length) message.textContent = "Fleet compliance checked. " + alerts.length + " alert(s) require attention.";
 }
 
 async function loadVehicles() {
