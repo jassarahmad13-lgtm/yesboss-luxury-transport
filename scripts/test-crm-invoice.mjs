@@ -73,6 +73,10 @@ assert.match(customer,/db\.rpc\("yesboss_get_my_customer_bookings"\)/,"Customer 
 assert.match(customer,/linked_booking_id/,"Customer request history must link to its created booking.");
 assert.match(customerTracking,/r\.customer_user_id = auth\.uid\(\)/,"Customer tracking must be scoped to the signed-in customer's own requests.");
 assert.match(customerTracking,/booking_reference/,"Customer tracking must return the booking reference.");
+const customerFunctionHardening = readFileSync(new URL("../supabase/migrations/20261216140000_harden_customer_rpc_search_path.sql", import.meta.url), "utf8");
+assert.match(customerFunctionHardening,/yesboss_convert_customer_request_to_booking\(uuid\) set search_path to ''/i,"Security-definer conversion RPC must use an empty search path.");
+assert.match(customerFunctionHardening,/yesboss_review_customer_booking_request\(uuid,text\) set search_path to ''/i,"Security-definer review RPC must use an empty search path.");
+
 assert.doesNotMatch(customerTracking,/guest_phone|special_instructions|assigned_driver|assigned_by/,"Customer tracking must not expose private guest or internal dispatch fields.");
 
 assert.match(customer,/Passenger count must be a whole number from 1 to 20/,"Customer ride requests must validate passenger bounds.");
