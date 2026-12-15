@@ -25,5 +25,19 @@ assert.match(update, /\.is\("assigned_driver", null\)/, "Unassigned booking edit
 assert.match(update, /\.select\("id"\)\s*\.maybeSingle\(\)/, "Booking edits must verify that a row was actually updated.");
 assert.match(update, /if \(!updated\)/, "Booking edits must not show success when the booking changed concurrently.");
 assert.match(update, /changed elsewhere or is no longer editable/);
+assert.match(app,/function yesbossVehicleComplianceForBookingDate\(vehicle, bookingDate\)/,"Manual booking assignment must validate vehicle documents on the pickup date.");
+assert.match(app,/yesbossGetCompliantVehicleForDriver\(driverId, requiredVehicleType, bookingDate\)/,"New bookings must assign only a compliant vehicle for the selected class and date.");
+assert.match(app,/assigned_vehicle_id: assignedVehicleId/,"Booking edits must keep assigned vehicle and driver in sync.");
+assert.match(app,/if \(oldVehicleId\) updateQuery = updateQuery\.eq\("assigned_vehicle_id", oldVehicleId\)/,"Booking edits must guard against concurrent vehicle reassignment.");
+assert.match(app,/passenger_count: passengerCount/,"Create and edit booking flows must persist passenger count.");
+assert.match(app,/point_to_point/,"Booking edit must preserve point-to-point trip type.");
+const complianceStart=app.indexOf("function yesbossVehicleComplianceForBookingDate(");
+const complianceEnd=app.indexOf("\n\nasync function yesbossGetCompliantVehicleForDriver",complianceStart);
+assert.ok(complianceStart>=0&&complianceEnd>complianceStart,"Vehicle compliance helper must be testable.");
+const compliance=new Function(app.slice(app.indexOf("function yesbossValidCalendarDate("),complianceEnd)+"; return yesbossVehicleComplianceForBookingDate;")();
+assert.deepEqual(compliance({registration_expiry:"2026-12-20",insurance_expiry:"2026-12-30"},"2026-12-20"),[]);
+assert.match(compliance({registration_expiry:"2026-12-19",insurance_expiry:"2026-12-30"},"2026-12-20").join(" "),/Registration expires before/);
+assert.match(compliance({registration_expiry:null,insurance_expiry:"2026-12-30"},"2026-12-20").join(" "),/Registration expiry is missing or invalid/);
+
 
 console.log("YESBOSS booking lifecycle concurrency and persisted-update checks passed.");
