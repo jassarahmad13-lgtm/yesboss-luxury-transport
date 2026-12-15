@@ -3170,6 +3170,12 @@ async function uploadBookingPhoto(bookingId) {
     return;
   }
 
+  const role = String(currentProfile?.role || "").toLowerCase();
+  if (!["driver", "admin", "manager", "staff"].includes(role)) {
+    if (message) message.textContent = "Only assigned drivers and authorized office staff can upload trip photos.";
+    return;
+  }
+
   const { data: booking, error: bookingError } = await db
     .from("bookings")
     .select("id, trip_type, assigned_driver")
@@ -3181,7 +3187,6 @@ async function uploadBookingPhoto(bookingId) {
     return;
   }
 
-  const role = String(currentProfile?.role || "").toLowerCase();
   if (role === "driver" && booking.assigned_driver !== currentUser.id) {
     if (message) message.textContent = "This booking is not assigned to your account.";
     return;
@@ -3217,8 +3222,12 @@ async function uploadBookingPhoto(bookingId) {
     });
 
   if (recordError) {
-    if (message) message.textContent =
-      "Photo uploaded, but its booking record could not be saved: " + recordError.message;
+    const { error: cleanupError } = await db.storage
+      .from("booking-photos")
+      .remove([filePath]);
+    if (message) message.textContent = cleanupError
+      ? "Photo record could not be saved: " + recordError.message + ". Temporary file cleanup also failed: " + cleanupError.message
+      : "Photo record could not be saved: " + recordError.message + ". The temporary upload was removed.";
     return;
   }
 
