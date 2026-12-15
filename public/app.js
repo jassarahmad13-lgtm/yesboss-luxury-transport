@@ -4196,8 +4196,12 @@ async function exportDailySchedule() {
 let yesbossReportBookings = [];
 
 function buildYesbossBusinessAnalytics(bookings, start, end) {
-  const isoDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) &&
-    new Date(String(value) + "T00:00:00Z").toISOString().slice(0,10) === String(value);
+  const isoDate = value => {
+    const raw = String(value || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+    const parsed = new Date(raw + "T00:00:00Z");
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === raw;
+  };
   if (!isoDate(start) || !isoDate(end) || start > end) {
     throw new Error("A valid ISO date range is required.");
   }
@@ -4242,7 +4246,6 @@ function buildYesbossBusinessAnalytics(bookings, start, end) {
   };
 }
 
-let yesbossReportBookings = [];
 let yesbossReportAnalytics = [];
 
 async function loadBusinessReports() {
@@ -4312,10 +4315,7 @@ async function loadBusinessReports() {
   document.getElementById("reportCompletionRate").textContent = analytics.completionRate.toFixed(1) + "%";
   document.getElementById("reportAssignmentRate").textContent = analytics.assignmentRate.toFixed(1) + "%";
   document.getElementById("reportDailyAverage").textContent = analytics.averagePerDay.toFixed(1);
-  const start = document.getElementById("reportStartDate")?.value;
-  const end = document.getElementById("reportEndDate")?.value;
-  const unusedRangeGuard = start && end && start <= end;
-  if (!unusedRangeGuard) throw new Error("Report date range changed while loading.");
+
   const statusCounts = {};
   list.forEach(b => { const key = String(b.status || "unknown").toLowerCase(); statusCounts[key] = (statusCounts[key] || 0) + 1; });
   const completed = analytics.completed;
