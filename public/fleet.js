@@ -6,6 +6,14 @@ function yesbossFleetNumber(value) {
   return Number.isFinite(number) ? number : 0;
 }
 
+function yesbossFleetDateKey(value) {
+  const raw=String(value||"");
+  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return raw;
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return raw.slice(0,10);
+  return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+}
+
 function yesbossBuildFleetPerformance(vehicles, data) {
   const rows = (vehicles || []).map(vehicle => ({
     vehicle_id: vehicle.id, vehicle: vehicle.make_model || "Vehicle",
@@ -29,7 +37,7 @@ function yesbossBuildFleetPerformance(vehicles, data) {
   for (const x of data.fuelImports || []) {
     const row = rowFor(x.vehicle_id, x.plate_number);
     if (!row) continue;
-    fuelEntries.push({row,date:String(x.transaction_at || "").slice(0,10),amount:yesbossFleetNumber(x.total_amount),litres:yesbossFleetNumber(x.litres),odometer:x.odometer_km});
+    fuelEntries.push({row,date:yesbossFleetDateKey(x.transaction_at),amount:yesbossFleetNumber(x.total_amount),litres:yesbossFleetNumber(x.litres),odometer:x.odometer_km});
   }
   const seenFuel = new Set();
   for (const entry of fuelEntries) {
