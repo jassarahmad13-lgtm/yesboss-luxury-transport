@@ -33,10 +33,11 @@ async function yesbossFetchFinanceReportPages(buildPage, maxRows = 20000, pageSi
 }
 function yesbossReportNumber(value) {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-  const raw = String(value ?? "").trim().replace(/[\s,\u00a0]/g, "").replace(/^(AED|د\.إ)/i, "");
+  let raw = String(value ?? "").trim();
   if (!raw) return 0;
   const negative = raw.startsWith("(") && raw.endsWith(")");
-  const parsed = Number(negative ? raw.slice(1,-1) : raw);
+  raw = raw.replace(/[()]/g, "").replace(/(?:AED|د\.إ)/gi, "").replace(/[\s,\u00a0]/g, "");
+  const parsed = Number(raw);
   return Number.isFinite(parsed) ? (negative ? -Math.abs(parsed) : parsed) : 0;
 }
 
