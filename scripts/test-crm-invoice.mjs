@@ -19,6 +19,18 @@ for (const marker of [
   assert.ok(app.includes(marker), `Missing CRM contract: ${marker}`);
 }
 
+
+const businessBoundsStart=app.indexOf("function yesbossBusinessPayrollBounds(");
+const businessBoundsEnd=app.indexOf("\n\nasync function showDashboard",businessBoundsStart);
+assert.ok(businessBoundsStart>=0&&businessBoundsEnd>businessBoundsStart,"Business report payroll date helper must exist.");
+const businessBounds=new Function(app.slice(businessBoundsStart,businessBoundsEnd)+"; return yesbossBusinessPayrollBounds;")();
+assert.deepEqual(businessBounds("2028-02-15","2028-02-20"),{start:"2028-02-01",end:"2028-02-29"});
+assert.deepEqual(businessBounds("2026-12-15","2027-02-05"),{start:"2026-12-01",end:"2027-02-28"});
+assert.equal(businessBounds("2028-13-01","2028-13-02"),null);
+assert.match(app,/function yesbossOfficeDubaiDate\(\)/,"Office dashboards must use Dubai local dates.");
+assert.match(app,/const today = yesbossOfficeDubaiDate\(\)/,"Today's booking counts must use Dubai time.");
+assert.match(app,/\.gte\("pay_period", payrollBounds\.start\)\.lte\("pay_period", payrollBounds\.end\)/,"Driver payroll reports must include the full pay months touched by the selected range.");
+
 // Invoice and VAT workflows must remain role-gated and auditable.
 for (const marker of [
   "function isYesbossInvoiceManager()",
