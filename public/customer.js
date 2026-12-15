@@ -167,10 +167,14 @@ async function loadCustomerBookingRequests() {
     (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
     '</td></tr>').join("");
   target.querySelectorAll("[data-customer-request-status]").forEach(select => select.addEventListener("change", async () => {
-    const { error: updateError } = await db.from("customer_booking_requests")
+    const { data: updatedRequest, error: updateError } = await db.from("customer_booking_requests")
       .update({ status: select.value, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
-      .eq("id", select.dataset.customerRequestStatus);
-    if (updateError) { alert("Could not update request: " + updateError.message); await loadCustomerBookingRequests(); }
+      .eq("id", select.dataset.customerRequestStatus)
+      .select("id").maybeSingle();
+    if (updateError || !updatedRequest) {
+      alert("Could not confirm request update: " + (updateError?.message || "Request not found or permission denied."));
+      await loadCustomerBookingRequests();
+    }
   }));
   target.querySelectorAll("[data-customer-convert]").forEach(button => button.addEventListener("click", async () => {
     if (!isYesbossOffice() || !currentUser) return;
