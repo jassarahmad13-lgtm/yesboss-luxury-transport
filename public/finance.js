@@ -98,27 +98,35 @@ async function loadFleetCostLogs(){
  if(!isYesbossOffice())return;
  const [fuel,service]=await Promise.all([
   db.from("fuel_logs").select("fuel_date,amount,quantity_liters,odometer_km,station,vehicles(make_model,plate_number)").order("fuel_date",{ascending:false}).limit(100),
-  db.from("maintenance_records").select("service_date,service_type,amount,odometer_km,workshop,next_service_date,vehicles(make_model,plate_number)").order("service_date",{ascending:false}).limit(100)
+  db.from("maintenance_records").select("id,vehicle_id,service_date,service_type,amount,odometer_km,workshop,next_service_date,next_service_odometer_km,notes,vehicles(make_model,plate_number)").order("service_date",{ascending:false}).limit(100)
  ]);
  const fuelRows=document.getElementById("fuelRows"),serviceRows=document.getElementById("maintenanceRows");
  if(fuelRows)fuelRows.innerHTML=fuel.error?'<tr><td colspan="5">'+escapeText(fuel.error.message)+'</td></tr>':(fuel.data||[]).map(x=>'<tr><td>'+escapeText(x.fuel_date)+'</td><td>'+escapeText(x.vehicles?.make_model||"Vehicle")+'</td><td>'+Number(x.quantity_liters||0).toFixed(2)+'</td><td>'+Number(x.amount).toFixed(2)+'</td><td>'+escapeText(x.station||"—")+'</td></tr>').join("")||'<tr><td colspan="5">No fuel logs.</td></tr>';
- if(serviceRows)serviceRows.innerHTML=service.error?'<tr><td colspan="6">'+escapeText(service.error.message)+'</td></tr>':(service.data||[]).map(x=>'<tr><td>'+escapeText(x.service_date)+'</td><td>'+escapeText(x.vehicles?.make_model||"Vehicle")+'</td><td>'+escapeText(x.service_type)+'</td><td>'+Number(x.amount).toFixed(2)+'</td><td>'+escapeText(x.workshop||"—")+'</td><td>'+escapeText(x.next_service_date||"—")+'</td></tr>').join("")||'<tr><td colspan="6">No maintenance records.</td></tr>';
+ if(serviceRows)serviceRows.innerHTML=service.error?'<tr><td colspan="7">'+escapeText(service.error.message)+'</td></tr>':(service.data||[]).map(x=>'<tr><td>'+escapeText(x.service_date)+'</td><td>'+escapeText(x.vehicles?.make_model||"Vehicle")+'</td><td>'+escapeText(x.service_type)+'</td><td>'+Number(x.amount).toFixed(2)+'</td><td>'+escapeText(x.workshop||"—")+'</td><td>'+escapeText(x.next_service_date||"—")+(x.next_service_odometer_km?' · '+Number(x.next_service_odometer_km).toLocaleString()+' km':'')+'</td><td><button type="button" class="secondary" onclick="editMaintenanceRecord(\''+escapeText(x.id)+'\')">EDIT</button><button type="button" class="secondary" onclick="deleteMaintenanceRecord(\''+escapeText(x.id)+'\')">DELETE</button></td></tr>').join("")||'<tr><td colspan="7">No maintenance records.</td></tr>';
 }
 
 async function saveFuelLog(event){
  event.preventDefault();if(!isYesbossOffice()||!currentUser)return;
- const payload={fuel_date:document.getElementById("fuelDate").value,vehicle_id:document.getElementById("fuelVehicle").value,driver_id:document.getElementById("fuelDriver").value||null,quantity_liters:Number(document.getElementById("fuelLiters").value)||null,amount:Number(document.getElementById("fuelAmount").value),odometer_km:Number(document.getElementById("fuelOdometer").value)||null,station:document.getElementById("fuelStation").value.trim()||null,payment_method:document.getElementById("fuelPayment").value,created_by:currentUser.id};
- const msg=document.getElementById("fuelMessage");if(!payload.vehicle_id||!(payload.amount>0)){msg.textContent="Select a vehicle and enter a valid amount.";return;}
+ const odoValue=document.getElementById("fuelOdometer").value;
+ const payload={fuel_date:document.getElementById("fuelDate").value,vehicle_id:document.getElementById("fuelVehicle").value,driver_id:document.getElementById("fuelDriver").value||null,quantity_liters:Number(document.getElementById("fuelLiters").value)||null,amount:Number(document.getElementById("fuelAmount").value),odometer_km:odoValue===""?null:Number(odoValue),station:document.getElementById("fuelStation").value.trim()||null,payment_method:document.getElementById("fuelPayment").value,created_by:currentUser.id};
+ const msg=document.getElementById("fuelMessage");if(!payload.vehicle_id||!(payload.amount>0)||payload.odometer_km!==null&&(!Number.isFinite(payload.odometer_km)||payload.odometer_km<0)){msg.textContent="Select a vehicle, enter a valid amount and check the odometer.";return;}
+ if(payload.odometer_km!==null){try{const latest=await yesbossGetLatestVehicleOdometer(payload.vehicle_id);if(latest!==null&&payload.odometer_km<latest){msg.textContent="Odometer is lower than the latest recorded reading ("+latest.toLocaleString()+" km). Check the entry before saving.";return;}}catch(error){msg.textContent="Odometer safety check failed: "+error.message;return;}}
  const {error}=await db.from("fuel_logs").insert(payload);if(error){msg.textContent=error.message;return;}
- document.getElementById("fuelForm").reset();document.getElementById("fuelDate").value=new Date().toLocaleDateString("en-CA");msg.textContent="Fuel log saved.";await Promise.all([loadFleetCostLogs(),loadFinanceLedger()]);
+ document.getElementById("fuelForm").reset();document.getElementById("fuelDate").value=typeof yesbossDubaiDateForFleet==="function"?yesbossDubaiDateForFleet():new Date().toLocaleDateString("en-CA");msg.textContent="Fuel log saved.";await Promise.all([loadFleetCostLogs(),loadFinanceLedger(),loadFleetCompliance(),loadFleetPerformance()]);
 }
 
 async function saveMaintenanceRecord(event){
  event.preventDefault();if(!isYesbossOffice()||!currentUser)return;
- const payload={service_date:document.getElementById("serviceDate").value,vehicle_id:document.getElementById("serviceVehicle").value,service_type:document.getElementById("serviceType").value.trim(),amount:Number(document.getElementById("serviceAmount").value)||0,odometer_km:Number(document.getElementById("serviceOdometer").value)||null,workshop:document.getElementById("serviceWorkshop").value.trim()||null,next_service_date:document.getElementById("serviceNextDate").value||null,notes:document.getElementById("serviceNotes").value.trim()||null,created_by:currentUser.id};
- const msg=document.getElementById("serviceMessage");if(!payload.vehicle_id||!payload.service_type){msg.textContent="Select a vehicle and enter service type.";return;}
- const {error}=await db.from("maintenance_records").insert(payload);if(error){msg.textContent=error.message;return;}
- document.getElementById("serviceForm").reset();document.getElementById("serviceDate").value=new Date().toLocaleDateString("en-CA");msg.textContent="Maintenance record saved.";await Promise.all([loadFleetCostLogs(),loadFinanceLedger()]);
+ const recordId=document.getElementById("serviceRecordId").value;
+ const odoValue=document.getElementById("serviceOdometer").value;
+ const nextOdoValue=document.getElementById("serviceNextOdometer").value;
+ const payload={service_date:document.getElementById("serviceDate").value,vehicle_id:document.getElementById("serviceVehicle").value,service_type:document.getElementById("serviceType").value.trim(),amount:Number(document.getElementById("serviceAmount").value)||0,odometer_km:odoValue===""?null:Number(odoValue),workshop:document.getElementById("serviceWorkshop").value.trim()||null,next_service_date:document.getElementById("serviceNextDate").value||null,next_service_odometer_km:nextOdoValue===""?null:Number(nextOdoValue),notes:document.getElementById("serviceNotes").value.trim()||null,created_by:currentUser.id};
+ const msg=document.getElementById("serviceMessage");if(!payload.vehicle_id||!payload.service_type||payload.amount<0||payload.odometer_km!==null&&(!Number.isFinite(payload.odometer_km)||payload.odometer_km<0)||payload.next_service_odometer_km!==null&&(!Number.isFinite(payload.next_service_odometer_km)||payload.next_service_odometer_km<0)){msg.textContent="Select a vehicle and check service type, amount and odometer values.";return;}
+ if(payload.odometer_km!==null){try{const latest=await yesbossGetLatestVehicleOdometer(payload.vehicle_id,recordId||null);if(latest!==null&&payload.odometer_km<latest){msg.textContent="Service odometer is lower than the latest recorded reading ("+latest.toLocaleString()+" km). Check the entry.";return;}}catch(error){msg.textContent="Odometer safety check failed: "+error.message;return;}}
+ if(payload.next_service_odometer_km!==null&&payload.odometer_km!==null&&payload.next_service_odometer_km<=payload.odometer_km){msg.textContent="Next service odometer must be greater than the current service odometer.";return;}
+ const result=recordId?await db.from("maintenance_records").update(payload).eq("id",recordId):await db.from("maintenance_records").insert(payload);
+ if(result.error){msg.textContent=result.error.message;return;}
+ resetMaintenanceForm();msg.textContent=recordId?"Maintenance record updated.":"Maintenance record saved.";await Promise.all([loadFleetCostLogs(),loadFinanceLedger(),loadFleetCompliance(),loadFleetPerformance()]);
 }
 
 
