@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v68-driver-hr-verification";
+const CACHE_NAME = "yesboss-shell-v69-final-fleet-hr-cache";
 const APP_SHELL = [
   "/",
   "/index.html",
