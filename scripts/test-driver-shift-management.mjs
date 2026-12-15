@@ -53,10 +53,10 @@ const shiftStatusEnd = app.indexOf("async function saveDriverShift(", shiftStatu
 const shiftStatus = app.slice(shiftStatusStart, shiftStatusEnd);
 assert.match(shiftStatus, /\.eq\("status",current\.status\)\.select\("id"\)\.maybeSingle\(\)/, "Shift transitions must use an optimistic status check and verify the updated row.");
 assert.match(shiftStatus, /Shift changed elsewhere/, "Concurrent shift changes must not be reported as successful.");
-const attendanceStart = app.indexOf("async function saveDriverAttendance()");
-const attendanceEnd = app.indexOf("async function loadLeaveRequests()", attendanceStart);
-const attendanceSave = app.slice(attendanceStart, attendanceEnd);
-assert.match(attendanceSave, /\.select\("driver_id"\)\.single\(\)/, "Attendance save must verify the persisted row.");
+const attendanceSaveStart = app.indexOf("async function saveDriverAttendance()");
+const attendanceSaveEnd = app.indexOf("async function loadLeaveRequests()", attendanceSaveStart);
+const attendanceSaveBlock = app.slice(attendanceSaveStart, attendanceSaveEnd);
+assert.match(attendanceSaveBlock, /\.select\("driver_id"\)\.single\(\)/, "Attendance save must verify the persisted row.");
 const leaveStart = app.indexOf("async function reviewDriverLeave(");
 const leaveEnd = app.indexOf("async function submitDriverLeave(", leaveStart);
 const leaveReview = app.slice(leaveStart, leaveEnd);
