@@ -174,7 +174,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
+          # Avoid runner-side adb settings calls that intermittently break the emulator service.
           emulator-boot-timeout: 600
           script: |
             set -euo pipefail
