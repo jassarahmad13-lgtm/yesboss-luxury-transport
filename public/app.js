@@ -682,7 +682,7 @@ function showRoleWelcome(profile) {
       layer.remove();
       resolve();
     };
-    const timer = window.setTimeout(finish, 12000);
+    const timer = window.setTimeout(finish, 5000);
     layer.querySelector("#ybSkipIntro").addEventListener("click", finish);
   });
 }
