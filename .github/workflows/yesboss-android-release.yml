@@ -178,7 +178,8 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 600
           script: |
-            set -euo pipefail
+            # The emulator action executes this script with /usr/bin/sh, not Bash.
+            set -eu
             APK="release-output/YESBOSS-Android-Release.apk"
             adb logcat -c
             adb install -r "$APK"
