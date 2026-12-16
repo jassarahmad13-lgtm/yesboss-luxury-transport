@@ -6,7 +6,7 @@ const workflow = readFileSync(".github/workflows/yesboss-android-release.yml", "
 assert.equal(config.appId, "com.yesboss.luxurytransport");
 assert.equal(config.appName, "YESBOSS");
 assert.equal(config.webDir, "public");
-assert.match(pkg.version, /^\\d+\\.\\d+\\.\\d+$/);
+assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
 assert.ok(workflow.includes("ANDROID_KEYSTORE_BASE64"));
 assert.ok(workflow.includes("ANDROID_KEYSTORE_PASSWORD"));
 assert.ok(workflow.includes("secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD"));
