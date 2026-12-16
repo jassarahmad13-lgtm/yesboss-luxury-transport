@@ -6,7 +6,7 @@ const workflow = readFileSync(".github/workflows/yesboss-android-release.yml", "
 assert.equal(config.appId, "com.yesboss.luxurytransport");
 assert.equal(config.appName, "YESBOSS");
 assert.equal(config.webDir, "public");
-assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+assert.match(pkg.version, /^\\d+\\.\\d+\\.\\d+$/);
 assert.ok(workflow.includes("ANDROID_KEYSTORE_BASE64"));
 assert.ok(workflow.includes("ANDROID_KEYSTORE_PASSWORD"));
 assert.ok(workflow.includes("secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD"));
@@ -20,7 +20,7 @@ assert.ok(workflow.includes("reactivecircus/android-emulator-runner@v2"));
 assert.ok(workflow.includes("api-level: 30"));
 assert.ok(workflow.includes("target: google_apis"));
 assert.ok(workflow.includes("runs-on: ubuntu-22.04"));
-assert.ok(workflow.includes('adb install -r "$APK"'));
+assert.ok(workflow.includes("adb install -r release-output/YESBOSS-Android-Release.apk"));
 assert.ok(workflow.includes("pidof com.yesboss.luxurytransport"));
 assert.ok(workflow.includes("Android logcat follows"));
 assert.ok(workflow.includes("com.yesboss.luxurytransport"));
