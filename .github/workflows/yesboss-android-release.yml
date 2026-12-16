@@ -180,9 +180,8 @@ jobs:
           script: |
             # The emulator action executes this script with /usr/bin/sh, not Bash.
             set -eu
-            APK="release-output/YESBOSS-Android-Release.apk"
             adb logcat -c
-            adb install -r "$APK"
+            adb install -r release-output/YESBOSS-Android-Release.apk
             adb shell am force-stop com.yesboss.luxurytransport
             adb shell am start -W -n com.yesboss.luxurytransport/.MainActivity
             sleep 20
