@@ -11,6 +11,7 @@ on:
       - "package.json"
       - "scripts/**"
       - ".github/workflows/yesboss-ios-validation.yml"
+      - ".github/workflows/yesboss-android-release.yml"
 
 concurrency:
   group: yesboss-ios-simulator-${{ github.ref }}
