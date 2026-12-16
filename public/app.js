@@ -566,7 +566,8 @@ function appStyles() {
 
 
     /* YESBOSS cinematic moving-car intro: CSS motion, no external video dependency. */
-    .yb-real-car-media img{display:none!important}
+    .yb-motion-scene{display:none!important}
+    .yb-real-car-media.yb-car-fallback .yb-motion-scene{display:block!important}
     .yb-motion-scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#071b2c 0%,#174866 48%,#091724 100%)}
     .yb-motion-sky{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,#7dd3fc42,transparent 48%),linear-gradient(180deg,#061522 0%,#174866 56%,#071522 100%);animation:ybSkyGlow 5s ease-in-out infinite alternate}
     .yb-motion-city{position:absolute;left:-5%;right:-5%;bottom:39%;height:35%;display:flex;align-items:flex-end;gap:2%;animation:ybCityDrift 13s linear infinite}
@@ -634,7 +635,7 @@ function showBrandExperience() {
   layer.innerHTML = `
     <div class="yb-experience-scene">
       <button type="button" class="yb-experience-close" aria-label="Close welcome screen" onclick="document.getElementById('yesbossBrandExperience')?.remove()">×</button>
-      <div class="yb-real-car-media"><div class="yb-motion-scene" aria-label="Animated luxury car driving through a city"><div class="yb-motion-sky"></div><div class="yb-motion-city"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="yb-motion-road"><b></b><b></b><b></b></div><div class="yb-motion-car"><span></span><i></i><i></i><em></em></div><div class="yb-motion-light"></div></div></div>
+      <div class="yb-real-car-media"><img src="https://images.pexels.com/photos/10358886/pexels-photo-10358886.jpeg?auto=compress&dpr=1&h=1200&w=2000" alt="Black luxury sedan with the Dubai skyline" loading="eager" fetchpriority="high" onerror="this.style.display='none';this.parentElement.classList.add('yb-car-fallback')"><div class="yb-motion-scene" aria-label="Animated luxury car driving through a city"><div class="yb-motion-sky"></div><div class="yb-motion-city"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="yb-motion-road"><b></b><b></b><b></b></div><div class="yb-motion-car"><span></span><i></i><i></i><em></em></div><div class="yb-motion-light"></div></div></div>
       <div class="yb-experience-glow"></div>
       <div class="yb-experience-copy">
         <div class="yb-experience-mark">YESBOSS</div>
@@ -663,7 +664,7 @@ function showRoleWelcome(profile) {
     layer.className = "yb-brand-experience yb-postlogin";
     layer.innerHTML = `
       <div class="yb-experience-scene yb-cinematic-scene">
-        <div class="yb-real-car-media yb-postlogin-media"><div class="yb-motion-scene yb-motion-scene-post" aria-label="YESBOSS animated luxury chauffeur welcome"><div class="yb-motion-sky"></div><div class="yb-motion-city"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="yb-motion-road"><b></b><b></b><b></b></div><div class="yb-motion-car"><span></span><i></i><i></i><em></em></div><div class="yb-motion-light"></div></div></div>
+        <div class="yb-real-car-media yb-postlogin-media"><img src="https://images.pexels.com/photos/10358886/pexels-photo-10358886.jpeg?auto=compress&dpr=1&h=1200&w=2000" alt="Black luxury sedan with the Dubai skyline" loading="eager" fetchpriority="high" onerror="this.style.display='none';this.parentElement.classList.add('yb-car-fallback')"><div class="yb-motion-scene yb-motion-scene-post" aria-label="YESBOSS animated luxury chauffeur welcome"><div class="yb-motion-sky"></div><div class="yb-motion-city"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="yb-motion-road"><b></b><b></b><b></b></div><div class="yb-motion-car"><span></span><i></i><i></i><em></em></div><div class="yb-motion-light"></div></div></div>
         <div class="yb-experience-glow"></div>
         <div class="yb-cinematic-copy">
           <div class="yb-experience-mark">YESBOSS</div><p class="eyebrow">LUXURY TRANSPORT LLC</p>
