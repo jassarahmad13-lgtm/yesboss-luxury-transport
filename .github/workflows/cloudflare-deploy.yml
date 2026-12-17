@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - feature/bulk-booking-dispatch
+      - fix/post-login-dashboard-resilience
     paths:
       - "public/**"
+      - "scripts/**"
       - "app.js"
       - "index.html"
       - "style.css"
