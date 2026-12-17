@@ -12,8 +12,8 @@ permissions:
   contents: write
 jobs:
   android-release:
-    # macOS provides hardware-accelerated Android virtualization, avoiding the slow TCG fallback on standard Linux runners.
-    runs-on: macos-15
+    # Use GitHub's supported Ubuntu Android-emulator runner with KVM enabled.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       HAS_FIREBASE_CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
@@ -179,11 +179,13 @@ jobs:
           path: release-output/YESBOSS-Android-Release.apk
           if-no-files-found: error
           retention-days: 90
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Launch signed APK on Android emulator (startup smoke test)
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # GitHub standard runners may not expose KVM; explicitly allow the emulator's TCG fallback.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 30
           target: google_apis
@@ -194,7 +196,9 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 600
           script: sh scripts/android-emulator-smoke-test.sh
+      # Feature-branch builds remain downloadable as CI artifacts. Publish a public release only from main.
       - name: Publish YESBOSS Android release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app-version.outputs.version }}
