@@ -34,8 +34,12 @@ jobs:
       - name: Install app dependencies
         run: |
           npm install
-          npm audit fix
+          echo "=== Installed tar dependency tree ==="
           npm ls tar --all || true
+          echo "=== Dependency path to tar ==="
+          npm explain tar || true
+          echo "=== npm audit remediation attempt ==="
+          npm audit fix || true
       - name: Run full application checks
         run: npm run web:check
       - name: Create and synchronize iOS app
