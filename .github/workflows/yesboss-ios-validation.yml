@@ -32,7 +32,9 @@ jobs:
         with:
           node-version: 22
       - name: Install app dependencies
-        run: npm install
+        run: |
+          npm install
+          npm audit fix
       - name: Run full application checks
         run: npm run web:check
       - name: Create and synchronize iOS app
