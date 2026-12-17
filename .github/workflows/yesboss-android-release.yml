@@ -44,9 +44,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install dependencies
-        run: npm install
+        run: |
+          npm install
+          npm audit fix
       - name: Block critical dependency vulnerabilities
-        run: npm audit --audit-level=critical
+        run: npm audit --audit-level=high
       - name: Enforce production dependency audit
         run: npm audit --omit=dev --audit-level=high
       - name: Validate application JavaScript
