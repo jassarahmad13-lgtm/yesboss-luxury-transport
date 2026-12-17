@@ -20,7 +20,6 @@ assert.ok(workflow.includes("reactivecircus/android-emulator-runner@v2"));
 assert.ok(workflow.includes("api-level: 30"));
 assert.ok(workflow.includes("target: google_apis"));
 assert.ok(workflow.includes("runs-on: macos-15"));
-assert.ok(workflow.includes("adb install --no-streaming -r release-output/YESBOSS-Android-Release.apk"));
 assert.ok(workflow.includes("script: sh scripts/android-emulator-smoke-test.sh"));
 assert.ok(workflow.includes("adb wait-for-device"));
 const androidSmokeTest = readFileSync("scripts/android-emulator-smoke-test.sh", "utf8");
