@@ -163,6 +163,13 @@ jobs:
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
           "$AAPT" dump badging "$APK" | grep -F "package: name='com.yesboss.luxurytransport'"
           sha256sum "$APK"
+      - name: Preserve signed APK candidate before device smoke test
+        uses: actions/upload-artifact@v4
+        with:
+          name: YESBOSS-Android-Release-Candidate
+          path: release-output/YESBOSS-Android-Release.apk
+          if-no-files-found: error
+          retention-days: 90
       - name: Launch signed APK on Android emulator (startup smoke test)
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -222,10 +229,3 @@ jobs:
           generate_release_notes: true
           overwrite_files: true
           files: release-output/YESBOSS-Android-Release.apk
-      - name: Upload signed Android Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: YESBOSS-Android-Release
-          path: release-output/YESBOSS-Android-Release.apk
-          if-no-files-found: error
-          retention-days: 90
