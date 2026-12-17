@@ -50,8 +50,8 @@ fi
 # Headless uiautomator does not reliably expose HTML text rendered inside WebView.
 adb shell uiautomator dump /sdcard/yesboss-window.xml >/dev/null
 adb pull /sdcard/yesboss-window.xml release-output/yesboss-window.xml >/dev/null
-if ! grep -F 'com.yesboss.luxurytransport:id/webview' release-output/yesboss-window.xml | grep -F 'android.webkit.WebView'; then
-  echo "::error::YESBOSS WebView container was not found in the active app window."
+if ! grep -F 'class="android.webkit.WebView"' release-output/yesboss-window.xml | grep -F 'package="com.yesboss.luxurytransport"'; then
+  echo "::error::YESBOSS WebView container for the expected package was not found in the active app window."
   cat release-output/yesboss-window.xml || true
   adb logcat -d -v time | tail -n 800 || true
   exit 1
