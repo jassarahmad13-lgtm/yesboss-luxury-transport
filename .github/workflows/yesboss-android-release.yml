@@ -196,6 +196,17 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 600
           script: sh scripts/android-emulator-smoke-test.sh
+      - name: Preserve Android startup diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: YESBOSS-Android-Startup-Diagnostics
+          path: |
+            release-output/yesboss-startup.png
+            release-output/yesboss-window.xml
+            release-output/yesboss-startup-log.txt
+          if-no-files-found: warn
+          retention-days: 14
       # Feature-branch builds remain downloadable as CI artifacts. Publish a public release only from main.
       - name: Publish YESBOSS Android release
         if: github.ref == 'refs/heads/main'
