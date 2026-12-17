@@ -62,6 +62,6 @@ assert.match(app, /id="reportDailyAverage"/);
 assert.match(app, /todayCompletedBookings/);
 assert.match(app, /todayUnassignedBookings/);
 assert.match(index, /app\.js\?v=20261217-startup-recovery-v1/);
-assert.match(sw, /yesboss-shell-v103-stage9-finance-accounts/);
+assert.match(sw, /yesboss-shell-v104-startup-recovery/);
 assert.match(pkg.scripts["web:check"], /test-business-analytics\.mjs/);
 console.log("YESBOSS Stage 8 business analytics, trend, KPI, paging and export tests passed.");
