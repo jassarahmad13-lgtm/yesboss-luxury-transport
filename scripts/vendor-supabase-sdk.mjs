@@ -1,4 +1,4 @@
-import { copyFile, mkdir, access } from "node:fs/promises";
+import { copyFile, mkdir, access, appendFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { dirname, resolve } from "node:path";
 
@@ -16,4 +16,7 @@ if (!source) {
 const destination = resolve("public/vendor/supabase.js");
 await mkdir(dirname(destination), { recursive: true });
 await copyFile(source, destination);
-console.log("Bundled Supabase browser SDK locally at public/vendor/supabase.js");
+// Some embedded WebViews do not expose the UMD top-level var consistently.
+// Publish the expected namespace explicitly before app.js runs.
+await appendFile(destination, "\n; if (typeof window !== \"undefined\" && typeof supabase !== \"undefined\") { window.supabase = window.supabase || supabase; }\n");
+console.log("Bundled Supabase browser SDK locally and exposed window.supabase.");
