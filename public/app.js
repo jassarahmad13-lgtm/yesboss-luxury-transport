@@ -512,9 +512,9 @@ function appStyles() {
     body{background:radial-gradient(ellipse at 50% -12%,#344b5b 0%,#1b2b38 43%,#101820 100%)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
     .header{position:relative;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;padding:16px clamp(14px,4vw,42px)!important;background:linear-gradient(110deg,#101820 0%,#243441 58%,#17232e 100%)!important;border-bottom:1px solid #38bdf866!important;box-shadow:0 10px 32px #0005!important}
     .brand-lockup{display:flex;align-items:center;gap:13px;text-align:left}
-    .brand-mark{width:52px;height:52px;border:1.5px solid #38bdf8!important;border-radius:16px 6px 16px 6px;background:linear-gradient(145deg,#2a4252,#101820)!important;box-shadow:0 0 24px #38bdf822!important}
-    .brand-mark span{color:#e9f8ff!important;font-size:32px}
-    .brand-mark i{background:#38bdf8!important}
+    .brand-mark{width:52px;height:52px;border:1.5px solid #e9bd62!important;border-radius:16px 6px 16px 6px;background:linear-gradient(145deg,#17365c,#06152a)!important;box-shadow:0 0 24px #d6aa5033!important}
+    .brand-mark span{color:#f2c66d!important;font-size:22px!important;letter-spacing:-2px;font-family:Arial,sans-serif!important;font-weight:900!important}
+    .brand-mark i{background:#e9bd62!important}
     .brand-copy h1{color:#f4f8fb!important;letter-spacing:3.4px!important;font-size:24px}
     .brand-copy p{color:#9fb8c8!important;letter-spacing:2px!important}
     .brand-tagline{color:#9db4c2!important;text-align:right;font-size:10px;letter-spacing:1.8px}
@@ -619,7 +619,7 @@ function appHeader() {
   return `
     <div class="header">
       <button type="button" class="brand-lockup brand-home-button" onclick="showBrandExperience()" aria-label="Open YESBOSS welcome experience">
-        <div class="brand-mark"><span>F</span><i></i></div>
+        <div class="brand-mark"><span>YB</span><i></i></div>
         <div class="brand-copy"><h1>YESBOSS</h1><p>LUXURY TRANSPORT LLC</p></div>
       </button>
       <div class="brand-tagline">PREMIUM FLEET & CHAUFFEUR MANAGEMENT</div>
