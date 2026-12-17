@@ -6,13 +6,15 @@ on:
       - feature/bulk-booking-dispatch
 concurrency:
   group: yesboss-android-release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
 jobs:
   android-release:
-    runs-on: ubuntu-22.04
+    # macOS provides hardware-accelerated Android virtualization, avoiding the slow TCG fallback on standard Linux runners.
+    runs-on: macos-15
+    timeout-minutes: 45
     env:
       HAS_FIREBASE_CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
     steps:
