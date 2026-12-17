@@ -957,7 +957,22 @@ async function loginUser(event) {
     }
   }
 
-  await loadUserProfile(data.user);
+  try {
+    await loadUserProfile(data.user);
+  } catch (error) {
+    console.error("YESBOSS post-login dashboard failed:", error);
+    const detail = String(error?.message || error || "Unknown dashboard startup error").slice(0, 500);
+    document.body.innerHTML = `
+      ${appHeader()}
+      <div class="container"><div class="card">
+        <p class="eyebrow">YESBOSS ACCOUNT SIGNED IN</p>
+        <h2>Dashboard could not load</h2>
+        <p class="muted">Your sign-in succeeded, but the workspace could not finish starting. Please try again or sign out safely.</p>
+        <p class="message" role="alert">${escapeText(detail)}</p>
+        <button class="full" type="button" onclick="location.reload()">RETRY</button>
+        <button class="secondary full" type="button" onclick="logoutUser()">SIGN OUT</button>
+      </div></div>`;
+  }
 }
 
 async function loadUserProfile(user) {
@@ -1961,7 +1976,9 @@ Date: 13-DEC-2026"></textarea>
   setupWhatsAppInboxRealtime();
   showOfficeSection("officeOverview");
 
-  await Promise.all([
+  // A single optional dashboard panel must not prevent the whole workspace
+  // from completing startup on lower-memory Android WebViews.
+  const startupTasks = [
     refreshDashboard(),
     loadBusinessReports(),
     loadFinanceExpenses(),
@@ -1969,7 +1986,13 @@ Date: 13-DEC-2026"></textarea>
     loadActiveDrivers(),
     loadVehicles(),
     ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests(), loadAccessRequests(), loadDriverPayroll()] : [])
-  ]);
+  ];
+  const startupResults = await Promise.allSettled(startupTasks);
+  startupResults.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error("YESBOSS dashboard panel startup failed:", index, result.reason);
+    }
+  });
       }
 async function loadActiveDrivers() {
   const select = document.getElementById("assignedDriver");
