@@ -25,6 +25,7 @@ jobs:
         run: |
           npm install
           npm audit fix
+          npm ls tar --all || true
       - name: Block critical dependency vulnerabilities
         run: npm audit --audit-level=high
       - name: Enforce production dependency audit
