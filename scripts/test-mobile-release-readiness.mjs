@@ -19,7 +19,7 @@ assert.ok(workflow.includes("apksigner"));
 assert.ok(workflow.includes("reactivecircus/android-emulator-runner@v2"));
 assert.ok(workflow.includes("api-level: 30"));
 assert.ok(workflow.includes("target: google_apis"));
-assert.ok(workflow.includes("runs-on: ubuntu-22.04"));
+assert.ok(workflow.includes("runs-on: macos-15"));
 assert.ok(workflow.includes("adb install --no-streaming -r release-output/YESBOSS-Android-Release.apk"));
 assert.ok(workflow.includes("for attempt in 1 2 3"));
 assert.ok(workflow.includes("adb wait-for-device"));
