@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/bulk-booking-dispatch
+      - fix/post-login-dashboard-resilience
 concurrency:
   group: yesboss-android-release
   cancel-in-progress: false
