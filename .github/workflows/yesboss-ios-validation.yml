@@ -35,6 +35,7 @@ jobs:
         run: |
           npm install
           npm audit fix
+          npm ls tar --all || true
       - name: Run full application checks
         run: npm run web:check
       - name: Create and synchronize iOS app
