@@ -2,6 +2,20 @@
 const SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
+if (!window.supabase || typeof window.supabase.createClient !== "function") {
+  document.body.innerHTML = `
+    <main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#071522;color:#edf3f7;font:16px system-ui,sans-serif;text-align:center">
+      <section style="max-width:440px;padding:28px;border:1px solid #d8bd86;border-radius:18px;background:#10263a">
+        <h1 style="color:#e9bd62">YESBOSS</h1>
+        <h2>Secure connection could not start</h2>
+        <p>The sign-in service library did not load. Check your internet connection, then retry. Your account and password have not been changed.</p>
+        <button type="button" onclick="location.reload()" style="padding:13px 22px;border:0;border-radius:10px;background:#e9bd62;color:#071522;font-weight:800">RETRY</button>
+      </section>
+    </main>`;
+  console.error("YESBOSS startup blocked: Supabase JavaScript SDK is unavailable.");
+  throw new Error("Supabase JavaScript SDK failed to load; application startup stopped safely.");
+}
+
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let yesbossPushReady = false;
