@@ -96,7 +96,7 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
   # The keyboard stays open after Enter; tap the visible Login button.
   # The previous 450,1450 coordinate was outside the emulator's display.
   sleep 2
-  adb shell input tap 540 950
+  adb shell input tap 540 845
   sleep 3
 
   authenticated=false
