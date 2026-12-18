@@ -14,13 +14,20 @@ if (!source) {
   throw new Error("Supabase UMD bundle was not found after npm install; refusing to build an app that cannot sign in.");
 }
 const destination = resolve("public/vendor/supabase.js");
+const appDestination = resolve("public/app.js");
 await mkdir(dirname(destination), { recursive: true });
 await copyFile(source, destination);
-// Assign the UMD export directly to the WebView global. Do not rely on
-// classic-script top-level var/global binding behavior in embedded WebViews.
+// Assign the UMD export directly to the WebView global.
 const bundle = await readFile(destination, "utf8");
 if (!bundle.startsWith("var supabase=")) {
   throw new Error("Unexpected Supabase UMD wrapper; refusing to build an unverified SDK bundle.");
 }
-await writeFile(destination, bundle.replace(/^var supabase=/, "window.supabase="));
-console.log("Bundled Supabase browser SDK with a direct window.supabase assignment.");
+const browserBundle = bundle.replace(/^var supabase=/, "window.supabase=");
+await writeFile(destination, browserBundle);
+// Put the SDK at the beginning of app.js, the entry script confirmed to load in Android WebView.
+const app = await readFile(appDestination, "utf8");
+const marker = "/* YESBOSS_SUPABASE_SDK_BUNDLE */";
+if (!app.startsWith(marker)) {
+  await writeFile(appDestination, marker + "\n" + browserBundle + "\n\n" + app);
+}
+console.log("Embedded Supabase SDK at the start of public/app.js for WebView-safe startup.");
