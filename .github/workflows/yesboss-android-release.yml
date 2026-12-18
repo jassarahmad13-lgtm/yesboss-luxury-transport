@@ -185,6 +185,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Install screenshot OCR for Android UI verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
       - name: Launch signed APK on Android emulator (startup smoke test)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -206,6 +210,7 @@ jobs:
             release-output/yesboss-startup.png
             release-output/yesboss-window.xml
             release-output/yesboss-startup-log.txt
+            release-output/yesboss-startup-ocr.txt
           if-no-files-found: warn
           retention-days: 14
       # Feature-branch builds remain downloadable as CI artifacts. Publish a public release only from main.
