@@ -29,7 +29,7 @@ const androidSmokeTest = readFileSync("scripts/android-emulator-smoke-test.sh", 
 assert.ok(androidSmokeTest.includes("adb wait-for-device"));
 assert.ok(androidSmokeTest.includes("while [ \"$attempt\" -le 3 ]"));
 assert.ok(androidSmokeTest.includes("pidof com.yesboss.luxurytransport"));
-assert.ok(androidSmokeTest.includes("sleep 20"));
+assert.ok(androidSmokeTest.includes("sleep 20"));\nassert.ok(androidSmokeTest.includes("YESBOSS_STARTUP_SDK_READY"));\nassert.ok(androidSmokeTest.includes("YESBOSS_LOGIN_RENDERING"));\nassert.ok(androidSmokeTest.includes("Supabase SDK did not initialize"));
 assert.ok(androidSmokeTest.includes("adb exec-out screencap -p"));
 assert.ok(androidSmokeTest.includes("timeout 15s adb shell uiautomator dump"));
 assert.ok(androidSmokeTest.includes("does not reveal HTML text inside the WebView"));
