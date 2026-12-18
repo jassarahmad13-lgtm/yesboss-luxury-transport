@@ -2375,6 +2375,16 @@ async function recheckEditedBulkBookings() {
   }
   await previewBulkBookings(true);
 }
+function yesbossChunkBookings(bookings, chunkSize = 100) {
+  if (!Array.isArray(bookings)) throw new TypeError("Bookings must be an array.");
+  if (!Number.isInteger(chunkSize) || chunkSize < 1 || chunkSize > 100) throw new RangeError("Booking batch size must be between 1 and 100.");
+  const chunks = [];
+  for (let index = 0; index < bookings.length; index += chunkSize) {
+    chunks.push(bookings.slice(index, index + chunkSize));
+  }
+  return chunks;
+}
+
 async function importBulkBookings() {
   const message = document.getElementById("bulkBookingMessage");
   const button = document.getElementById("bulkImportButton");
@@ -2383,17 +2393,24 @@ async function importBulkBookings() {
   const newBookings = bulkParsedBookings.filter(b => !b._duplicate_reason);
   if (!newBookings.length) { message.textContent = "No new bookings to import. All valid rows are duplicates."; return; }
   const payload = newBookings.map(({_driver_name,_errors,_duplicate_reason,...booking}) => booking);
+  const batches = yesbossChunkBookings(payload, 100);
   const autoAssign = document.getElementById("bulkAutoAssign").checked;
+  let processed = 0, assigned = 0, pending = 0, duplicates = 0;
   button.disabled = true; button.textContent = "IMPORTING...";
-  message.textContent = "Importing bookings and assigning available drivers...";
+  message.textContent = "Preparing " + payload.length + " bookings in " + batches.length + " safe batches...";
   try {
-    const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:payload,p_auto_assign:autoAssign});
-    if (error) throw error;
-    const assigned = (data || []).filter(x => x.status === "assigned").length;
-    const pending = (data || []).filter(x => x.status === "pending").length;
-    const duplicates = (data || []).filter(x => x.status === "duplicate").length;
+    for (let index = 0; index < batches.length; index++) {
+      message.textContent = "Importing batch " + (index + 1) + " of " + batches.length + " (" + processed + " of " + payload.length + " processed)...";
+      const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:batches[index],p_auto_assign:autoAssign});
+      if (error) throw new Error("Batch " + (index + 1) + " of " + batches.length + " failed after " + processed + " booking(s): " + error.message);
+      const results = Array.isArray(data) ? data : [];
+      processed += results.length;
+      assigned += results.filter(x => x.status === "assigned").length;
+      pending += results.filter(x => x.status === "pending").length;
+      duplicates += results.filter(x => x.status === "duplicate").length;
+    }
     const created = assigned + pending;
-    message.textContent = "Processed " + (data || []).length + " booking(s). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + (duplicates + bulkParsedBookings.filter(b => b._duplicate_reason).length) + ".";
+    message.textContent = "Processed " + processed + " booking(s) across " + batches.length + " batch(es). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + (duplicates + bulkParsedBookings.filter(b => b._duplicate_reason).length) + ".";
     if (pendingWhatsAppImportIds.length) {
       const nextStatus = created > 0 ? "converted" : "reviewed";
       const inboxUpdate = await db.from("whatsapp_inbox").update({processing_status:nextStatus,processed_at:new Date().toISOString()}).in("id",pendingWhatsAppImportIds);
@@ -2404,7 +2421,9 @@ async function importBulkBookings() {
     document.getElementById("bulkBookingPreview").innerHTML = "";
     bulkParsedBookings = [];
     await refreshDashboard(); await loadDailySchedule(); await loadBusinessReports();
-  } catch (error) { message.textContent = "Import failed: " + (error.message || String(error)); }
+  } catch (error) {
+    message.textContent = "Import stopped. " + (error.message || String(error)) + " Previously completed batches are saved; safely preview and retry because duplicate protection will skip bookings already created.";
+  }
   finally { button.disabled = bulkParsedBookings.length === 0; button.textContent = "IMPORT & ASSIGN BOOKINGS"; }
 }
 
