@@ -115,10 +115,12 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
 
   if [ "$authenticated" != "true" ]; then
     echo "::error::Authenticated Office dashboard was not detected after sign-in."
+    adb logcat -d -v time | tail -n 800 > release-output/yesboss-startup-log.txt || true
     adb logcat -d -v time | tail -n 800 || true
     exit 1
   fi
   echo "Authenticated Office dashboard was detected on the Android emulator."
+  adb logcat -d -v time | grep -E 'YESBOSS|Capacitor|chromium|AndroidRuntime' | tail -n 400 >> release-output/yesboss-startup-log.txt || true
 else
   echo "::warning::Authenticated dashboard test skipped. Add YESBOSS_SMOKE_EMAIL and YESBOSS_SMOKE_PASSWORD as GitHub Actions secrets to enable it."
 fi
