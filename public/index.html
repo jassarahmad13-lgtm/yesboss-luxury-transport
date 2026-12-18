@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="/style.css?v=20261216-signature-ui-v1">
   <script>
     window.__yesbossStartup = { stage: "html-loaded", errors: [] };
+    // Safe default for web builds and APKs without Firebase native configuration.
+    window.__YESBOSS_FIREBASE_CONFIGURED = false;
     function yesbossStartupFailure(message) {
       var box = document.getElementById("yesboss-startup-error");
       if (!box) {
