@@ -40,7 +40,7 @@
       setTimeout(function () {
         if (window.__yesbossStartup.stage === "dom-ready") {
           yesbossStartupFailure("App entry script did not complete SDK initialization within 8 seconds.");
-        } else if (window.__yesbossStartup.stage !== "login-rendered" && window.__yesbossStartup.stage !== "dashboard-rendered") {
+        } else if (window.__yesbossStartup.stage !== "login-rendered" && window.__yesbossStartup.stage !== "dashboard-rendered" && window.__yesbossStartup.stage !== "app-ready") {
           yesbossStartupFailure("Startup stopped at stage: " + window.__yesbossStartup.stage + ". Review the diagnostic and Android WebView log.");
         }
       }, 8000);
