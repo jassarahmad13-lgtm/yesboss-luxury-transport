@@ -2,7 +2,7 @@
 const SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
-if (!window.supabase || typeof window.supabase.createClient !== "function") {
+if (!window.supabase || typeof window.supabase.createClient !== "function") {\n  console.error("YESBOSS_STARTUP_SDK_MISSING");
   document.body.innerHTML = `
     <main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#071522;color:#edf3f7;font:16px system-ui,sans-serif;text-align:center">
       <section style="max-width:440px;padding:28px;border:1px solid #d8bd86;border-radius:18px;background:#10263a">
@@ -16,7 +16,7 @@ if (!window.supabase || typeof window.supabase.createClient !== "function") {
   throw new Error("Supabase JavaScript SDK failed to load; application startup stopped safely.");
 }
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+console.log("YESBOSS_STARTUP_SDK_READY");\nconst db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 if (window.__yesbossStartup) window.__yesbossStartup.stage = "sdk-ready";
 
 let yesbossPushReady = false;
@@ -718,7 +718,7 @@ function escapeText(value) {
   })[char]);
 }
 
-function showLogin(message = "") {
+function showLogin(message = "") {\n  console.log("YESBOSS_LOGIN_RENDERING");
   selectedLoginRole = "office";
   document.body.innerHTML = `
     ${appHeader()}
