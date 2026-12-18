@@ -39,7 +39,7 @@
       window.__yesbossStartup.stage = "dom-ready";
       setTimeout(function () {
         if (window.__yesbossStartup.stage === "dom-ready") {
-          yesbossStartupFailure("Startup diagnostic: vendorLoaded="+!!window.__yesbossStartup.vendorLoaded+", sdkAvailable="+!!window.__yesbossStartup.sdkAvailable+", appScriptLoaded="+!!window.__yesbossStartup.appScriptLoaded+", supabaseGlobal="+typeof window.supabase+".");
+          yesbossStartupFailure("Startup diagnostic: vendorLoaded="+!!window.__yesbossStartup.vendorLoaded+", sdkAvailable="+!!window.__yesbossStartup.sdkAvailable+", appScriptLoaded="+!!window.__yesbossStartup.appScriptLoaded+", supabaseGlobal="+typeof window.supabase+".\nCaptured errors: "+(window.__yesbossStartup.errors||[]).join(" | "));
         } else if (window.__yesbossStartup.stage !== "login-rendered" && window.__yesbossStartup.stage !== "dashboard-rendered" && window.__yesbossStartup.stage !== "app-ready") {
           yesbossStartupFailure("Startup stopped at stage: " + window.__yesbossStartup.stage + ". Review the diagnostic and Android WebView log.");
         }
