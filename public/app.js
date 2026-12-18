@@ -410,6 +410,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     showBrandExperience();
     if (window.__yesbossStartup) window.__yesbossStartup.stage = "login-rendered";
   }
+  if (window.__yesbossStartup && window.__yesbossStartup.stage !== "login-rendered") {
+    window.__yesbossStartup.stage = "app-ready";
+  }
 });
 
 
