@@ -93,7 +93,11 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
   adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_EMAIL" | sed 's/ /%s/g')"
   adb shell input keyevent 61
   adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_PASSWORD" | sed 's/ /%s/g')"
-  adb shell input keyevent 66
+  # The keyboard stays open after Enter; tap the visible Login button.
+  # The previous 450,1450 coordinate was outside the emulator's display.
+  sleep 2
+  adb shell input tap 540 950
+  sleep 3
 
   authenticated=false
   attempt=1
