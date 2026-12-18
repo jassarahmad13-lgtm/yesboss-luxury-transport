@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 const config = JSON.parse(readFileSync("capacitor.config.json", "utf8"));
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const workflow = readFileSync(".github/workflows/yesboss-android-release.yml", "utf8");
+const app = readFileSync("public/app.js", "utf8");
+const html = readFileSync("public/index.html", "utf8");
 assert.equal(config.appId, "com.yesboss.luxurytransport");
 assert.equal(config.appName, "YESBOSS");
 assert.equal(config.webDir, "public");
@@ -57,3 +59,8 @@ assert.ok(iosWorkflow.includes("remote-notification"));
 assert.ok(iosWorkflow.includes("CODE_SIGNING_ALLOWED=NO"));
 assert.ok(iosWorkflow.includes("generic/platform=iOS Simulator"));
 console.log("YESBOSS mobile release readiness checks passed.");
+
+assert.ok(html.includes("window.__YESBOSS_FIREBASE_CONFIGURED = false;"));
+assert.ok(workflow.includes("YESBOSS native Firebase capability enabled"));
+assert.ok(app.includes("window.__YESBOSS_FIREBASE_CONFIGURED !== true"));
+assert.ok(app.includes("Firebase is not configured for this build"));
