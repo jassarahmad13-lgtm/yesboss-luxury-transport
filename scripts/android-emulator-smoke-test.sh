@@ -55,6 +55,18 @@ else
 fi
 test -s release-output/yesboss-startup.png
 
+# Require proof that the JavaScript SDK initialized and the login UI rendered.
+if ! adb logcat -d -v time | grep -F "YESBOSS_STARTUP_SDK_READY"; then
+  echo "::error::Supabase SDK did not initialize inside Android WebView."
+  adb logcat -d -v time | tail -n 800 || true
+  exit 1
+fi
+if ! adb logcat -d -v time | grep -F "YESBOSS_LOGIN_RENDERING"; then
+  echo "::error::YESBOSS login UI did not render inside Android WebView."
+  adb logcat -d -v time | tail -n 800 || true
+  exit 1
+fi
+
 # Fail on an Android-native fatal crash even if the process briefly restarts.
 if adb logcat -d -v time | grep -E 'FATAL EXCEPTION|Fatal signal [0-9]|Force finishing activity.*com\.yesboss\.luxurytransport'; then
   echo "::error::Android reported a fatal YESBOSS startup crash."
