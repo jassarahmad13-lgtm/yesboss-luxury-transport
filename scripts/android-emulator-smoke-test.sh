@@ -66,4 +66,4 @@ if adb logcat -d -v time | grep -E 'FATAL EXCEPTION|Fatal signal [0-9]|Force fin
 fi
 
 adb logcat -d -v time | grep -E 'YESBOSS|Capacitor|chromium|AndroidRuntime' | tail -n 250 > release-output/yesboss-startup-log.txt || true
-echo "YESBOSS login screen rendered and remained active in the Android emulator for 20 seconds."
+echo "YESBOSS Android process and Capacitor WebView container remained active for 20 seconds; this smoke test does not certify SDK loading, sign-in, or dashboard access."
