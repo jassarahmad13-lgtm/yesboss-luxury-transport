@@ -80,7 +80,7 @@ assert.match(source, /data-bulk-field="trip_type"/);
 assert.match(source, /recheckEditedBulkBookings/);
 assert.match(source, /previewBulkBookings\(true\)/);
 
-assert.match(source, /db\.rpc\("yesboss_bulk_create_bookings", \{p_bookings:payload,p_auto_assign:autoAssign\}\)/, "Bulk import must call the exact RPC created by the Supabase migration.");
+assert.match(source, /db\.rpc\("yesboss_bulk_create_bookings", \{p_bookings:batches\[index\],p_auto_assign:autoAssign\}\)/, "Each sequential batch must call the exact RPC created by the Supabase migration.");
 assert.doesNotMatch(source, /yesboss_bulk_create_bookings_v2/, "The client must not call an undeployed v2 RPC.");
 
 console.log("YESBOSS Excel/CSV, duplicate detection and editable preview tests passed.");
