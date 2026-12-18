@@ -61,7 +61,7 @@ assert.match(app, /id="reportAssignmentRate"/);
 assert.match(app, /id="reportDailyAverage"/);
 assert.match(app, /todayCompletedBookings/);
 assert.match(app, /todayUnassignedBookings/);
-assert.match(index, /app\\.js\\?v=20261218-startup-diagnostics-v3/, "The app entry point must use the current startup diagnostic cache version.");
+assert.match(index, /app\.js\?v=20261218-startup-diagnostics-v3/, "The app entry point must use the current startup diagnostic cache version.");
 assert.match(sw, /yesboss-shell-v104-startup-recovery/);
 assert.match(pkg.scripts["web:check"], /test-business-analytics\.mjs/);
 console.log("YESBOSS Stage 8 business analytics, trend, KPI, paging and export tests passed.");
