@@ -678,6 +678,13 @@ function showBrandExperience() {
 }
 
 function showRoleWelcome(profile) {
+  // On Android WebView, skip the network-heavy cinematic overlay and enter
+  // the workspace directly. This avoids an eager 2000px remote image during
+  // the most memory-sensitive post-authentication transition.
+  const isNativeAndroid = !!window.Capacitor?.isNativePlatform?.()
+    && (window.Capacitor?.getPlatform?.() === "android" || /android/i.test(navigator.userAgent || ""));
+  if (isNativeAndroid) return Promise.resolve();
+
   return new Promise(resolve => {
     const role = String(profile?.role || "team").toLowerCase();
     const scenes = {
@@ -2006,23 +2013,29 @@ Date: 13-DEC-2026"></textarea>
   setupWhatsAppInboxRealtime();
   showOfficeSection("officeOverview");
 
-  // A single optional dashboard panel must not prevent the whole workspace
-  // from completing startup on lower-memory Android WebViews.
-  const startupTasks = [
-    refreshDashboard(),
-    loadBusinessReports(),
-    loadFinanceExpenses(),
-    loadDailySchedule(),
-    loadActiveDrivers(),
-    loadVehicles(),
-    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests(), loadAccessRequests(), loadDriverPayroll()] : [])
-  ];
-  const startupResults = await Promise.allSettled(startupTasks);
-  startupResults.forEach((result, index) => {
-    if (result.status === "rejected") {
-      console.error("YESBOSS dashboard panel startup failed:", index, result.reason);
-    }
-  });
+  // Render the dashboard first, then hydrate data in small groups. Starting
+  // every report, finance, fleet and people query at once can overwhelm a
+  // lower-memory Android WebView immediately after authentication.
+  const runStartupGroup = async (label, tasks) => {
+    const results = await Promise.allSettled(tasks.map(task => Promise.resolve().then(task)));
+    results.forEach((result, index) => {
+      if (result.status === "rejected") {
+        console.error("YESBOSS " + label + " startup failed:", index, result.reason);
+      }
+    });
+  };
+
+  await runStartupGroup("core dashboard", [refreshDashboard, loadDailySchedule]);
+  await runStartupGroup("driver and vehicle", [loadActiveDrivers, loadVehicles]);
+  await runStartupGroup("reports and finance", [loadBusinessReports, loadFinanceExpenses]);
+  if (isAdmin) {
+    await runStartupGroup("admin operations", [
+      loadDriverManagement,
+      loadDriverDeviceRequests,
+      loadAccessRequests,
+      loadDriverPayroll
+    ]);
+  }
       }
 async function loadActiveDrivers() {
   const select = document.getElementById("assignedDriver");
