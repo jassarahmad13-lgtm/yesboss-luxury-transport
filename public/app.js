@@ -2110,6 +2110,27 @@ function yesbossSpreadsheetWorkbookToBookingBlocks(workbook, xlsx = window.XLSX)
   return blocks;
 }
 
+let yesbossSpreadsheetLibraryPromise = null;
+async function ensureYesbossSpreadsheetLibrary() {
+  if (window.XLSX?.read && window.XLSX?.utils?.sheet_to_json) return window.XLSX;
+  if (!yesbossSpreadsheetLibraryPromise) {
+    yesbossSpreadsheetLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.async = true;
+      script.onload = () => window.XLSX?.read
+        ? resolve(window.XLSX)
+        : reject(new Error("Spreadsheet reader loaded without its API."));
+      script.onerror = () => reject(new Error("Could not load spreadsheet reader. Check your internet connection and try again."));
+      document.head.appendChild(script);
+    }).catch(error => {
+      yesbossSpreadsheetLibraryPromise = null;
+      throw error;
+    });
+  }
+  return yesbossSpreadsheetLibraryPromise;
+}
+
 async function readWhatsAppBookingFile(event) {
   const file = event.target.files?.[0];
   const message = document.getElementById("bulkBookingMessage");
@@ -2124,9 +2145,9 @@ async function readWhatsAppBookingFile(event) {
     const extension = String(file.name || "").split(".").pop().toLowerCase();
     let content = "";
     if (["xlsx", "xls", "csv"].includes(extension)) {
-      if (!window.XLSX) throw new Error("Spreadsheet reader is not loaded. Refresh the app and try again.");
-      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
-      const blocks = yesbossSpreadsheetWorkbookToBookingBlocks(workbook, XLSX);
+      const xlsx = await ensureYesbossSpreadsheetLibrary();
+      const workbook = xlsx.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+      const blocks = yesbossSpreadsheetWorkbookToBookingBlocks(workbook, xlsx);
       content = blocks.join("\n\n");
     } else {
       content = await file.text();
