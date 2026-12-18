@@ -39,15 +39,15 @@
       window.__yesbossStartup.stage = "dom-ready";
       setTimeout(function () {
         if (window.__yesbossStartup.stage === "dom-ready") {
-          yesbossStartupFailure("App entry script did not complete SDK initialization within 8 seconds.");
+          yesbossStartupFailure("Startup diagnostic: vendorLoaded="+!!window.__yesbossStartup.vendorLoaded+", sdkAvailable="+!!window.__yesbossStartup.sdkAvailable+", appScriptLoaded="+!!window.__yesbossStartup.appScriptLoaded+", supabaseGlobal="+typeof window.supabase+".");
         } else if (window.__yesbossStartup.stage !== "login-rendered" && window.__yesbossStartup.stage !== "dashboard-rendered" && window.__yesbossStartup.stage !== "app-ready") {
           yesbossStartupFailure("Startup stopped at stage: " + window.__yesbossStartup.stage + ". Review the diagnostic and Android WebView log.");
         }
       }, 8000);
     });
   </script>
-  <script src="/vendor/supabase.js?v=20261218-sdk-loader-v2" defer></script>
-  <script src="/app.js?v=20261218-sdk-loader-v2" defer></script>
+  <script src="/vendor/supabase.js?v=20261218-sdk-loader-v3" defer onload="window.__yesbossStartup.vendorLoaded=true;window.__yesbossStartup.sdkAvailable=!!(window.supabase&&window.supabase.createClient);window.__yesbossStartup.stage=window.__yesbossStartup.sdkAvailable?'sdk-loaded':'sdk-global-missing';" onerror="yesbossStartupFailure('Supabase SDK failed to load: '+this.src)"></script>
+  <script src="/app.js?v=20261218-sdk-loader-v3" defer onload="window.__yesbossStartup.appScriptLoaded=true;if(window.__yesbossStartup.stage==='sdk-loaded')window.__yesbossStartup.stage='app-script-loaded';" onerror="yesbossStartupFailure('App script failed to load: '+this.src)"></script>
   <script src="/customer.js?v=20261215-crm-stage4-v4" defer></script>
   <script src="/finance.js?v=20261215-finance-stage9-v2" defer></script>
   <script src="/finance-reports.js?v=20261215-finance-stage9-v3" defer></script>
