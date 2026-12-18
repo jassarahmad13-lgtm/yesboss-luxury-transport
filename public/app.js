@@ -17,6 +17,7 @@ if (!window.supabase || typeof window.supabase.createClient !== "function") {
 }
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+if (window.__yesbossStartup) window.__yesbossStartup.stage = "sdk-ready";
 
 let yesbossPushReady = false;
 let yesbossPushActiveUserId = null;
@@ -375,6 +376,7 @@ db.auth.onAuthStateChange((event) => {
 });
 
 document.addEventListener("DOMContentLoaded", async () => {
+  if (window.__yesbossStartup) window.__yesbossStartup.stage = "app-dom-initializing";
   appStyles();
 
   // Keep the installable app shell fresh; authentication and Supabase data stay network-only.
@@ -406,6 +408,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else {
     showLogin();
     showBrandExperience();
+    if (window.__yesbossStartup) window.__yesbossStartup.stage = "login-rendered";
   }
 });
 
