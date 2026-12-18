@@ -23,7 +23,7 @@
         box.style.cssText = "white-space:pre-wrap;margin:24px;padding:18px;border:1px solid #d8bd86;border-radius:12px;background:#10263a;color:#fff;font:14px/1.5 monospace;overflow-wrap:anywhere";
         (document.body || document.documentElement).appendChild(box);
       }
-      box.textContent = "YESBOSS startup diagnostic\\n" + message + "\\nStage: " + window.__yesbossStartup.stage;
+      box.textContent = "YESBOSS startup diagnostic\n" + message + "\nStage: " + window.__yesbossStartup.stage;
     }
     window.addEventListener("error", function (event) {
       var message = event.message || (event.target && (event.target.src || event.target.href)) || "Unknown script/resource error";
@@ -46,7 +46,8 @@
       }, 8000);
     });
   </script>
-  <script src="./app.js?v=20261218-startup-diagnostics-v4" defer></script>
+  <script src="/vendor/supabase.js?v=20261218-sdk-loader-v1" defer></script>
+  <script src="/app.js?v=20261218-sdk-loader-v1" defer></script>
   <script src="/customer.js?v=20261215-crm-stage4-v4" defer></script>
   <script src="/finance.js?v=20261215-finance-stage9-v2" defer></script>
   <script src="/finance-reports.js?v=20261215-finance-stage9-v3" defer></script>
