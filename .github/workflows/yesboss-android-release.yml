@@ -231,6 +231,8 @@ jobs:
             release-output/yesboss-window.xml
             release-output/yesboss-startup-log.txt
             release-output/yesboss-startup-ocr.txt
+            release-output/yesboss-authenticated.png
+            release-output/yesboss-authenticated-ocr.txt
           if-no-files-found: warn
           retention-days: 14
       # Feature-branch builds remain downloadable as CI artifacts. Publish a public release only from main.
