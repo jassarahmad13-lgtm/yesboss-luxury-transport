@@ -161,6 +161,13 @@ function hideYesbossPushToast() {
 }
 
 async function registerYesbossPushNotifications(user, role) {
+  // Do not invoke the native Firebase plugin unless this APK was built with
+  // its matching google-services.json. On Android, FirebaseApp.getInstance()
+  // can terminate the native process when the default app is not configured.
+  if (window.__YESBOSS_FIREBASE_CONFIGURED !== true) {
+    console.info("YESBOSS push notifications skipped: Firebase is not configured for this build.");
+    return;
+  }
   const plugin = window.Capacitor?.Plugins?.PushNotifications;
   const isNative = !!window.Capacitor?.isNativePlatform?.();
   if (!isNative || !plugin || !user?.id) return;
