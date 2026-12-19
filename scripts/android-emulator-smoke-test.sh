@@ -88,60 +88,22 @@ echo "YESBOSS Android process remained active and the Office Login screen plus e
 # Credentials are never printed or stored in the diagnostics artifact.
 if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; then
   echo "Running optional authenticated Office dashboard smoke test."
+
+  # Focus the email field, enter the email, then move to the password field.
   adb shell input tap 450 1450
-  sleep 2
+  sleep 1
   adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_EMAIL" | sed 's/ /%s/g')"
   adb shell input keyevent 61
-  # adb shell executes a remote shell command; escape dollar signs so a
-  # password containing a literal '
-  # The captured PNG is 928x1600 while adb input uses the emulator's logical
-  # 1080x1920 space; using PNG pixels directly taps the password field instead.
-  sleep 2
-  adb shell input keyevent 4
-  sleep 2
-  adb shell input tap 540 1015
-  sleep 5
 
-  authenticated=false
-  attempt=1
-  while [ "$attempt" -le 12 ]; do
-    sleep 5
-    adb exec-out screencap -p > release-output/yesboss-authenticated.png
-    tesseract release-output/yesboss-authenticated.png release-output/yesboss-authenticated-ocr 2>/dev/null || true
-    AUTH_OCR="$(cat release-output/yesboss-authenticated-ocr.txt 2>/dev/null || true)"
-    if printf '%s\n' "$AUTH_OCR" | grep -Eiq 'NEW BOOKING|OPERATIONS AT A GLANCE|DISPATCH BOARD'; then
-      authenticated=true
-      break
-    fi
-    if printf '%s\n' "$AUTH_OCR" | grep -Eiq 'Invalid login|Invalid email|inactive|Access denied|Email not confirmed'; then
-      echo "::error::Office smoke-test credentials were rejected or the account is not approved."
-      break
-    fi
-    attempt=$((attempt + 1))
-  done
-
-  if [ "$authenticated" != "true" ]; then
-    echo "::error::Authenticated Office dashboard was not detected after sign-in."
-    adb logcat -d -v time | tail -n 800 > release-output/yesboss-startup-log.txt || true
-    adb logcat -d -v time | tail -n 800 || true
-    exit 1
-  fi
-  echo "Authenticated Office dashboard was detected on the Android emulator."
-  adb logcat -d -v time | grep -E 'YESBOSS|Capacitor|chromium|AndroidRuntime' | tail -n 400 >> release-output/yesboss-startup-log.txt || true
-else
-  echo "::warning::Authenticated dashboard test skipped. Add YESBOSS_SMOKE_EMAIL and YESBOSS_SMOKE_PASSWORD as GitHub Actions secrets to enable it."
-fi
- is not expanded as a shell variable.
-  PASSWORD_FOR_ADB="$(printf '%s' "$YESBOSS_SMOKE_PASSWORD" | sed -e 's/ /%s/g' -e 's/\\$/\\\\$/g')"
+  # Escape literal dollar signs for the Android shell. Do not print credentials.
+  PASSWORD_FOR_ADB="$(printf '%s' "$YESBOSS_SMOKE_PASSWORD" | sed -e 's/ /%s/g' -e 's/\$/\\$/g')"
   adb shell input text "$PASSWORD_FOR_ADB"
-  # Dismiss the IME, then submit using Android's logical display coordinates.
-  # The captured PNG is 928x1600 while adb input uses the emulator's logical
-  # 1080x1920 space; using PNG pixels directly taps the password field instead.
+
+  # Hide the keyboard and tap Login using logical emulator coordinates.
   sleep 2
   adb shell input keyevent 4
   sleep 2
   adb shell input tap 540 1015
-  sleep 5
 
   authenticated=false
   attempt=1
