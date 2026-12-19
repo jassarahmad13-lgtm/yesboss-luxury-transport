@@ -89,21 +89,29 @@ echo "YESBOSS Android process remained active and the Office Login screen plus e
 if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; then
   echo "Running optional authenticated Office dashboard smoke test."
 
-  # Focus the email field, enter the email, then move to the password field.
-  adb shell input tap 450 1450
+  # Locate form fields from the rendered screenshot instead of fixed device-specific
+  # coordinates. Emulator density/resolution can vary between runner images.
+  tesseract release-output/yesboss-startup.png stdout tsv 2>/dev/null > release-output/yesboss-login-layout.tsv
+  EMAIL_Y="$(awk -F '\t' '$12 == "Address" { print $7 + $9 + 45; exit }' release-output/yesboss-login-layout.tsv)"
+  PASSWORD_Y="$(awk -F '\t' '$12 == "Password" { print $7 + $9 + 45; exit }' release-output/yesboss-login-layout.tsv)"
+  SCREEN_WIDTH="$(adb shell wm size | sed -n 's/.*: \\([0-9]*\\)x.*/\\1/p' | tr -d '\\r')"
+  if [ -z "$EMAIL_Y" ] || [ -z "$PASSWORD_Y" ] || [ -z "$SCREEN_WIDTH" ]; then
+    echo "::error::Could not locate Office login fields in the emulator screenshot."
+    cat release-output/yesboss-startup-ocr.txt
+    exit 1
+  fi
+  FIELD_X=$((SCREEN_WIDTH / 2))
+  adb shell input tap "$FIELD_X" "$EMAIL_Y"
   sleep 1
   adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_EMAIL" | sed 's/ /%s/g')"
-  adb shell input keyevent 61
+  adb shell input tap "$FIELD_X" "$PASSWORD_Y"
+  sleep 1
 
   # Escape literal dollar signs for the Android shell. Do not print credentials.
   PASSWORD_FOR_ADB="$(printf '%s' "$YESBOSS_SMOKE_PASSWORD" | sed -e 's/ /%s/g' -e 's/\$/\\$/g')"
   adb shell input text "$PASSWORD_FOR_ADB"
-
-  # Hide the keyboard and tap Login using logical emulator coordinates.
-  sleep 2
-  adb shell input keyevent 4
-  sleep 2
-  adb shell input tap 540 1015
+  # Submitting from the password field avoids another fragile button coordinate.
+  adb shell input keyevent 66
 
   authenticated=false
   attempt=1
@@ -112,6 +120,9 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
     adb exec-out screencap -p > release-output/yesboss-authenticated.png
     tesseract release-output/yesboss-authenticated.png release-output/yesboss-authenticated-ocr 2>/dev/null || true
     AUTH_OCR="$(cat release-output/yesboss-authenticated-ocr.txt 2>/dev/null || true)"
+    if [ "$attempt" -eq 1 ] || [ "$attempt" -eq 12 ]; then
+      printf '%s\\n' "$AUTH_OCR"
+    fi
     if printf '%s\n' "$AUTH_OCR" | grep -Eiq 'NEW BOOKING|OPERATIONS AT A GLANCE|DISPATCH BOARD'; then
       authenticated=true
       break
