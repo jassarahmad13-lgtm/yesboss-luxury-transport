@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/bulk-booking-dispatch
+      - fix/post-login-dashboard-resilience
 concurrency:
   group: yesboss-android-release
   cancel-in-progress: false
@@ -59,8 +60,25 @@ jobs:
       - name: Validate application JavaScript
         run: npm run web:check
       - name: Prepare Capacitor Android project
+        env:
+          HAS_FIREBASE_CONFIG: ${{ env.HAS_FIREBASE_CONFIG }}
         run: |
+          set -euo pipefail
           npx cap add android
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path('public/index.html')
+          source = path.read_text()
+          configured = os.environ.get('HAS_FIREBASE_CONFIG', 'false').lower() == 'true'
+          source = source.replace(
+              'window.__YESBOSS_FIREBASE_CONFIGURED = false;',
+              f'window.__YESBOSS_FIREBASE_CONFIGURED = {str(configured).lower()};',
+              1
+          )
+          path.write_text(source)
+          print(f'YESBOSS native Firebase capability enabled: {configured}')
+          PY
           npx cap sync android
       - name: Set Android app version from package.json
         id: app-version
@@ -184,8 +202,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Launch signed APK on Android emulator (startup smoke test)
+      - name: Install screenshot OCR for Android UI verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+      - name: Launch signed APK on Android emulator (startup and optional authenticated dashboard smoke test)
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          YESBOSS_SMOKE_EMAIL: ${{ secrets.YESBOSS_SMOKE_EMAIL }}
+          YESBOSS_SMOKE_PASSWORD: ${{ secrets.YESBOSS_SMOKE_PASSWORD }}
         with:
           api-level: 30
           target: google_apis
@@ -205,6 +230,9 @@ jobs:
             release-output/yesboss-startup.png
             release-output/yesboss-window.xml
             release-output/yesboss-startup-log.txt
+            release-output/yesboss-startup-ocr.txt
+            release-output/yesboss-authenticated.png
+            release-output/yesboss-authenticated-ocr.txt
           if-no-files-found: warn
           retention-days: 14
       # Feature-branch builds remain downloadable as CI artifacts. Publish a public release only from main.
