@@ -92,7 +92,7 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
   # Locate form fields from the rendered screenshot instead of fixed device-specific
   # coordinates. Emulator density/resolution can vary between runner images.
   tesseract release-output/yesboss-startup.png stdout tsv 2>/dev/null > release-output/yesboss-login-layout.tsv
-  EMAIL_Y="$(awk -F '\t' '$12 == "Address" { print $7 + $9 + 45; exit }' release-output/yesboss-login-layout.tsv)"
+  EMAIL_Y="$(awk -F '\t' '$12 == "Address" { print $8 + $10 + 45; exit }' release-output/yesboss-login-layout.tsv)"
   PASSWORD_LABEL="$(awk -F '\t' '$12 == "Password" { print "found"; exit }' release-output/yesboss-login-layout.tsv)"
   SCREEN_WIDTH="$(adb shell wm size | awk -F '[ :x]+' '/Physical size|Override size/ { w=$3 } END { print w }' | tr -d '\r')"
   if [ -z "$EMAIL_Y" ] || [ -z "$PASSWORD_LABEL" ] || [ -z "$SCREEN_WIDTH" ]; then
