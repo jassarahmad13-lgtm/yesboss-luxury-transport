@@ -93,14 +93,14 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
   adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_EMAIL" | sed 's/ /%s/g')"
   adb shell input keyevent 61
   adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_PASSWORD" | sed 's/ /%s/g')"
-  # Explicitly dismiss the soft keyboard before submitting. This avoids
-  # WebView/IME focus consuming the tap intended for the Login button.
+  # Dismiss the IME, then submit using Android's logical display coordinates.
+  # The captured PNG is 928x1600 while adb input uses the emulator's logical
+  # 1080x1920 space; using PNG pixels directly taps the password field instead.
   sleep 2
   adb shell input keyevent 4
-  sleep 1
-  # On the 960x1600 emulator, the Login button is centered near (470,845).
-  adb shell input tap 470 845
-  sleep 4
+  sleep 2
+  adb shell input tap 540 1015
+  sleep 5
 
   authenticated=false
   attempt=1
