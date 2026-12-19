@@ -1270,7 +1270,7 @@ async function showDashboard(profile) {
         <div class="topline">
           <div>
             <p class="eyebrow">${String(profile.role || "").toLowerCase() === "admin" ? "COMPANY CONTROL CENTER" : "OPERATIONS WORKSPACE"}</p>
-            <h2>${String(profile.role || "").toLowerCase() === "admin" ? "Admin Overview" : "Manager Overview"}</h2>
+            <h2>${String(profile.role || "").toLowerCase() === "admin" ? "Admin Overview" : String(profile.role || "").toLowerCase() === "staff" ? "Staff Overview" : "Manager Overview"}</h2>
             <p>Welcome, <strong>${escapeText(profile.full_name)}</strong></p>
             <p class="muted">${String(profile.role || "").toLowerCase() === "admin" ? "Full company visibility and administration." : "Bookings, dispatch and daily operations."}</p>
           </div>
