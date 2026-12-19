@@ -22,5 +22,6 @@ assert.match(dashboard, /await runStartupGroup\("core dashboard", \[refreshDashb
 assert.match(dashboard, /await runStartupGroup\("driver and vehicle", \[loadActiveDrivers, loadVehicles\]\)/, "Driver and vehicle data must load after core.");
 assert.match(dashboard, /await runStartupGroup\("reports and finance"/, "Heavy optional panels must load after the core.");
 assert.doesNotMatch(dashboard, /Promise\.allSettled\(startupTasks\)/, "All heavy startup queries must not launch together.");
+assert.match(dashboard, /isAdmin\s*\?\s*[\s\S]*driverManagement[\s\S]*:\s*[\s\S]*peopleOperations/, "Non-admin quick action must not target the removed admin-only driver directory.");
 
 console.log("YESBOSS Android post-login resilience checks passed.");
