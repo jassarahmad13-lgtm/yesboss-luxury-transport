@@ -1377,7 +1377,9 @@ async function showDashboard(profile) {
         <button type="button" onclick="openBookingForm()">＋ NEW BOOKING</button>
         <button type="button" class="secondary" onclick="showOfficeSection('dailySchedule')">⇄ DISPATCH BOARD</button>
         <button type="button" class="secondary" onclick="showOfficeSection('vehicleManagement')">◇ ADD / VIEW VEHICLES</button>
-        <button type="button" class="secondary" onclick="showOfficeSection('driverManagement')">♙ DRIVER DIRECTORY</button>
+        ${isAdmin
+          ? '<button type="button" class="secondary" onclick="showOfficeSection(\'driverManagement\')">♙ DRIVER DIRECTORY</button>'
+          : '<button type="button" class="secondary" onclick="showOfficeSection(\'peopleOperations\');loadPeopleOperations()">◷ SHIFTS & ATTENDANCE</button>'}
       </div>
       <div class="card" style="padding:14px 17px">
         <div class="topline"><div><p class="eyebrow">OPERATIONS AT A GLANCE</p><strong>Welcome to YESBOSS Luxury Transport LLC</strong><p class="muted">Monitor today's work, find any record, and manage your fleet from one workspace.</p></div><button class="secondary" type="button" onclick="refreshDashboard()">↻ REFRESH</button></div>
