@@ -1318,7 +1318,7 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
         <button onclick="showOfficeSection('fleetIntegrationsCard');loadFleetIntegrations()">⇄ <span>Uber · Yango · Bolt · Salik</span></button>
         <button onclick="showOfficeSection('staffManagement');loadOfficeStaff()">♙ <span>Staff & HR Management</span></button>
-        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('payrollManagement');loadDriverPayroll()">▣ <span>Driver Salary Sheet</span></button><button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
+        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('payrollManagement');if(typeof loadDriverPayroll==='function'){loadDriverPayroll()}else{document.getElementById('payrollMessage').textContent='Payroll module is unavailable. Reload the app and try again.'}">▣ <span>Driver Salary Sheet</span></button><button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
         <button class="office-sidebar-logout" onclick="logoutUser()">↪ <span>Logout</span></button>
       </aside>
 
@@ -2033,7 +2033,7 @@ Date: 13-DEC-2026"></textarea>
       loadDriverManagement,
       loadDriverDeviceRequests,
       loadAccessRequests,
-      loadDriverPayroll
+      () => typeof loadDriverPayroll === "function" ? loadDriverPayroll() : Promise.resolve()
     ]);
   }
       }
