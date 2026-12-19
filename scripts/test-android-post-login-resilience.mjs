@@ -9,6 +9,7 @@ assert.ok(welcomeEnd > welcomeStart, "Post-login welcome handler boundary must e
 const welcome = source.slice(welcomeStart, welcomeEnd);
 assert.match(welcome, /Capacitor\?\.isNativePlatform/, "Native platform must be detected.");
 assert.match(welcome, /getPlatform\?\.\(\) === "android"/, "Android native path must be detected.");
+assert.match(welcome, /staff: \["WELCOME BACK", "YOUR DAILY OPERATIONS, IN CONTROL\.", "YESBOSS OFFICE STAFF"\]/, "Office Staff must receive a dedicated welcome scene.");
 assert.match(welcome, /if \(isNativeAndroid\) return Promise\.resolve\(\)/, "Android must skip the network-heavy intro.");
 
 const dashboardStart = source.indexOf("async function showDashboard(profile)");
