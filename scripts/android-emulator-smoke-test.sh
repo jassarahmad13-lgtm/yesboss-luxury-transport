@@ -95,7 +95,7 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
   EMAIL_Y="$(awk -F '\t' '$12 == "Address" { print $8 + $10 + 45; exit }' release-output/yesboss-login-layout.tsv)"
   PASSWORD_LABEL="$(awk -F '\t' '$12 == "Password" { print "found"; exit }' release-output/yesboss-login-layout.tsv)"
   SCREEN_WIDTH="$(adb shell wm size | awk -F '[ :x]+' '/Physical size|Override size/ { w=$3 } END { print w }' | tr -d '\r')"
-  if [ -z "$EMAIL_Y" ] || [ -z "$PASSWORD_LABEL" ] || [ -z "$SCREEN_WIDTH" ]; then
+  if [ -z "$EMAIL_Y" ] || [ -z "$PASSWORD_Y" ] || [ -z "$SCREEN_WIDTH" ]; then
     echo "::error::Could not locate Office login fields in the emulator screenshot."
     cat release-output/yesboss-startup-ocr.txt
     exit 1
@@ -104,7 +104,7 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
   adb shell input tap "$FIELD_X" "$EMAIL_Y"
   sleep 1
   adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_EMAIL" | sed 's/ /%s/g')"
-  adb shell input keyevent 61
+  adb shell input tap "$FIELD_X" "$PASSWORD_Y"
   sleep 1
 
   # Escape literal dollar signs for the Android shell. Do not print credentials.
