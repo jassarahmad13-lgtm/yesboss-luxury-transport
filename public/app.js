@@ -2404,7 +2404,7 @@ function yesbossValidateBulkImportResults(results, expectedCount) {
     if (!result || typeof result !== "object" || !allowedStatuses.has(result.status)) {
       throw new Error("Bulk import returned an invalid result for booking " + (index + 1) + ". The input was kept for safe review.");
     }
-    if (result.status !== "pending" && !String(result.booking_reference || "").trim()) {
+    if (!String(result.booking_reference || "").trim()) {
       throw new Error("Bulk import returned no booking reference for booking " + (index + 1) + ". The input was kept for safe review.");
     }
   }
