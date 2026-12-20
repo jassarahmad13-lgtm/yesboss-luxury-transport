@@ -126,7 +126,7 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
     if [ "$attempt" -eq 1 ] || [ "$attempt" -eq 12 ]; then
       printf '%s\\n' "$AUTH_OCR"
     fi
-    if printf '%s\n' "$AUTH_OCR" | grep -Eiq 'NEW BOOKING|OPERATIONS AT A GLANCE|DISPATCH BOARD'; then
+    if printf '%s\n' "$AUTH_OCR" | grep -Eiq 'YESBOSS OFFICE|Total Bookings|Active Drivers'; then
       authenticated=true
       break
     fi
