@@ -26,7 +26,7 @@ assert.ok(validateEnd > validateStart, "Bulk RPC result validator boundary must 
 const validateResults = new Function(source.slice(validateStart, validateEnd) + "; return yesbossValidateBulkImportResults;")();
 assert.deepEqual(validateResults([
   {status:"assigned",booking_reference:"YESBOSS-20261220-ABCDE"},
-  {status:"pending"},
+  {status:"pending",booking_reference:"YESBOSS-20261220-BCDEF"},
   {status:"duplicate",booking_reference:"YESBOSS-20261219-ABCDE"}
 ],3).map(x=>x.status),["assigned","pending","duplicate"]);
 assert.throws(()=>validateResults(null,1),/must be an array/i);
