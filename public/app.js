@@ -1233,6 +1233,9 @@ function yesbossBusinessPayrollBounds(start,end) {
 }
 
 async function showDashboard(profile) {
+  // Resolve the role before rendering the template: its quick-action markup uses isAdmin.
+  const officeRole = String(profile.role || "").toLowerCase();
+  const isAdmin = officeRole === "admin";
   document.body.innerHTML = `
     ${appHeader()}
 
@@ -1980,8 +1983,6 @@ Date: 13-DEC-2026"></textarea>
     </div>
   `;
 
-  const officeRole = String(profile.role || "").toLowerCase();
-  const isAdmin = officeRole === "admin";
   if (!isAdmin) {
     ["driverManagement", "driverDeviceManagement"].forEach(id => {
       const section = document.getElementById(id);
