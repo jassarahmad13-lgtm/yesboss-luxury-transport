@@ -2392,6 +2392,25 @@ async function recheckEditedBulkBookings() {
   }
   await previewBulkBookings(true);
 }
+function yesbossValidateBulkImportResults(results, expectedCount) {
+  if (!Array.isArray(results)) throw new TypeError("Bulk import response must be an array.");
+  if (!Number.isInteger(expectedCount) || expectedCount < 1) throw new RangeError("Expected booking count must be a positive integer.");
+  if (results.length !== expectedCount) {
+    throw new Error("Bulk import response mismatch: expected " + expectedCount + " booking result(s), received " + results.length + ". The input was kept for safe review.");
+  }
+  const allowedStatuses = new Set(["assigned", "pending", "duplicate"]);
+  for (let index = 0; index < results.length; index++) {
+    const result = results[index];
+    if (!result || typeof result !== "object" || !allowedStatuses.has(result.status)) {
+      throw new Error("Bulk import returned an invalid result for booking " + (index + 1) + ". The input was kept for safe review.");
+    }
+    if (result.status !== "pending" && !String(result.booking_reference || "").trim()) {
+      throw new Error("Bulk import returned no booking reference for booking " + (index + 1) + ". The input was kept for safe review.");
+    }
+  }
+  return results;
+}
+
 function yesbossChunkBookings(bookings, chunkSize = 100) {
   if (!Array.isArray(bookings)) throw new TypeError("Bookings must be an array.");
   if (!Number.isInteger(chunkSize) || chunkSize < 1 || chunkSize > 100) throw new RangeError("Booking batch size must be between 1 and 100.");
@@ -2420,7 +2439,7 @@ async function importBulkBookings() {
       message.textContent = "Importing batch " + (index + 1) + " of " + batches.length + " (" + processed + " of " + payload.length + " processed)...";
       const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:batches[index],p_auto_assign:autoAssign});
       if (error) throw new Error("Batch " + (index + 1) + " of " + batches.length + " failed after " + processed + " booking(s): " + error.message);
-      const results = Array.isArray(data) ? data : [];
+      const results = yesbossValidateBulkImportResults(data, batches[index].length);
       processed += results.length;
       assigned += results.filter(x => x.status === "assigned").length;
       pending += results.filter(x => x.status === "pending").length;
