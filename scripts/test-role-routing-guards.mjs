@@ -47,7 +47,7 @@ const customerDashboard = section(customer, "async function showCustomerDashboar
 assert.match(customerDashboard, /Request a Ride/, "Customer portal must provide ride requests.");
 assert.match(customerDashboard, /My Ride Requests/, "Customer portal must show request history.");
 const customerSubmit = section(customer, "async function submitCustomerRideRequest(", "async function loadMyCustomerRequests(");
-assert.match(customerSubmit, /currentProfile\?\.role\s*!==\s*"customer"/, "Only a customer profile may submit customer ride requests.");
+assert.match(customerSubmit, /String\(currentProfile\?\.role\s*\|\|\s*""\)\s*!==\s*"customer"/, "Only a customer profile may submit customer ride requests.");
 assert.match(customerSubmit, /customer_user_id:\s*currentUser\.id/, "Customer request must be bound to the signed-in user.");
 const customerHistory = section(customer, "async function loadMyCustomerRequests(", "function yesbossCustomerRequestStatusOptions(");
 assert.match(customerHistory, /\.eq\("customer_user_id",\s*currentUser\.id\)/, "Customer history must be scoped to the signed-in customer.");
