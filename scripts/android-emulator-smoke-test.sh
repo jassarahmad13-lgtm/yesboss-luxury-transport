@@ -104,7 +104,10 @@ if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; th
   adb shell input tap "$FIELD_X" "$EMAIL_Y"
   sleep 1
   adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_EMAIL" | sed 's/ /%s/g')"
-  adb shell input tap "$FIELD_X" "$PASSWORD_Y"
+  # The email field opens the soft keyboard and resizes the WebView, so the
+  # original screenshot coordinates no longer point at the password field.
+  # Move focus to the next form control through the keyboard instead.
+  adb shell input keyevent 61
   sleep 1
 
   # Escape literal dollar signs for the Android shell. Do not print credentials.
