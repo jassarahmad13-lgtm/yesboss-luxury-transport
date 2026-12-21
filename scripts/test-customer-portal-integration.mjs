@@ -22,3 +22,22 @@ assert.match(customer, /\.eq\(["']customer_user_id["'],\s*currentUser\.id\)/,
 assert.match(customer, /currentProfile\?\.role[\s\S]*?["']customer["']/,
   "Ride requests must be guarded by the customer role.");
 console.log("YESBOSS customer portal integration checks passed.");
+
+const operations = readFileSync(new URL("../public/operations.js", import.meta.url), "utf8");
+const audit = readFileSync(new URL("../public/audit.js", import.meta.url), "utf8");
+for (const htmlFile of ["../index.html", "../public/index.html"]) {
+  const entry = readFileSync(new URL(htmlFile, import.meta.url), "utf8");
+  assert.match(entry, /customer\.js[^>]*defer[^>]*>[\s\S]*operations\.js[^>]*defer[^>]*>[\s\S]*audit\.js[^>]*defer/,
+    "Both web entrypoints must load customer, operations, then audit modules.");
+}
+assert.match(operations, /function\s+isYesbossOffice|isYesbossOffice\(\)/,
+  "Operations dashboard must enforce office access.");
+assert.match(operations, /db\.from\(["']maintenance_records["']\)/,
+  "Operations dashboard must read existing maintenance records.");
+assert.match(audit, /function isAdmin\(\)[\s\S]*?currentProfile\.role === ["']admin["']/,
+  "Audit UI must be restricted to active administrators.");
+assert.match(audit, /company_audit_log/,
+  "Audit UI must read the existing audit log.");
+assert.match(audit, /redactAuditObject|maskPhone|maskEmail/,
+  "Audit details must redact sensitive fields before display.");
+console.log("YESBOSS customer, operations and audit integration checks passed.");
