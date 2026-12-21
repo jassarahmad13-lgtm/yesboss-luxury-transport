@@ -27,16 +27,13 @@ let yesbossPushLastToken = localStorage.getItem("yesboss_fcm_token") || null;
 
 async function saveYesbossPushTokenForUser(userId, token) {
   if (!userId || !token) return;
-  const now = new Date().toISOString();
-  const { error } = await db.from("push_device_tokens").upsert({
-    user_id: userId,
-    device_id: getPushDeviceId(),
-    fcm_token: token,
-    platform: "android",
-    is_active: true,
-    updated_at: now,
-    last_seen_at: now
-  }, { onConflict: "user_id,device_id" });
+  // Register through a narrowly scoped SECURITY DEFINER RPC so a shared phone
+  // can transfer its unique FCM token between Office and Driver accounts.
+  const { error } = await db.rpc("yesboss_register_push_device_token", {
+    p_device_id: getPushDeviceId(),
+    p_fcm_token: token,
+    p_platform: "android"
+  });
   if (error) console.error("YESBOSS push token save failed:", error.message);
 }
 
