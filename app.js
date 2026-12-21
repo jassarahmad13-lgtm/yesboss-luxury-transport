@@ -397,6 +397,11 @@ async function loadUserProfile(user) {
     return;
   }
 
+  if (role === "customer") {
+    await showCustomerDashboard(profile);
+    return;
+  }
+
   if (!["admin", "manager"].includes(role)) {
     showLogin("Access denied.");
     return;
