@@ -32,6 +32,7 @@ jobs:
           node --check audit.js
           node --check public/audit.js
           node scripts/test-customer-portal-integration.mjs
+          node scripts/test-booking-dispatch-contract.mjs
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
