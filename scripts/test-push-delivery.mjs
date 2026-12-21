@@ -15,7 +15,7 @@ assert.ok(sender.includes('item.errorCode === "UNREGISTERED"'), "Transient FCM e
 assert.ok(app.includes('db.rpc("yesboss_register_push_device_token"'), "Push token registration must use the secure account-switch RPC.");
 assert.ok(migration.includes("on conflict (fcm_token) do update"), "A shared installation token must be transferred instead of duplicated.");
 assert.ok(migration.includes("delete from public.push_device_tokens"), "An older token for the same account/device must be replaced safely.");
-assert.ok(migration.includes("auth.uid()") && migration.includes("security definer") && migration.includes("set search_path = '';"), "The registration RPC must authenticate the caller and use a locked search path.");
+assert.ok(migration.includes("auth.uid()") && migration.includes("security definer") && /set search_path\s*=\s*''/i.test(migration), "The registration RPC must authenticate the caller and use a locked search path.");
 assert.ok(migration.includes("revoke all on function") && migration.includes("to authenticated"), "Only authenticated callers may execute the registration RPC.");
 console.log("YESBOSS push delivery checks passed.");
 
