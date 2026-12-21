@@ -14,11 +14,11 @@ This tracker records only work that is not yet fully accepted. Completed items a
 
 ## Remaining work — execute in this order
 
-### Stage 1 — Safe release integration (IN PROGRESS)
+### Stage 1 — Safe release integration (COMPLETE — validated integration PR, not deployed)
 - [x] Review PR #2 and PR #4 change inventories and inspect representative application, workflow, and migration files.
 - [x] Create clean integration branch `integration/company-pilot-20261222` from current `main`; no production code or data changed.
 - [x] Confirmed the booking photo upload/gallery UI and `booking_photos` storage calls already exist in current main; PR #2 is not needed wholesale for the photo UI. PR #4 contains a later upload-cleanup improvement that can be considered as a selective patch.
-- [ ] Review any remaining PR #2 changes not already present in main.
+- [x] Reviewed all remaining PR #2 changed paths against main and the live setup. Existing Android/release/deploy/validation workflows, app shell, PWA manifest, icons, service worker, diagnostic SQL and feature migrations are already represented on main or in the production migration ledger. The PR's legacy `worker.js` and `public/push-bridge.js` are not referenced by the current main app/deploy path and were not copied; `google-services.json` was not copied into source because Android Firebase config is already handled in the signed build workflow via the feature-branch config checkout. The PR release checklist's migration instructions are stale for this already-migrated production project and were not used.
 - [x] Inventory confirms `main` already has its own built-in Finance and Vehicle Management sections in `public/app.js`; the feature branch's `finance.js`/`fleet.js` are not standalone drop-ins and need compatibility review before any inclusion.
 - [x] Confirmed `main` currently has no `public/customer.js`, `public/finance.js`, `public/finance-reports.js`, `public/fleet.js`, `public/operations.js`, or `public/audit.js`; these exist only on PR #4's feature branch.
 - [x] Read-only production Supabase migration inventory confirms customer self-service requests, CRM, WhatsApp inbox, bulk import/deduplication, finance, fleet, customer conversion/review/tracking and audit migrations are already recorded in production under normalized, unique migration versions.
@@ -36,8 +36,8 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Resolved branch divergence by selectively porting compatible customer portal, operations/audit, bulk import and photo cleanup changes onto the clean integration branch. PR #2 and PR #4 remain unmerged; no force merge/push.
 - [x] Preserved current login, dashboards, push routing, RLS and production data. Customer role now routes to its own portal; office-only operations and admin-only audit UI retain role guards.
 - [x] Ran the integration validation workflow on the final head; JavaScript syntax, mirrored source, customer/operations/audit and bulk import regression checks passed.
-- [ ] Android debug APK build on the integration branch is running as workflow 50901983554; mark Stage 1 complete only after this Android packaging check succeeds.
-- [x] Opened PR #9 against main and made it ready for review after validation. It is not merged or deployed; release/deployment remains gated.
+- [x] Android debug APK built and uploaded successfully on the integration head: workflow [50901983554](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50901983554), commit `e1a72ae61f720fe8b0a3e3da2c7c66e03507f307`; artifact `YESBOSS-Android-Debug-APK` (3,759,917 bytes, expires 2027-01-04). This is a debug packaging artifact, not the signed company release APK.
+- [x] Opened PR #9 against main and made it ready for review after validation. It is mergeable and unmerged. Stage 1 is complete as a tested integration branch/PR; production merge/deployment remains gated by explicit approval.
 
 ### Stage 2 — Booking and dispatch acceptance
 - [ ] Verify WhatsApp/Excel bulk booking intake, validation, duplicate handling and fair driver allocation.
