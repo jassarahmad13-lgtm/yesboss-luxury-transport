@@ -19,7 +19,9 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Create clean integration branch `integration/company-pilot-20261222` from current `main`; no production code or data changed.
 - [x] Confirmed the booking photo upload/gallery UI and `booking_photos` storage calls already exist in current main; PR #2 is not needed wholesale for the photo UI. PR #4 contains a later upload-cleanup improvement that can be considered as a selective patch.
 - [ ] Review any remaining PR #2 changes not already present in main.
-- [ ] Review PR #4 customer, finance, fleet, operations and WhatsApp modules file-by-file against current main.
+- [x] Inventory confirms `main` already has its own built-in Finance and Vehicle Management sections in `public/app.js`; the feature branch's `finance.js`/`fleet.js` are not standalone drop-ins and need compatibility review before any inclusion.
+- [x] Confirmed `main` currently has no `public/customer.js`, `public/finance.js`, `public/finance-reports.js`, `public/fleet.js`, `public/operations.js`, or `public/audit.js`; these exist only on PR #4's feature branch.
+- [ ] Review PR #4 customer, finance, fleet, operations and WhatsApp modules file-by-file against current main; map required DOM IDs and globals before integrating.
 - [ ] Resolve branch divergence by selectively porting compatible changes onto the clean integration branch. Never force-merge either divergent PR.
 - [ ] Preserve existing login, dashboards, push routing, RLS and live production data.
 - [ ] Run repository checks and Android build checks on the integration branch.
@@ -65,6 +67,7 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] PR #2 is a divergent older feature branch; PR #4 includes extensive customer, finance, fleet, operations, WhatsApp and dispatch code. Neither branch is safe to merge wholesale.
 - [ ] **Migration blocker:** PR #4 contains two migrations with the identical version prefix `20261214120000`: `20261214120000_prevent_duplicate_whatsapp_imports.sql` and `20261214120000_yesboss_whatsapp_inbox.sql`. Check deployed migration history and assign a unique, correctly ordered version before using them; do not apply blindly.
 - [ ] **Source consistency blocker:** in PR #4's feature branch, root `app.js` and served `public/app.js` are different files (171,699 vs 345,728 characters, different blob SHAs). Determine intended source-of-truth and reconcile; do not overwrite one with the other without review.
+- [x] Confirmed PR #4's `public/index.html` loads the new customer/finance/fleet/operations/audit modules and a local `/vendor/supabase.js`; current `main` uses a CDN Supabase SDK and does not contain that vendor file. This is a build/runtime compatibility point, not safe to copy as-is.
 - [ ] Check PR #4's release workflow and dependency-audit steps against the current Actions setup; verify all assets/scripts referenced by `public/index.html` are generated or present in the build.
 - [x] Confirmed current main's photo UI is already present; the remaining possible photo delta is PR #4's cleanup-on-record-failure behavior.
 - [ ] Reconcile PR #4's added bulk import/customer/finance/fleet/operations modules with main's newer splash/login/dashboard code. The feature branch's app startup differs from main, so replacing the served app wholesale would risk regression.
