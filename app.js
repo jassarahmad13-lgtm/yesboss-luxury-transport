@@ -1115,7 +1115,7 @@ function parseOneBulkBooking(block) {
   if (!date) errors.push("Date missing or unsupported");
   if (!time) errors.push("Pickup time missing or unsupported");
   if (!tripType) errors.push("Trip direction unclear. Add Arrival or Departure, or specify airport pickup / hotel-to-airport.");
-  if (!Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 50) errors.push("Passenger count must be 1–50.");
+  if (!Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 20) errors.push("Passenger count must be 1–20.");
   let assignedDriver = "";
   if (driverName) {
     const match = activeDrivers.find(d => String(d.full_name || "").trim().toLowerCase() === driverName.toLowerCase()
@@ -1127,7 +1127,7 @@ function parseOneBulkBooking(block) {
     guest_name: guest, guest_phone: phone, trip_type: tripType,
     pickup_location: pickup, dropoff_location: dropoff,
     flight_number: flight, booking_date: date, pickup_time: time,
-    passenger_count: Number.isInteger(passengerCount) && passengerCount >= 1 && passengerCount <= 50 ? passengerCount : 1,
+    passenger_count: Number.isInteger(passengerCount) && passengerCount >= 1 && passengerCount <= 20 ? passengerCount : 1,
     special_instructions: specialInstructions,
     required_vehicle_type: requiredVehicleType,
     source_reference: reference, assigned_driver: assignedDriver,
@@ -1220,7 +1220,7 @@ async function recheckEditedBulkBookings() {
     if (!dateParts || !dateCheck || dateCheck.getFullYear() !== Number(dateParts[1]) || dateCheck.getMonth() !== Number(dateParts[2])-1 || dateCheck.getDate() !== Number(dateParts[3])) booking._errors.push("Date must be a real date in YYYY-MM-DD format");
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(booking.pickup_time || "")) booking._errors.push("Time must be 24-hour HH:MM");
     if (!["arrival","departure"].includes(String(booking.trip_type || "").toLowerCase())) booking._errors.push("Transfer must be Arrival or Departure");
-    if (!Number.isInteger(Number(booking.passenger_count)) || Number(booking.passenger_count) < 1 || Number(booking.passenger_count) > 50) booking._errors.push("Passenger count must be 1–50");
+    if (!Number.isInteger(Number(booking.passenger_count)) || Number(booking.passenger_count) < 1 || Number(booking.passenger_count) > 20) booking._errors.push("Passenger count must be 1–20");
     booking._duplicate_reason = "";
   }
   await previewBulkBookings(true);
