@@ -23,6 +23,8 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Confirmed `main` currently has no `public/customer.js`, `public/finance.js`, `public/finance-reports.js`, `public/fleet.js`, `public/operations.js`, or `public/audit.js`; these exist only on PR #4's feature branch.
 - [x] Read-only production Supabase migration inventory confirms customer self-service requests, CRM, WhatsApp inbox, bulk import/deduplication, finance, fleet, customer conversion/review/tracking and audit migrations are already recorded in production under normalized, unique migration versions.
 - [x] Read-only production schema check confirms the customer request/CRM/WhatsApp tables and bulk-import/customer RPCs exist. Do not reapply PR #4 SQL migrations to production.
+- [x] Confirmed production Edge Function `yesboss-whatsapp-webhook` is ACTIVE at version 4 with `verify_jwt=false`; inspected deployed handler: GET verification token, POST HMAC-SHA256 signature validation, message extraction and idempotent inbox insert.
+- [x] Ported the active WhatsApp webhook source and its signature/payload regression test into `integration/company-pilot-20261222` (GitHub commits `294e2e6` and `c11f16c`). This is source preservation only; no function redeploy or production mutation.
 - [ ] Review PR #4 customer, finance, fleet, operations and WhatsApp frontend modules file-by-file against current main; map required DOM IDs and globals before integrating.
 - [ ] Resolve branch divergence by selectively porting compatible changes onto the clean integration branch. Never force-merge either divergent PR.
 - [ ] Preserve existing login, dashboards, push routing, RLS and live production data.
