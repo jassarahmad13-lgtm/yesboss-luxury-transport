@@ -12,6 +12,8 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
+let bulkParsedBookings = [];
+let pendingWhatsAppImportIds = [];
 let isPasswordRecovery = false;
 
 const recoveryHashParams = new URLSearchParams(
@@ -722,6 +724,38 @@ async function showDashboard(profile) {
       </div>
 
       <div class="card">
+      <div class="card" id="bulkBookingImport">
+        <h3>Bulk Booking Import & Auto Dispatch</h3>
+        <p class="muted">Paste multiple WhatsApp booking messages below. Separate each booking with a blank line. Review the parsed details before importing.</p>
+        <label>Import WhatsApp booking text</label>
+        <input id="bulkBookingFile" type="file" accept=".txt,.csv,text/plain,text/csv" onchange="readWhatsAppBookingFile(event)">
+        <p class="muted">You can paste copied WhatsApp messages or upload a saved .txt/.csv booking export. Keep one booking per blank-line-separated block.</p>
+        <label>WhatsApp Booking Messages</label>
+        <textarea id="bulkBookingText" rows="10" placeholder="Customer: IZOITKO KRISTINA
+From: DWC
+To: Voco Dubai The Palm
+Flight: DP 793
+Transfer: Arrival
+Pickup time: 5:35 PM
+Date: 13-DEC-2026 (SUN)
+Reference: Alkhalidia
+
+Customer: Another Guest
+From: DXB Terminal 3
+To: Downtown Dubai
+Flight: EK 123
+Transfer: Arrival
+Pickup time: 6:45 PM
+Date: 13-DEC-2026"></textarea>
+        <label><input id="bulkAutoAssign" type="checkbox" checked> Automatically assign available drivers (basic schedule + workload balancing)</label>
+        <p class="muted">Dispatch checks active drivers, matching active vehicle class (Sedan / SUV / Van), existing driver and vehicle schedules, a minimum 60-minute scheduling gap, and balances daily / recent workload. Live GPS, road distance, traffic and flight API tracking are future integrations. If no suitable driver + vehicle is available, the booking stays Pending.</p>
+        <button type="button" onclick="previewBulkBookings()">PREVIEW BOOKINGS</button>
+        <div id="bulkBookingPreview" class="muted"></div>
+        <button type="button" id="bulkImportButton" class="full" onclick="importBulkBookings()" disabled>IMPORT & ASSIGN BOOKINGS</button>
+        <p class="message" id="bulkBookingMessage"></p>
+      </div>
+
+      <div class="card">
         <h3>Create New Booking</h3>
         <p class="muted">Enter passenger and trip information.</p>
 
@@ -941,6 +975,327 @@ async function loadActiveDrivers() {
     ? activeDrivers.length + " active driver(s) available."
     : "No active drivers available.";
 }
+
+let yesbossSpreadsheetLibraryPromise = null;
+async function ensureYesbossSpreadsheetLibrary() {
+  if (window.XLSX?.read && window.XLSX?.utils?.sheet_to_json) return window.XLSX;
+  if (!yesbossSpreadsheetLibraryPromise) {
+    yesbossSpreadsheetLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.async = true;
+      script.onload = () => window.XLSX?.read
+        ? resolve(window.XLSX)
+        : reject(new Error("Spreadsheet reader loaded without its API."));
+      script.onerror = () => reject(new Error("Could not load spreadsheet reader. Check your internet connection and try again."));
+      document.head.appendChild(script);
+    }).catch(error => {
+      yesbossSpreadsheetLibraryPromise = null;
+      throw error;
+    });
+  }
+  return yesbossSpreadsheetLibraryPromise;
+}
+
+async function readWhatsAppBookingFile(event) {
+  const file = event.target.files?.[0];
+  const message = document.getElementById("bulkBookingMessage");
+  const textarea = document.getElementById("bulkBookingText");
+  if (!file || !textarea) return;
+  if (file.size > 5 * 1024 * 1024) {
+    if (message) message.textContent = "File is too large. Please upload a file under 5 MB.";
+    event.target.value = "";
+    return;
+  }
+  try {
+    const extension = String(file.name || "").split(".").pop().toLowerCase();
+    let content = "";
+    if (["xlsx", "xls", "csv"].includes(extension)) {
+      const xlsx = await ensureYesbossSpreadsheetLibrary();
+      const workbook = xlsx.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+      const blocks = yesbossSpreadsheetWorkbookToBookingBlocks(workbook, xlsx);
+      content = blocks.join("\n\n");
+    } else {
+      content = await file.text();
+      if (!content.trim()) throw new Error("The selected file is empty.");
+    }
+    textarea.value = textarea.value.trim()
+      ? textarea.value.trim() + "\n\n" + content.trim()
+      : content.trim();
+    if (message) message.textContent = "Loaded " + file.name + ". " +
+      (["xlsx", "xls", "csv"].includes(extension) ? "Spreadsheet rows converted to booking messages. " : "") +
+      "Review the text, then tap PREVIEW BOOKINGS.";
+    textarea.scrollIntoView({behavior:"smooth",block:"center"});
+  } catch (error) {
+    if (message) message.textContent = "Could not read file: " + (error.message || String(error));
+  }
+  event.target.value = "";
+}
+
+function bulkFindValue(text, labels) {
+  const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  const accepted = new Set(labels.map(normalize));
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:[-•*]\s*)?([^:：=]+)\s*[:：=]\s*(.*?)\s*$/);
+    if (!match) continue;
+    if (accepted.has(normalize(match[1]))) return match[2].trim();
+  }
+  return "";
+}
+
+function bulkNormalizeDate(value) {
+  if (!value) return "";
+  const raw = String(value).trim();
+  const months = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+  const currentYear = Number(new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"}).slice(0,4));
+  let year = 0, month = 0, day = 0;
+  const iso = raw.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
+  const named = raw.match(/\b(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ,]+(\d{2,4})\b/i);
+  const numeric = raw.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+  const shortDate = raw.match(/\b(\d{1,2})[-/](\d{1,2})\b/);
+  if (iso) {
+    year=Number(iso[1]);month=Number(iso[2]);day=Number(iso[3]);
+  } else if (named && months[named[2].slice(0,3).toLowerCase()]) {
+    day=Number(named[1]);month=Number(months[named[2].slice(0,3).toLowerCase()]);year=Number(named[3]);
+  } else if (numeric) {
+    day=Number(numeric[1]);month=Number(numeric[2]);year=Number(numeric[3]);
+  } else if (shortDate) {
+    day=Number(shortDate[1]);month=Number(shortDate[2]);year=currentYear;
+  } else return "";
+  if (year < 100) year += year <= 79 ? 2000 : 1900;
+  const date = new Date(Date.UTC(year,month-1,day));
+  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear()!==year || date.getUTCMonth()!==month-1 || date.getUTCDate()!==day) return "";
+  return String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+}
+
+function bulkNormalizeTime(value) {
+  if (!value) return "";
+  const m = String(value).match(/\b(\d{1,2})[:.](\d{2})\s*(AM|PM)?\b/i);
+  if (!m) return "";
+  let h = Number(m[1]);
+  const mins = Number(m[2]);
+  const ap = (m[3] || "").toUpperCase();
+  if (mins > 59 || h < 0 || h > (ap ? 12 : 23) || (ap && h < 1)) return "";
+  if (ap === "PM" && h < 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  return String(h).padStart(2,"0") + ":" + String(mins).padStart(2,"0");
+}
+
+function parseOneBulkBooking(block) {
+  const guest = bulkFindValue(block, ["customer","customer name","guest","guest name","passenger","passenger name","pax name","name"]);
+  const pickup = bulkFindValue(block, ["from","pickup location","pick up location","pickup","pick up","airport","origin"]);
+  const dropoff = bulkFindValue(block, ["to","drop-off","dropoff","drop off","drop-off location","destination","hotel"]);
+  const flight = bulkFindValue(block, ["flight","flight number","flight no","flight no.","flight details"]);
+  const transfer = bulkFindValue(block, ["transfer","transfer type","trip type","service type","booking type","journey"]);
+  const rawDate = bulkFindValue(block, ["date","booking date","pickup date","travel date","service date"]);
+  const rawTime = bulkFindValue(block, ["pickup time","pick up time","arrival time","departure time","service time","time"]);
+  const phone = bulkFindValue(block, ["phone","mobile","guest phone","contact","contact number","whatsapp"]);
+  const reference = bulkFindValue(block, ["reference","ref","booking ref","booking reference","company reference","confirmation"]);
+  const passengerText = bulkFindValue(block, ["passengers","passenger count","pax","pax count","no. of passengers"]) || "1";
+  const passengerMatch = String(passengerText).match(/\d+/);
+  const passengerCount = passengerMatch ? Number(passengerMatch[0]) : NaN;
+  const specialInstructions = bulkFindValue(block, ["notes","remarks","special instructions","comments","requirements"]);
+  let driverName = bulkFindValue(block, ["driver","driver name","assigned driver"]);
+  if (!driverName) {
+    const driverMatch = block.match(/\bDriver\s+([A-Z][A-Za-z .'-]{1,50})(?=,|;|\r?$)/m);
+    if (driverMatch && !/vehicle|details/i.test(driverMatch[1])) driverName = driverMatch[1].trim();
+  }
+  const tripText = (transfer + " " + block).toLowerCase();
+  let tripType = "";
+  if (/departure|departing|drop.?off|hotel\s*(?:to|→)\s*airport|airport\s*drop/i.test(tripText)) tripType = "departure";
+  else if (/arrival|arriving|airport\s*(?:to|→)\s*hotel|airport\s*pickup/i.test(tripText)) tripType = "arrival";
+  const vehicleText = (bulkFindValue(block, ["vehicle type","car type","vehicle category"]) || block.match(/\b(SUV|Sedan|Van|Viano|Family Van)\b/i)?.[0] || "Sedan").toLowerCase();
+  const requiredVehicleType = /suv/i.test(vehicleText) ? "SUV" : /van|viano|family/i.test(vehicleText) ? "Van" : "Sedan";
+  const date = bulkNormalizeDate(rawDate);
+  const time = bulkNormalizeTime(rawTime);
+  const errors = [];
+  if (!guest) errors.push("Guest name missing");
+  if (!pickup) errors.push("From / pickup missing");
+  if (!dropoff) errors.push("To / drop-off missing");
+  if (!date) errors.push("Date missing or unsupported");
+  if (!time) errors.push("Pickup time missing or unsupported");
+  if (!tripType) errors.push("Trip direction unclear. Add Arrival or Departure, or specify airport pickup / hotel-to-airport.");
+  if (!Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 50) errors.push("Passenger count must be 1–50.");
+  let assignedDriver = "";
+  if (driverName) {
+    const match = activeDrivers.find(d => String(d.full_name || "").trim().toLowerCase() === driverName.toLowerCase()
+      || String(d.driver_id || "").trim().toLowerCase() === driverName.toLowerCase());
+    if (match) assignedDriver = match.id;
+    else errors.push("Named driver not found in active driver list: " + driverName);
+  }
+  return {
+    guest_name: guest, guest_phone: phone, trip_type: tripType,
+    pickup_location: pickup, dropoff_location: dropoff,
+    flight_number: flight, booking_date: date, pickup_time: time,
+    passenger_count: Number.isInteger(passengerCount) && passengerCount >= 1 && passengerCount <= 50 ? passengerCount : 1,
+    special_instructions: specialInstructions,
+    required_vehicle_type: requiredVehicleType,
+    source_reference: reference, assigned_driver: assignedDriver,
+    _driver_name: driverName, _errors: errors
+  };
+}
+
+function bulkDuplicateFingerprint(booking) {
+  const clean = value => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return [clean(booking.guest_name), clean(booking.booking_date), clean(booking.pickup_time).slice(0,5), clean(booking.pickup_location), clean(booking.dropoff_location)].join("|");
+}
+
+async function previewBulkBookings(preserveEdits = false) {
+  const raw = document.getElementById("bulkBookingText")?.value || "";
+  const message = document.getElementById("bulkBookingMessage");
+  const preview = document.getElementById("bulkBookingPreview");
+  const button = document.getElementById("bulkImportButton");
+  const blocks = raw.trim().split(/\n\s*\n+/).map(x => x.trim()).filter(Boolean);
+  if (!blocks.length) { message.textContent = "Paste at least one booking message."; preview.innerHTML = ""; button.disabled = true; bulkParsedBookings = []; return; }
+  if (blocks.length > 100) { message.textContent = "Maximum 100 bookings per import."; button.disabled = true; return; }
+  button.disabled = true;
+  message.textContent = "Checking booking details and searching for duplicates...";
+  if (!preserveEdits || !bulkParsedBookings.length) bulkParsedBookings = blocks.map(parseOneBulkBooking);
+  const validRows = bulkParsedBookings.filter(x => !x._errors.length);
+  const batchReferences = new Set();
+  const batchFingerprints = new Set();
+  for (const booking of validRows) {
+    const reference = String(booking.source_reference || "").trim().toLowerCase();
+    const fingerprint = bulkDuplicateFingerprint(booking);
+    if (reference && batchReferences.has(reference)) booking._duplicate_reason = "Repeated reference in this import";
+    else if (batchFingerprints.has(fingerprint)) booking._duplicate_reason = "Repeated trip details in this import";
+    else { if (reference) batchReferences.add(reference); batchFingerprints.add(fingerprint); }
+  }
+  try {
+    const dates = [...new Set(validRows.filter(b => !b._duplicate_reason).map(b => b.booking_date))];
+    if (dates.length) {
+      const { data, error } = await db.from("bookings")
+        .select("booking_reference,source_reference,guest_name,customer_name,booking_date,pickup_time,pickup_location,dropoff_location,status")
+        .in("booking_date", dates).not("status", "eq", "cancelled");
+      if (error) throw error;
+      const existingReferences = new Set();
+      const existingFingerprints = new Set();
+      for (const row of data || []) {
+        const reference = String(row.source_reference || "").trim().toLowerCase();
+        if (reference) existingReferences.add(reference);
+        existingFingerprints.add(bulkDuplicateFingerprint({guest_name:row.guest_name || row.customer_name,booking_date:row.booking_date,pickup_time:row.pickup_time,pickup_location:row.pickup_location,dropoff_location:row.dropoff_location}));
+      }
+      for (const booking of validRows) {
+        if (booking._duplicate_reason) continue;
+        const reference = String(booking.source_reference || "").trim().toLowerCase();
+        if (reference && existingReferences.has(reference)) booking._duplicate_reason = "Reference already exists in YESBOSS";
+        else if (existingFingerprints.has(bulkDuplicateFingerprint(booking))) booking._duplicate_reason = "Same guest, date, time and route already exist";
+      }
+    }
+  } catch (error) {
+    message.textContent = "Duplicate check could not be completed. Import is blocked for safety: " + (error.message || String(error));
+    button.disabled = true;
+    return;
+  }
+  const invalidCount = bulkParsedBookings.filter(x => x._errors.length).length;
+  const duplicateCount = bulkParsedBookings.filter(x => x._duplicate_reason).length;
+  const readyCount = bulkParsedBookings.length - invalidCount - duplicateCount;
+  preview.innerHTML = `
+    <p><strong>${bulkParsedBookings.length} booking(s) detected.</strong> ${readyCount} ready · ${invalidCount} need correction · ${duplicateCount} duplicate(s) will be skipped.</p>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Guest</th><th>Pickup → Drop-off</th><th>Date / Time</th><th>Vehicle</th><th>Driver</th><th>Validation</th></tr></thead>
+    <tbody>${bulkParsedBookings.map((b,i) => `
+      <tr><td>${i+1}</td><td><input aria-label="Guest name" data-bulk-edit="${i}" data-bulk-field="guest_name" value="${escapeText(b.guest_name || "")}"><input aria-label="Guest phone" data-bulk-edit="${i}" data-bulk-field="guest_phone" value="${escapeText(b.guest_phone || "")}" placeholder="Phone"><input aria-label="Flight number" data-bulk-edit="${i}" data-bulk-field="flight_number" value="${escapeText(b.flight_number || "")}" placeholder="Flight"></td>
+      <td><input aria-label="Pickup" data-bulk-edit="${i}" data-bulk-field="pickup_location" value="${escapeText(b.pickup_location || "")}"><input aria-label="Drop-off" data-bulk-edit="${i}" data-bulk-field="dropoff_location" value="${escapeText(b.dropoff_location || "")}"></td>
+      <td><input aria-label="Date YYYY-MM-DD" data-bulk-edit="${i}" data-bulk-field="booking_date" value="${escapeText(b.booking_date || "")}"><input aria-label="Time HH:MM" data-bulk-edit="${i}" data-bulk-field="pickup_time" value="${escapeText(b.pickup_time || "")}"></td>
+      <td><select aria-label="Vehicle" data-bulk-edit="${i}" data-bulk-field="required_vehicle_type"><option value="Sedan" ${b.required_vehicle_type==="Sedan"?"selected":""}>Sedan</option><option value="SUV" ${b.required_vehicle_type==="SUV"?"selected":""}>SUV</option><option value="Van" ${b.required_vehicle_type==="Van"?"selected":""}>Van</option></select><select aria-label="Trip type" data-bulk-edit="${i}" data-bulk-field="trip_type"><option value="arrival" ${b.trip_type==="arrival"?"selected":""}>Arrival</option><option value="departure" ${b.trip_type==="departure"?"selected":""}>Departure</option></select></td>
+      <td>${escapeText(b._driver_name || (document.getElementById("bulkAutoAssign").checked ? "Auto assign" : "Unassigned"))}</td>
+      <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : b._duplicate_reason ? '<span class="muted">DUPLICATE · ' + escapeText(b._duplicate_reason) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div><button type="button" onclick="recheckEditedBulkBookings()">RECHECK EDITED BOOKINGS</button>`;
+  button.disabled = invalidCount > 0 || readyCount === 0;
+  message.textContent = invalidCount ? "Correct rows with errors, then preview again. Duplicate rows will be skipped." : readyCount === 0 ? "No new bookings to import. All valid rows are duplicates." : "Duplicate check complete. " + readyCount + " new booking(s) are ready to import.";
+}
+
+async function recheckEditedBulkBookings() {
+  for (const input of document.querySelectorAll("[data-bulk-edit]")) {
+    const index = Number(input.getAttribute("data-bulk-edit"));
+    const field = input.getAttribute("data-bulk-field");
+    if (Number.isInteger(index) && bulkParsedBookings[index] && field) bulkParsedBookings[index][field] = input.value.trim();
+  }
+  for (const booking of bulkParsedBookings) {
+    booking._errors = [];
+    if (!booking.guest_name) booking._errors.push("Guest name missing");
+    if (!booking.pickup_location) booking._errors.push("From / pickup missing");
+    if (!booking.dropoff_location) booking._errors.push("To / drop-off missing");
+    const dateParts = String(booking.booking_date || "").match(/^(20\d{2})-(\d{2})-(\d{2})$/);
+    const dateCheck = dateParts ? new Date(Number(dateParts[1]), Number(dateParts[2])-1, Number(dateParts[3])) : null;
+    if (!dateParts || !dateCheck || dateCheck.getFullYear() !== Number(dateParts[1]) || dateCheck.getMonth() !== Number(dateParts[2])-1 || dateCheck.getDate() !== Number(dateParts[3])) booking._errors.push("Date must be a real date in YYYY-MM-DD format");
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(booking.pickup_time || "")) booking._errors.push("Time must be 24-hour HH:MM");
+    if (!["arrival","departure"].includes(String(booking.trip_type || "").toLowerCase())) booking._errors.push("Transfer must be Arrival or Departure");
+    if (!Number.isInteger(Number(booking.passenger_count)) || Number(booking.passenger_count) < 1 || Number(booking.passenger_count) > 50) booking._errors.push("Passenger count must be 1–50");
+    booking._duplicate_reason = "";
+  }
+  await previewBulkBookings(true);
+}
+function yesbossValidateBulkImportResults(results, expectedCount) {
+  if (!Array.isArray(results)) throw new TypeError("Bulk import response must be an array.");
+  if (!Number.isInteger(expectedCount) || expectedCount < 1) throw new RangeError("Expected booking count must be a positive integer.");
+  if (results.length !== expectedCount) {
+    throw new Error("Bulk import response mismatch: expected " + expectedCount + " booking result(s), received " + results.length + ". The input was kept for safe review.");
+  }
+  const allowedStatuses = new Set(["assigned", "pending", "duplicate"]);
+  for (let index = 0; index < results.length; index++) {
+    const result = results[index];
+    if (!result || typeof result !== "object" || !allowedStatuses.has(result.status)) {
+      throw new Error("Bulk import returned an invalid result for booking " + (index + 1) + ". The input was kept for safe review.");
+    }
+    if (!String(result.booking_reference || "").trim()) {
+      throw new Error("Bulk import returned no booking reference for booking " + (index + 1) + ". The input was kept for safe review.");
+    }
+  }
+  return results;
+}
+
+function yesbossChunkBookings(bookings, chunkSize = 100) {
+  if (!Array.isArray(bookings)) throw new TypeError("Bookings must be an array.");
+  if (!Number.isInteger(chunkSize) || chunkSize < 1 || chunkSize > 100) throw new RangeError("Booking batch size must be between 1 and 100.");
+  const chunks = [];
+  for (let index = 0; index < bookings.length; index += chunkSize) {
+    chunks.push(bookings.slice(index, index + chunkSize));
+  }
+  return chunks;
+}
+
+async function importBulkBookings() {
+  const message = document.getElementById("bulkBookingMessage");
+  const button = document.getElementById("bulkImportButton");
+  if (!currentUser || !["admin","manager","staff"].includes(String(currentProfile?.role || "").toLowerCase())) { message.textContent = "Office access required."; return; }
+  if (!bulkParsedBookings.length || bulkParsedBookings.some(b => b._errors.length)) { message.textContent = "Preview and correct all bookings first."; return; }
+  const newBookings = bulkParsedBookings.filter(b => !b._duplicate_reason);
+  if (!newBookings.length) { message.textContent = "No new bookings to import. All valid rows are duplicates."; return; }
+  const payload = newBookings.map(({_driver_name,_errors,_duplicate_reason,...booking}) => booking);
+  const batches = yesbossChunkBookings(payload, 100);
+  const autoAssign = document.getElementById("bulkAutoAssign").checked;
+  let processed = 0, assigned = 0, pending = 0, duplicates = 0;
+  button.disabled = true; button.textContent = "IMPORTING...";
+  message.textContent = "Preparing " + payload.length + " bookings in " + batches.length + " safe batches...";
+  try {
+    for (let index = 0; index < batches.length; index++) {
+      message.textContent = "Importing batch " + (index + 1) + " of " + batches.length + " (" + processed + " of " + payload.length + " processed)...";
+      const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:batches[index],p_auto_assign:autoAssign});
+      if (error) throw new Error("Batch " + (index + 1) + " of " + batches.length + " failed after " + processed + " booking(s): " + error.message);
+      const results = yesbossValidateBulkImportResults(data, batches[index].length);
+      processed += results.length;
+      assigned += results.filter(x => x.status === "assigned").length;
+      pending += results.filter(x => x.status === "pending").length;
+      duplicates += results.filter(x => x.status === "duplicate").length;
+    }
+    const created = assigned + pending;
+    message.textContent = "Processed " + processed + " booking(s) across " + batches.length + " batch(es). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + (duplicates + bulkParsedBookings.filter(b => b._duplicate_reason).length) + ".";
+    if (pendingWhatsAppImportIds.length) {
+      const nextStatus = created > 0 ? "converted" : "reviewed";
+      const inboxUpdate = await db.from("whatsapp_inbox").update({processing_status:nextStatus,processed_at:new Date().toISOString()}).in("id",pendingWhatsAppImportIds);
+      if (inboxUpdate.error) message.textContent += " WhatsApp inbox status could not be updated: " + inboxUpdate.error.message;
+      pendingWhatsAppImportIds = [];
+    }
+    document.getElementById("bulkBookingText").value = "";
+    document.getElementById("bulkBookingPreview").innerHTML = "";
+    bulkParsedBookings = [];
+    await refreshDashboard(); await loadDailySchedule(); await loadBusinessReports();
+  } catch (error) {
+    message.textContent = "Import stopped. " + (error.message || String(error)) + " Previously completed batches are saved; safely preview and retry because duplicate protection will skip bookings already created.";
+  }
+  finally { button.disabled = bulkParsedBookings.length === 0; button.textContent = "IMPORT & ASSIGN BOOKINGS"; }
+}
+
 
 async function createBooking(event) {
   event.preventDefault();
