@@ -17,7 +17,8 @@ This tracker records only work that is not yet fully accepted. Completed items a
 ### Stage 1 — Safe release integration (IN PROGRESS)
 - [x] Review PR #2 and PR #4 change inventories and inspect representative application, workflow, and migration files.
 - [x] Create clean integration branch `integration/company-pilot-20261222` from current `main`; no production code or data changed.
-- [ ] Review all remaining PR #2 photo-evidence changes against current main.
+- [x] Confirmed the booking photo upload/gallery UI and `booking_photos` storage calls already exist in current main; PR #2 is not needed wholesale for the photo UI. PR #4 contains a later upload-cleanup improvement that can be considered as a selective patch.
+- [ ] Review any remaining PR #2 changes not already present in main.
 - [ ] Review PR #4 customer, finance, fleet, operations and WhatsApp modules file-by-file against current main.
 - [ ] Resolve branch divergence by selectively porting compatible changes onto the clean integration branch. Never force-merge either divergent PR.
 - [ ] Preserve existing login, dashboards, push routing, RLS and live production data.
@@ -65,7 +66,8 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] **Migration blocker:** PR #4 contains two migrations with the identical version prefix `20261214120000`: `20261214120000_prevent_duplicate_whatsapp_imports.sql` and `20261214120000_yesboss_whatsapp_inbox.sql`. Check deployed migration history and assign a unique, correctly ordered version before using them; do not apply blindly.
 - [ ] **Source consistency blocker:** in PR #4's feature branch, root `app.js` and served `public/app.js` are different files (171,699 vs 345,728 characters, different blob SHAs). Determine intended source-of-truth and reconcile; do not overwrite one with the other without review.
 - [ ] Check PR #4's release workflow and dependency-audit steps against the current Actions setup; verify all assets/scripts referenced by `public/index.html` are generated or present in the build.
-- [ ] Reconcile PR #2 photo-evidence changes with PR #4 modules without replacing main's current login, dashboard resilience or push code.
+- [x] Confirmed current main's photo UI is already present; the remaining possible photo delta is PR #4's cleanup-on-record-failure behavior.
+- [ ] Reconcile PR #4's added bulk import/customer/finance/fleet/operations modules with main's newer splash/login/dashboard code. The feature branch's app startup differs from main, so replacing the served app wholesale would risk regression.
 
 ## Guardrails
 - Work one stage at a time; mark a stage complete only after evidence/checks pass.
