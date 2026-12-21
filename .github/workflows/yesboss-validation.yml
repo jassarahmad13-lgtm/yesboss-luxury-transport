@@ -25,6 +25,10 @@ jobs:
           node --check public/service-worker.js
           node --check customer.js
           node --check public/customer.js
+          node --check operations.js
+          node --check public/operations.js
+          node --check audit.js
+          node --check public/audit.js
           node scripts/test-customer-portal-integration.mjs
       - name: Check mirrored frontend files
         run: |
