@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/bulk-booking-dispatch
+      - release/company-pilot-integration
   pull_request:
     branches:
       - feature/bulk-booking-dispatch
