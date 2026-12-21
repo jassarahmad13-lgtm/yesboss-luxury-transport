@@ -19,6 +19,9 @@ assert.ok(app.includes("let yesbossPushActiveUserId = null;"), "Push ownership m
 assert.ok(registration.includes("yesbossPushActiveUserId = user.id;"), "A new login must become the active push-token owner.");
 assert.ok(registration.includes("if (yesbossPushReady)") && registration.includes("await plugin.register();"), "An already initialized native plugin must re-register on account switch.");
 assert.ok(registration.includes("const targetUserId = yesbossPushActiveUserId;"), "Token callbacks must not retain the first account's stale user ID.");
+assert.ok(app.includes('let yesbossPushLastToken = localStorage.getItem("yesboss_fcm_token") || null;'), "The latest FCM token must survive same-process and app-restart account switches.");
+assert.ok(registration.includes("if (yesbossPushLastToken)") && registration.includes("await saveYesbossPushTokenForUser(user.id, yesbossPushLastToken);"), "A shared phone must attach its cached FCM token to the newly signed-in account.");
+assert.ok(registration.includes('localStorage.setItem("yesboss_fcm_token", token);'), "Fresh FCM tokens must be cached for subsequent account switches.");
 const logoutStart = app.indexOf("async function logoutUser()");
 const logoutEnd = app.indexOf("\n}", logoutStart);
 const logout = app.slice(logoutStart, logoutEnd);
