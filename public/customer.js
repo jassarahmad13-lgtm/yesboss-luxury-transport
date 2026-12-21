@@ -1,0 +1,479 @@
+/* YESBOSS customer self-service portal and office request inbox. */
+function yesbossCustomerDubaiToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone:"Asia/Dubai", year:"numeric", month:"2-digit", day:"2-digit"
+  }).format(new Date());
+}
+
+async function showCustomerDashboard(profile) {
+  document.body.innerHTML = `
+    ${appHeader()}
+    <main class="container">
+      <section class="card customer-portal-hero">
+        <div class="topline"><div><p class="eyebrow">YESBOSS CUSTOMER PORTAL</p><h2>Welcome, ${escapeText(profile.full_name || "Customer")}</h2><p class="muted">Request a private chauffeur transfer and follow its progress.</p></div><button class="secondary" onclick="logoutUser()">LOG OUT</button></div>
+      </section>
+      <section class="card customer-form-card">
+        <h3>Request a Ride</h3>
+        <form id="customerRideForm">
+          <label>Your Name *</label><input id="customerRideName" required maxlength="100" value="${escapeText(profile.full_name || "")}">
+          <label>Mobile / WhatsApp *</label><input id="customerRidePhone" required type="tel" maxlength="30" placeholder="+971 5X XXX XXXX">
+          <label>Pickup Location *</label><input id="customerRidePickup" required maxlength="300" placeholder="Hotel, airport or address">
+          <label>Drop-off Location *</label><input id="customerRideDropoff" required maxlength="300" placeholder="Destination">
+          <div class="form-grid">
+            <div><label>Date *</label><input id="customerRideDate" required type="date"></div>
+            <div><label>Pickup Time *</label><input id="customerRideTime" required type="time"></div>
+          </div>
+          <div class="form-grid">
+            <div><label>Passengers</label><input id="customerRidePassengers" type="number" min="1" max="20" value="1"></div>
+            <div><label>Vehicle Class</label><select id="customerRideVehicle"><option value="Sedan">Premium Sedan</option><option value="SUV">Luxury SUV</option><option value="Van">Family Van</option></select></div>
+          </div>
+          <label>Choose Preferred Vehicle (Optional)</label>
+          <select id="customerRidePreferredVehicle">
+            <option value="">Any available vehicle in this class</option>
+            <option value="Lexus ES">Lexus ES · Premium Sedan</option>
+            <option value="BYD">BYD · Premium Sedan</option>
+            <option value="Tesla">Tesla · Electric Sedan</option>
+            <option value="Mercedes-Benz">Mercedes-Benz · Luxury Sedan</option>
+            <option value="BMW">BMW · Luxury Sedan</option>
+            <option value="GMC">GMC · Luxury SUV</option>
+            <option value="Viano">Mercedes Viano · Family Van</option>
+          </select>
+          <p class="muted">Your preferred model is subject to fleet availability. The YESBOSS office will confirm the vehicle and final fare.</p>
+          <label>Additional Details</label><textarea id="customerRideNotes" maxlength="1000" placeholder="Flight number, luggage or special requests"></textarea>
+          <button type="submit" id="customerRideSubmit">SEND RIDE REQUEST</button>
+          <p class="message" id="customerRideMessage"></p>
+        </form>
+      </section>
+      <section class="card">
+        <div class="topline"><h3>My Ride Requests</h3><button class="secondary" onclick="loadMyCustomerRequests()">REFRESH</button></div>
+        <div id="myCustomerRequests">Loading...</div>
+      </section>
+    </main>`;
+  const form = document.getElementById("customerRideForm");
+  const dateInput = document.getElementById("customerRideDate");
+  if (dateInput) {
+    const today = yesbossCustomerDubaiToday();
+    dateInput.min = today;
+    dateInput.value = today;
+  }
+  const timeInput = document.getElementById("customerRideTime");
+  if (timeInput) timeInput.value = "09:00";
+  form.addEventListener("submit", submitCustomerRideRequest);
+  await loadMyCustomerRequests();
+}
+
+async function submitCustomerRideRequest(event) {
+  event.preventDefault();
+  const button = document.getElementById("customerRideSubmit");
+  const message = document.getElementById("customerRideMessage");
+  if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
+  const preferredVehicle = document.getElementById("customerRidePreferredVehicle")?.value || "";
+  const additionalNotes = document.getElementById("customerRideNotes").value.trim();
+  const combinedNotes = [
+    preferredVehicle ? "Preferred vehicle: " + preferredVehicle : "",
+    additionalNotes
+  ].filter(Boolean).join("\n");
+  const payload = {
+    customer_user_id: currentUser.id,
+    customer_name: document.getElementById("customerRideName").value.trim(),
+    customer_phone: document.getElementById("customerRidePhone").value.trim(),
+    pickup_location: document.getElementById("customerRidePickup").value.trim(),
+    dropoff_location: document.getElementById("customerRideDropoff").value.trim(),
+    booking_date: document.getElementById("customerRideDate").value,
+    pickup_time: document.getElementById("customerRideTime").value,
+    passenger_count: Number(document.getElementById("customerRidePassengers").value || 1),
+    vehicle_type: document.getElementById("customerRideVehicle").value,
+    notes: combinedNotes || null
+  };
+  if (payload.customer_name.length < 2 || payload.customer_name.length > 100 ||
+      payload.customer_phone.length < 5 || payload.customer_phone.length > 30 ||
+      payload.pickup_location.length < 2 || payload.pickup_location.length > 300 ||
+      payload.dropoff_location.length < 2 || payload.dropoff_location.length > 300 ||
+      !payload.booking_date || !payload.pickup_time) {
+    message.textContent = "Please complete all required fields with valid lengths.";
+    return;
+  }
+  if (!Number.isInteger(payload.passenger_count) || payload.passenger_count < 1 || payload.passenger_count > 20) {
+    message.textContent = "Passenger count must be a whole number from 1 to 20.";
+    return;
+  }
+  if (!["Sedan","SUV","Van"].includes(payload.vehicle_type)) {
+    message.textContent = "Choose a valid vehicle class.";
+    return;
+  }
+  const dubaiToday = yesbossCustomerDubaiToday();
+  const requestedPickup = new Date(payload.booking_date + "T" + payload.pickup_time + ":00+04:00");
+  if (payload.booking_date < dubaiToday || !Number.isFinite(requestedPickup.getTime()) || requestedPickup.getTime() <= Date.now()) {
+    message.textContent = "Choose a future pickup date and time in Dubai.";
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "SENDING REQUEST...";
+  message.textContent = "Sending your request securely to YESBOSS...";
+  const { error } = await db.from("customer_booking_requests").insert(payload);
+  button.disabled = false;
+  button.textContent = "SEND RIDE REQUEST";
+  if (error) {
+    message.textContent = error.code === "23505"
+      ? "You already have an active request for this same journey and time. Check My Ride Requests."
+      : "Could not send request: " + error.message;
+    return;
+  }
+  message.textContent = "Your ride request was sent to YESBOSS. The office will contact you.";
+  document.getElementById("customerRideForm").reset();
+  document.getElementById("customerRideName").value = currentProfile?.full_name || payload.customer_name;
+  document.getElementById("customerRideDate").min = yesbossCustomerDubaiToday();
+  document.getElementById("customerRideDate").value = yesbossCustomerDubaiToday();
+  document.getElementById("customerRideTime").value = "09:00";
+  await loadMyCustomerRequests();
+}
+
+async function loadMyCustomerRequests() {
+  const target = document.getElementById("myCustomerRequests");
+  if (!target || !currentUser) return;
+  target.textContent = "Loading your requests...";
+  const { data, error } = await db.from("customer_booking_requests")
+    .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, linked_booking_id, created_at")
+    .eq("customer_user_id", currentUser.id)
+    .order("created_at", { ascending: false });
+  if (error) { target.textContent = "Could not load requests: " + error.message; return; }
+  if (!data?.length) { target.innerHTML = '<p class="muted">You have not sent any ride requests yet.</p>'; return; }
+  const { data: linkedBookings, error: trackingError } = await db.rpc("yesboss_get_my_customer_bookings");
+  const bookingById = new Map((linkedBookings || []).map(booking => [booking.booking_id, booking]));
+  const trackingNotice = trackingError
+    ? '<p class="muted">Live booking tracking is temporarily unavailable. Your ride requests are still shown below.</p>'
+    : '';
+  target.innerHTML = trackingNotice + '<div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Journey</th><th>Vehicle</th><th>Request Status</th><th>Booking Reference</th><th>Trip Status</th></tr></thead><tbody>' +
+    data.map(item => {
+      const booking = item.linked_booking_id ? bookingById.get(item.linked_booking_id) : null;
+      const tripStatus = trackingError ? "Temporarily unavailable" : booking ? String(booking.status).replaceAll("_"," ").toUpperCase() : item.linked_booking_id ? "Tracking unavailable" : "Not booked yet";
+      return '<tr><td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) +
+      '</td><td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) +
+      '</td><td>' + escapeText(item.vehicle_type) + ' · ' + Number(item.passenger_count) +
+      '</td><td>' + escapeText(String(item.status).replaceAll("_"," ").toUpperCase()) +
+      '</td><td>' + escapeText(booking?.booking_reference || (item.linked_booking_id ? "—" : "—")) +
+      '</td><td>' + escapeText(tripStatus) + '</td></tr>';
+    }).join("") +
+    '</tbody></table></div>';
+}
+
+function yesbossCustomerRequestStatusOptions(item) {
+  const transitions = {
+    pending: ["pending","contacted","confirmed","declined","cancelled"],
+    contacted: ["contacted","confirmed","declined","cancelled"],
+    confirmed: ["confirmed","declined","cancelled"],
+    declined: ["declined"],
+    cancelled: ["cancelled"]
+  };
+  const allowed = item.linked_booking_id ? [item.status] : (transitions[item.status] || [item.status]);
+  return ["pending","contacted","confirmed","declined","cancelled"].map(status =>
+    '<option value="' + status + '"' + (item.status === status ? ' selected' : '') +
+    (allowed.includes(status) ? '' : ' disabled') + '>' + status.toUpperCase() + '</option>'
+  ).join("");
+}
+
+async function loadCustomerBookingRequests() {
+  if (!isYesbossOffice()) return;
+  const target = document.getElementById("customerRequestRows");
+  const message = document.getElementById("customerRequestMessage");
+  if (!target || !message) return;
+  message.textContent = "Loading customer requests...";
+  const { data, error } = await db.from("customer_booking_requests")
+    .select("id, customer_name, customer_phone, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, notes, status, linked_booking_id, created_at")
+    .order("created_at", { ascending: false }).limit(250);
+  if (error) { message.textContent = "Could not load requests: " + error.message; return; }
+  if (!data?.length) { target.innerHTML = '<tr><td colspan="8">No customer requests yet.</td></tr>'; message.textContent = "No requests."; return; }
+  target.innerHTML = data.map(item => '<tr><td>' + escapeText(item.customer_name) + '<br><a href="tel:' + escapeText(item.customer_phone) + '">' + escapeText(item.customer_phone) + '</a></td>' +
+    '<td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</td>' +
+    '<td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) + '</td>' +
+    '<td>' + escapeText(item.vehicle_type) + ' / ' + Number(item.passenger_count) + '</td>' +
+    '<td>' + escapeText(item.notes || "—") + '</td><td><select data-customer-request-status="' + escapeText(item.id) + '">' +
+    yesbossCustomerRequestStatusOptions(item) +
+    '</select></td><td><button type="button" data-customer-call="' + escapeText(item.customer_phone) + '">CALL</button></td><td>' +
+    (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
+    '</td></tr>').join("");
+  target.querySelectorAll("[data-customer-request-status]").forEach(select => select.addEventListener("change", async () => {
+    select.disabled = true;
+    const { data: updatedRequest, error: updateError } = await db.rpc("yesboss_review_customer_booking_request", {
+      p_request_id: select.dataset.customerRequestStatus,
+      p_status: select.value
+    });
+    const savedRequest = Array.isArray(updatedRequest) ? updatedRequest[0] : updatedRequest;
+    if (updateError || !savedRequest?.request_id) {
+      alert("Could not confirm request update: " + (updateError?.message || "The request may already be linked to a booking or its status may no longer allow this change."));
+      await loadCustomerBookingRequests();
+      return;
+    }
+    select.disabled = false;
+    message.textContent = "Request status saved: " + String(savedRequest.status || select.value).toUpperCase() + ".";
+  }));
+  target.querySelectorAll("[data-customer-convert]").forEach(button => button.addEventListener("click", async () => {
+    if (!isYesbossOffice() || !currentUser) return;
+    if (!confirm("Create an operational booking from this customer request? It will enter the dispatch schedule as an unassigned point-to-point trip.")) return;
+    button.disabled = true;
+    button.textContent = "CREATING...";
+    const { data: result, error: conversionError } = await db.rpc("yesboss_convert_customer_request_to_booking", {
+      p_request_id: button.dataset.customerConvert
+    });
+    if (conversionError) {
+      alert("Could not create booking: " + conversionError.message);
+      await loadCustomerBookingRequests();
+      return;
+    }
+    const created = Array.isArray(result) ? result[0] : result;
+    alert("Booking created: " + (created?.booking_reference || "YESBOSS"));
+    await Promise.all([loadCustomerBookingRequests(), refreshDashboard()]);
+  }));
+  target.querySelectorAll("[data-customer-call]").forEach(button => button.addEventListener("click", () => { location.href = "tel:" + button.dataset.customerCall; }));
+  message.textContent = data.length + " customer request(s).";
+}
+
+function yesbossExportExcel(filename, sheetName, headers, rows) {
+  if (!Array.isArray(headers) || !Array.isArray(rows)) {
+    alert("There is no report data to export.");
+    return;
+  }
+  if (typeof XLSX === "undefined") {
+    alert("Excel export library is unavailable. Check your internet connection and try again.");
+    return;
+  }
+  const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  sheet["!autofilter"] = { ref: XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(rows.length,1),c:headers.length-1}}) };
+  sheet["!cols"] = headers.map((header, index) => ({
+    wch: Math.min(34, Math.max(14, String(header).length + 3,
+      ...rows.slice(0,100).map(row => String(row[index] ?? "").length + 2)))
+  }));
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, String(sheetName || "Report").slice(0,31));
+  XLSX.writeFile(book, filename, { compression: true });
+}
+
+
+/* YESBOSS Customer CRM — office-only customer records, activity and history. */
+let yesbossCRMCustomers = [];
+
+function resetCustomerCRMForm() {
+  const form = document.getElementById("customerCRMForm");
+  if (form) form.reset();
+  const id = document.getElementById("crmCustomerId");
+  if (id) id.value = "";
+  const title = document.getElementById("crmFormTitle");
+  if (title) title.textContent = "Add Customer";
+  const save = document.getElementById("crmSaveButton");
+  if (save) save.textContent = "SAVE CUSTOMER";
+}
+
+function editCRMCustomer(id) {
+  const item = yesbossCRMCustomers.find(customer => customer.id === id);
+  if (!item) return;
+  document.getElementById("crmCustomerId").value = item.id;
+  document.getElementById("crmFullName").value = item.full_name || "";
+  document.getElementById("crmPhone").value = item.phone || "";
+  document.getElementById("crmEmail").value = item.email || "";
+  document.getElementById("crmCompany").value = item.company_name || "";
+  document.getElementById("crmType").value = item.customer_type || "individual";
+  document.getElementById("crmLanguage").value = item.preferred_language || "English";
+  document.getElementById("crmNotes").value = item.notes || "";
+  document.getElementById("crmFormTitle").textContent = "Edit Customer";
+  document.getElementById("crmSaveButton").textContent = "UPDATE CUSTOMER";
+  document.getElementById("customerCRMForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function loadCustomerCRM() {
+  if (!isYesbossOffice()) return;
+  const rows = document.getElementById("crmCustomerRows");
+  const message = document.getElementById("crmMessage");
+  if (!rows || !message) return;
+  message.textContent = "Loading secure customer records...";
+  rows.innerHTML = '<tr><td colspan="7">Loading customers...</td></tr>';
+  const {data,error} = await db.from("customers")
+    .select("id,full_name,phone,email,company_name,customer_type,preferred_language,notes,status,created_at,updated_at")
+    .order("updated_at",{ascending:false}).limit(1000);
+  if(error) {
+    message.textContent = "Could not load customer CRM: " + error.message;
+    rows.innerHTML = '<tr><td colspan="7">Customer records unavailable.</td></tr>';
+    return;
+  }
+  yesbossCRMCustomers = data || [];
+  const active = yesbossCRMCustomers.filter(x => x.status === "active").length;
+  const archived = yesbossCRMCustomers.length - active;
+  const business = yesbossCRMCustomers.filter(x => ["corporate","travel_agent","hotel_partner"].includes(x.customer_type) && x.status === "active").length;
+  document.getElementById("crmActiveCount").textContent = active;
+  document.getElementById("crmBusinessCount").textContent = business;
+  document.getElementById("crmArchivedCount").textContent = archived;
+  const ids = yesbossCRMCustomers.map(x => x.id);
+  let bookingRows = [];
+  let bookingLoadError = "";
+  if(ids.length) {
+    const {data:bookings,error:bookingError} = await db.from("bookings")
+      .select("id,customer_id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location,guest_name,guest_phone")
+      .in("customer_id",ids).order("booking_date",{ascending:false}).limit(3000);
+    if(bookingError) bookingLoadError = bookingError.message;
+    else bookingRows = bookings || [];
+  }
+  const counts = {};
+  const latest = {};
+  bookingRows.forEach(b => {
+    counts[b.customer_id] = (counts[b.customer_id] || 0) + 1;
+    if(!latest[b.customer_id] || String(b.booking_date) > String(latest[b.customer_id])) latest[b.customer_id] = b.booking_date;
+  });
+  const search = document.getElementById("crmSearch");
+  const filter = document.getElementById("crmStatusFilter");
+  const term = String(search?.value || "").trim().toLowerCase();
+  const status = filter?.value || "active";
+  const visible = yesbossCRMCustomers.filter(c => {
+    const matchesStatus = status === "all" || c.status === status;
+    const haystack = [c.full_name,c.phone,c.email,c.company_name,c.customer_type].join(" ").toLowerCase();
+    return matchesStatus && (!term || haystack.includes(term));
+  });
+  if(!visible.length) rows.innerHTML = '<tr><td colspan="7">No matching customer records.</td></tr>';
+  else rows.innerHTML = visible.map(c => '<tr>' +
+    '<td><strong>'+escapeText(c.full_name)+'</strong>'+(c.company_name?'<br><small>'+escapeText(c.company_name)+'</small>':'')+'</td>' +
+    '<td><a href="tel:'+escapeText(c.phone)+'">'+escapeText(c.phone)+'</a>'+(c.email?'<br><small>'+escapeText(c.email)+'</small>':'')+'</td>' +
+    '<td>'+escapeText(String(c.customer_type).replaceAll("_"," ").toUpperCase())+'<br><small>'+escapeText(c.preferred_language || "English")+'</small></td>' +
+    '<td>'+Number(counts[c.id] || 0)+'</td><td>'+escapeText(latest[c.id] || "—")+'</td>' +
+    '<td>'+escapeText(String(c.status).toUpperCase())+'</td><td><button type="button" class="secondary" data-crm-edit="'+escapeText(c.id)+'">EDIT</button> <button type="button" class="secondary" data-crm-history="'+escapeText(c.id)+'">HISTORY</button> <button type="button" class="secondary" data-crm-archive="'+escapeText(c.id)+'">'+(c.status==="active"?"ARCHIVE":"RESTORE")+'</button></td></tr>').join("");
+  rows.querySelectorAll("[data-crm-edit]").forEach(b => b.addEventListener("click",() => editCRMCustomer(b.dataset.crmEdit)));
+  rows.querySelectorAll("[data-crm-history]").forEach(b => b.addEventListener("click",() => showCRMCustomerHistory(b.dataset.crmHistory)));
+  rows.querySelectorAll("[data-crm-archive]").forEach(b => b.addEventListener("click",() => toggleCRMCustomerArchive(b.dataset.crmArchive)));
+  message.textContent = visible.length + " customer record(s) shown. " +
+    (bookingLoadError ? "Booking history could not be loaded: " + bookingLoadError :
+      bookingRows.length ? bookingRows.length + " linked booking(s) found." : "No linked bookings found yet.");
+}
+
+async function saveCRMCustomer(event) {
+  event.preventDefault();
+  if(!isYesbossOffice() || !currentUser) return;
+  const message = document.getElementById("crmMessage");
+  const button = document.getElementById("crmSaveButton");
+  const id = document.getElementById("crmCustomerId").value || null;
+  const payload = {
+    full_name:document.getElementById("crmFullName").value.trim(),
+    phone:document.getElementById("crmPhone").value.trim(),
+    email:document.getElementById("crmEmail").value.trim() || null,
+    company_name:document.getElementById("crmCompany").value.trim() || null,
+    customer_type:document.getElementById("crmType").value,
+    preferred_language:document.getElementById("crmLanguage").value,
+    notes:document.getElementById("crmNotes").value.trim() || null,
+    updated_at:new Date().toISOString()
+  };
+  if(payload.full_name.length < 2 || payload.phone.length < 5) {
+    message.textContent = "Enter a valid customer name and phone number.";
+    return;
+  }
+  button.disabled = true;
+  button.textContent = id ? "UPDATING..." : "SAVING...";
+  let result;
+  if(id) result = await db.from("customers").update(payload).eq("id",id).select("id").single();
+  else result = await db.from("customers").insert({...payload,created_by:currentUser.id}).select("id").single();
+  if(result.error) {
+    message.textContent = "Customer save failed: " + result.error.message;
+    button.disabled = false;
+    button.textContent = id ? "UPDATE CUSTOMER" : "SAVE CUSTOMER";
+    return;
+  }
+  let saveNotice = "Customer profile saved.";
+  // Link legacy bookings only when this phone belongs to one CRM profile.
+  if(!id) {
+    const normalizedPhone = payload.phone.replace(/\D/g,"");
+    const sharedPhone = yesbossCRMCustomers.filter(c => String(c.phone||"").replace(/\D/g,"") === normalizedPhone).length > 0;
+    if(sharedPhone) {
+      saveNotice += " This phone is already used by another customer profile, so legacy bookings were not auto-linked.";
+    } else {
+      const {error:linkError} = await db.from("bookings").update({customer_id:result.data.id})
+        .eq("guest_phone",payload.phone).is("customer_id",null);
+      if(linkError) saveNotice += " Legacy booking links need office review: " + linkError.message;
+    }
+  }
+  resetCustomerCRMForm();
+  button.disabled = false;
+  await loadCustomerCRM();
+  message.textContent = saveNotice;
+}
+
+async function toggleCRMCustomerArchive(id) {
+  const customer = yesbossCRMCustomers.find(x => x.id === id);
+  if(!customer || !isYesbossOffice()) return;
+  const next = customer.status === "active" ? "archived" : "active";
+  if(!confirm((next === "archived" ? "Archive " : "Restore ") + customer.full_name + "? Existing bookings and history will be retained.")) return;
+  const {error} = await db.from("customers").update({status:next,updated_at:new Date().toISOString()}).eq("id",id);
+  if(error) { alert("Could not update customer: " + error.message); return; }
+  await loadCustomerCRM();
+}
+
+async function showCRMCustomerHistory(id) {
+  const customer = yesbossCRMCustomers.find(x => x.id === id);
+  const panel = document.getElementById("crmHistoryPanel");
+  if(!customer || !panel) return;
+  panel.style.display = "block";
+  panel.innerHTML = '<h3>'+escapeText(customer.full_name)+' — Booking History</h3><p class="muted">Loading history...</p>';
+  const linked = await db.from("bookings")
+    .select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location")
+    .eq("customer_id",id).order("booking_date",{ascending:false}).limit(100);
+  const normalizedPhone = String(customer.phone||"").replace(/\D/g,"");
+  const samePhoneProfiles = yesbossCRMCustomers.filter(c => String(c.phone||"").replace(/\D/g,"") === normalizedPhone);
+  let phone = {data:[],error:null};
+  if(normalizedPhone && samePhoneProfiles.length === 1) {
+    phone = await db.from("bookings")
+      .select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location")
+      .eq("guest_phone",customer.phone).order("booking_date",{ascending:false}).limit(100);
+  }
+  if(linked.error || phone.error) {
+    panel.innerHTML = '<h3>Booking history unavailable</h3><p>'+escapeText(linked.error?.message||phone.error?.message)+'</p>';
+    return;
+  }
+  const map = new Map();
+  [linked,phone].forEach(r => (r.data || []).forEach(b => map.set(b.id,b)));
+  const items = [...map.values()].sort((a,b) => String(b.booking_date).localeCompare(String(a.booking_date)));
+  panel.innerHTML = '<div class="topline"><h3>'+escapeText(customer.full_name)+' — Booking History</h3><button class="secondary" type="button" onclick="document.getElementById(\'crmHistoryPanel\').style.display=\'none\'">CLOSE</button></div>' +
+    (items.length ? '<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Date / Time</th><th>Journey</th><th>Status</th></tr></thead><tbody>'+items.map(b => '<tr><td>'+escapeText(b.booking_reference || "—")+'</td><td>'+escapeText(b.booking_date)+' '+escapeText(String(b.pickup_time || "").slice(0,5))+'</td><td>'+escapeText(b.pickup_location)+' → '+escapeText(b.dropoff_location)+'</td><td>'+escapeText(String(b.status).toUpperCase())+'</td></tr>').join("")+'</tbody></table></div>' : '<p class="muted">No booking history matched this customer yet.</p>');
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function exportCustomerCRM() {
+  if(!isYesbossOffice() || !yesbossCRMCustomers.length) { alert("No customer records are loaded."); return; }
+  const rows = yesbossCRMCustomers.map(c => [c.full_name,c.phone,c.email,c.company_name,c.customer_type,c.preferred_language,c.status,c.notes]);
+  yesbossExportExcel("YESBOSS-Customer-CRM.xlsx","Customers",["Name","Phone","Email","Company","Type","Language","Status","Notes"],rows);
+}
+
+let yesbossCRMSearchTimer = null;
+document.addEventListener("submit", event => {
+  if(event.target?.id === "customerCRMForm") saveCRMCustomer(event);
+});
+document.addEventListener("input", event => {
+  if(event.target?.id !== "crmSearch") return;
+  clearTimeout(yesbossCRMSearchTimer);
+  yesbossCRMSearchTimer = setTimeout(() => loadCustomerCRM(), 300);
+});
+document.addEventListener("change", event => {
+  if(event.target?.id === "crmStatusFilter") loadCustomerCRM();
+});
+
+
+let yesbossBookingCustomerOptions = [];
+async function loadCRMBookingCustomerOptions() {
+  const select = document.getElementById("bookingCustomerId");
+  if(!select || !isYesbossOffice()) return;
+  const previous = select.value;
+  select.innerHTML = '<option value="">New / Walk-in Customer</option><option value="" disabled>Loading customers...</option>';
+  const {data,error} = await db.from("customers")
+    .select("id,full_name,phone").eq("status","active").order("full_name").limit(1000);
+  if(error) {
+    select.innerHTML = '<option value="">New / Walk-in Customer</option>';
+    showYesbossToast("Customer CRM list unavailable: " + error.message);
+    return;
+  }
+  yesbossBookingCustomerOptions = data || [];
+  select.innerHTML = '<option value="">New / Walk-in Customer</option>' +
+    yesbossBookingCustomerOptions.map(c => '<option value="'+escapeText(c.id)+'">'+escapeText(c.full_name)+' · '+escapeText(c.phone)+'</option>').join("");
+  if(previous && yesbossBookingCustomerOptions.some(c => c.id === previous)) select.value = previous;
+}
+function applyCRMCustomerToBooking() {
+  const id = document.getElementById("bookingCustomerId")?.value;
+  const customer = yesbossBookingCustomerOptions.find(c => c.id === id);
+  if(!customer) return;
+  const name = document.getElementById("guestName");
+  const phone = document.getElementById("guestPhone");
+  if(name) name.value = customer.full_name || "";
+  if(phone) phone.value = customer.phone || "";
+}
