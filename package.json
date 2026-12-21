@@ -4,11 +4,12 @@
   "private": true,
   "description": "YESBOSS Luxury Transport LLC mobile application",
   "scripts": {
-    "web:check": "node --check public/app.js && node --check public/service-worker.js",
+    "web:check": "node --check public/app.js && node --check public/service-worker.js && node --check public/customer.js && npm run test:customer-portal",
     "mobile:sync": "cap sync",
     "android:open": "cap open android",
     "ios:open": "cap open ios",
-    "mobile:doctor": "cap doctor"
+    "mobile:doctor": "cap doctor",
+    "test:customer-portal": "node scripts/test-customer-portal-integration.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.4.3"
