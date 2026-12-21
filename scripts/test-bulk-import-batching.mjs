@@ -36,7 +36,7 @@ assert.throws(()=>validateResults([{status:"assigned"}],1),/no booking reference
 assert.throws(()=>validateResults([{status:"pending"},{status:"duplicate",booking_reference:"YESBOSS-1"}],1),/response mismatch/i);
 
 const importStart = source.indexOf("async function importBulkBookings()");
-const importEnd = source.indexOf("function yesbossValidCalendarDate(", importStart);
+const importEnd = source.indexOf("async function createBooking(event)", importStart);
 assert.ok(importEnd > importStart, "Bulk import function boundary must exist.");
 const importer = source.slice(importStart, importEnd);
 assert.match(importer, /yesbossChunkBookings\(payload, 100\)/, "Imports must be sent in server-safe batches.");
