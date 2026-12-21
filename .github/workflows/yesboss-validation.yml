@@ -5,6 +5,7 @@ on:
       - main
       - feature/booking-photo-evidence
       - integration/production-ready
+      - integration/company-pilot-20261222
   pull_request:
     branches:
       - feature/booking-photo-evidence
