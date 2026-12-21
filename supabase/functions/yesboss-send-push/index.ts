@@ -1,0 +1,197 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-yesboss-push-secret",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function base64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function encodeJson(value: unknown): string {
+  return base64Url(new TextEncoder().encode(JSON.stringify(value)));
+}
+
+async function getGoogleAccessToken(account: Record<string, string>): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = encodeJson({ alg: "RS256", typ: "JWT" }) + "." + encodeJson({
+    iss: account.client_email,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  });
+  const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned),
+  ));
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: unsigned + "." + base64Url(signature),
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.access_token) throw new Error("Google OAuth failed: " + JSON.stringify(data));
+  return data.access_token;
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+
+  const secret = Deno.env.get("YESBOSS_PUSH_WEBHOOK_SECRET");
+  if (!secret || request.headers.get("x-yesboss-push-secret") !== secret) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  try {
+    const accountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!accountJson || !supabaseUrl || !serviceKey) {
+      return new Response(JSON.stringify({ error: "Firebase/Supabase server secrets are not configured" }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const payload = await request.json();
+    const row = payload.record || payload;
+    const old = payload.old_record || {};
+    const event = String(payload.type || "UPDATE").toUpperCase();
+    const assigned = row.assigned_driver;
+    const assignedNow = !!assigned && assigned !== old.assigned_driver;
+    const statusChanged = !!row.status && row.status !== old.status;
+
+    if (!assigned || (!assignedNow && !statusChanged && event !== "INSERT")) {
+      return new Response(JSON.stringify({ ok: true, skipped: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Drivers receive assignment and status updates. Office receives new/assigned bookings
+    // and only terminal status updates, avoiding noise for routine driver progress.
+    const officeNotify = event === "INSERT" || assignedNow ||
+      ["completed", "cancelled"].includes(String(row.status || "").toLowerCase());
+
+    const recipientIds = [assigned];
+    if (officeNotify) {
+      const profileQuery = new URL("/rest/v1/profiles", supabaseUrl);
+      profileQuery.searchParams.set("is_active", "eq.true");
+      profileQuery.searchParams.set("role", "in.(admin,manager,staff)");
+      profileQuery.searchParams.set("select", "id");
+      const profileRes = await fetch(profileQuery, {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+      });
+      const staffRows = await profileRes.json();
+      if (!profileRes.ok) throw new Error("Staff lookup failed: " + JSON.stringify(staffRows));
+      recipientIds.push(...(staffRows || []).map((item: { id?: string }) => item.id).filter(Boolean));
+    }
+
+    const query = new URL("/rest/v1/push_device_tokens", supabaseUrl);
+    query.searchParams.set("user_id", "in.(" + [...new Set(recipientIds)].join(",") + ")");
+    query.searchParams.set("is_active", "eq.true");
+    query.searchParams.set("select", "fcm_token");
+    const tokenRes = await fetch(query, {
+      headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+    });
+    const tokenRows = await tokenRes.json();
+    if (!tokenRes.ok) throw new Error("Token lookup failed: " + JSON.stringify(tokenRows));
+    const tokens = [...new Set((tokenRows || []).map((item: { fcm_token?: string }) => item.fcm_token).filter(Boolean))];
+    if (!tokens.length) return new Response(JSON.stringify({ ok: true, sent: 0, reason: "No active tokens" }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+    const account = JSON.parse(accountJson);
+    const accessToken = await getGoogleAccessToken(account);
+    const title = assignedNow || event === "INSERT" ? "New YESBOSS Booking" : "Booking Update";
+    const body = [
+      row.booking_reference ? "Booking " + row.booking_reference : "Your booking",
+      row.status ? "Status: " + row.status.replaceAll("_", " ") : "has been updated",
+      row.pickup_location ? "Pickup: " + row.pickup_location : "",
+    ].filter(Boolean).join(" • ");
+
+    const results = await Promise.all(tokens.map(async (token: string) => {
+      const response = await fetch(
+        "https://fcm.googleapis.com/v1/projects/" + account.project_id + "/messages:send",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ message: {
+            token,
+            notification: { title, body },
+            data: {
+              booking_id: String(row.id || ""),
+              booking_reference: String(row.booking_reference || ""),
+              status: String(row.status || ""),
+            },
+            android: { priority: "HIGH", notification: { channel_id: "yesboss-bookings", sound: "default" } },
+          } }),
+        },
+      );
+      const result = await response.json().catch(() => ({}));
+      const errorCode = String(
+        result?.error?.details?.find((detail: { errorCode?: string }) => detail?.errorCode)?.errorCode ||
+        result?.error?.status || "",
+      );
+      return { token, ok: response.ok, status: response.status, errorCode: response.ok ? "" : errorCode };
+    }));
+
+    const invalidTokens = results
+      .filter((item) => !item.ok && item.errorCode === "UNREGISTERED")
+      .map((item) => item.token);
+    let deactivatedInvalidTokens = 0;
+    if (invalidTokens.length) {
+      const cleanup = new URL("/rest/v1/push_device_tokens", supabaseUrl);
+      cleanup.searchParams.set("fcm_token", "in.(" + invalidTokens.join(",") + ")");
+      cleanup.searchParams.set("is_active", "eq.true");
+      const cleanupRes = await fetch(cleanup, {
+        method: "PATCH",
+        headers: {
+          apikey: serviceKey,
+          Authorization: "Bearer " + serviceKey,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify({ is_active: false, updated_at: new Date().toISOString() }),
+      });
+      if (cleanupRes.ok) {
+        const deactivated = await cleanupRes.json().catch(() => []);
+        deactivatedInvalidTokens = Array.isArray(deactivated) ? deactivated.length : invalidTokens.length;
+      } else {
+        console.error("YESBOSS invalid push token cleanup failed:", cleanupRes.status);
+      }
+    }
+
+    return new Response(JSON.stringify({
+      ok: true,
+      sent: results.filter((item) => item.ok).length,
+      failed: results.filter((item) => !item.ok).length,
+      office_notified: officeNotify,
+      deactivated_invalid_tokens: deactivatedInvalidTokens,
+      results: results.map(({ ok, status, errorCode }) => ({ ok, status, errorCode })),
+    }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("YESBOSS push sender failed:", error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Push failed" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
