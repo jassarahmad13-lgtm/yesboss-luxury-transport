@@ -41,3 +41,13 @@ assert.match(audit, /company_audit_log/,
 assert.match(audit, /redactAuditObject|maskPhone|maskEmail/,
   "Audit details must redact sensitive fields before display.");
 console.log("YESBOSS customer, operations and audit integration checks passed.");
+
+const photoUploadStart = app.indexOf("async function uploadBookingPhoto(bookingId) {");
+const photoUploadEnd = app.indexOf("\\nasync function loadBookingPhotoGallery", photoUploadStart);
+assert.ok(photoUploadEnd > photoUploadStart, "Booking photo upload handler must exist.");
+const photoUpload = app.slice(photoUploadStart, photoUploadEnd);
+assert.match(photoUpload, /if\\s*\\(recordError\\)[\\s\\S]*?db\\.storage[\\s\\S]*?\\.remove\\(\\[filePath\\]\\)/,
+  "If the booking photo metadata insert fails, remove the uploaded storage object.");
+assert.match(photoUpload, /cleanupError[\\s\\S]*?Temporary file cleanup also failed/,
+  "Report cleanup failures rather than silently leaving an orphaned file.");
+console.log("YESBOSS booking photo orphan-cleanup checks passed.");
