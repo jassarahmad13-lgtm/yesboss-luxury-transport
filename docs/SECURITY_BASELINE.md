@@ -31,13 +31,21 @@ This document records security controls and remaining release gates. It is not a
 - Play Protect can warn about an APK installed outside Google Play even when it is signed. Do not disable, bypass, or conceal Play Protect. Google Play publishing and any applicable verification/review are the preferred distribution route.
 - A successful CI build/signature check is not a malware scan, security certification, or Play Protect approval.
 
-## Current findings and remaining gates (2026-12-14)
-- Supabase Security Advisor reports 12 authenticated-callable SECURITY DEFINER functions. All 12 were inspected on 2026-12-20: anonymous execution is denied for each; admin/device-management and role-management functions enforce active-admin checks; staff request-review/conversion functions enforce active-staff checks; customer booking retrieval is scoped to the authenticated customer; driver updates require an active driver and a booking assigned to that driver; device requests require an active driver. These are intentionally callable by signed-in users, not anonymous users. Re-review their guards whenever they change.
+## Current findings and remaining gates (2026-12-21)
+- Supabase Security Advisor currently reports 13 authenticated-callable SECURITY DEFINER functions. The current definitions were inspected: the admin/device-management and role-management functions check active admin identity; staff request-review/conversion functions check active staff identity; customer booking retrieval is scoped to the authenticated customer; driver updates require an active driver and a booking assigned to that driver; device registration/request functions require an active supported role. These are intentionally callable by signed-in users, not anonymous users. Preserve their authorization checks and re-review them whenever changed.
 - Supabase Auth leaked-password protection is currently disabled. Enable it in Supabase Dashboard > Authentication > Settings > Password Security before production onboarding.
-- Android Firebase configuration is not yet present in the release build. Push delivery is therefore not verified until the company adds GOOGLE_SERVICES_JSON_BASE64 to GitHub Actions and the Firebase service-account secrets to Supabase Edge Functions, then rebuilds and tests on a real device.
+- The Android release build now includes Firebase configuration (CI reported HAS_FIREBASE_CONFIG=true). A signed Android build was installed and the Office dashboard smoke test passed in the emulator; the user also confirmed Office and Driver login/dashboard on a single Vivo device after driver-device approval.
+- A physical FCM test notification was received on the Vivo with sound and vibration. The production push sender also accepted a synthetic Driver-only status webhook (HTTP 200; one FCM send accepted). This synthetic sender test did not modify a booking row and does not prove the database booking trigger end-to-end path.
+- The production booking trigger is enabled for INSERT and UPDATE OF assigned_driver/status. Its actual end-to-end delivery remains to be confirmed by the next legitimate booking event; do not create a fake production booking or send an unapproved broadcast just to test it.
 - Meta WhatsApp credentials and company number subscription are still required before inbound WhatsApp is live.
-- A qualified security review / penetration test and real-device testing remain release gates before company-wide rollout.
+- A qualified security review / penetration test and broader real-device testing remain release gates before company-wide rollout.
 
+## Push notification routing (2026-12-21)
+- The deployed `yesboss-send-push` Edge Function is active at version 6 and authenticates requests using the server-side webhook secret.
+- Assigned drivers receive booking assignment and status-change notifications. Active Office/Admin/Manager profiles receive notifications for new bookings, driver assignment changes, and terminal statuses (completed/cancelled), not routine driver progress.
+- The database trigger sends a minimized payload containing booking ID, assigned driver, status, booking reference, and pickup location; the old record contains only prior driver and status.
+- The one-off test-token RPC has had public/anon EXECUTE revoked after the physical-device test.
+- The implementation and migration are preserved in Draft PR #7. It remains unmerged; do not treat the GitHub PR as deployed code—the Supabase production function/migration were deployed separately.
 
 ## Dependency audit update (2026-12-14)
 
@@ -45,7 +53,6 @@ This document records security controls and remaining release gates. It is not a
 - CI now blocks critical vulnerabilities across the complete dependency tree and blocks high/critical findings in production dependencies.
 - A remaining high-severity advisory is reported in the development-only transitive `tar` dependency used by Capacitor CLI 7.x. The available patched `tar` 8.x line is a breaking API change; it is not force-overridden into the Capacitor 7 toolchain. Track the upstream Capacitor CLI fix and reassess during a planned Capacitor 8 migration.
 - This build-tool finding is not represented as a production-runtime clean bill of health; it remains documented and visible in the full CI audit report.
-
 
 ## CRM and billing controls (2026-12-14)
 
@@ -55,4 +62,4 @@ This document records security controls and remaining release gates. It is not a
 - Company billing identity can be read by admins/managers and edited only by active admins. Supplier identity is snapshotted onto each new invoice.
 - CRM, invoice, and invoice-event tables explicitly revoke default table privileges before granting only required operations; anon has no table grants.
 - Driver attendance, leave, and shift policies were consolidated to one policy per operation to remove overlapping permissive policies without changing staff/driver access.
-- Security Advisor currently reports no performance warnings for these changes. Remaining warnings: leaked-password protection disabled (requires Dashboard setting) and 12 SECURITY DEFINER functions that are intentionally authenticated-callable with internal role/ownership checks. The functions have fixed empty or explicit search paths and must retain their authorization guards.
+- Security Advisor currently reports no performance warnings for these changes. Remaining security warnings include leaked-password protection disabled and 13 SECURITY DEFINER functions that are intentionally authenticated-callable with internal role/ownership checks. Keep their fixed search paths and authorization guards intact.
