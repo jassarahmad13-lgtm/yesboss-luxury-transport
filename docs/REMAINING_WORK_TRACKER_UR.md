@@ -39,10 +39,14 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Android debug APK built and uploaded successfully on the integration head: workflow [50901983554](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50901983554), commit `e1a72ae61f720fe8b0a3e3da2c7c66e03507f307`; artifact `YESBOSS-Android-Debug-APK` (3,759,917 bytes, expires 2027-01-04). This is a debug packaging artifact, not the signed company release APK.
 - [x] Opened PR #9 against main and made it ready for review after validation. It is mergeable and unmerged. Stage 1 is complete as a tested integration branch/PR; production merge/deployment remains gated by explicit approval.
 
-### Stage 2 — Booking and dispatch acceptance
-- [ ] Verify WhatsApp/Excel bulk booking intake, validation, duplicate handling and fair driver allocation.
-- [ ] Verify booking lifecycle and audit history without inserting synthetic production bookings.
-- [ ] Verify driver assignment and office visibility with authorized test accounts.
+### Stage 2 — Booking and dispatch acceptance (IN PROGRESS — live data prerequisite missing)
+- [x] Read-only verified production `yesboss_bulk_create_bookings(jsonb, boolean)`: authenticated office-role guard, array limit 1–100, transaction advisory lock, source-reference and guest/date/time/route duplicate checks, required-field and vehicle-class validation.
+- [x] Read-only verified auto-assignment eligibility: active driver, active vehicle with registration/insurance valid on pickup date, matching vehicle class, scheduled/confirmed shift covering pickup time, no approved leave or absent/off/leave attendance, and no driver/vehicle booking conflict within one hour. Candidate ordering balances same-day booking counts first, then a ±7-day workload count, then driver name.
+- [x] Found and fixed a real intake mismatch: UI/parser allowed 1–50 passengers while production `bookings.passenger_count` constraint is 1–20. Bulk import now rejects values above 20 in both WhatsApp parsing and editable preview; regression checks added.
+- [x] Read-only verified driver lifecycle RPC `yesboss_driver_update(uuid,text)`: it locks the assigned booking row, checks the authenticated active driver owns that booking, enforces assigned→accepted/rejected→arrived→guest_received→completed transitions, and writes `booking_events`. Booking activity is shown chronologically; office cancellation is limited to Admin/Manager and excludes completed/cancelled rows.
+- [x] Added booking lifecycle/dispatch UI contract tests and wired them into CI. Validation run [50903848198](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50903848198) passed on commit `f23021747b80995b2b9f64aefada500753e5105c`.
+- [ ] Complete live fair-allocation and driver/office visibility acceptance with authorized company test accounts. Read-only production counts currently show 1 active driver, 0 vehicles, and 0 upcoming scheduled/confirmed shifts; the auto-assign RPC therefore has no eligible driver/vehicle/shift pool. No bookings or production data were created or changed.
+- [ ] Verify booking lifecycle end-to-end using a company-authorized real booking; no synthetic production booking and no push-triggering write without explicit approval.
 
 ### Stage 3 — Notifications end-to-end
 - [ ] Verify the actual database booking-trigger → pg_net → Edge Function → FCM path using a legitimate, approved booking event.
