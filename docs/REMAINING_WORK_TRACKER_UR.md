@@ -25,7 +25,9 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Read-only production schema check confirms the customer request/CRM/WhatsApp tables and bulk-import/customer RPCs exist. Do not reapply PR #4 SQL migrations to production.
 - [x] Confirmed production Edge Function `yesboss-whatsapp-webhook` is ACTIVE at version 4 with `verify_jwt=false`; inspected deployed handler: GET verification token, POST HMAC-SHA256 signature validation, message extraction and idempotent inbox insert.
 - [x] Ported the active WhatsApp webhook source and its signature/payload regression test into `integration/company-pilot-20261222` (GitHub commits `294e2e6` and `c11f16c`). This is source preservation only; no function redeploy or production mutation.
-- [ ] Review PR #4 customer, finance, fleet, operations and WhatsApp frontend modules file-by-file against current main; map required DOM IDs and globals before integrating.
+- [x] Main-branch customer-role gap fixed on integration branch: `loadUserProfile` now routes customer profiles to `showCustomerDashboard`; root/public app and HTML entrypoints are mirrored, and `customer.js` is loaded after `app.js`.
+- [x] Added customer portal integration regression test and wired it into validation; GitHub Actions run `50900151829` passed syntax, mirrored-file, app guards, PWA checks and customer integration guard.
+- [ ] Review PR #4 operations, finance, fleet, WhatsApp inbox and bulk-import frontend modules against current main; integrate only compatible UI/data dependencies and validate on the integration branch.
 - [ ] Resolve branch divergence by selectively porting compatible changes onto the clean integration branch. Never force-merge either divergent PR.
 - [ ] Preserve existing login, dashboards, push routing, RLS and live production data.
 - [ ] Run repository checks and Android build checks on the integration branch.
@@ -73,6 +75,7 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] **Source consistency blocker:** in PR #4's feature branch, root `app.js` and served `public/app.js` are different files (171,699 vs 345,728 characters, different blob SHAs). Determine intended source-of-truth and reconcile; do not overwrite one with the other without review.
 - [x] Confirmed PR #4's `public/index.html` loads the new customer/finance/fleet/operations/audit modules and a local `/vendor/supabase.js`; current `main` uses a CDN Supabase SDK and does not contain that vendor file. This is a build/runtime compatibility point, not safe to copy as-is.
 - [ ] Check PR #4's release workflow and dependency-audit steps against the current Actions setup; verify all assets/scripts referenced by `public/index.html` are generated or present in the build.
+- [ ] Resolve PR #2 / PR #4 branch divergence through selective, tested changes; no wholesale or force merge.
 - [x] Confirmed current main's photo UI is already present; the remaining possible photo delta is PR #4's cleanup-on-record-failure behavior.
 - [ ] Reconcile PR #4's added bulk import/customer/finance/fleet/operations modules with main's newer splash/login/dashboard code. The feature branch's app startup differs from main, so replacing the served app wholesale would risk regression.
 
