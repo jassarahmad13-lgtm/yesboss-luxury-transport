@@ -23,6 +23,22 @@ if (window.__yesbossStartup) window.__yesbossStartup.stage = "sdk-ready";
 
 let yesbossPushReady = false;
 let yesbossPushActiveUserId = null;
+let yesbossPushLastToken = localStorage.getItem("yesboss_fcm_token") || null;
+
+async function saveYesbossPushTokenForUser(userId, token) {
+  if (!userId || !token) return;
+  const now = new Date().toISOString();
+  const { error } = await db.from("push_device_tokens").upsert({
+    user_id: userId,
+    device_id: getPushDeviceId(),
+    fcm_token: token,
+    platform: "android",
+    is_active: true,
+    updated_at: now,
+    last_seen_at: now
+  }, { onConflict: "user_id,device_id" });
+  if (error) console.error("YESBOSS push token save failed:", error.message);
+}
 
 function getPushDeviceId() {
   const key = "yesboss_push_device_id";
@@ -175,6 +191,11 @@ async function registerYesbossPushNotifications(user, role) {
   // The same physical phone can be used by different staff/driver accounts.
   // Keep the registration callback bound to the currently signed-in account.
   yesbossPushActiveUserId = user.id;
+  // Reuse this phone's last known FCM token immediately after an account switch.
+  // The native registration callback may not fire again when the plugin is already initialized.
+  if (yesbossPushLastToken) {
+    await saveYesbossPushTokenForUser(user.id, yesbossPushLastToken);
+  }
   if (yesbossPushReady) {
     try {
       await plugin.register();
@@ -188,19 +209,13 @@ async function registerYesbossPushNotifications(user, role) {
     await plugin.addListener("registration", async (tokenResult) => {
       const token = tokenResult?.value || tokenResult?.token;
       if (!token) return;
+      yesbossPushLastToken = token;
+      try { localStorage.setItem("yesboss_fcm_token", token); } catch (storageError) {
+        console.warn("YESBOSS could not cache the FCM token for account switching:", storageError);
+      }
       const targetUserId = yesbossPushActiveUserId;
       if (!targetUserId) return;
-      const now = new Date().toISOString();
-      const { error } = await db.from("push_device_tokens").upsert({
-        user_id: targetUserId,
-        device_id: getPushDeviceId(),
-        fcm_token: token,
-        platform: "android",
-        is_active: true,
-        updated_at: now,
-        last_seen_at: now
-      }, { onConflict: "user_id,device_id" });
-      if (error) console.error("YESBOSS push token save failed:", error.message);
+      await saveYesbossPushTokenForUser(targetUserId, token);
     });
 
     await plugin.addListener("registrationError", (error) => {
