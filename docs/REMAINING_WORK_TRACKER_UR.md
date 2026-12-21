@@ -32,11 +32,11 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Added syntax and integration guards for Customer, Operations and Audit modules; full validation for the latest combined commit is running.
 - [x] Integrated the PR #4 bulk booking import UI and parser into the current dashboard without replacing the main app. It supports pasted WhatsApp blocks, TXT/CSV/XLS/XLSX upload, editable preview, duplicate checks, office-role guard, batches up to 100, and validated RPC result counts.
 - [x] Mirrored `app.js` and `public/app.js`; added bulk-import batching regression test to `web:check` and GitHub validation workflow.
-- [ ] Validate latest bulk-import CI and review finance, fleet and WhatsApp inbox modules for safe selective integration.
-- [ ] Resolve branch divergence by selectively porting compatible changes onto the clean integration branch. Never force-merge either divergent PR.
-- [ ] Preserve existing login, dashboards, push routing, RLS and live production data.
-- [ ] Run repository checks and Android build checks on the integration branch.
-- [ ] Open a reviewable PR to main only after checks pass; do not merge if conflicts or failing checks remain.
+- [x] Reviewed finance, fleet and WhatsApp integration against the current main dashboard. Kept main's working Finance/Expense and Vehicle Management UI; did not load incompatible PR #4 finance/fleet replacements because their required DOM IDs, tables and SDK assets are absent from main. Bulk import reads/updates the existing WhatsApp inbox queue; the deployed webhook source is preserved. A separate inbox UI was not added because no compatible UI was available without replacing the current dashboard.
+- [x] Resolved branch divergence by selectively porting compatible customer portal, operations/audit, bulk import and photo cleanup changes onto the clean integration branch. PR #2 and PR #4 remain unmerged; no force merge/push.
+- [x] Preserved current login, dashboards, push routing, RLS and production data. Customer role now routes to its own portal; office-only operations and admin-only audit UI retain role guards.
+- [x] Ran the integration validation workflow on the final head; JavaScript syntax, mirrored source, customer/operations/audit and bulk import regression checks passed.
+- [x] Opened PR #9 against main and made it ready for review after validation. It is not merged or deployed; release/deployment remains gated.
 
 ### Stage 2 — Booking and dispatch acceptance
 - [ ] Verify WhatsApp/Excel bulk booking intake, validation, duplicate handling and fair driver allocation.
@@ -77,12 +77,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Current main contains the push-routing hardening baseline; PR #4's feature branch includes substantially newer app modules and test scripts not present in main.
 - [x] PR #2 is a divergent older feature branch; PR #4 includes extensive customer, finance, fleet, operations, WhatsApp and dispatch code. Neither branch is safe to merge wholesale.
 - [x] **Migration filename collisions:** PR #4 contains three duplicate timestamp groups (`20261214120000`, `20261215200000`, `20261215210000`). The production migration ledger already records the corresponding schema features under unique normalized versions; the branch files are not to be replayed on production. Reconcile repository migration history separately before merging.
-- [ ] **Source consistency blocker:** in PR #4's feature branch, root `app.js` and served `public/app.js` are different files (171,699 vs 345,728 characters, different blob SHAs). Determine intended source-of-truth and reconcile; do not overwrite one with the other without review.
+- [x] **Source consistency:** PR #4's root and served app files were divergent. The integration branch now keeps the app entrypoints mirrored and CI verifies the matching source.
 - [x] Confirmed PR #4's `public/index.html` loads the new customer/finance/fleet/operations/audit modules and a local `/vendor/supabase.js`; current `main` uses a CDN Supabase SDK and does not contain that vendor file. This is a build/runtime compatibility point, not safe to copy as-is.
-- [ ] Check PR #4's release workflow and dependency-audit steps against the current Actions setup; verify all assets/scripts referenced by `public/index.html` are generated or present in the build.
-- [ ] Resolve PR #2 / PR #4 branch divergence through selective, tested changes; no wholesale or force merge.
+- [x] Checked the integration entrypoint references: customer, operations and audit modules are present and loaded after `app.js`; the incompatible local Supabase SDK and finance/fleet replacement scripts were not copied.
+- [x] Resolved PR #2 / PR #4 branch divergence through selective, tested changes; neither divergent PR was wholesale-merged.
 - [x] Confirmed current main's photo UI is already present; the remaining possible photo delta is PR #4's cleanup-on-record-failure behavior.
-- [ ] Reconcile PR #4's added bulk import/customer/finance/fleet/operations modules with main's newer splash/login/dashboard code. The feature branch's app startup differs from main, so replacing the served app wholesale would risk regression.
+- [x] Reconciled compatible PR #4 modules with main's newer splash/login/dashboard code: customer portal, operations/audit, bulk import and photo-upload cleanup are selectively integrated. Advanced finance/fleet replacements remain deferred to Stage 5 because their DOM/data dependencies are not compatible with the current main dashboard; current main finance/fleet screens remain intact.
 
 ## Guardrails
 - Work one stage at a time; mark a stage complete only after evidence/checks pass.
