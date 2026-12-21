@@ -62,3 +62,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - Do not redo verified completed items unless a regression is detected.
 - Do not force-push, force-merge, overwrite secrets, alter production bookings, or publish publicly without explicit authorization.
 - Supabase Pro-only features are out of scope unless the user later chooses to upgrade.
+
+## Stage 1 review findings (2026-12-22)
+- [x] Confirmed current main already contains the push-routing hardening baseline; the advanced bulk branch has substantially newer application modules and test scripts that are not present in main.
+- [x] Confirmed PR #2 is a divergent older feature branch and PR #4 carries a large set of additional application modules, workflows and Supabase migrations; neither is safe to merge wholesale.
+- [ ] **Migration blocker:** PR #4 contains two migration files with the identical version prefix `20261214120000`: `20261214120000_prevent_duplicate_whatsapp_imports.sql` and `20261214120000_yesboss_whatsapp_inbox.sql`. Assign a unique, correctly ordered version to one only after checking deployed migration history; do not apply either blindly.
+- [ ] Review PR #4's long Android release workflow and dependency-audit steps against the current repository Actions configuration.
+- [ ] Verify `app.js` and `public/app.js` are byte-for-byte mirrored in the selected integration snapshot, and confirm all module scripts and local SDK assets referenced by `public/index.html` exist.
+- [ ] Reconcile PR #2's photo-evidence changes with PR #4's expanded customer/finance/fleet/operations modules without replacing main's current login, dashboard resilience or push code.
+- [ ] Check whether the older PR #2 Android and Cloudflare workflows are superseded by the PR #4 workflows before bringing any workflow into main.
