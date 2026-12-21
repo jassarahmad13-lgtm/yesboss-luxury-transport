@@ -9,13 +9,47 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/yesboss-icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/yesboss-icon.svg">
+  <link rel="icon" href="/yesboss-icon.svg?v=20261217-yb-gold" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/yesboss-icon.svg?v=20261217-yb-gold">
   <title>YESBOSS Luxury Transport LLC</title>
   <link rel="stylesheet" href="/style.css?v=20261216-signature-ui-v1">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="/app.js?v=20261215-stage9-finance-v5" defer></script>
+  <script>
+    window.__yesbossStartup = { stage: "html-loaded", errors: [] };
+    // Safe default for web builds and APKs without Firebase native configuration.
+    window.__YESBOSS_FIREBASE_CONFIGURED = false;
+    function yesbossStartupFailure(message) {
+      var box = document.getElementById("yesboss-startup-error");
+      if (!box) {
+        box = document.createElement("pre");
+        box.id = "yesboss-startup-error";
+        box.style.cssText = "white-space:pre-wrap;margin:24px;padding:18px;border:1px solid #d8bd86;border-radius:12px;background:#10263a;color:#fff;font:14px/1.5 monospace;overflow-wrap:anywhere";
+        (document.body || document.documentElement).appendChild(box);
+      }
+      box.textContent = "YESBOSS startup diagnostic\n" + message + "\nStage: " + window.__yesbossStartup.stage;
+    }
+    window.addEventListener("error", function (event) {
+      var message = event.message || (event.target && (event.target.src || event.target.href)) || "Unknown script/resource error";
+      window.__yesbossStartup.errors.push(String(message));
+      yesbossStartupFailure(String(message));
+    }, true);
+    window.addEventListener("unhandledrejection", function (event) {
+      var reason = event.reason && (event.reason.stack || event.reason.message) || String(event.reason);
+      window.__yesbossStartup.errors.push(String(reason));
+      yesbossStartupFailure("Unhandled promise rejection: " + reason);
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+      window.__yesbossStartup.stage = "dom-ready";
+      setTimeout(function () {
+        if (window.__yesbossStartup.stage === "dom-ready") {
+          yesbossStartupFailure("Startup diagnostic: vendorLoaded="+!!window.__yesbossStartup.vendorLoaded+", sdkAvailable="+!!window.__yesbossStartup.sdkAvailable+", appScriptLoaded="+!!window.__yesbossStartup.appScriptLoaded+", supabaseGlobal="+typeof window.supabase+".\nCaptured errors: "+(window.__yesbossStartup.errors||[]).join(" | "));
+        } else if (window.__yesbossStartup.stage !== "login-rendered" && window.__yesbossStartup.stage !== "dashboard-rendered" && window.__yesbossStartup.stage !== "app-ready") {
+          yesbossStartupFailure("Startup stopped at stage: " + window.__yesbossStartup.stage + ". Review the diagnostic and Android WebView log.");
+        }
+      }, 8000);
+    });
+  </script>
+  <script src="/vendor/supabase.js?v=20261218-sdk-loader-v3" defer onload="window.__yesbossStartup.vendorLoaded=true;window.__yesbossStartup.sdkAvailable=!!(window.supabase&&window.supabase.createClient);window.__yesbossStartup.stage=window.__yesbossStartup.sdkAvailable?'sdk-loaded':'sdk-global-missing';" onerror="yesbossStartupFailure('Supabase SDK failed to load: '+this.src)"></script>
+  <script src="/app.js?v=20261218-sdk-loader-v3" defer onload="window.__yesbossStartup.appScriptLoaded=true;if(window.__yesbossStartup.stage==='sdk-loaded')window.__yesbossStartup.stage='app-script-loaded';" onerror="yesbossStartupFailure('App script failed to load: '+this.src)"></script>
   <script src="/customer.js?v=20261215-crm-stage4-v4" defer></script>
   <script src="/finance.js?v=20261215-finance-stage9-v2" defer></script>
   <script src="/finance-reports.js?v=20261215-finance-stage9-v3" defer></script>

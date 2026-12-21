@@ -1,5 +1,5 @@
-const CACHE_NAME = "yesboss-shell-v103-stage9-finance-accounts";
-// v103 adds paginated finance ledgers, accounting reports and AED reconciliation summaries.
+const CACHE_NAME = "yesboss-shell-v104-startup-recovery";
+// v104 refreshes startup recovery assets and clears the previous cached app shell.
 const APP_SHELL = [
   "/",
   "/index.html",

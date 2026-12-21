@@ -2,10 +2,40 @@
 const SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
+if (!window.supabase || typeof window.supabase.createClient !== "function") {
+  console.error("YESBOSS_STARTUP_SDK_MISSING");
+  document.body.innerHTML = `
+    <main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#071522;color:#edf3f7;font:16px system-ui,sans-serif;text-align:center">
+      <section style="max-width:440px;padding:28px;border:1px solid #d8bd86;border-radius:18px;background:#10263a">
+        <h1 style="color:#e9bd62">YESBOSS</h1>
+        <h2>Secure connection could not start</h2>
+        <p>The sign-in service library did not load. Check your internet connection, then retry. Your account and password have not been changed.</p>
+        <button type="button" onclick="location.reload()" style="padding:13px 22px;border:0;border-radius:10px;background:#e9bd62;color:#071522;font-weight:800">RETRY</button>
+      </section>
+    </main>`;
+  console.error("YESBOSS startup blocked: Supabase JavaScript SDK is unavailable.");
+  throw new Error("Supabase JavaScript SDK failed to load; application startup stopped safely.");
+}
+
+console.log("YESBOSS_STARTUP_SDK_READY");
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+if (window.__yesbossStartup) window.__yesbossStartup.stage = "sdk-ready";
 
 let yesbossPushReady = false;
 let yesbossPushActiveUserId = null;
+let yesbossPushLastToken = localStorage.getItem("yesboss_fcm_token") || null;
+
+async function saveYesbossPushTokenForUser(userId, token) {
+  if (!userId || !token) return;
+  // Register through a narrowly scoped SECURITY DEFINER RPC so a shared phone
+  // can transfer its unique FCM token between Office and Driver accounts.
+  const { error } = await db.rpc("yesboss_register_push_device_token", {
+    p_device_id: getPushDeviceId(),
+    p_fcm_token: token,
+    p_platform: "android"
+  });
+  if (error) console.error("YESBOSS push token save failed:", error.message);
+}
 
 function getPushDeviceId() {
   const key = "yesboss_push_device_id";
@@ -144,6 +174,13 @@ function hideYesbossPushToast() {
 }
 
 async function registerYesbossPushNotifications(user, role) {
+  // Do not invoke the native Firebase plugin unless this APK was built with
+  // its matching google-services.json. On Android, FirebaseApp.getInstance()
+  // can terminate the native process when the default app is not configured.
+  if (window.__YESBOSS_FIREBASE_CONFIGURED !== true) {
+    console.info("YESBOSS push notifications skipped: Firebase is not configured for this build.");
+    return;
+  }
   const plugin = window.Capacitor?.Plugins?.PushNotifications;
   const isNative = !!window.Capacitor?.isNativePlatform?.();
   if (!isNative || !plugin || !user?.id) return;
@@ -151,6 +188,11 @@ async function registerYesbossPushNotifications(user, role) {
   // The same physical phone can be used by different staff/driver accounts.
   // Keep the registration callback bound to the currently signed-in account.
   yesbossPushActiveUserId = user.id;
+  // Reuse this phone's last known FCM token immediately after an account switch.
+  // The native registration callback may not fire again when the plugin is already initialized.
+  if (yesbossPushLastToken) {
+    await saveYesbossPushTokenForUser(user.id, yesbossPushLastToken);
+  }
   if (yesbossPushReady) {
     try {
       await plugin.register();
@@ -164,19 +206,13 @@ async function registerYesbossPushNotifications(user, role) {
     await plugin.addListener("registration", async (tokenResult) => {
       const token = tokenResult?.value || tokenResult?.token;
       if (!token) return;
+      yesbossPushLastToken = token;
+      try { localStorage.setItem("yesboss_fcm_token", token); } catch (storageError) {
+        console.warn("YESBOSS could not cache the FCM token for account switching:", storageError);
+      }
       const targetUserId = yesbossPushActiveUserId;
       if (!targetUserId) return;
-      const now = new Date().toISOString();
-      const { error } = await db.from("push_device_tokens").upsert({
-        user_id: targetUserId,
-        device_id: getPushDeviceId(),
-        fcm_token: token,
-        platform: "android",
-        is_active: true,
-        updated_at: now,
-        last_seen_at: now
-      }, { onConflict: "user_id,device_id" });
-      if (error) console.error("YESBOSS push token save failed:", error.message);
+      await saveYesbossPushTokenForUser(targetUserId, token);
     });
 
     await plugin.addListener("registrationError", (error) => {
@@ -361,6 +397,7 @@ db.auth.onAuthStateChange((event) => {
 });
 
 document.addEventListener("DOMContentLoaded", async () => {
+  if (window.__yesbossStartup) window.__yesbossStartup.stage = "app-dom-initializing";
   appStyles();
 
   // Keep the installable app shell fresh; authentication and Supabase data stay network-only.
@@ -392,6 +429,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else {
     showLogin();
     showBrandExperience();
+    if (window.__yesbossStartup) window.__yesbossStartup.stage = "login-rendered";
+  }
+  if (window.__yesbossStartup && window.__yesbossStartup.stage !== "login-rendered") {
+    window.__yesbossStartup.stage = "app-ready";
   }
 });
 
@@ -512,9 +553,9 @@ function appStyles() {
     body{background:radial-gradient(ellipse at 50% -12%,#344b5b 0%,#1b2b38 43%,#101820 100%)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
     .header{position:relative;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px;padding:16px clamp(14px,4vw,42px)!important;background:linear-gradient(110deg,#101820 0%,#243441 58%,#17232e 100%)!important;border-bottom:1px solid #38bdf866!important;box-shadow:0 10px 32px #0005!important}
     .brand-lockup{display:flex;align-items:center;gap:13px;text-align:left}
-    .brand-mark{width:52px;height:52px;border:1.5px solid #38bdf8!important;border-radius:16px 6px 16px 6px;background:linear-gradient(145deg,#2a4252,#101820)!important;box-shadow:0 0 24px #38bdf822!important}
-    .brand-mark span{color:#e9f8ff!important;font-size:32px}
-    .brand-mark i{background:#38bdf8!important}
+    .brand-mark{width:52px;height:52px;border:1.5px solid #e9bd62!important;border-radius:16px 6px 16px 6px;background:linear-gradient(145deg,#17365c,#06152a)!important;box-shadow:0 0 24px #d6aa5033!important}
+    .brand-mark span{color:#f2c66d!important;font-size:22px!important;letter-spacing:-2px;font-family:Arial,sans-serif!important;font-weight:900!important}
+    .brand-mark i{background:#e9bd62!important}
     .brand-copy h1{color:#f4f8fb!important;letter-spacing:3.4px!important;font-size:24px}
     .brand-copy p{color:#9fb8c8!important;letter-spacing:2px!important}
     .brand-tagline{color:#9db4c2!important;text-align:right;font-size:10px;letter-spacing:1.8px}
@@ -619,7 +660,7 @@ function appHeader() {
   return `
     <div class="header">
       <button type="button" class="brand-lockup brand-home-button" onclick="showBrandExperience()" aria-label="Open YESBOSS welcome experience">
-        <div class="brand-mark"><span>F</span><i></i></div>
+        <div class="brand-mark"><span>YB</span><i></i></div>
         <div class="brand-copy"><h1>YESBOSS</h1><p>LUXURY TRANSPORT LLC</p></div>
       </button>
       <div class="brand-tagline">PREMIUM FLEET & CHAUFFEUR MANAGEMENT</div>
@@ -649,11 +690,19 @@ function showBrandExperience() {
 }
 
 function showRoleWelcome(profile) {
+  // On Android WebView, skip the network-heavy cinematic overlay and enter
+  // the workspace directly. This avoids an eager 2000px remote image during
+  // the most memory-sensitive post-authentication transition.
+  const isNativeAndroid = !!window.Capacitor?.isNativePlatform?.()
+    && (window.Capacitor?.getPlatform?.() === "android" || /android/i.test(navigator.userAgent || ""));
+  if (isNativeAndroid) return Promise.resolve();
+
   return new Promise(resolve => {
     const role = String(profile?.role || "team").toLowerCase();
     const scenes = {
       admin: ["WELCOME BACK", "YOUR FLEET. YOUR CONTROL.", "YESBOSS ADMIN"],
       manager: ["WELCOME BACK", "EVERY JOURNEY, IN SYNC.", "YESBOSS OPERATIONS"],
+      staff: ["WELCOME BACK", "YOUR DAILY OPERATIONS, IN CONTROL.", "YESBOSS OFFICE STAFF"],
       driver: ["READY FOR THE ROAD?", "YOUR NEXT JOURNEY STARTS HERE.", "YESBOSS CHAUFFEUR"],
       customer: ["WELCOME TO YESBOSS", "YOUR RIDE, MADE PREMIUM.", "YESBOSS CUSTOMER"],
       company: ["WELCOME TO YESBOSS", "MOVE YOUR BUSINESS FORWARD.", "YESBOSS CORPORATE"]
@@ -699,6 +748,7 @@ function escapeText(value) {
 }
 
 function showLogin(message = "") {
+  console.log("YESBOSS_LOGIN_RENDERING");
   selectedLoginRole = "office";
   document.body.innerHTML = `
     ${appHeader()}
@@ -957,7 +1007,22 @@ async function loginUser(event) {
     }
   }
 
-  await loadUserProfile(data.user);
+  try {
+    await loadUserProfile(data.user);
+  } catch (error) {
+    console.error("YESBOSS post-login dashboard failed:", error);
+    const detail = String(error?.message || error || "Unknown dashboard startup error").slice(0, 500);
+    document.body.innerHTML = `
+      ${appHeader()}
+      <div class="container"><div class="card">
+        <p class="eyebrow">YESBOSS ACCOUNT SIGNED IN</p>
+        <h2>Dashboard could not load</h2>
+        <p class="muted">Your sign-in succeeded, but the workspace could not finish starting. Please try again or sign out safely.</p>
+        <p class="message" role="alert">${escapeText(detail)}</p>
+        <button class="full" type="button" onclick="location.reload()">RETRY</button>
+        <button class="secondary full" type="button" onclick="logoutUser()">SIGN OUT</button>
+      </div></div>`;
+  }
 }
 
 async function loadUserProfile(user) {
@@ -1180,6 +1245,9 @@ function yesbossBusinessPayrollBounds(start,end) {
 }
 
 async function showDashboard(profile) {
+  // Resolve the role before rendering the template: its quick-action markup uses isAdmin.
+  const officeRole = String(profile.role || "").toLowerCase();
+  const isAdmin = officeRole === "admin";
   document.body.innerHTML = `
     ${appHeader()}
 
@@ -1218,7 +1286,7 @@ async function showDashboard(profile) {
         <div class="topline">
           <div>
             <p class="eyebrow">${String(profile.role || "").toLowerCase() === "admin" ? "COMPANY CONTROL CENTER" : "OPERATIONS WORKSPACE"}</p>
-            <h2>${String(profile.role || "").toLowerCase() === "admin" ? "Admin Overview" : "Manager Overview"}</h2>
+            <h2>${String(profile.role || "").toLowerCase() === "admin" ? "Admin Overview" : String(profile.role || "").toLowerCase() === "staff" ? "Staff Overview" : "Manager Overview"}</h2>
             <p>Welcome, <strong>${escapeText(profile.full_name)}</strong></p>
             <p class="muted">${String(profile.role || "").toLowerCase() === "admin" ? "Full company visibility and administration." : "Bookings, dispatch and daily operations."}</p>
           </div>
@@ -1266,7 +1334,7 @@ async function showDashboard(profile) {
         <button onclick="showOfficeSection('financeLedgerCard');loadFinanceLedger();loadFleetCostLogs()">▤ <span>Income, Fuel & Maintenance</span></button>
         <button onclick="showOfficeSection('fleetIntegrationsCard');loadFleetIntegrations()">⇄ <span>Uber · Yango · Bolt · Salik</span></button>
         <button onclick="showOfficeSection('staffManagement');loadOfficeStaff()">♙ <span>Staff & HR Management</span></button>
-        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('payrollManagement');loadDriverPayroll()">▣ <span>Driver Salary Sheet</span></button><button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
+        ${String(profile.role || '').toLowerCase() === 'admin' ? `<button onclick="showOfficeSection('payrollManagement');if(typeof loadDriverPayroll==='function'){loadDriverPayroll()}else{document.getElementById('payrollMessage').textContent='Payroll module is unavailable. Reload the app and try again.'}">▣ <span>Driver Salary Sheet</span></button><button onclick="showOfficeSection('accessRequestsCard')">✓ <span>Account Approvals</span></button><button onclick="showOfficeSection('driverDeviceManagement')">▣ <span>Driver Device Approval</span></button>` : ''}
         <button class="office-sidebar-logout" onclick="logoutUser()">↪ <span>Logout</span></button>
       </aside>
 
@@ -1324,7 +1392,9 @@ async function showDashboard(profile) {
         <button type="button" onclick="openBookingForm()">＋ NEW BOOKING</button>
         <button type="button" class="secondary" onclick="showOfficeSection('dailySchedule')">⇄ DISPATCH BOARD</button>
         <button type="button" class="secondary" onclick="showOfficeSection('vehicleManagement')">◇ ADD / VIEW VEHICLES</button>
-        <button type="button" class="secondary" onclick="showOfficeSection('driverManagement')">♙ DRIVER DIRECTORY</button>
+        ${isAdmin
+          ? '<button type="button" class="secondary" onclick="showOfficeSection(\'driverManagement\')">♙ DRIVER DIRECTORY</button>'
+          : '<button type="button" class="secondary" onclick="showOfficeSection(\'peopleOperations\');loadPeopleOperations()">◷ SHIFTS & ATTENDANCE</button>'}
       </div>
       <div class="card" style="padding:14px 17px">
         <div class="topline"><div><p class="eyebrow">OPERATIONS AT A GLANCE</p><strong>Welcome to YESBOSS Luxury Transport LLC</strong><p class="muted">Monitor today's work, find any record, and manage your fleet from one workspace.</p></div><button class="secondary" type="button" onclick="refreshDashboard()">↻ REFRESH</button></div>
@@ -1925,8 +1995,6 @@ Date: 13-DEC-2026"></textarea>
     </div>
   `;
 
-  const officeRole = String(profile.role || "").toLowerCase();
-  const isAdmin = officeRole === "admin";
   if (!isAdmin) {
     ["driverManagement", "driverDeviceManagement"].forEach(id => {
       const section = document.getElementById(id);
@@ -1961,15 +2029,29 @@ Date: 13-DEC-2026"></textarea>
   setupWhatsAppInboxRealtime();
   showOfficeSection("officeOverview");
 
-  await Promise.all([
-    refreshDashboard(),
-    loadBusinessReports(),
-    loadFinanceExpenses(),
-    loadDailySchedule(),
-    loadActiveDrivers(),
-    loadVehicles(),
-    ...(isAdmin ? [loadDriverManagement(), loadDriverDeviceRequests(), loadAccessRequests(), loadDriverPayroll()] : [])
-  ]);
+  // Render the dashboard first, then hydrate data in small groups. Starting
+  // every report, finance, fleet and people query at once can overwhelm a
+  // lower-memory Android WebView immediately after authentication.
+  const runStartupGroup = async (label, tasks) => {
+    const results = await Promise.allSettled(tasks.map(task => Promise.resolve().then(task)));
+    results.forEach((result, index) => {
+      if (result.status === "rejected") {
+        console.error("YESBOSS " + label + " startup failed:", index, result.reason);
+      }
+    });
+  };
+
+  await runStartupGroup("core dashboard", [refreshDashboard, loadDailySchedule]);
+  await runStartupGroup("driver and vehicle", [loadActiveDrivers, loadVehicles]);
+  await runStartupGroup("reports and finance", [loadBusinessReports, loadFinanceExpenses]);
+  if (isAdmin) {
+    await runStartupGroup("admin operations", [
+      loadDriverManagement,
+      loadDriverDeviceRequests,
+      loadAccessRequests,
+      () => typeof loadDriverPayroll === "function" ? loadDriverPayroll() : Promise.resolve()
+    ]);
+  }
       }
 async function loadActiveDrivers() {
   const select = document.getElementById("assignedDriver");
@@ -2073,6 +2155,27 @@ function yesbossSpreadsheetWorkbookToBookingBlocks(workbook, xlsx = window.XLSX)
   return blocks;
 }
 
+let yesbossSpreadsheetLibraryPromise = null;
+async function ensureYesbossSpreadsheetLibrary() {
+  if (window.XLSX?.read && window.XLSX?.utils?.sheet_to_json) return window.XLSX;
+  if (!yesbossSpreadsheetLibraryPromise) {
+    yesbossSpreadsheetLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.async = true;
+      script.onload = () => window.XLSX?.read
+        ? resolve(window.XLSX)
+        : reject(new Error("Spreadsheet reader loaded without its API."));
+      script.onerror = () => reject(new Error("Could not load spreadsheet reader. Check your internet connection and try again."));
+      document.head.appendChild(script);
+    }).catch(error => {
+      yesbossSpreadsheetLibraryPromise = null;
+      throw error;
+    });
+  }
+  return yesbossSpreadsheetLibraryPromise;
+}
+
 async function readWhatsAppBookingFile(event) {
   const file = event.target.files?.[0];
   const message = document.getElementById("bulkBookingMessage");
@@ -2087,9 +2190,9 @@ async function readWhatsAppBookingFile(event) {
     const extension = String(file.name || "").split(".").pop().toLowerCase();
     let content = "";
     if (["xlsx", "xls", "csv"].includes(extension)) {
-      if (!window.XLSX) throw new Error("Spreadsheet reader is not loaded. Refresh the app and try again.");
-      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
-      const blocks = yesbossSpreadsheetWorkbookToBookingBlocks(workbook, XLSX);
+      const xlsx = await ensureYesbossSpreadsheetLibrary();
+      const workbook = xlsx.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+      const blocks = yesbossSpreadsheetWorkbookToBookingBlocks(workbook, xlsx);
       content = blocks.join("\n\n");
     } else {
       content = await file.text();
@@ -2301,6 +2404,35 @@ async function recheckEditedBulkBookings() {
   }
   await previewBulkBookings(true);
 }
+function yesbossValidateBulkImportResults(results, expectedCount) {
+  if (!Array.isArray(results)) throw new TypeError("Bulk import response must be an array.");
+  if (!Number.isInteger(expectedCount) || expectedCount < 1) throw new RangeError("Expected booking count must be a positive integer.");
+  if (results.length !== expectedCount) {
+    throw new Error("Bulk import response mismatch: expected " + expectedCount + " booking result(s), received " + results.length + ". The input was kept for safe review.");
+  }
+  const allowedStatuses = new Set(["assigned", "pending", "duplicate"]);
+  for (let index = 0; index < results.length; index++) {
+    const result = results[index];
+    if (!result || typeof result !== "object" || !allowedStatuses.has(result.status)) {
+      throw new Error("Bulk import returned an invalid result for booking " + (index + 1) + ". The input was kept for safe review.");
+    }
+    if (!String(result.booking_reference || "").trim()) {
+      throw new Error("Bulk import returned no booking reference for booking " + (index + 1) + ". The input was kept for safe review.");
+    }
+  }
+  return results;
+}
+
+function yesbossChunkBookings(bookings, chunkSize = 100) {
+  if (!Array.isArray(bookings)) throw new TypeError("Bookings must be an array.");
+  if (!Number.isInteger(chunkSize) || chunkSize < 1 || chunkSize > 100) throw new RangeError("Booking batch size must be between 1 and 100.");
+  const chunks = [];
+  for (let index = 0; index < bookings.length; index += chunkSize) {
+    chunks.push(bookings.slice(index, index + chunkSize));
+  }
+  return chunks;
+}
+
 async function importBulkBookings() {
   const message = document.getElementById("bulkBookingMessage");
   const button = document.getElementById("bulkImportButton");
@@ -2309,17 +2441,24 @@ async function importBulkBookings() {
   const newBookings = bulkParsedBookings.filter(b => !b._duplicate_reason);
   if (!newBookings.length) { message.textContent = "No new bookings to import. All valid rows are duplicates."; return; }
   const payload = newBookings.map(({_driver_name,_errors,_duplicate_reason,...booking}) => booking);
+  const batches = yesbossChunkBookings(payload, 100);
   const autoAssign = document.getElementById("bulkAutoAssign").checked;
+  let processed = 0, assigned = 0, pending = 0, duplicates = 0;
   button.disabled = true; button.textContent = "IMPORTING...";
-  message.textContent = "Importing bookings and assigning available drivers...";
+  message.textContent = "Preparing " + payload.length + " bookings in " + batches.length + " safe batches...";
   try {
-    const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:payload,p_auto_assign:autoAssign});
-    if (error) throw error;
-    const assigned = (data || []).filter(x => x.status === "assigned").length;
-    const pending = (data || []).filter(x => x.status === "pending").length;
-    const duplicates = (data || []).filter(x => x.status === "duplicate").length;
+    for (let index = 0; index < batches.length; index++) {
+      message.textContent = "Importing batch " + (index + 1) + " of " + batches.length + " (" + processed + " of " + payload.length + " processed)...";
+      const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:batches[index],p_auto_assign:autoAssign});
+      if (error) throw new Error("Batch " + (index + 1) + " of " + batches.length + " failed after " + processed + " booking(s): " + error.message);
+      const results = yesbossValidateBulkImportResults(data, batches[index].length);
+      processed += results.length;
+      assigned += results.filter(x => x.status === "assigned").length;
+      pending += results.filter(x => x.status === "pending").length;
+      duplicates += results.filter(x => x.status === "duplicate").length;
+    }
     const created = assigned + pending;
-    message.textContent = "Processed " + (data || []).length + " booking(s). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + (duplicates + bulkParsedBookings.filter(b => b._duplicate_reason).length) + ".";
+    message.textContent = "Processed " + processed + " booking(s) across " + batches.length + " batch(es). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + (duplicates + bulkParsedBookings.filter(b => b._duplicate_reason).length) + ".";
     if (pendingWhatsAppImportIds.length) {
       const nextStatus = created > 0 ? "converted" : "reviewed";
       const inboxUpdate = await db.from("whatsapp_inbox").update({processing_status:nextStatus,processed_at:new Date().toISOString()}).in("id",pendingWhatsAppImportIds);
@@ -2330,7 +2469,9 @@ async function importBulkBookings() {
     document.getElementById("bulkBookingPreview").innerHTML = "";
     bulkParsedBookings = [];
     await refreshDashboard(); await loadDailySchedule(); await loadBusinessReports();
-  } catch (error) { message.textContent = "Import failed: " + (error.message || String(error)); }
+  } catch (error) {
+    message.textContent = "Import stopped. " + (error.message || String(error)) + " Previously completed batches are saved; safely preview and retry because duplicate protection will skip bookings already created.";
+  }
   finally { button.disabled = bulkParsedBookings.length === 0; button.textContent = "IMPORT & ASSIGN BOOKINGS"; }
 }
 

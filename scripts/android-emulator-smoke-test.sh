@@ -46,17 +46,32 @@ if ! adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResume
   exit 1
 fi
 
-# Confirm Android exposes the actual Capacitor WebView container.
-# Headless uiautomator does not reliably expose HTML text rendered inside WebView.
-adb shell uiautomator dump /sdcard/yesboss-window.xml >/dev/null
-adb pull /sdcard/yesboss-window.xml release-output/yesboss-window.xml >/dev/null
-if ! grep -F 'com.yesboss.luxurytransport:id/webview' release-output/yesboss-window.xml | grep -F 'android.webkit.WebView'; then
-  echo "::error::YESBOSS WebView container was not found in the active app window."
-  cat release-output/yesboss-window.xml || true
-  adb logcat -d -v time | tail -n 800 || true
-  exit 1
+# Keep diagnostics bounded: uiautomator dump can hang indefinitely on headless
+# Android emulators and does not reveal HTML text inside the WebView anyway.
+if command -v timeout >/dev/null 2>&1; then
+  timeout 15s adb shell uiautomator dump /sdcard/yesboss-window.xml >/dev/null 2>&1 ||     echo "::warning::uiautomator diagnostics timed out; continuing with screenshot and logcat."
+else
+  echo "::warning::timeout utility unavailable; skipping optional uiautomator diagnostics."
 fi
 test -s release-output/yesboss-startup.png
+
+# WebView console.log messages are not consistently forwarded to Android logcat.
+# Verify the actual rendered login screen from the emulator screenshot instead.
+if ! command -v tesseract >/dev/null 2>&1; then
+  echo "::error::Tesseract OCR is required to verify the rendered login screen."
+  exit 1
+fi
+tesseract release-output/yesboss-startup.png release-output/yesboss-startup-ocr 2>/dev/null
+OCR_TEXT="$(cat release-output/yesboss-startup-ocr.txt)"
+printf '%s\\n' "$OCR_TEXT"
+if ! printf '%s\\n' "$OCR_TEXT" | grep -Eiq 'Office Login'; then
+  echo "::error::YESBOSS Office Login heading was not detected in the Android screenshot."
+  exit 1
+fi
+if ! printf '%s\\n' "$OCR_TEXT" | grep -Eiq 'Email Address'; then
+  echo "::error::YESBOSS email field was not detected in the Android screenshot."
+  exit 1
+fi
 
 # Fail on an Android-native fatal crash even if the process briefly restarts.
 if adb logcat -d -v time | grep -E 'FATAL EXCEPTION|Fatal signal [0-9]|Force finishing activity.*com\.yesboss\.luxurytransport'; then
@@ -66,4 +81,70 @@ if adb logcat -d -v time | grep -E 'FATAL EXCEPTION|Fatal signal [0-9]|Force fin
 fi
 
 adb logcat -d -v time | grep -E 'YESBOSS|Capacitor|chromium|AndroidRuntime' | tail -n 250 > release-output/yesboss-startup-log.txt || true
-echo "YESBOSS login screen rendered and remained active in the Android emulator for 20 seconds."
+echo "YESBOSS Android process remained active and the Office Login screen plus email field were verified by OCR from the emulator screenshot."
+
+# If a dedicated active Office Staff test account is configured as GitHub
+# Actions secrets, exercise the real Supabase sign-in and office dashboard.
+# Credentials are never printed or stored in the diagnostics artifact.
+if [ -n "${YESBOSS_SMOKE_EMAIL:-}" ] && [ -n "${YESBOSS_SMOKE_PASSWORD:-}" ]; then
+  echo "Running optional authenticated Office dashboard smoke test."
+
+  # Locate form fields from the rendered screenshot instead of fixed device-specific
+  # coordinates. Emulator density/resolution can vary between runner images.
+  tesseract release-output/yesboss-startup.png stdout tsv 2>/dev/null > release-output/yesboss-login-layout.tsv
+  EMAIL_Y="$(awk -F '\t' '$12 == "Address" { print $8 + $10 + 110; exit }' release-output/yesboss-login-layout.tsv)"
+  PASSWORD_Y="$(awk -F '\t' '$12 == "Password" { print $8 + $10 + 110; exit }' release-output/yesboss-login-layout.tsv)"
+  SCREEN_WIDTH="$(adb shell wm size | awk -F '[ :x]+' '/Physical size|Override size/ { w=$3 } END { print w }' | tr -d '\r')"
+  if [ -z "$EMAIL_Y" ] || [ -z "$PASSWORD_Y" ] || [ -z "$SCREEN_WIDTH" ]; then
+    echo "::error::Could not locate Office login fields in the emulator screenshot."
+    cat release-output/yesboss-startup-ocr.txt
+    exit 1
+  fi
+  FIELD_X=$((SCREEN_WIDTH / 2))
+  adb shell input tap "$FIELD_X" "$EMAIL_Y"
+  sleep 1
+  adb shell input text "$(printf '%s' "$YESBOSS_SMOKE_EMAIL" | sed 's/ /%s/g')"
+  # The email field opens the soft keyboard and resizes the WebView, so the
+  # original screenshot coordinates no longer point at the password field.
+  # Move focus to the next form control through the keyboard instead.
+  adb shell input keyevent 61
+  sleep 1
+
+  # Escape literal dollar signs for the Android shell. Do not print credentials.
+  PASSWORD_FOR_ADB="$(printf '%s' "$YESBOSS_SMOKE_PASSWORD" | sed -e 's/ /%s/g' -e 's/\$/\\$/g')"
+  adb shell input text "$PASSWORD_FOR_ADB"
+  # Submitting from the password field avoids another fragile button coordinate.
+  adb shell input keyevent 66
+
+  authenticated=false
+  attempt=1
+  while [ "$attempt" -le 12 ]; do
+    sleep 5
+    adb exec-out screencap -p > release-output/yesboss-authenticated.png
+    tesseract release-output/yesboss-authenticated.png release-output/yesboss-authenticated-ocr 2>/dev/null || true
+    AUTH_OCR="$(cat release-output/yesboss-authenticated-ocr.txt 2>/dev/null || true)"
+    if [ "$attempt" -eq 1 ] || [ "$attempt" -eq 12 ]; then
+      printf '%s\\n' "$AUTH_OCR"
+    fi
+    if printf '%s\n' "$AUTH_OCR" | grep -Eiq 'YESBOSS OFFICE|Total Bookings|Active Drivers'; then
+      authenticated=true
+      break
+    fi
+    if printf '%s\n' "$AUTH_OCR" | grep -Eiq 'Invalid login|Invalid email|inactive|Access denied|Email not confirmed'; then
+      echo "::error::Office smoke-test credentials were rejected or the account is not approved."
+      break
+    fi
+    attempt=$((attempt + 1))
+  done
+
+  if [ "$authenticated" != "true" ]; then
+    echo "::error::Authenticated Office dashboard was not detected after sign-in."
+    adb logcat -d -v time | tail -n 800 > release-output/yesboss-startup-log.txt || true
+    adb logcat -d -v time | tail -n 800 || true
+    exit 1
+  fi
+  echo "Authenticated Office dashboard was detected on the Android emulator."
+  adb logcat -d -v time | grep -E 'YESBOSS|Capacitor|chromium|AndroidRuntime' | tail -n 400 >> release-output/yesboss-startup-log.txt || true
+else
+  echo "::warning::Authenticated dashboard test skipped. Add YESBOSS_SMOKE_EMAIL and YESBOSS_SMOKE_PASSWORD as GitHub Actions secrets to enable it."
+fi

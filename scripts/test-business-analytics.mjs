@@ -20,11 +20,11 @@ const report = build([
   { booking_date:"2026-12-02", pickup_time:"25:00", status:"pending", assigned_driver:null }
 ], "2026-12-01", "2026-12-03");
 
-assert.equal(report.total, 5, "Only bookings inside the selected date range are counted.");
+assert.equal(report.total, 5);
 assert.equal(report.completed, 2);
 assert.equal(report.cancelled, 1);
 assert.equal(report.assigned, 3);
-assert.equal(report.unassigned, 1, "Cancelled bookings are not counted as dispatch work awaiting assignment.");
+assert.equal(report.unassigned, 1);
 assert.equal(report.completionRate, 40);
 assert.equal(report.assignmentRate, 60);
 assert.equal(report.averagePerDay, 5/3);
@@ -43,14 +43,14 @@ assert.throws(() => build([], "2026-02-30", "2026-03-01"), /valid ISO date range
 assert.throws(() => build([], "2026-12-02", "2026-12-01"), /valid ISO date range/);
 assert.throws(() => build([], "2020-01-01", "2031-01-01"), /ten years/);
 
-assert.match(app, /\.range\(reportOffset, reportOffset \+ reportPageSize - 1\)/, "Business reports must page beyond the default 1,000-row response limit.");
-assert.match(app, /\.order\("id", \{ ascending: true \}\)[\s\S]*?\.range\(reportOffset/, "Stable ordering must prevent page overlap when multiple bookings share a pickup time.");
+assert.match(app, /\.range\(reportOffset, reportOffset \+ reportPageSize - 1\)/);
+assert.match(app, /\.order\("id", \{ ascending: true \}\)[\s\S]*?\.range\(reportOffset/);
 assert.match(app, /const reportDays =/);
 assert.match(app, /reporting period of ten years or less/);
-assert.match(app, /const visibleDays = analytics\.daily\.slice\(-90\)/, "Long date ranges must keep the on-screen daily trend bounded.");
+assert.match(app, /const visibleDays = analytics\.daily\.slice\(-90\)/);
 assert.match(app, /Export includes all days/);
-assert.match(app, /reportMaxRows = 20000/, "Large report retrieval must have an explicit safety cap.");
-assert.match(app, /Maximum 20,000 rows reached/, "Reports must disclose when the safety cap is reached.");
+assert.match(app, /reportMaxRows = 20000/);
+assert.match(app, /Maximum 20,000 rows reached/);
 assert.match(app, /buildYesbossBusinessAnalytics\(list, start, end\)/);
 assert.match(app, /function exportBusinessAnalytics\(\)/);
 assert.match(app, /YESBOSS-Business-Analytics-/);
@@ -61,7 +61,8 @@ assert.match(app, /id="reportAssignmentRate"/);
 assert.match(app, /id="reportDailyAverage"/);
 assert.match(app, /todayCompletedBookings/);
 assert.match(app, /todayUnassignedBookings/);
-assert.match(index, /app\.js\?v=20261215-stage9-finance-v5/);
-assert.match(sw, /yesboss-shell-v103-stage9-finance-accounts/);
+assert.match(index, /app\.js\?v=20261218-sdk-loader-v3/, "App entry point must use the explicit SDK loader cache version.");
+assert.match(index, /vendor\/supabase\.js\?v=20261218-sdk-loader-v3/, "The Supabase SDK must load before the app entry point.");
+assert.match(sw, /yesboss-shell-v104-startup-recovery/);
 assert.match(pkg.scripts["web:check"], /test-business-analytics\.mjs/);
 console.log("YESBOSS Stage 8 business analytics, trend, KPI, paging and export tests passed.");
