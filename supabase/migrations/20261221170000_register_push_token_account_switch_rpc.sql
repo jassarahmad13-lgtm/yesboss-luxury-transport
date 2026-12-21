@@ -25,7 +25,7 @@ begin
   if p_fcm_token is null or length(btrim(p_fcm_token)) < 1 or length(p_fcm_token) > 4096 then
     raise exception 'Invalid FCM token' using errcode = '22023';
   end if;
-  if p_platform not in ('android', 'ios') then
+  if p_platform is null or p_platform not in ('android', 'ios') then
     raise exception 'Invalid platform' using errcode = '22023';
   end if;
 
