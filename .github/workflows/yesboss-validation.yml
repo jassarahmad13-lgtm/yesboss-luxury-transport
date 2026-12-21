@@ -22,6 +22,8 @@ jobs:
         run: |
           node --check app.js
           node --check public/app.js
+          node --check app.js
+          node scripts/test-bulk-import-batching.mjs
           node --check public/service-worker.js
           node --check customer.js
           node --check public/customer.js
