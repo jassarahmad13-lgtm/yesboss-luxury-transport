@@ -30,7 +30,9 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Integrated PR #4 Operations Command Center and admin-only Audit Trail as isolated modules on `integration/company-pilot-20261222`; both root/public entrypoints load them after shared app/customer scripts.
 - [x] Read-only production check confirmed all tables used by Operations/Audit (`bookings`, `profiles`, `vehicles`, `maintenance_records`, `company_audit_log`) exist; audit log RLS SELECT policy is restricted to active admins. Finance-related tables also have RLS enabled.
 - [x] Added syntax and integration guards for Customer, Operations and Audit modules; full validation for the latest combined commit is running.
-- [ ] Review PR #4 finance, fleet, WhatsApp inbox and bulk-import frontend modules against current main; integrate only compatible UI/data dependencies and validate on the integration branch.
+- [x] Integrated the PR #4 bulk booking import UI and parser into the current dashboard without replacing the main app. It supports pasted WhatsApp blocks, TXT/CSV/XLS/XLSX upload, editable preview, duplicate checks, office-role guard, batches up to 100, and validated RPC result counts.
+- [x] Mirrored `app.js` and `public/app.js`; added bulk-import batching regression test to `web:check` and GitHub validation workflow.
+- [ ] Validate latest bulk-import CI and review finance, fleet and WhatsApp inbox modules for safe selective integration.
 - [ ] Resolve branch divergence by selectively porting compatible changes onto the clean integration branch. Never force-merge either divergent PR.
 - [ ] Preserve existing login, dashboards, push routing, RLS and live production data.
 - [ ] Run repository checks and Android build checks on the integration branch.
