@@ -36,6 +36,7 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Resolved branch divergence by selectively porting compatible customer portal, operations/audit, bulk import and photo cleanup changes onto the clean integration branch. PR #2 and PR #4 remain unmerged; no force merge/push.
 - [x] Preserved current login, dashboards, push routing, RLS and production data. Customer role now routes to its own portal; office-only operations and admin-only audit UI retain role guards.
 - [x] Ran the integration validation workflow on the final head; JavaScript syntax, mirrored source, customer/operations/audit and bulk import regression checks passed.
+- [ ] Android debug APK build on the integration branch is running as workflow 50901983554; mark Stage 1 complete only after this Android packaging check succeeds.
 - [x] Opened PR #9 against main and made it ready for review after validation. It is not merged or deployed; release/deployment remains gated.
 
 ### Stage 2 — Booking and dispatch acceptance
