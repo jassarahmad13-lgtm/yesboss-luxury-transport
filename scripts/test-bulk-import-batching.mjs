@@ -46,3 +46,10 @@ assert.match(importer, /Batch .* failed after .* booking/, "A partial failure mu
 assert.match(importer, /duplicate protection will skip bookings already created/, "Retry guidance must explain duplicate-safe recovery.");
 
 console.log("YESBOSS large bulk import batching checks passed.");
+
+const passengerLimitErrors = source.match(/Passenger count must be 1–20/g) || [];
+assert.equal(passengerLimitErrors.length, 2, "WhatsApp parser and editable preview must both enforce the production passenger limit.");
+assert.match(source, /passengerCount >= 1 && passengerCount <= 20/);
+assert.match(source, /Number\(booking\.passenger_count\) > 20/);
+assert.doesNotMatch(source, /passenger_count[^\n]{0,120}(?:<= 50|> 50)/);
+console.log("YESBOSS passenger limit matches the production bookings constraint (1–20).");
