@@ -27,7 +27,10 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Ported the active WhatsApp webhook source and its signature/payload regression test into `integration/company-pilot-20261222` (GitHub commits `294e2e6` and `c11f16c`). This is source preservation only; no function redeploy or production mutation.
 - [x] Main-branch customer-role gap fixed on integration branch: `loadUserProfile` now routes customer profiles to `showCustomerDashboard`; root/public app and HTML entrypoints are mirrored, and `customer.js` is loaded after `app.js`.
 - [x] Added customer portal integration regression test and wired it into validation; GitHub Actions run `50900151829` passed syntax, mirrored-file, app guards, PWA checks and customer integration guard.
-- [ ] Review PR #4 operations, finance, fleet, WhatsApp inbox and bulk-import frontend modules against current main; integrate only compatible UI/data dependencies and validate on the integration branch.
+- [x] Integrated PR #4 Operations Command Center and admin-only Audit Trail as isolated modules on `integration/company-pilot-20261222`; both root/public entrypoints load them after shared app/customer scripts.
+- [x] Read-only production check confirmed all tables used by Operations/Audit (`bookings`, `profiles`, `vehicles`, `maintenance_records`, `company_audit_log`) exist; audit log RLS SELECT policy is restricted to active admins. Finance-related tables also have RLS enabled.
+- [x] Added syntax and integration guards for Customer, Operations and Audit modules; full validation for the latest combined commit is running.
+- [ ] Review PR #4 finance, fleet, WhatsApp inbox and bulk-import frontend modules against current main; integrate only compatible UI/data dependencies and validate on the integration branch.
 - [ ] Resolve branch divergence by selectively porting compatible changes onto the clean integration branch. Never force-merge either divergent PR.
 - [ ] Preserve existing login, dashboards, push routing, RLS and live production data.
 - [ ] Run repository checks and Android build checks on the integration branch.
