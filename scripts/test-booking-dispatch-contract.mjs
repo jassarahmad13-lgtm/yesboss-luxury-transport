@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+
+function section(startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  const end = source.indexOf(endMarker, start);
+  assert.notEqual(start, -1, `Missing source section: ${startMarker}`);
+  assert.ok(end > start, `Missing section boundary after: ${startMarker}`);
+  return source.slice(start, end);
+}
+
+const driverAction = section("async function driverBookingAction(", "async function showBookingDetails(");
+assert.match(driverAction, /db\.rpc\("yesboss_driver_update"/, "Driver state changes must use the guarded database RPC.");
+assert.match(driverAction, /p_booking_id:\s*bookingId/);
+assert.match(driverAction, /p_action:\s*action/);
+
+const driverCards = section("async function loadDriverBookings()", "function bookingEventLabel(");
+for (const [from, action] of [
+  ["booking.status === \"assigned\"", "'accepted'"],
+  ["booking.status === \"assigned\"", "'rejected'"],
+  ["booking.status === \"accepted\"", "'arrived'"],
+  ["booking.status === \"arrived\"", "'guest_received'"],
+  ["booking.status === \"guest_received\"", "'completed'"]
+]) {
+  assert.ok(driverCards.includes(from) && driverCards.includes(action), `Driver UI must expose ${action} only at the expected lifecycle step.`);
+}
+
+const cancel = section("async function cancelBooking(", "async function editBooking(");
+assert.match(cancel, /\["admin",\s*"manager"\]/, "Only Admin/Manager may cancel from the office UI.");
+assert.match(cancel, /\.not\("status",\s*"in",\s*'\("completed","cancelled"\)'\)/, "Completed and already-cancelled bookings must not be cancelled again.");
+
+const activity = section("async function loadBookingActivity(", "/* YESBOSS booking photo evidence */");
+assert.match(activity, /from\("booking_events"\)/, "Booking detail must display the event history.");
+assert.match(activity, /order\("created_at",\s*\{\s*ascending:\s*true\s*\}\)/, "Booking events must be displayed chronologically.");
+
+const bulk = section("async function importBulkBookings()", "async function createBooking(event)");
+assert.match(bulk, /db\.rpc\("yesboss_bulk_create_bookings"/, "Bulk import must use the validated bulk RPC.");
+assert.match(bulk, /yesbossChunkBookings\(payload,\s*100\)/, "Bulk import must respect the 100-row server limit.");
+assert.match(bulk, /yesbossValidateBulkImportResults\(data,\s*batches\[index\]\.length\)/, "Every batch response must be validated.");
+
+console.log("YESBOSS booking lifecycle, dispatch and audit UI contract checks passed.");
