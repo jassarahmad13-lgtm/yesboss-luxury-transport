@@ -22,5 +22,5 @@ assert.match(source, /end < start/, "Leave end date must not precede its start d
 assert.match(source, /\.insert\(\{\s*driver_id:currentUser\.id/, "Leave requests must be created for the authenticated driver and use the database pending default.");
 assert.ok(!source.includes(".from(\"driver_payroll\")"), "Do not expose admin-only payroll records to drivers.");
 assert.match(theme, /\.yb-driver-self-service/, "Driver self-service needs branded responsive styles.");
-assert.match(html, /driver-tools\.js\?v=20261222-selfservice-v1/, "Both app entrypoints must load driver tools.");
+assert.match(html, /driver-tools\.js\?v=20261222-selfservice-v2/, "Both app entrypoints must load driver tools.");
 console.log("YESBOSS driver self-service checks passed.");
