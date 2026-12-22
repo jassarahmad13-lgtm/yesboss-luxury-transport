@@ -169,3 +169,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Added `scripts/test-vehicle-removal-safety.mjs` and included it in `web:check` and GitHub CI.
 - [x] Latest full validation passed: [run 50966723713](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966723713). Log confirms: `YESBOSS vehicle deletion booking-safety checks passed.`
 - [ ] Rebuild Android debug APK from the updated app-code revision; the last successful APK predates this vehicle-removal fix. Debug APK is still not the signed company release.
+
+
+## Business report CSV freshness guard (2026-12-22)
+- [x] Fixed stale export behavior: starting a new booking-report query now invalidates the previous report data and its loaded date range.
+- [x] The report records its exact date range only after the bookings query succeeds.
+- [x] CSV export now refuses to export if the currently selected dates differ from the successfully loaded report range and tells office staff to regenerate the report.
+- [x] Added `scripts/test-business-report-export.mjs`, wired it into `web:check` and the GitHub validation workflow.
+- [x] Full GitHub validation passed on tracker-integrated source commit `e134d69633b6e75d7085df39bc76b1a06422243f`: [run 50970957229](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50970957229).
+- [ ] Fresh Android debug APK build from the report-fix source commit `5cc58a1f7f889a80be2973da965f48ac89501071` is still running: [run 50970894392](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50970894392). Do not claim an APK artifact until upload is confirmed.
