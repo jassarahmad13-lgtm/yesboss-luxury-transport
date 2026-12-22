@@ -235,3 +235,10 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Latest integration validation workflow [50980262205](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50980262205) passed on commit 745b14cda1f3f79ed177794f5b1cd6fa38c97175.
 - [ ] Fresh Android debug APK for this cold-start fix is building in workflow [50980262220](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50980262220); do not mark packaging complete until artifact upload succeeds.
 - [ ] Physical Vivo login/cold-start test remains required to establish whether the earlier native app exit is resolved; static/CI checks do not prove device acceptance.
+
+
+## Latest cold-start fix Android build artifact (2026-12-22)
+- [x] Android debug build [50980262220](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50980262220) completed successfully on integration commit `745b14cda1f3f79ed177794f5b1cd6fa38c97175`; all 10 build steps passed, including Gradle APK build and artifact upload.
+- [x] Artifact `YESBOSS-Android-Debug-APK`: 3,765,374 bytes; SHA-256 `53e6b563b7a479c53e13f20e25425cf88c4e37eed9930a94164eb701c65f29a3`; expires 2027-01-05.
+- [ ] Physical Vivo login/cold-start test remains required; this debug artifact is not the signed company release.
+- [ ] Next independent work: review remaining Stage 5 finance/fleet/booking-photo and WhatsApp inbox gaps; add only compatible, test-backed code changes, then rerun validation and Android packaging. Keep company-only live acceptance and signed-release secret access gated.
