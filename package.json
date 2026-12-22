@@ -4,7 +4,7 @@
   "private": true,
   "description": "YESBOSS Luxury Transport LLC mobile application",
   "scripts": {
-    "web:check": "node --check public/app.js && node --check public/service-worker.js && node --check public/customer.js && npm run test:customer-portal && npm run test:ops-audit && npm run test:bulk-import && npm run test:dispatch-contract && npm run test:shift-management",
+    "web:check": "node --check public/app.js && node --check public/service-worker.js && node --check public/customer.js && npm run test:customer-portal && npm run test:ops-audit && npm run test:bulk-import && npm run test:dispatch-contract && npm run test:shift-management && npm run test:passenger-rpc-patch",
     "mobile:sync": "cap sync",
     "android:open": "cap open android",
     "ios:open": "cap open ios",
@@ -13,7 +13,8 @@
     "test:ops-audit": "node --check operations.js && node --check public/operations.js && node --check audit.js && node --check public/audit.js",
     "test:bulk-import": "node scripts/test-bulk-import-batching.mjs",
     "test:dispatch-contract": "node scripts/test-booking-dispatch-contract.mjs",
-    "test:shift-management": "node scripts/test-driver-shift-ui-contract.mjs"
+    "test:shift-management": "node scripts/test-driver-shift-ui-contract.mjs",
+    "test:passenger-rpc-patch": "node scripts/test-passenger-rpc-patch.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.4.3"
