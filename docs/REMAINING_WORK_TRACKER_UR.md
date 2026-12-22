@@ -270,3 +270,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] Physical Vivo install/login and actual export-open test remains required; CI cannot validate device behavior.
 
 - [x] Fresh Android debug APK from source commit `0936ff3fd5ca2c1995e752798bf68caaf97f853c` completed successfully: [run 51048733645](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51048733645). Artifact `YESBOSS-Android-Debug-APK`, 3,765,580 bytes; SHA-256 `6c91e32bd71f296c4874e9328be817036e4ce2cb4dc5ff793c78d9d0f7f2848a`; expires 2027-01-05. Debug only, not signed company release.
+
+## Vehicle photo save reliability (2026-12-22)
+- [x] Vehicle photo save flow now compensates failed uploads: when a newly inserted vehicle cannot receive its photo, the just-created vehicle row is deleted; if photo metadata update fails, the uploaded object is removed and a newly created row is rolled back. Cleanup failures are logged instead of hidden.
+- [x] Added `scripts/test-vehicle-photo-rollback.mjs` covering JPG/PNG/WEBP and 5 MB validation, upload-failure rollback, metadata-failure object cleanup, and new-row rollback.
+- [x] Latest validation passed all 21 steps on commit `44ca7fec494d1f5ea9fd3f9d25dea0b6b1a243e5`: [run 51049283037](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049283037). A second run [51049294041](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049294041) also completed successfully.
+- [x] Android APK workflow now watches `scripts/**`, so test changes used by `web:check` trigger a fresh APK validation/build rather than leaving stale artifacts.
+- [ ] Fresh APK from latest validated source is building in [run 51049402161](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049402161); record artifact and digest after upload.
+- [ ] The `vehicle-photos` bucket is public by current design. No bucket visibility/policy change was made; company must decide whether vehicle images are approved for public URLs or should be migrated to private signed URLs.
+- [ ] Physical device test remains: install latest APK on Vivo, verify Office login/cold-start, save vehicle with photo, and open CSV exports. CI cannot replace device acceptance.
