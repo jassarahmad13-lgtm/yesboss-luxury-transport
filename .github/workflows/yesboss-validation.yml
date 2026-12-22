@@ -51,6 +51,8 @@ jobs:
         run: npm run test:finance-expenses
       - name: Check business report CSV freshness
         run: npm run test:business-reports
+      - name: Check signed Android release workflow
+        run: npm run test:android-release
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
