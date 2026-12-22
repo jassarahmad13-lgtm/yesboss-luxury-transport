@@ -34,3 +34,8 @@ assert.ok(!source.includes("onclick="), "Inbox must not interpolate message IDs 
 assert.match(source, /let loadVersion = 0/, "Inbox filter loads must use a monotonic request version.");
 assert.match(source, /requestVersion !== loadVersion/, "Older inbox responses must not overwrite a newer filter view.");
 assert.match(source, /!target\.isConnected/, "Inbox must ignore responses after its view is removed.");
+
+assert.match(source, /updatingMessageIds = new Set\(\)/, "Inbox status writes must track in-flight message updates.");
+assert.match(source, /updatingMessageIds\.has\(key\)/, "Repeated status actions for the same message must be blocked.");
+assert.match(source, /button\.disabled = true/, "A status action must disable its clicked button while saving.");
+assert.match(source, /updatingMessageIds\.delete\(key\)/, "Status action locks must always be released.");
