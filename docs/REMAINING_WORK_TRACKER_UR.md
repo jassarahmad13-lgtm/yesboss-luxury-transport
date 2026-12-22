@@ -47,13 +47,13 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Read-only verified production shift overlap protection: `driver_shifts_prevent_overlap` trigger calls `enforce_driver_shift_no_overlap()`, which serializes writes per driver with an advisory lock and rejects intersecting scheduled/confirmed shifts.
 - [x] Added Admin-only Driver Shift Management to both mirrored app entrypoints: create, edit, Dubai-local datetime conversion/display, date filtering, scheduled/confirmed/completed/cancelled lifecycle, optimistic status updates, and database-trigger-backed overlap protection.
 - [x] Added dedicated shift UI/timezone regression test and passenger RPC patch guard to CI. Latest validation run [50964605028](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50964605028) passed all checks, including root/public mirror verification.
-- [x] A fresh debug APK build from the updated Stage 2 code was started: [50964604976](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50964604976). Awaiting final artifact upload; it is not the signed company release.
+- [x] Fresh Stage 2 debug APK build completed successfully: [50964604976](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50964604976); artifact `YESBOSS-Android-Debug-APK` uploaded (3,762,328 bytes; SHA-256 `cf04c9c9fb3ebc05380dce0134be06c9f1b726b13500f8cc668a96664499e9e4`; expires 2027-01-05). This is a debug test build, not the signed company release.
 - [ ] The older `scripts/test-driver-shift-management.mjs` still contains checks for separate attendance/leave/profile features not implemented in this app branch; it is not used as CI acceptance evidence. The new dedicated shift contract test is the valid test for the added shift panel.
 - [x] Read-only verified driver lifecycle RPC `yesboss_driver_update(uuid,text)`: it locks the assigned booking row, checks the authenticated active driver owns that booking, enforces assigned→accepted/rejected→arrived→guest_received→completed transitions, and writes `booking_events`. Booking activity is shown chronologically; office cancellation is limited to Admin/Manager and excludes completed/cancelled rows.
 - [x] Added booking lifecycle/dispatch UI contract tests and wired them into CI. Validation run [50903848198](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50903848198) passed on commit `f23021747b80995b2b9f64aefada500753e5105c`.
 - [x] Built a fresh Android debug APK from the Stage 2 integration code; workflow [50903854423](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50903854423) succeeded and uploaded `YESBOSS-Android-Debug-APK` (3,759,896 bytes). This is a debug test artifact, not the final signed company APK.
-- [ ] Complete live fair-allocation and driver/office visibility acceptance with authorized company test accounts. Latest read-only production counts (22 Dec 2026): 1 active driver, 0 active vehicles, 0 upcoming scheduled/confirmed shifts, and 0 eligible driver/vehicle pairs. The auto-assign RPC therefore has no eligible pool. No bookings or production data were created or changed.
-- [ ] Verify booking lifecycle end-to-end using a company-authorized real booking; no synthetic production booking and no push-triggering write without explicit approval.
+- [ ] Complete live fair-allocation and driver/office visibility acceptance with authorized company test accounts. Latest read-only production counts (22 Dec 2026): 1 active driver, 0 active vehicles, 0 upcoming scheduled/confirmed shifts, and 0 eligible driver/vehicle pairs. The auto-assign RPC therefore has no eligible pool. The user elected to add their own driver profile, vehicle and shift later through the Admin app; no personal/vehicle records will be fabricated now. No bookings or production data were created or changed.
+- [ ] Verify booking lifecycle end-to-end using a company-authorized real booking after company data is entered; no synthetic production booking and no push-triggering write without explicit approval.
 
 ### Stage 3 — Notifications end-to-end
 - [ ] Verify the actual database booking-trigger → pg_net → Edge Function → FCM path using a legitimate, approved booking event.
@@ -101,3 +101,9 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - Do not redo verified completed items unless a regression is detected.
 - Do not force-push, force-merge, overwrite secrets, alter production bookings, or publish publicly without explicit authorization.
 - Supabase Pro-only features are out of scope unless the user later chooses to upgrade.
+
+
+## Stage 2 company-data decision (2026-12-22)
+- [x] User confirmed the app should be completed without creating their personal driver/vehicle/shift records now; these will be entered by the user/company Admin after the app is ready.
+- [x] Confirmed the updated integration branch debug APK build and artifact upload succeeded (run 50964604976). This proves packaging only; it is not the signed release APK or device/company acceptance.
+- [ ] Continue implementation and verification that does not require production driver/vehicle/shift records. Keep live dispatch acceptance as a clearly identified pilot prerequisite, not a blocker to completing remaining app code and packaging.
