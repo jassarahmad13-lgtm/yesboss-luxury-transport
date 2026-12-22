@@ -12,7 +12,7 @@ const handler = served.slice(start, end);
 assert.match(handler, /amount > 9999999999\.99/, "Amount must fit numeric(12,2).");
 assert.match(handler, /Math\.abs\(amount \* 100 - Math\.round\(amount \* 100\)\)/,
   "Expense amounts with more than two decimal places must be rejected.");
-assert.match(handler, /dateParts = \/\^\\\\d\{4\}/,
+assert.match(handler, /dateParts = \/\^\\d\{4\}/,
   "Expense date must use strict YYYY-MM-DD validation.");
 assert.match(handler, /date\.getUTCFullYear\(\)[\s\S]*?date\.getUTCMonth\(\)[\s\S]*?date\.getUTCDate\(\)/,
   "Impossible calendar dates must be rejected.");
