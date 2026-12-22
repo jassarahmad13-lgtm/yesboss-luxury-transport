@@ -2674,13 +2674,20 @@ async function loadFinanceExpenses() {
   }
   message.textContent = "Loading expenses...";
   rows.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
-  const [expenseResult, vehicleResult, driverResult] = await Promise.all([
-    db.from("expenses").select("id, expense_date, category, amount, description, vendor, payment_method, vehicle_id, driver_id, notes, created_at")
-      .gte("expense_date", start).lte("expense_date", end)
-      .order("expense_date", { ascending: false }).order("created_at", { ascending: false }),
-    db.from("vehicles").select("id, make_model, plate_number").order("created_at", { ascending: false }),
-    db.from("profiles").select("id, full_name, driver_id").eq("role", "driver")
-  ]);
+  let expenseResult, vehicleResult, driverResult;
+  try {
+    [expenseResult, vehicleResult, driverResult] = await Promise.all([
+      db.from("expenses").select("id, expense_date, category, amount, description, vendor, payment_method, vehicle_id, driver_id, notes, created_at")
+        .gte("expense_date", start).lte("expense_date", end)
+        .order("expense_date", { ascending: false }).order("created_at", { ascending: false }),
+      db.from("vehicles").select("id, make_model, plate_number").order("created_at", { ascending: false }),
+      db.from("profiles").select("id, full_name, driver_id").eq("role", "driver")
+    ]);
+  } catch (error) {
+    message.textContent = "Could not load finance records: " + (error?.message || String(error));
+    rows.innerHTML = '<tr><td colspan="7">Finance records could not be loaded. Check the connection and try again.</td></tr>';
+    return;
+  }
   if (expenseResult.error) {
     message.textContent = "Finance error: " + expenseResult.error.message;
     rows.innerHTML = '<tr><td colspan="7">Could not load expenses. Check that the finance SQL migration has been applied.</td></tr>';
@@ -2802,9 +2809,13 @@ async function editExpense(expenseId) {
 async function deleteExpense(expenseId) {
   if (!isYesbossOffice()) { alert("Office access required."); return; }
   if (!confirm("Delete this expense record? This cannot be undone.")) return;
-  const { error } = await db.from("expenses").delete().eq("id", expenseId);
-  if (error) { alert("Could not delete expense: " + error.message); return; }
-  await loadFinanceExpenses();
+  try {
+    const { error } = await db.from("expenses").delete().eq("id", expenseId);
+    if (error) { alert("Could not delete expense: " + error.message); return; }
+    await loadFinanceExpenses();
+  } catch (error) {
+    alert("Could not delete expense: " + (error?.message || String(error)));
+  }
 }
 
 function exportFinanceExpenses() {
