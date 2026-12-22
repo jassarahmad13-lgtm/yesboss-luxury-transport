@@ -37,6 +37,8 @@ jobs:
         run: npm run test:shift-management
       - name: Check passenger RPC patch guard
         run: npm run test:passenger-rpc-patch
+      - name: Check operations Dubai timezone handling
+        run: npm run test:ops-timezone
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
