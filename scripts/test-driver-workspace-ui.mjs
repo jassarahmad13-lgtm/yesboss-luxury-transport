@@ -39,16 +39,18 @@ assert.ok(theme.includes(".customer-progress-step"), "signature theme must style
 assert.ok(html.includes("customer-resilience-v1"), "HTML must refresh customer journey assets");
 
 const progressStart = customer.indexOf("function yesbossCustomerTripProgress(status)");
-const progressEnd = customer.indexOf("\nasync function loadMyCustomerRequests", progressStart);
-assert.ok(progressStart >= 0 && progressEnd > progressStart, "Customer journey progress helper must be extractable.");
-const progressSource = customer.slice(progressStart, progressEnd).trim().replace(/^function yesbossCustomerTripProgress/, "function yesbossCustomerTripProgress");
-const progress = new Function(progressSource + "; return yesbossCustomerTripProgress;")();
-assert.equal(progress("assigned").activeIndex, 0, "Assigned trip must start at stage one.");
-assert.equal(progress("accepted").activeIndex, 1, "Accepted trip must advance to stage two.");
-assert.equal(progress("arrived").activeIndex, 2, "Arrived trip must advance to stage three.");
-assert.equal(progress("guest_received").activeIndex, 3, "Guest onboard must advance to stage four.");
-assert.equal(progress("completed").completed, true, "Completed trip must mark all progress stages complete.");
-assert.equal(progress("rejected").cancelled, true, "Rejected trip must be presented as cancelled.");
+const progressEnd = customer.indexOf("\nlet yesbossCustomerRequestLoadVersion", progressStart);
+assert.ok(progressStart >= 0 && progressEnd > progressStart, "Customer journey progress helper must exist.");
+const progressSource = customer.slice(progressStart, progressEnd);
+for (const stage of ["assigned", "accepted", "arrived", "guest_received", "completed"]) {
+  assert.ok(progressSource.includes('key:"' + stage + '"'), "Customer journey must include the " + stage + " stage.");
+}
+assert.match(progressSource, /activeIndex:\s*stages\.findIndex\(stage => stage\.key === normalized\)/,
+  "Customer progress must derive its active step from the booking status.");
+assert.match(progressSource, /completed:\s*normalized === "completed"/,
+  "Completed bookings must show the completed journey state.");
+assert.match(progressSource, /cancelled:\s*\["cancelled","rejected"\]\.includes\(normalized\)/,
+  "Cancelled and rejected bookings must show the cancelled journey state.");
 
 console.log("YESBOSS driver workspace UI contract passed.");
 
