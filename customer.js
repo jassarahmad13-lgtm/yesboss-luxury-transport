@@ -154,7 +154,10 @@ function yesbossCustomerTripProgress(status) {
   };
 }
 
+let yesbossCustomerRequestLoadVersion = 0;
+
 async function loadMyCustomerRequests() {
+  const loadVersion = ++yesbossCustomerRequestLoadVersion;
   const target = document.getElementById("myCustomerRequests");
   if (!target || !currentUser) return;
   target.innerHTML = '<div class="customer-request-loading">Loading your journey updates…</div>';
@@ -163,12 +166,13 @@ async function loadMyCustomerRequests() {
     requestResult = await db.from("customer_booking_requests")
       .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, linked_booking_id, created_at")
       .eq("customer_user_id", currentUser.id)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false }).limit(100);
   } catch (loadError) {
     console.error("YESBOSS customer request history failed:", loadError);
     target.innerHTML = '<p class="customer-request-error">Connection problem. Pull to refresh or try again when online.</p>';
     return;
   }
+  if (loadVersion !== yesbossCustomerRequestLoadVersion || !target.isConnected) return;
   const { data, error } = requestResult;
   if (error) {
     target.innerHTML = '<p class="customer-request-error">Could not load requests: ' + escapeText(error.message) + '</p>';
@@ -184,6 +188,7 @@ async function loadMyCustomerRequests() {
   } catch (trackingLoadError) {
     trackingResult = { data: [], error: trackingLoadError };
   }
+  if (loadVersion !== yesbossCustomerRequestLoadVersion || !target.isConnected) return;
   const { data: linkedBookings, error: trackingError } = trackingResult;
   const bookingById = new Map((linkedBookings || []).map(booking => [booking.booking_id, booking]));
   const cards = data.map(item => {
