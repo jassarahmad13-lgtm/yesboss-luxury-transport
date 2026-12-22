@@ -55,3 +55,5 @@ console.log("YESBOSS booking photo orphan-cleanup checks passed.");
 assert.match(customer, /let yesbossCustomerRequestLoadVersion = 0/, "Customer history loads must have a monotonic request version.");
 assert.match(customer, /loadVersion !== yesbossCustomerRequestLoadVersion/, "Stale history responses must not overwrite a newer customer view.");
 assert.match(customer, /\.order\("created_at", \{ ascending: false \}\)\.limit\(100\)/, "Customer history must have a bounded page size.");
+
+assert.match(customer, /loadVersion === yesbossCustomerRequestLoadVersion && target\.isConnected/, "Stale failures must not replace the latest customer history state.");
