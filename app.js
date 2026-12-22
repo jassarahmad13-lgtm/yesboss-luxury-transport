@@ -2417,6 +2417,8 @@ async function loadVehicles() {
         '<p class="fleet-plate">' + escapeText(v.plate_number || "Plate not set") + '</p>' +
         '<div class="fleet-vehicle-meta"><span>' + escapeText(v.vehicle_type || "Sedan") + '</span><span>' + escapeText(v.color || "Black") + '</span><span>' + escapeText((v.ownership_type || "company").replace("_", " ").toUpperCase()) + '</span></div>' +
         '<p class="muted">Registration expiry: ' + escapeText(v.registration_expiry || "Not recorded") + escapeText(registrationStatus) + ' · Insurance expiry: ' + escapeText(v.insurance_expiry || "Not recorded") + escapeText(insuranceStatus) + '</p>' +
+        '<p class="muted">Owner: ' + escapeText(v.owner_name || "Not recorded") + ' · Insurer: ' + escapeText(v.insurance_provider || "Not recorded") + '</p>' +
+        '<p class="muted">Fuel card: ' + escapeText(v.fuel_card_reference || "Not recorded") + ' · Salik: ' + escapeText(v.salik_tag_reference || "Not recorded") + '</p>' +
         '<p class="fleet-driver-label">DRIVER</p><strong class="fleet-driver-name">' + escapeText(driver?.full_name || (v.driver_id ? "Assigned driver" : "Unassigned")) + '</strong>' +
         '<button type="button" class="secondary fleet-edit-button" data-fleet-edit="' + escapeText(v.id) + '">EDIT VEHICLE</button></div></article>';
     }).join("") : '<div class="fleet-empty">No vehicles in the fleet yet. Add the first vehicle below.</div>';
