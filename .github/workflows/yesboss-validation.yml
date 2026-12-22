@@ -114,6 +114,8 @@ jobs:
         run: npm run test:login-resilience
       - name: Validate driver and customer experience
         run: npm run test:driver-workspace
+      - name: Validate office live location monitor
+        run: npm run test:office-live-location
       - name: Validate driver live location
         run: npm run test:driver-live-location
       - name: Validate driver self-service
