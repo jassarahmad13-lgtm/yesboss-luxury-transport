@@ -2056,7 +2056,7 @@ async function driverBookingAction(bookingId, action) {
   yesbossDriverActionsInProgress.add(key);
   try {
     const { data, error } = await db.rpc("yesboss_driver_update", {
-      p_booking_id: key,
+      p_booking_id: bookingId,
       p_action: action
     });
     if (error) throw error;
