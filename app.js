@@ -2503,10 +2503,11 @@ async function removeVehicle(vehicleId) {
   const { data: vehicle, error: vehicleError } = await db.from("vehicles")
     .select("id, driver_id, image_url").eq("id", vehicleId).single();
   if (vehicleError || !vehicle) { alert("Could not verify vehicle: " + (vehicleError?.message || "Not found")); return; }
-  const driver = activeDrivers.find(d => d.id === vehicle.driver_id);
-  if (driver) {
+  // Check by the stored driver UUID, not the active-driver dropdown.
+  // An inactive driver can still own an unfinished booking.
+  if (vehicle.driver_id) {
     const active = await db.from("bookings").select("id", {count:"exact", head:true})
-      .eq("assigned_driver", driver.id).not("status", "in", '("completed","cancelled")');
+      .eq("assigned_driver", vehicle.driver_id).not("status", "in", '("completed","cancelled")');
     if (active.error) { alert("Safety check failed; vehicle was not removed: " + active.error.message); return; }
     if ((active.count || 0) > 0) { alert("This driver has active bookings. Reassign or complete them before removing this vehicle."); return; }
   }
