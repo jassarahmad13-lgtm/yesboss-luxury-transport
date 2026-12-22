@@ -73,3 +73,13 @@ assert.match(customer, /Could not save request status\. Check your connection an
 assert.match(customer, /Could not create booking:/,
   "Customer-request conversion failures must be handled and leave retry available.");
 console.log("YESBOSS office customer-request race and recovery checks passed.");
+
+assert.match(customer, /let yesbossCRMCustomerLoadVersion = 0/,
+  "Customer CRM refreshes must use a monotonic request version.");
+assert.match(customer, /requestVersion !== yesbossCRMCustomerLoadVersion/,
+  "Older CRM customer or booking responses must not overwrite the newest refresh.");
+assert.match(customer, /!rows\.isConnected \|\| !message\.isConnected/,
+  "CRM loads must ignore responses after the CRM view is removed.");
+assert.match(customer, /Could not load customer CRM\. Please retry\./,
+  "CRM network failures must render a recoverable message.");
+console.log("YESBOSS customer CRM refresh race and recovery checks passed.");
