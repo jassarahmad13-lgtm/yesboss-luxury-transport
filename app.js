@@ -1616,6 +1616,12 @@ async function showDriverDashboard(profile) {
       </section>
       <section class="card driver-bookings-section">
         <div class="topline"><div><p class="eyebrow">YOUR SCHEDULE</p><h3>My Assigned Trips</h3></div><span class="driver-live-label"><i></i> LIVE ACCOUNT DATA</span></div>
+        <nav class="driver-filter-bar" aria-label="Filter your trips">
+          <button type="button" class="driver-filter is-active" data-driver-filter="all" aria-pressed="true" onclick="setDriverBookingFilter('all')">ALL TRIPS</button>
+          <button type="button" class="driver-filter" data-driver-filter="today" aria-pressed="false" onclick="setDriverBookingFilter('today')">TODAY</button>
+          <button type="button" class="driver-filter" data-driver-filter="upcoming" aria-pressed="false" onclick="setDriverBookingFilter('upcoming')">UPCOMING</button>
+          <button type="button" class="driver-filter" data-driver-filter="completed" aria-pressed="false" onclick="setDriverBookingFilter('completed')">COMPLETED</button>
+        </nav>
         <div id="driverBookings" aria-live="polite">Loading your trips...</div>
       </section>
       <p class="driver-footer">YESBOSS Luxury Transport LLC · Professional service, every journey.</p>
@@ -1652,7 +1658,32 @@ async function updateDriverTripSummary(bookings) {
   set("driverTotalTrips", rows.length);
 }
 
-async function loadDriverBookings() {
+async function setDriverBookingFilter(filter) {
+  const allowed = ["all","today","upcoming","completed"];
+  if (!allowed.includes(filter)) return;
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  document.querySelectorAll("[data-driver-filter]").forEach(button => {
+    const active = button.dataset.driverFilter === filter;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  const cards = document.querySelectorAll("#driverBookings .driver-booking-card");
+  cards.forEach(card => {
+    const status = String(card.dataset.status || "").toLowerCase();
+    const date = String(card.dataset.date || "");
+    const visible = filter === "all" ||
+      (filter === "today" && date === today) ||
+      (filter === "upcoming" && date >= today && !["completed","rejected","cancelled"].includes(status)) ||
+      (filter === "completed" && status === "completed");
+    card.hidden = !visible;
+  });
+  const empty = document.getElementById("driverFilterEmpty");
+  if (empty) empty.hidden = [...cards].some(card => !card.hidden);
+}
+
+function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
   if (!container || !currentUser) return;
   container.innerHTML = '<div class="driver-loading"><span class="driver-spinner"></span><span>Loading your assigned trips…</span></div>';
@@ -1671,7 +1702,7 @@ async function loadDriverBookings() {
         return;
       }
       container.innerHTML = data.map(booking => `
-    <article class="driver-booking-card">
+    <article class="driver-booking-card" data-date="${escapeText(booking.booking_date || "")}" data-status="${escapeText(String(booking.status || "").toLowerCase())}">
       <div class="driver-booking-topline"><div><p class="eyebrow">TRIP REFERENCE</p><h3>${escapeText(booking.booking_reference || "YESBOSS TRIP")}</h3></div><span class="booking-status-chip status-${escapeText(String(booking.status || "pending").toLowerCase())}">${escapeText(String(booking.status || "pending").replaceAll("_"," "))}</span></div>
 
       <p><strong>Guest:</strong>
@@ -1758,7 +1789,8 @@ async function loadDriverBookings() {
           : ""
       }
     </article>
-  `).join("");
+  `).join("") + '<p id="driverFilterEmpty" class="driver-empty" hidden>No trips match this filter.</p>';
+      setDriverBookingFilter("all");
 
       await Promise.all(data.flatMap(booking => [
         loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
