@@ -4,7 +4,7 @@
   "private": true,
   "description": "YESBOSS Luxury Transport LLC mobile application",
   "scripts": {
-    "web:check": "node --check public/app.js && node --check public/service-worker.js && node --check public/customer.js && npm run test:customer-portal && npm run test:ops-audit && npm run test:bulk-import && npm run test:dispatch-contract && npm run test:shift-management && npm run test:passenger-rpc-patch && npm run test:ops-timezone && npm run test:whatsapp-webhook && npm run test:push-routing",
+    "web:check": "node --check public/app.js && node --check public/service-worker.js && node --check public/customer.js && npm run test:customer-portal && npm run test:ops-audit && npm run test:bulk-import && npm run test:dispatch-contract && npm run test:shift-management && npm run test:passenger-rpc-patch && npm run test:ops-timezone && npm run test:whatsapp-webhook && npm run test:push-routing && npm run test:role-security",
     "mobile:sync": "cap sync",
     "android:open": "cap open android",
     "ios:open": "cap open ios",
@@ -17,7 +17,8 @@
     "test:passenger-rpc-patch": "node scripts/test-passenger-rpc-patch.mjs",
     "test:ops-timezone": "node scripts/test-ops-timezone.mjs",
     "test:whatsapp-webhook": "node scripts/test-whatsapp-webhook.mjs",
-    "test:push-routing": "node scripts/test-push-routing-contract.mjs"
+    "test:push-routing": "node scripts/test-push-routing-contract.mjs",
+    "test:role-security": "node scripts/test-role-security-contract.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.4.3"
