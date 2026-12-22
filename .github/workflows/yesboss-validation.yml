@@ -35,6 +35,8 @@ jobs:
           node scripts/test-booking-dispatch-contract.mjs
       - name: Check driver shift management
         run: npm run test:shift-management
+      - name: Check passenger RPC patch guard
+        run: npm run test:passenger-rpc-patch
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
