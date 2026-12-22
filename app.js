@@ -1422,6 +1422,9 @@ async function createBooking(event) {
   const bookingDate = document.getElementById("bookingDate").value;
   const pickupTime = document.getElementById("pickupTime").value;
   const driverId = document.getElementById("assignedDriver").value;
+  const requiredVehicleType = document.getElementById("requiredVehicleType").value;
+  const passengerCount = Number(document.getElementById("passengerCount").value);
+  const specialInstructions = document.getElementById("specialInstructions").value.trim();
 
   if (!guestName || !pickup || !dropoff || !bookingDate || !pickupTime) {
     message.textContent = "Please complete all required fields.";
@@ -1430,6 +1433,12 @@ async function createBooking(event) {
 
   if (!["arrival", "departure"].includes(tripType)) {
     message.textContent = "Please select a valid trip type.";
+    return;
+  }
+
+  if (!["Sedan", "SUV", "Van"].includes(requiredVehicleType) ||
+      !Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 20) {
+    message.textContent = "Select a valid vehicle class and passenger count (1–20).";
     return;
   }
 
@@ -1449,8 +1458,9 @@ async function createBooking(event) {
     booking_date: bookingDate,
     pickup_time: pickupTime,
     assigned_driver: driverId || null,
-    passenger_count: 1,
-    required_vehicle_type: "Sedan",
+    passenger_count: passengerCount,
+    required_vehicle_type: requiredVehicleType,
+    special_instructions: specialInstructions || null,
     source_reference: null
   };
 
