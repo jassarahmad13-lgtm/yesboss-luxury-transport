@@ -116,3 +116,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] The first CI run [50965628273](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50965628273) correctly caught a regex-escaping defect in the new test path; the regex was corrected. The corrected head passed full CI [50965723060](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50965723060), including `npm run test:ops-timezone`; the Node helper assertions also passed locally.
 
 - [ ] Android debug APK rebuild for the corrected operations timezone code is running: [50965716756](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50965716756). Do not claim a new APK artifact until upload is confirmed.
+
+
+## Notification pipeline regression coverage (2026-12-22)
+- [x] Added `scripts/test-push-routing-contract.mjs` to verify push sender POST/secret authentication, server-only service-role use, recipient scoping, office-role routing, invalid FCM token deactivation, Android high-priority/default-sound channel, and booking-trigger Vault/HTTP routing guards.
+- [x] Added the existing WhatsApp webhook HMAC and message-extraction test to the standard `web:check` and GitHub validation workflow.
+- [x] Added push-routing regression test to `web:check` and GitHub validation workflow.
+- [x] Latest validation for integration head `5ee13c3eb8e92d72c1cfaade653316170960e789` passed: [run 50966054334](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966054334). The prior queued run on an intermediate commit is not acceptance evidence.
+- [x] Latest available Android debug artifact from the same application-code revision family completed: [run 50965716756](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50965716756), 3,762,500 bytes, SHA-256 `a484e834b0f2600df1d6a8048b005b8943edf24f6e53bb38da8f58cc281a0332`. Later commits in this set changed tests/workflow only, not app runtime code. This remains a debug artifact, not signed company release.
+- [ ] End-to-end push acceptance still requires a legitimate company booking and authorized live driver account; no production booking was created or changed during this work.
