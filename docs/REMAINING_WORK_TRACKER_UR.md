@@ -260,3 +260,11 @@ This tracker records only work that is not yet fully accepted. Completed items a
 
 - [x] GitHub validation on the latest integration head passed all 19 steps, including the new audit privacy redaction check: [run 51048033293](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51048033293). The corresponding push validation [51048017230](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51048017230) also completed successfully.
 - [x] Fresh Android debug APK built from the audit-redaction source commit `3a81539e0d7a76ff4eb6d5e8562b5ce9eb8f9000`: [run 51047882227](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51047882227). Artifact `YESBOSS-Android-Debug-APK`, 3,765,434 bytes; SHA-256 `59b4986007c780ccf12776adbf832812f9b8ac725e55ffaa83d3f3e26857f503`; expires 2027-01-05. This is a debug APK, not a signed company release.
+
+## Finance / Operations CSV export hardening (2026-12-22)
+- [x] Code review found the Daily Booking Schedule export referenced an undefined `driverMap`; it now uses the populated `yesbossReportDriverLabels` map.
+- [x] Hardened all three CSV exports (daily schedule, business reports, finance expenses) against spreadsheet formula injection by prefixing user-controlled values beginning with formula characters before CSV quoting.
+- [x] Added executable regression coverage in `scripts/test-csv-export-safety.mjs`, including formula-leading values, ordinary text, quote escaping, all three export call sites, and the driver-label regression.
+- [x] Mirrored root and `public/app.js`; the latest CI run [51048733602](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51048733602) passed all 20 checks, including JavaScript syntax, existing finance/business-report contracts, audit privacy, CSV export safety, login resilience, and PWA checks.
+- [ ] Fresh Android debug APK from commit `0936ff3fd5ca2c1995e752798bf68caaf97f853c` is still building in [run 51048733645](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51048733645); artifact and digest to be recorded after upload.
+- [ ] Physical Vivo install/login and actual export-open test remains required; CI cannot validate device behavior.
