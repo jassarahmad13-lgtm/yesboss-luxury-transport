@@ -178,3 +178,11 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Added `scripts/test-business-report-export.mjs`, wired it into `web:check` and the GitHub validation workflow.
 - [x] Full GitHub validation passed on tracker-integrated source commit `e134d69633b6e75d7085df39bc76b1a06422243f`: [run 50970957229](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50970957229).
 - [ ] Fresh Android debug APK build from the report-fix source commit `5cc58a1f7f889a80be2973da965f48ac89501071` is still running: [run 50970894392](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50970894392). Do not claim an APK artifact until upload is confirmed.
+
+
+## Business report driver labels and latest CI (2026-12-22)
+- [x] Booking report CSV now exports a readable `Driver` column using the loaded profile full name/driver label, instead of exposing raw assigned-driver UUIDs; it falls back to Assigned/Unassigned where appropriate.
+- [x] Added regression assertions for label-map reset/population, readable CSV header and values, and no raw driver UUID in exported rows.
+- [x] Latest full validation passed on integration commit `8f07cd3c1ca384b9408037ce964af001514acdf2`: [run 50972655559](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50972655559).
+- [x] Android debug build completed successfully on app commit `13128010c985df91a9e607a29a03c59454bafcef`: [run 50972642073](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50972642073). Artifact `YESBOSS-Android-Debug-APK`, 3,764,673 bytes, SHA-256 `5ca9f603f1d367c20e4ae1b897f10a6b1c6fc3caedadf3aff6183ac3e11fc44f`, expires 2027-01-05. Debug only; not a signed company release.
+- [ ] The intermediate validation run `50972642091` failed because it ran before the root/served app mirror commit landed; the subsequent full validation on the latest integration head passed. No open CI failure remains for the latest tested head.
