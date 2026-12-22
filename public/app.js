@@ -343,17 +343,31 @@ async function loginUser(event) {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
-  const { data, error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
-  if (error) {
-    message.textContent = error.message;
-    return;
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
+
+    await loadUserProfile(data.user);
+  } catch (error) {
+    console.error("YESBOSS login/dashboard initialization failed:", error);
+    const currentMessage = document.getElementById("message");
+    if (currentMessage) {
+      currentMessage.textContent = "Login succeeded, but the dashboard could not finish loading. Please retry. " +
+        (error?.message || String(error));
+    } else {
+      document.body.innerHTML = appHeader() +
+        '<div class="container"><div class="card"><h2>Dashboard loading issue</h2><p class="message">' +
+        escapeText(error?.message || String(error)) +
+        '</p><button class="full" onclick="location.reload()">RETRY</button></div></div>';
+    }
   }
-
-  await loadUserProfile(data.user);
 }
 
 async function loadUserProfile(user) {
@@ -960,15 +974,35 @@ Date: 13-DEC-2026"></textarea>
 
   setupBookingNotifications();
 
-  await Promise.all([
-    refreshDashboard(),
-    loadBusinessReports(),
-    loadFinanceExpenses(),
-    loadDailySchedule(),
-    loadActiveDrivers(),
-    loadVehicles(),
-    ...(isAdmin ? [loadDriverManagement(), loadDriverShifts(), loadStaffRoleManagement(), loadDriverDeviceRequests()] : [])
-  ]);
+  const dashboardTasks = [
+    ["booking dashboard", refreshDashboard],
+    ["business reports", loadBusinessReports],
+    ["finance", loadFinanceExpenses],
+    ["daily schedule", loadDailySchedule],
+    ["active drivers", loadActiveDrivers],
+    ["vehicles", loadVehicles],
+    ...(isAdmin ? [
+      ["driver management", loadDriverManagement],
+      ["driver shifts", loadDriverShifts],
+      ["staff roles", loadStaffRoleManagement],
+      ["driver device approvals", loadDriverDeviceRequests]
+    ] : [])
+  ];
+
+  const dashboardResults = await Promise.allSettled(
+    dashboardTasks.map(([, task]) => Promise.resolve().then(task))
+  );
+  const failedTasks = dashboardResults
+    .map((result, index) => result.status === "rejected"
+      ? dashboardTasks[index][0] + ": " + (result.reason?.message || String(result.reason))
+      : null)
+    .filter(Boolean);
+  if (failedTasks.length) {
+    console.error("YESBOSS dashboard modules failed:", failedTasks);
+    const message = document.getElementById("bookingMessage");
+    if (message) message.textContent =
+      "Dashboard opened with some sections unavailable: " + failedTasks.join(" | ");
+  }
       }
 async function loadActiveDrivers() {
   const select = document.getElementById("assignedDriver");
