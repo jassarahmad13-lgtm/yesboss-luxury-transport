@@ -5,15 +5,23 @@ const served = readFileSync(new URL("../public/app.js", import.meta.url), "utf8"
 const root = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 assert.equal(root, served, "Root and served app sources must remain identical.");
 
-const start = served.indexOf("async function saveExpense(");
-const end = served.indexOf("\nasync function editExpense(", start);
-assert.ok(start >= 0 && end > start, "Expense save handler must exist.");
-const handler = served.slice(start, end);
+const resetStart = served.indexOf("function resetExpenseForm()");
+const saveStart = served.indexOf("async function saveExpense(", resetStart);
+const editStart = served.indexOf("\nasync function editExpense(", saveStart);
+assert.ok(resetStart >= 0 && saveStart > resetStart && editStart > saveStart,
+  "Expense reset and save handlers must exist.");
+const reset = served.slice(resetStart, saveStart);
+const handler = served.slice(saveStart, editStart);
+
+assert.match(reset, /timeZone: "Asia\/Dubai"/,
+  "New expense date must use Dubai business timezone, not the phone timezone.");
+assert.match(reset, /part\("year"\)[\s\S]*?part\("month"\)[\s\S]*?part\("day"\)/,
+  "Dubai date must be assembled as YYYY-MM-DD.");
+assert.ok(handler.includes(String.raw`const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(expenseDate);`),
+  "Expense date must use strict YYYY-MM-DD validation.");
 assert.match(handler, /amount > 9999999999\.99/, "Amount must fit numeric(12,2).");
 assert.match(handler, /Math\.abs\(amount \* 100 - Math\.round\(amount \* 100\)\)/,
   "Expense amounts with more than two decimal places must be rejected.");
-assert.match(handler, /dateParts = \/\^\\d\{4\}/,
-  "Expense date must use strict YYYY-MM-DD validation.");
 assert.match(handler, /date\.getUTCFullYear\(\)[\s\S]*?date\.getUTCMonth\(\)[\s\S]*?date\.getUTCDate\(\)/,
   "Impossible calendar dates must be rejected.");
 assert.match(handler, /!description \|\| !category \|\| !paymentMethod/,
