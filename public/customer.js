@@ -363,66 +363,79 @@ function editCRMCustomer(id) {
   document.getElementById("customerCRMForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
+let yesbossCRMCustomerLoadVersion = 0;
+
 async function loadCustomerCRM() {
-  if (!isYesbossOffice()) return;
+  if(!isYesbossOffice()) return;
+  const requestVersion = ++yesbossCRMCustomerLoadVersion;
   const rows = document.getElementById("crmCustomerRows");
   const message = document.getElementById("crmMessage");
-  if (!rows || !message) return;
+  if(!rows || !message) return;
   message.textContent = "Loading secure customer records...";
   rows.innerHTML = '<tr><td colspan="7">Loading customers...</td></tr>';
-  const {data,error} = await db.from("customers")
-    .select("id,full_name,phone,email,company_name,customer_type,preferred_language,notes,status,created_at,updated_at")
-    .order("updated_at",{ascending:false}).limit(1000);
-  if(error) {
-    message.textContent = "Could not load customer CRM: " + error.message;
-    rows.innerHTML = '<tr><td colspan="7">Customer records unavailable.</td></tr>';
-    return;
+  try {
+    const {data,error} = await db.from("customers")
+      .select("id,full_name,phone,email,company_name,customer_type,preferred_language,notes,status,created_at,updated_at")
+      .order("updated_at",{ascending:false}).limit(1000);
+    if(requestVersion !== yesbossCRMCustomerLoadVersion || !rows.isConnected || !message.isConnected) return;
+    if(error) throw error;
+    const customers = data || [];
+    const ids = customers.map(x => x.id);
+    let bookingRows = [];
+    let bookingLoadError = "";
+    if(ids.length) {
+      const {data:bookings,error:bookingError} = await db.from("bookings")
+        .select("id,customer_id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location,guest_name,guest_phone")
+        .in("customer_id",ids).order("booking_date",{ascending:false}).limit(3000);
+      if(requestVersion !== yesbossCRMCustomerLoadVersion || !rows.isConnected || !message.isConnected) return;
+      if(bookingError) bookingLoadError = bookingError.message;
+      else bookingRows = bookings || [];
+    }
+    if(requestVersion !== yesbossCRMCustomerLoadVersion || !rows.isConnected || !message.isConnected) return;
+    yesbossCRMCustomers = customers;
+    const active = customers.filter(x => x.status === "active").length;
+    const archived = customers.length - active;
+    const business = customers.filter(x => ["corporate","travel_agent","hotel_partner"].includes(x.customer_type) && x.status === "active").length;
+    const activeCount = document.getElementById("crmActiveCount");
+    const businessCount = document.getElementById("crmBusinessCount");
+    const archivedCount = document.getElementById("crmArchivedCount");
+    if(activeCount) activeCount.textContent = active;
+    if(businessCount) businessCount.textContent = business;
+    if(archivedCount) archivedCount.textContent = archived;
+    const counts = {};
+    const latest = {};
+    bookingRows.forEach(b => {
+      counts[b.customer_id] = (counts[b.customer_id] || 0) + 1;
+      if(!latest[b.customer_id] || String(b.booking_date) > String(latest[b.customer_id])) latest[b.customer_id] = b.booking_date;
+    });
+    const search = document.getElementById("crmSearch");
+    const filter = document.getElementById("crmStatusFilter");
+    const term = String(search?.value || "").trim().toLowerCase();
+    const status = filter?.value || "active";
+    const visible = customers.filter(c => {
+      const matchesStatus = status === "all" || c.status === status;
+      const haystack = [c.full_name,c.phone,c.email,c.company_name,c.customer_type].join(" ").toLowerCase();
+      return matchesStatus && (!term || haystack.includes(term));
+    });
+    if(!visible.length) rows.innerHTML = '<tr><td colspan="7">No matching customer records.</td></tr>';
+    else rows.innerHTML = visible.map(c => '<tr>' +
+      '<td><strong>'+escapeText(c.full_name)+'</strong>'+(c.company_name?'<br><small>'+escapeText(c.company_name)+'</small>':'')+'</td>' +
+      '<td><a href="tel:'+escapeText(c.phone)+'">'+escapeText(c.phone)+'</a>'+(c.email?'<br><small>'+escapeText(c.email)+'</small>':'')+'</td>' +
+      '<td>'+escapeText(String(c.customer_type).replaceAll("_"," ").toUpperCase())+'<br><small>'+escapeText(c.preferred_language || "English")+'</small></td>' +
+      '<td>'+Number(counts[c.id] || 0)+'</td><td>'+escapeText(latest[c.id] || "—")+'</td>' +
+      '<td>'+escapeText(String(c.status).toUpperCase())+'</td><td><button type="button" class="secondary" data-crm-edit="'+escapeText(c.id)+'">EDIT</button> <button type="button" class="secondary" data-crm-history="'+escapeText(c.id)+'">HISTORY</button> <button type="button" class="secondary" data-crm-archive="'+escapeText(c.id)+'">'+(c.status==="active"?"ARCHIVE":"RESTORE")+'</button></td></tr>').join("");
+    rows.querySelectorAll("[data-crm-edit]").forEach(b => b.addEventListener("click",() => editCRMCustomer(b.dataset.crmEdit)));
+    rows.querySelectorAll("[data-crm-history]").forEach(b => b.addEventListener("click",() => showCRMCustomerHistory(b.dataset.crmHistory)));
+    rows.querySelectorAll("[data-crm-archive]").forEach(b => b.addEventListener("click",() => toggleCRMCustomerArchive(b.dataset.crmArchive)));
+    message.textContent = visible.length + " customer record(s) shown. " +
+      (bookingLoadError ? "Booking history could not be loaded: " + bookingLoadError :
+        bookingRows.length ? bookingRows.length + " linked booking(s) found." : "No linked bookings found yet.");
+  } catch(loadError) {
+    if(requestVersion !== yesbossCRMCustomerLoadVersion || !rows.isConnected || !message.isConnected) return;
+    console.error("YESBOSS customer CRM:",loadError);
+    rows.innerHTML = '<tr><td colspan="7">Customer records unavailable. Refresh when your connection is available.</td></tr>';
+    message.textContent = "Could not load customer CRM. Please retry.";
   }
-  yesbossCRMCustomers = data || [];
-  const active = yesbossCRMCustomers.filter(x => x.status === "active").length;
-  const archived = yesbossCRMCustomers.length - active;
-  const business = yesbossCRMCustomers.filter(x => ["corporate","travel_agent","hotel_partner"].includes(x.customer_type) && x.status === "active").length;
-  document.getElementById("crmActiveCount").textContent = active;
-  document.getElementById("crmBusinessCount").textContent = business;
-  document.getElementById("crmArchivedCount").textContent = archived;
-  const ids = yesbossCRMCustomers.map(x => x.id);
-  let bookingRows = [];
-  let bookingLoadError = "";
-  if(ids.length) {
-    const {data:bookings,error:bookingError} = await db.from("bookings")
-      .select("id,customer_id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location,guest_name,guest_phone")
-      .in("customer_id",ids).order("booking_date",{ascending:false}).limit(3000);
-    if(bookingError) bookingLoadError = bookingError.message;
-    else bookingRows = bookings || [];
-  }
-  const counts = {};
-  const latest = {};
-  bookingRows.forEach(b => {
-    counts[b.customer_id] = (counts[b.customer_id] || 0) + 1;
-    if(!latest[b.customer_id] || String(b.booking_date) > String(latest[b.customer_id])) latest[b.customer_id] = b.booking_date;
-  });
-  const search = document.getElementById("crmSearch");
-  const filter = document.getElementById("crmStatusFilter");
-  const term = String(search?.value || "").trim().toLowerCase();
-  const status = filter?.value || "active";
-  const visible = yesbossCRMCustomers.filter(c => {
-    const matchesStatus = status === "all" || c.status === status;
-    const haystack = [c.full_name,c.phone,c.email,c.company_name,c.customer_type].join(" ").toLowerCase();
-    return matchesStatus && (!term || haystack.includes(term));
-  });
-  if(!visible.length) rows.innerHTML = '<tr><td colspan="7">No matching customer records.</td></tr>';
-  else rows.innerHTML = visible.map(c => '<tr>' +
-    '<td><strong>'+escapeText(c.full_name)+'</strong>'+(c.company_name?'<br><small>'+escapeText(c.company_name)+'</small>':'')+'</td>' +
-    '<td><a href="tel:'+escapeText(c.phone)+'">'+escapeText(c.phone)+'</a>'+(c.email?'<br><small>'+escapeText(c.email)+'</small>':'')+'</td>' +
-    '<td>'+escapeText(String(c.customer_type).replaceAll("_"," ").toUpperCase())+'<br><small>'+escapeText(c.preferred_language || "English")+'</small></td>' +
-    '<td>'+Number(counts[c.id] || 0)+'</td><td>'+escapeText(latest[c.id] || "—")+'</td>' +
-    '<td>'+escapeText(String(c.status).toUpperCase())+'</td><td><button type="button" class="secondary" data-crm-edit="'+escapeText(c.id)+'">EDIT</button> <button type="button" class="secondary" data-crm-history="'+escapeText(c.id)+'">HISTORY</button> <button type="button" class="secondary" data-crm-archive="'+escapeText(c.id)+'">'+(c.status==="active"?"ARCHIVE":"RESTORE")+'</button></td></tr>').join("");
-  rows.querySelectorAll("[data-crm-edit]").forEach(b => b.addEventListener("click",() => editCRMCustomer(b.dataset.crmEdit)));
-  rows.querySelectorAll("[data-crm-history]").forEach(b => b.addEventListener("click",() => showCRMCustomerHistory(b.dataset.crmHistory)));
-  rows.querySelectorAll("[data-crm-archive]").forEach(b => b.addEventListener("click",() => toggleCRMCustomerArchive(b.dataset.crmArchive)));
-  message.textContent = visible.length + " customer record(s) shown. " +
-    (bookingLoadError ? "Booking history could not be loaded: " + bookingLoadError :
-      bookingRows.length ? bookingRows.length + " linked booking(s) found." : "No linked bookings found yet.");
 }
 
 async function saveCRMCustomer(event) {
