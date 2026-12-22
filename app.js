@@ -7,7 +7,7 @@ const YESBOSS_SPLASH_MIN_MS = 2800;
 const SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 let currentUser = null;
 let currentProfile = null;
@@ -30,7 +30,7 @@ isPasswordRecovery =
   recoverySearchParams.has("code") ||
   recoverySearchParams.has("token_hash");
 
-db.auth.onAuthStateChange((event) => {
+if (db) db.auth.onAuthStateChange((event) => {
   if (event === "PASSWORD_RECOVERY") {
     isPasswordRecovery = true;
     appStyles();
@@ -40,6 +40,11 @@ db.auth.onAuthStateChange((event) => {
 
 document.addEventListener("DOMContentLoaded", async () => {
   appStyles();
+
+  if (!db) {
+    showStartupDependencyError();
+    return;
+  }
 
   // Keep the installable app shell fresh; authentication and Supabase data stay network-only.
   if ("serviceWorker" in navigator && window.isSecureContext) {
@@ -81,6 +86,25 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 
+
+function showStartupDependencyError() {
+  const splash = document.querySelector(".yb-splash");
+  const status = splash?.querySelector(".yb-splash-status");
+  const loader = splash?.querySelector(".yb-splash-loader");
+  if (status) {
+    status.textContent = "A required secure connection component did not load. Check your internet connection and retry.";
+  }
+  if (loader) loader.hidden = true;
+  const host = splash?.querySelector(".yb-splash-inner") || document.body;
+  if (host && !host.querySelector("[data-yb-startup-retry]")) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.dataset.ybStartupRetry = "true";
+    retry.textContent = "Retry";
+    retry.addEventListener("click", () => window.location.reload());
+    host.appendChild(retry);
+  }
+}
 
 function holdWelcomeScreen() {
   const splash = document.querySelector(".yb-splash");
