@@ -39,6 +39,10 @@ jobs:
         run: npm run test:passenger-rpc-patch
       - name: Check operations Dubai timezone handling
         run: npm run test:ops-timezone
+      - name: Check WhatsApp webhook signature and extraction
+        run: npm run test:whatsapp-webhook
+      - name: Check booking push routing and token cleanup
+        run: npm run test:push-routing
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
