@@ -2634,6 +2634,13 @@ async function removeVehicle(vehicleId) {
 }
 
 
+function yesbossCsvCell(value) {
+  let text = String(value ?? "");
+  // Prefix formula-leading content so Excel/Sheets treats exported user data as text.
+  if (/^[\\u0000-\\u0020]*[=+\\-@]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
 async function exportDailySchedule() {
   const date = document.getElementById("scheduleDate")?.value;
   if (!date) { alert("Select a date first."); return; }
@@ -2648,9 +2655,8 @@ async function exportDailySchedule() {
     if (!result.error) yesbossReportDriverLabels = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
   }
   const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
-  const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
-  const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r\n");
+  const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (yesbossReportDriverLabels.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
+  const csv = [columns, ...values].map(row => row.map(yesbossCsvCell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -2739,8 +2745,7 @@ function exportBusinessReports() {
   }
   const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver","Status"];
   const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver ? (yesbossReportDriverLabels.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n");
+  const csv = [columns, ...rows].map(row => row.map(yesbossCsvCell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
@@ -2943,7 +2948,6 @@ function exportFinanceExpenses() {
     return;
   }
   const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle","Driver","Notes"];
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
   const optionLabels = id => new Map(
     [...(document.getElementById(id)?.options || [])]
       .filter(option => option.value)
@@ -2956,7 +2960,7 @@ function exportFinanceExpenses() {
     item.payment_method, vehicleLabels.get(item.vehicle_id) || item.vehicle_id,
     driverLabels.get(item.driver_id) || item.driver_id, item.notes
   ]);
-  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r\n");
+  const csv = [columns, ...data].map(row => row.map(yesbossCsvCell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
