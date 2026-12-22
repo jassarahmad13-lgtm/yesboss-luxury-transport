@@ -57,3 +57,19 @@ assert.match(customer, /loadVersion !== yesbossCustomerRequestLoadVersion/, "Sta
 assert.match(customer, /\.order\("created_at", \{ ascending: false \}\)\.limit\(100\)/, "Customer history must have a bounded page size.");
 
 assert.match(customer, /loadVersion === yesbossCustomerRequestLoadVersion && target\.isConnected/, "Stale failures must not replace the latest customer history state.");
+
+const rootCustomer = readFileSync(new URL("../customer.js", import.meta.url), "utf8");
+assert.equal(rootCustomer, customer, "Root and served customer modules must stay in sync.");
+assert.match(customer, /let yesbossOfficeCustomerRequestLoadVersion = 0/,
+  "Office customer-request refreshes must use a monotonic request version.");
+assert.match(customer, /requestVersion !== yesbossOfficeCustomerRequestLoadVersion/,
+  "Older office customer-request responses must not overwrite newer refreshes.");
+assert.match(customer, /!target\.isConnected \|\| !message\.isConnected/,
+  "Office customer-request loads must ignore removed dashboard views.");
+assert.match(customer, /Could not load customer requests\. Please retry\./,
+  "Office customer-request load failures must provide a recoverable message.");
+assert.match(customer, /Could not save request status\. Check your connection and retry\./,
+  "Office request status network failures must be handled without an unhandled rejection.");
+assert.match(customer, /Could not create booking:/,
+  "Customer-request conversion failures must be handled and leave retry available.");
+console.log("YESBOSS office customer-request race and recovery checks passed.");
