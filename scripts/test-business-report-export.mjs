@@ -21,3 +21,14 @@ assert.match(exporter, /yesbossReportLoadedRange\.start !== start \|\| yesbossRe
 assert.match(exporter, /Generate the report for this exact date range before exporting/,
   "The user must be told to regenerate a stale report before exporting.");
 console.log("YESBOSS business report CSV freshness checks passed.");
+
+assert.match(served, /let yesbossReportDriverLabels = new Map\(\);/,
+  "Report CSV must use readable driver labels rather than internal profile UUIDs.");
+assert.match(loader, /yesbossReportDriverLabels = new Map\(\)/,
+  "Driver labels must be cleared when a new report is requested.");
+assert.match(exporter, /\[b\.booking_reference,[\s\S]*?yesbossReportDriverLabels\.get\(b\.assigned_driver\) \|\| "Assigned"/,
+  "CSV export must contain the readable driver label.");
+assert.match(exporter, /"Driver"/,
+  "The CSV header must say Driver rather than Driver ID.");
+assert.doesNotMatch(exporter, /b\.assigned_driver, b\.status/,
+  "CSV export must not write the raw assigned-driver UUID.");
