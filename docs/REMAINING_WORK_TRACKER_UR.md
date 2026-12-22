@@ -195,7 +195,8 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Static review found a Gradle generation defect: the Python workflow step wrote literal backslash-n characters around the release signing block instead of real newline characters. Corrected the workflow to emit valid Gradle formatting.
 - [x] Added `scripts/test-android-release-workflow.mjs` to guard manual-only triggering, accepted source branch, protected keystore secrets, permanent alias, real newline generation, APK/AAB build, signature verification, artifact upload, and no secret logging.
 - [x] Wired the signed-release workflow guard into `web:check` and GitHub validation.
-- [ ] Full CI for the new guard is running: [run 50977589848](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50977589848). Do not claim validation passed until completion.
+- [x] The newline assertion was corrected after an earlier test-only failure; full GitHub validation passed on commit `0a32c649157c318b4586553cb28c05ce2d96bbd7`: [run 50978731599](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50978731599). All 17 validation steps completed successfully, including the signed Android release workflow guard.
+- [x] Added `npm run test:android-release` to `web:check` as well as the GitHub validation workflow, commit `77a24b918f427079577862200bb04c3342ce9fcc`; validation for this additional wiring is pending.
 - [ ] Signed release still requires confirming the repository secrets are present and an explicitly approved manual workflow run; no signing workflow was triggered and no private key was generated or exposed.
 
 ## Supabase Security Advisor review (read-only, 2026-12-22)
