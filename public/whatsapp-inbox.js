@@ -146,8 +146,11 @@
     target.dispatchEvent(new Event("input", {bubbles:true}));
     document.getElementById("bulkBookingImport")?.scrollIntoView({behavior:"smooth",block:"start"});
     target.focus();
+    // Transfer is a review action, not proof that a booking was created.
+    // Keep the inbox status honest; only a verified booking link may be marked converted.
+    void setStatus(id, "reviewed", null);
     const message = document.getElementById("ybWaMessage");
-    if (message) message.textContent = "Message added to the bulk import editor. Review the parsed booking before importing.";
+    if (message) message.textContent = "Message added to the bulk import editor. It is marked reviewed; check the preview and explicitly import the booking.";
   }
 
 
