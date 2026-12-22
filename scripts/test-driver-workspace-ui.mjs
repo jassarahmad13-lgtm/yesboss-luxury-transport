@@ -28,7 +28,7 @@ assert.ok(app.includes("data-date=\"${escapeText(booking.booking_date || \"\")}\
 for (const selector of [".driver-hero", ".driver-stat-grid", ".driver-booking-card", ".driver-empty", ".driver-tools"]) {
   assert.ok(theme.includes(selector), "signature theme must include " + selector);
 }
-assert.ok(html.includes("driver-workspace-v1"), "HTML must refresh the driver workspace assets");
+assert.ok(html.includes("driver-trip-filters-v1"), "HTML must refresh the driver workspace assets");
 assert.ok(customer.includes("yesbossCustomerTripProgress"), "customer portal must render trip progress");
 assert.ok(customer.includes("customer-journey-card"), "customer portal must render journey cards");
 assert.ok(customer.includes("autocomplete=\"tel\""), "customer ride form should reuse the saved profile phone when available");
@@ -36,7 +36,7 @@ assert.ok(customer.includes("Connection problem. Your request was not confirmed.
 assert.ok(customer.includes("Connection problem. Pull to refresh"), "customer history must show a recoverable offline state");
 assert.ok(customer.includes("finally {\n    button.disabled = false;"), "customer submit button must always be restored after submission");
 assert.ok(theme.includes(".customer-progress-step"), "signature theme must style customer trip progress");
-assert.ok(html.includes("journey-tracker-v1"), "HTML must refresh customer journey assets");
+assert.ok(html.includes("customer-resilience-v1"), "HTML must refresh customer journey assets");
 
 const progressStart = customer.indexOf("function yesbossCustomerTripProgress(status)");
 const progressEnd = customer.indexOf("\nasync function loadMyCustomerRequests", progressStart);
