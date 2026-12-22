@@ -7,11 +7,12 @@ const YESBOSS_SPLASH_MIN_MS = 2800;
 const SUPABASE_URL = "https://dotrvdjesmwsmokyzszp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
+let bulkParsedBookings = [];
 let isPasswordRecovery = false;
 
 const recoveryHashParams = new URLSearchParams(
@@ -28,7 +29,7 @@ isPasswordRecovery =
   recoverySearchParams.has("code") ||
   recoverySearchParams.has("token_hash");
 
-db.auth.onAuthStateChange((event) => {
+if (db) db.auth.onAuthStateChange((event) => {
   if (event === "PASSWORD_RECOVERY") {
     isPasswordRecovery = true;
     appStyles();
@@ -39,6 +40,11 @@ db.auth.onAuthStateChange((event) => {
 document.addEventListener("DOMContentLoaded", async () => {
   appStyles();
 
+  if (!db) {
+    showStartupDependencyError();
+    return;
+  }
+
   // Keep the installable app shell fresh; authentication and Supabase data stay network-only.
   if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register("/service-worker.js", { updateViaCache: "none" }).then((registration) => registration.update()).catch((error) => {
@@ -46,33 +52,53 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  if (isPasswordRecovery) {
-    showResetForm();
-    return;
-  }
+  try {
+    await holdWelcomeScreen();
 
-  await holdWelcomeScreen();
+    const { data: { session }, error } = await db.auth.getSession();
 
-  const { data: { session }, error } = await db.auth.getSession();
+    if (isPasswordRecovery && session) {
+      showResetForm();
+      return;
+    }
 
-  if (isPasswordRecovery) {
-    showResetForm();
-    return;
-  }
+    if (error) {
+      showLogin(error.message);
+      return;
+    }
 
-  if (error) {
-    showLogin(error.message);
-    return;
-  }
-
-  if (session) {
-    await loadUserProfile(session.user);
-  } else {
-    showLogin();
+    if (session) {
+      await loadUserProfile(session.user);
+    } else {
+      showLogin();
+    }
+  } catch (startupError) {
+    console.error("YESBOSS app startup/session restoration failed:", startupError);
+    const message = startupError?.message || String(startupError);
+    showLogin("Could not restore your session or open the dashboard. Please retry. " + message);
   }
 });
 
 
+
+function showStartupDependencyError() {
+  const splash = document.querySelector(".yb-splash");
+  const status = splash?.querySelector(".yb-splash-status");
+  const loader = splash?.querySelector(".yb-splash-loader");
+  if (status) {
+    status.textContent = "A required secure connection component did not load. Check your internet connection and retry.";
+  }
+  if (loader) loader.hidden = true;
+  const host = splash?.querySelector(".yb-splash-inner") || document.body;
+  if (host && !host.querySelector("[data-yb-startup-retry]")) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.dataset.ybStartupRetry = "true";
+    retry.textContent = "Retry";
+    retry.addEventListener("click", () => window.location.reload());
+    host.appendChild(retry);
+  }
+}
 
 function holdWelcomeScreen() {
   const splash = document.querySelector(".yb-splash");
@@ -341,17 +367,31 @@ async function loginUser(event) {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
-  const { data, error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
-  if (error) {
-    message.textContent = error.message;
-    return;
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
+
+    await loadUserProfile(data.user);
+  } catch (error) {
+    console.error("YESBOSS login/dashboard initialization failed:", error);
+    const currentMessage = document.getElementById("message");
+    if (currentMessage) {
+      currentMessage.textContent = "Login succeeded, but the dashboard could not finish loading. Please retry. " +
+        (error?.message || String(error));
+    } else {
+      document.body.innerHTML = appHeader() +
+        '<div class="container"><div class="card"><h2>Dashboard loading issue</h2><p class="message">' +
+        escapeText(error?.message || String(error)) +
+        '</p><button class="full" onclick="location.reload()">RETRY</button></div></div>';
+    }
   }
-
-  await loadUserProfile(data.user);
 }
 
 async function loadUserProfile(user) {
@@ -394,6 +434,11 @@ async function loadUserProfile(user) {
     }
 
     await showDriverDashboard(profile);
+    return;
+  }
+
+  if (role === "customer") {
+    await showCustomerDashboard(profile);
     return;
   }
 
@@ -650,6 +695,20 @@ async function showDashboard(profile) {
           <input id="vehicleColor" required value="Black" placeholder="e.g. Black">
           <label>Plate Number *</label>
           <input id="vehiclePlate" required placeholder="Enter plate number">
+          <label>Ownership Type</label>
+          <select id="vehicleOwnershipType"><option value="company">Company owned</option><option value="leased">Leased</option><option value="third_party">Third-party</option></select>
+          <label>Owner / Lessor Name</label>
+          <input id="vehicleOwnerName" maxlength="160" placeholder="Optional owner or lessor name">
+          <label>Registration Expiry</label>
+          <input id="vehicleRegistrationExpiry" type="date">
+          <label>Insurance Expiry</label>
+          <input id="vehicleInsuranceExpiry" type="date">
+          <label>Insurance Provider</label>
+          <input id="vehicleInsuranceProvider" maxlength="160" placeholder="Insurance company">
+          <label>Fuel Card Reference</label>
+          <input id="vehicleFuelCardReference" maxlength="100" placeholder="Optional fuel card reference">
+          <label>Salik Tag Reference</label>
+          <input id="vehicleSalikTagReference" maxlength="100" placeholder="Optional Salik tag reference">
           <label>Upload Vehicle Photo (JPG, PNG or WEBP, max 5 MB)</label>
           <input id="vehicleImageFile" type="file" accept="image/jpeg,image/png,image/webp">
           <label>Or use an existing HTTPS Photo URL</label>
@@ -686,6 +745,23 @@ async function showDashboard(profile) {
         </div>
       </div>
 
+      <div class="card" id="driverShiftManagement">
+        <div class="topline"><h3>Driver Shift Management</h3><button class="secondary" type="button" onclick="loadDriverShifts()">REFRESH SHIFTS</button></div>
+        <p class="muted">Create and manage driver availability. Times are entered and displayed in Dubai time. The database overlap guard remains authoritative.</p>
+        <form id="driverShiftForm">
+          <input id="shiftRecordId" type="hidden">
+          <label>Driver *</label><select id="shiftDriverId" required><option value="">Select active driver</option></select>
+          <label>Shift starts (Dubai time) *</label><input id="shiftStart" type="datetime-local" required>
+          <label>Shift ends (Dubai time) *</label><input id="shiftEnd" type="datetime-local" required>
+          <label>Status *</label><select id="shiftStatus" required><option value="scheduled">Scheduled</option><option value="confirmed">Confirmed</option></select>
+          <label>Notes</label><textarea id="shiftNotes" rows="2" maxlength="500" placeholder="Optional shift notes"></textarea>
+          <p class="message" id="shiftMessage">Admin can schedule driver availability here.</p>
+          <button type="submit" id="saveShiftButton">SAVE SHIFT</button><button type="button" class="secondary" onclick="resetDriverShiftForm()">CLEAR FORM</button>
+        </form>
+        <div class="topline"><div><label for="shiftFromDate">From</label><input id="shiftFromDate" type="date"></div><div><label for="shiftToDate">To</label><input id="shiftToDate" type="date"></div><div><button type="button" onclick="loadDriverShifts()">FILTER</button></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Start · Dubai</th><th>End · Dubai</th><th>Status</th><th>Notes</th><th>Actions</th></tr></thead><tbody id="driverShiftRows"><tr><td colspan="6">Loading shifts...</td></tr></tbody></table></div>
+      </div>
+
       <div class="card" id="staffRoleManagement">
         <div class="topline">
           <h3>Manager Access</h3>
@@ -714,6 +790,38 @@ async function showDashboard(profile) {
             <tbody id="driverDeviceRows"><tr><td colspan="4">Loading...</td></tr></tbody>
           </table>
         </div>
+      </div>
+
+      <div class="card">
+      <div class="card" id="bulkBookingImport">
+        <h3>Bulk Booking Import & Auto Dispatch</h3>
+        <p class="muted">Paste multiple WhatsApp booking messages below. Separate each booking with a blank line. Review the parsed details before importing.</p>
+        <label>Import WhatsApp booking text</label>
+        <input id="bulkBookingFile" type="file" accept=".txt,.csv,text/plain,text/csv" onchange="readWhatsAppBookingFile(event)">
+        <p class="muted">You can paste copied WhatsApp messages or upload a saved .txt/.csv booking export. Keep one booking per blank-line-separated block.</p>
+        <label>WhatsApp Booking Messages</label>
+        <textarea id="bulkBookingText" rows="10" placeholder="Customer: IZOITKO KRISTINA
+From: DWC
+To: Voco Dubai The Palm
+Flight: DP 793
+Transfer: Arrival
+Pickup time: 5:35 PM
+Date: 13-DEC-2026 (SUN)
+Reference: Alkhalidia
+
+Customer: Another Guest
+From: DXB Terminal 3
+To: Downtown Dubai
+Flight: EK 123
+Transfer: Arrival
+Pickup time: 6:45 PM
+Date: 13-DEC-2026"></textarea>
+        <label><input id="bulkAutoAssign" type="checkbox" checked> Automatically assign available drivers (basic schedule + workload balancing)</label>
+        <p class="muted">Dispatch checks active drivers, matching active vehicle class (Sedan / SUV / Van), existing driver and vehicle schedules, a minimum 60-minute scheduling gap, and balances daily / recent workload. Live GPS, road distance, traffic and flight API tracking are future integrations. If no suitable driver + vehicle is available, the booking stays Pending.</p>
+        <button type="button" onclick="previewBulkBookings()">PREVIEW BOOKINGS</button>
+        <div id="bulkBookingPreview" class="muted"></div>
+        <button type="button" id="bulkImportButton" class="full" onclick="importBulkBookings()" disabled>IMPORT & ASSIGN BOOKINGS</button>
+        <p class="message" id="bulkBookingMessage"></p>
       </div>
 
       <div class="card">
@@ -830,7 +938,7 @@ async function showDashboard(profile) {
   const officeRole = String(profile.role || "").toLowerCase();
   const isAdmin = officeRole === "admin";
   if (!isAdmin) {
-    ["driverManagement", "driverDeviceManagement", "staffRoleManagement"].forEach(id => {
+    ["driverManagement", "driverShiftManagement", "driverDeviceManagement", "staffRoleManagement"].forEach(id => {
       const section = document.getElementById(id);
       if (section) section.remove();
     });
@@ -839,8 +947,11 @@ async function showDashboard(profile) {
   // Admin-only panels are hidden entirely for manager accounts.
   if (!isYesbossAdmin()) {
     document.getElementById("driverManagement")?.remove();
+    document.getElementById("driverShiftManagement")?.remove();
     document.getElementById("driverDeviceManagement")?.remove();
   }
+
+  document.getElementById("driverShiftForm")?.addEventListener("submit", saveDriverShift);
 
   document.getElementById("bookingForm")
     .addEventListener("submit", createBooking);
@@ -887,15 +998,35 @@ async function showDashboard(profile) {
 
   setupBookingNotifications();
 
-  await Promise.all([
-    refreshDashboard(),
-    loadBusinessReports(),
-    loadFinanceExpenses(),
-    loadDailySchedule(),
-    loadActiveDrivers(),
-    loadVehicles(),
-    ...(isAdmin ? [loadDriverManagement(), loadStaffRoleManagement(), loadDriverDeviceRequests()] : [])
-  ]);
+  const dashboardTasks = [
+    ["booking dashboard", refreshDashboard],
+    ["business reports", loadBusinessReports],
+    ["finance", loadFinanceExpenses],
+    ["daily schedule", loadDailySchedule],
+    ["active drivers", loadActiveDrivers],
+    ["vehicles", loadVehicles],
+    ...(isAdmin ? [
+      ["driver management", loadDriverManagement],
+      ["driver shifts", loadDriverShifts],
+      ["staff roles", loadStaffRoleManagement],
+      ["driver device approvals", loadDriverDeviceRequests]
+    ] : [])
+  ];
+
+  const dashboardResults = await Promise.allSettled(
+    dashboardTasks.map(([, task]) => Promise.resolve().then(task))
+  );
+  const failedTasks = dashboardResults
+    .map((result, index) => result.status === "rejected"
+      ? dashboardTasks[index][0] + ": " + (result.reason?.message || String(result.reason))
+      : null)
+    .filter(Boolean);
+  if (failedTasks.length) {
+    console.error("YESBOSS dashboard modules failed:", failedTasks);
+    const message = document.getElementById("bookingMessage");
+    if (message) message.textContent =
+      "Dashboard opened with some sections unavailable: " + failedTasks.join(" | ");
+  }
       }
 async function loadActiveDrivers() {
   const select = document.getElementById("assignedDriver");
@@ -936,6 +1067,321 @@ async function loadActiveDrivers() {
     ? activeDrivers.length + " active driver(s) available."
     : "No active drivers available.";
 }
+
+let yesbossSpreadsheetLibraryPromise = null;
+async function ensureYesbossSpreadsheetLibrary() {
+  if (window.XLSX?.read && window.XLSX?.utils?.sheet_to_json) return window.XLSX;
+  if (!yesbossSpreadsheetLibraryPromise) {
+    yesbossSpreadsheetLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.async = true;
+      script.onload = () => window.XLSX?.read
+        ? resolve(window.XLSX)
+        : reject(new Error("Spreadsheet reader loaded without its API."));
+      script.onerror = () => reject(new Error("Could not load spreadsheet reader. Check your internet connection and try again."));
+      document.head.appendChild(script);
+    }).catch(error => {
+      yesbossSpreadsheetLibraryPromise = null;
+      throw error;
+    });
+  }
+  return yesbossSpreadsheetLibraryPromise;
+}
+
+async function readWhatsAppBookingFile(event) {
+  const file = event.target.files?.[0];
+  const message = document.getElementById("bulkBookingMessage");
+  const textarea = document.getElementById("bulkBookingText");
+  if (!file || !textarea) return;
+  if (file.size > 5 * 1024 * 1024) {
+    if (message) message.textContent = "File is too large. Please upload a file under 5 MB.";
+    event.target.value = "";
+    return;
+  }
+  try {
+    const extension = String(file.name || "").split(".").pop().toLowerCase();
+    let content = "";
+    if (["xlsx", "xls", "csv"].includes(extension)) {
+      const xlsx = await ensureYesbossSpreadsheetLibrary();
+      const workbook = xlsx.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+      const blocks = yesbossSpreadsheetWorkbookToBookingBlocks(workbook, xlsx);
+      content = blocks.join("\n\n");
+    } else {
+      content = await file.text();
+      if (!content.trim()) throw new Error("The selected file is empty.");
+    }
+    textarea.value = textarea.value.trim()
+      ? textarea.value.trim() + "\n\n" + content.trim()
+      : content.trim();
+    if (message) message.textContent = "Loaded " + file.name + ". " +
+      (["xlsx", "xls", "csv"].includes(extension) ? "Spreadsheet rows converted to booking messages. " : "") +
+      "Review the text, then tap PREVIEW BOOKINGS.";
+    textarea.scrollIntoView({behavior:"smooth",block:"center"});
+  } catch (error) {
+    if (message) message.textContent = "Could not read file: " + (error.message || String(error));
+  }
+  event.target.value = "";
+}
+
+function bulkFindValue(text, labels) {
+  const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  const accepted = new Set(labels.map(normalize));
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:[-•*]\s*)?([^:：=]+)\s*[:：=]\s*(.*?)\s*$/);
+    if (!match) continue;
+    if (accepted.has(normalize(match[1]))) return match[2].trim();
+  }
+  return "";
+}
+
+function bulkNormalizeDate(value) {
+  if (!value) return "";
+  const raw = String(value).trim();
+  const months = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+  const currentYear = Number(new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Dubai"}).slice(0,4));
+  let year = 0, month = 0, day = 0;
+  const iso = raw.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
+  const named = raw.match(/\b(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ,]+(\d{2,4})\b/i);
+  const numeric = raw.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+  const shortDate = raw.match(/\b(\d{1,2})[-/](\d{1,2})\b/);
+  if (iso) {
+    year=Number(iso[1]);month=Number(iso[2]);day=Number(iso[3]);
+  } else if (named && months[named[2].slice(0,3).toLowerCase()]) {
+    day=Number(named[1]);month=Number(months[named[2].slice(0,3).toLowerCase()]);year=Number(named[3]);
+  } else if (numeric) {
+    day=Number(numeric[1]);month=Number(numeric[2]);year=Number(numeric[3]);
+  } else if (shortDate) {
+    day=Number(shortDate[1]);month=Number(shortDate[2]);year=currentYear;
+  } else return "";
+  if (year < 100) year += year <= 79 ? 2000 : 1900;
+  const date = new Date(Date.UTC(year,month-1,day));
+  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear()!==year || date.getUTCMonth()!==month-1 || date.getUTCDate()!==day) return "";
+  return String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+}
+
+function bulkNormalizeTime(value) {
+  if (!value) return "";
+  const m = String(value).match(/\b(\d{1,2})[:.](\d{2})\s*(AM|PM)?\b/i);
+  if (!m) return "";
+  let h = Number(m[1]);
+  const mins = Number(m[2]);
+  const ap = (m[3] || "").toUpperCase();
+  if (mins > 59 || h < 0 || h > (ap ? 12 : 23) || (ap && h < 1)) return "";
+  if (ap === "PM" && h < 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  return String(h).padStart(2,"0") + ":" + String(mins).padStart(2,"0");
+}
+
+function parseOneBulkBooking(block) {
+  const guest = bulkFindValue(block, ["customer","customer name","guest","guest name","passenger","passenger name","pax name","name"]);
+  const pickup = bulkFindValue(block, ["from","pickup location","pick up location","pickup","pick up","airport","origin"]);
+  const dropoff = bulkFindValue(block, ["to","drop-off","dropoff","drop off","drop-off location","destination","hotel"]);
+  const flight = bulkFindValue(block, ["flight","flight number","flight no","flight no.","flight details"]);
+  const transfer = bulkFindValue(block, ["transfer","transfer type","trip type","service type","booking type","journey"]);
+  const rawDate = bulkFindValue(block, ["date","booking date","pickup date","travel date","service date"]);
+  const rawTime = bulkFindValue(block, ["pickup time","pick up time","arrival time","departure time","service time","time"]);
+  const phone = bulkFindValue(block, ["phone","mobile","guest phone","contact","contact number","whatsapp"]);
+  const reference = bulkFindValue(block, ["reference","ref","booking ref","booking reference","company reference","confirmation"]);
+  const passengerText = bulkFindValue(block, ["passengers","passenger count","pax","pax count","no. of passengers"]) || "1";
+  const passengerMatch = String(passengerText).match(/\d+/);
+  const passengerCount = passengerMatch ? Number(passengerMatch[0]) : NaN;
+  const specialInstructions = bulkFindValue(block, ["notes","remarks","special instructions","comments","requirements"]);
+  let driverName = bulkFindValue(block, ["driver","driver name","assigned driver"]);
+  if (!driverName) {
+    const driverMatch = block.match(/\bDriver\s+([A-Z][A-Za-z .'-]{1,50})(?=,|;|\r?$)/m);
+    if (driverMatch && !/vehicle|details/i.test(driverMatch[1])) driverName = driverMatch[1].trim();
+  }
+  const tripText = (transfer + " " + block).toLowerCase();
+  let tripType = "";
+  if (/departure|departing|drop.?off|hotel\s*(?:to|→)\s*airport|airport\s*drop/i.test(tripText)) tripType = "departure";
+  else if (/arrival|arriving|airport\s*(?:to|→)\s*hotel|airport\s*pickup/i.test(tripText)) tripType = "arrival";
+  const vehicleText = (bulkFindValue(block, ["vehicle type","car type","vehicle category"]) || block.match(/\b(SUV|Sedan|Van|Viano|Family Van)\b/i)?.[0] || "Sedan").toLowerCase();
+  const requiredVehicleType = /suv/i.test(vehicleText) ? "SUV" : /van|viano|family/i.test(vehicleText) ? "Van" : "Sedan";
+  const date = bulkNormalizeDate(rawDate);
+  const time = bulkNormalizeTime(rawTime);
+  const errors = [];
+  if (!guest) errors.push("Guest name missing");
+  if (!pickup) errors.push("From / pickup missing");
+  if (!dropoff) errors.push("To / drop-off missing");
+  if (!date) errors.push("Date missing or unsupported");
+  if (!time) errors.push("Pickup time missing or unsupported");
+  if (!tripType) errors.push("Trip direction unclear. Add Arrival or Departure, or specify airport pickup / hotel-to-airport.");
+  if (!Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 20) errors.push("Passenger count must be 1–20.");
+  let assignedDriver = "";
+  if (driverName) {
+    const match = activeDrivers.find(d => String(d.full_name || "").trim().toLowerCase() === driverName.toLowerCase()
+      || String(d.driver_id || "").trim().toLowerCase() === driverName.toLowerCase());
+    if (match) assignedDriver = match.id;
+    else errors.push("Named driver not found in active driver list: " + driverName);
+  }
+  return {
+    guest_name: guest, guest_phone: phone, trip_type: tripType,
+    pickup_location: pickup, dropoff_location: dropoff,
+    flight_number: flight, booking_date: date, pickup_time: time,
+    passenger_count: Number.isInteger(passengerCount) && passengerCount >= 1 && passengerCount <= 20 ? passengerCount : 1,
+    special_instructions: specialInstructions,
+    required_vehicle_type: requiredVehicleType,
+    source_reference: reference, assigned_driver: assignedDriver,
+    _driver_name: driverName, _errors: errors
+  };
+}
+
+function bulkDuplicateFingerprint(booking) {
+  const clean = value => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return [clean(booking.guest_name), clean(booking.booking_date), clean(booking.pickup_time).slice(0,5), clean(booking.pickup_location), clean(booking.dropoff_location)].join("|");
+}
+
+async function previewBulkBookings(preserveEdits = false) {
+  const raw = document.getElementById("bulkBookingText")?.value || "";
+  const message = document.getElementById("bulkBookingMessage");
+  const preview = document.getElementById("bulkBookingPreview");
+  const button = document.getElementById("bulkImportButton");
+  const blocks = raw.trim().split(/\n\s*\n+/).map(x => x.trim()).filter(Boolean);
+  if (!blocks.length) { message.textContent = "Paste at least one booking message."; preview.innerHTML = ""; button.disabled = true; bulkParsedBookings = []; return; }
+  if (blocks.length > 100) { message.textContent = "Maximum 100 bookings per import."; button.disabled = true; return; }
+  button.disabled = true;
+  message.textContent = "Checking booking details and searching for duplicates...";
+  if (!preserveEdits || !bulkParsedBookings.length) bulkParsedBookings = blocks.map(parseOneBulkBooking);
+  const validRows = bulkParsedBookings.filter(x => !x._errors.length);
+  const batchReferences = new Set();
+  const batchFingerprints = new Set();
+  for (const booking of validRows) {
+    const reference = String(booking.source_reference || "").trim().toLowerCase();
+    const fingerprint = bulkDuplicateFingerprint(booking);
+    if (reference && batchReferences.has(reference)) booking._duplicate_reason = "Repeated reference in this import";
+    else if (batchFingerprints.has(fingerprint)) booking._duplicate_reason = "Repeated trip details in this import";
+    else { if (reference) batchReferences.add(reference); batchFingerprints.add(fingerprint); }
+  }
+  try {
+    const dates = [...new Set(validRows.filter(b => !b._duplicate_reason).map(b => b.booking_date))];
+    if (dates.length) {
+      const { data, error } = await db.from("bookings")
+        .select("booking_reference,source_reference,guest_name,customer_name,booking_date,pickup_time,pickup_location,dropoff_location,status")
+        .in("booking_date", dates).not("status", "eq", "cancelled");
+      if (error) throw error;
+      const existingReferences = new Set();
+      const existingFingerprints = new Set();
+      for (const row of data || []) {
+        const reference = String(row.source_reference || "").trim().toLowerCase();
+        if (reference) existingReferences.add(reference);
+        existingFingerprints.add(bulkDuplicateFingerprint({guest_name:row.guest_name || row.customer_name,booking_date:row.booking_date,pickup_time:row.pickup_time,pickup_location:row.pickup_location,dropoff_location:row.dropoff_location}));
+      }
+      for (const booking of validRows) {
+        if (booking._duplicate_reason) continue;
+        const reference = String(booking.source_reference || "").trim().toLowerCase();
+        if (reference && existingReferences.has(reference)) booking._duplicate_reason = "Reference already exists in YESBOSS";
+        else if (existingFingerprints.has(bulkDuplicateFingerprint(booking))) booking._duplicate_reason = "Same guest, date, time and route already exist";
+      }
+    }
+  } catch (error) {
+    message.textContent = "Duplicate check could not be completed. Import is blocked for safety: " + (error.message || String(error));
+    button.disabled = true;
+    return;
+  }
+  const invalidCount = bulkParsedBookings.filter(x => x._errors.length).length;
+  const duplicateCount = bulkParsedBookings.filter(x => x._duplicate_reason).length;
+  const readyCount = bulkParsedBookings.length - invalidCount - duplicateCount;
+  preview.innerHTML = `
+    <p><strong>${bulkParsedBookings.length} booking(s) detected.</strong> ${readyCount} ready · ${invalidCount} need correction · ${duplicateCount} duplicate(s) will be skipped.</p>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Guest</th><th>Pickup → Drop-off</th><th>Date / Time</th><th>Vehicle</th><th>Driver</th><th>Validation</th></tr></thead>
+    <tbody>${bulkParsedBookings.map((b,i) => `
+      <tr><td>${i+1}</td><td><input aria-label="Guest name" data-bulk-edit="${i}" data-bulk-field="guest_name" value="${escapeText(b.guest_name || "")}"><input aria-label="Guest phone" data-bulk-edit="${i}" data-bulk-field="guest_phone" value="${escapeText(b.guest_phone || "")}" placeholder="Phone"><input aria-label="Flight number" data-bulk-edit="${i}" data-bulk-field="flight_number" value="${escapeText(b.flight_number || "")}" placeholder="Flight"></td>
+      <td><input aria-label="Pickup" data-bulk-edit="${i}" data-bulk-field="pickup_location" value="${escapeText(b.pickup_location || "")}"><input aria-label="Drop-off" data-bulk-edit="${i}" data-bulk-field="dropoff_location" value="${escapeText(b.dropoff_location || "")}"></td>
+      <td><input aria-label="Date YYYY-MM-DD" data-bulk-edit="${i}" data-bulk-field="booking_date" value="${escapeText(b.booking_date || "")}"><input aria-label="Time HH:MM" data-bulk-edit="${i}" data-bulk-field="pickup_time" value="${escapeText(b.pickup_time || "")}"></td>
+      <td><select aria-label="Vehicle" data-bulk-edit="${i}" data-bulk-field="required_vehicle_type"><option value="Sedan" ${b.required_vehicle_type==="Sedan"?"selected":""}>Sedan</option><option value="SUV" ${b.required_vehicle_type==="SUV"?"selected":""}>SUV</option><option value="Van" ${b.required_vehicle_type==="Van"?"selected":""}>Van</option></select><select aria-label="Trip type" data-bulk-edit="${i}" data-bulk-field="trip_type"><option value="arrival" ${b.trip_type==="arrival"?"selected":""}>Arrival</option><option value="departure" ${b.trip_type==="departure"?"selected":""}>Departure</option></select></td>
+      <td>${escapeText(b._driver_name || (document.getElementById("bulkAutoAssign").checked ? "Auto assign" : "Unassigned"))}</td>
+      <td>${b._errors.length ? '<span class="message">' + escapeText(b._errors.join("; ")) + '</span>' : b._duplicate_reason ? '<span class="muted">DUPLICATE · ' + escapeText(b._duplicate_reason) + '</span>' : '<span class="status">READY</span>'}</td></tr>`).join("")}</tbody></table></div><button type="button" onclick="recheckEditedBulkBookings()">RECHECK EDITED BOOKINGS</button>`;
+  button.disabled = invalidCount > 0 || readyCount === 0;
+  message.textContent = invalidCount ? "Correct rows with errors, then preview again. Duplicate rows will be skipped." : readyCount === 0 ? "No new bookings to import. All valid rows are duplicates." : "Duplicate check complete. " + readyCount + " new booking(s) are ready to import.";
+}
+
+async function recheckEditedBulkBookings() {
+  for (const input of document.querySelectorAll("[data-bulk-edit]")) {
+    const index = Number(input.getAttribute("data-bulk-edit"));
+    const field = input.getAttribute("data-bulk-field");
+    if (Number.isInteger(index) && bulkParsedBookings[index] && field) bulkParsedBookings[index][field] = input.value.trim();
+  }
+  for (const booking of bulkParsedBookings) {
+    booking._errors = [];
+    if (!booking.guest_name) booking._errors.push("Guest name missing");
+    if (!booking.pickup_location) booking._errors.push("From / pickup missing");
+    if (!booking.dropoff_location) booking._errors.push("To / drop-off missing");
+    const dateParts = String(booking.booking_date || "").match(/^(20\d{2})-(\d{2})-(\d{2})$/);
+    const dateCheck = dateParts ? new Date(Number(dateParts[1]), Number(dateParts[2])-1, Number(dateParts[3])) : null;
+    if (!dateParts || !dateCheck || dateCheck.getFullYear() !== Number(dateParts[1]) || dateCheck.getMonth() !== Number(dateParts[2])-1 || dateCheck.getDate() !== Number(dateParts[3])) booking._errors.push("Date must be a real date in YYYY-MM-DD format");
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(booking.pickup_time || "")) booking._errors.push("Time must be 24-hour HH:MM");
+    if (!["arrival","departure"].includes(String(booking.trip_type || "").toLowerCase())) booking._errors.push("Transfer must be Arrival or Departure");
+    if (!Number.isInteger(Number(booking.passenger_count)) || Number(booking.passenger_count) < 1 || Number(booking.passenger_count) > 20) booking._errors.push("Passenger count must be 1–20");
+    booking._duplicate_reason = "";
+  }
+  await previewBulkBookings(true);
+}
+function yesbossValidateBulkImportResults(results, expectedCount) {
+  if (!Array.isArray(results)) throw new TypeError("Bulk import response must be an array.");
+  if (!Number.isInteger(expectedCount) || expectedCount < 1) throw new RangeError("Expected booking count must be a positive integer.");
+  if (results.length !== expectedCount) {
+    throw new Error("Bulk import response mismatch: expected " + expectedCount + " booking result(s), received " + results.length + ". The input was kept for safe review.");
+  }
+  const allowedStatuses = new Set(["assigned", "pending", "duplicate"]);
+  for (let index = 0; index < results.length; index++) {
+    const result = results[index];
+    if (!result || typeof result !== "object" || !allowedStatuses.has(result.status)) {
+      throw new Error("Bulk import returned an invalid result for booking " + (index + 1) + ". The input was kept for safe review.");
+    }
+    if (!String(result.booking_reference || "").trim()) {
+      throw new Error("Bulk import returned no booking reference for booking " + (index + 1) + ". The input was kept for safe review.");
+    }
+  }
+  return results;
+}
+
+function yesbossChunkBookings(bookings, chunkSize = 100) {
+  if (!Array.isArray(bookings)) throw new TypeError("Bookings must be an array.");
+  if (!Number.isInteger(chunkSize) || chunkSize < 1 || chunkSize > 100) throw new RangeError("Booking batch size must be between 1 and 100.");
+  const chunks = [];
+  for (let index = 0; index < bookings.length; index += chunkSize) {
+    chunks.push(bookings.slice(index, index + chunkSize));
+  }
+  return chunks;
+}
+
+async function importBulkBookings() {
+  const message = document.getElementById("bulkBookingMessage");
+  const button = document.getElementById("bulkImportButton");
+  if (!currentUser || !["admin","manager"].includes(String(currentProfile?.role || "").toLowerCase()) || currentProfile?.is_active !== true) { message.textContent = "Active Admin or Manager access required."; return; }
+  if (!bulkParsedBookings.length || bulkParsedBookings.some(b => b._errors.length)) { message.textContent = "Preview and correct all bookings first."; return; }
+  const newBookings = bulkParsedBookings.filter(b => !b._duplicate_reason);
+  if (!newBookings.length) { message.textContent = "No new bookings to import. All valid rows are duplicates."; return; }
+  const payload = newBookings.map(({_driver_name,_errors,_duplicate_reason,...booking}) => booking);
+  const batches = yesbossChunkBookings(payload, 100);
+  const autoAssign = document.getElementById("bulkAutoAssign").checked;
+  let processed = 0, assigned = 0, pending = 0, duplicates = 0;
+  button.disabled = true; button.textContent = "IMPORTING...";
+  message.textContent = "Preparing " + payload.length + " bookings in " + batches.length + " safe batches...";
+  try {
+    for (let index = 0; index < batches.length; index++) {
+      message.textContent = "Importing batch " + (index + 1) + " of " + batches.length + " (" + processed + " of " + payload.length + " processed)...";
+      const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {p_bookings:batches[index],p_auto_assign:autoAssign});
+      if (error) throw new Error("Batch " + (index + 1) + " of " + batches.length + " failed after " + processed + " booking(s): " + error.message);
+      const results = yesbossValidateBulkImportResults(data, batches[index].length);
+      processed += results.length;
+      assigned += results.filter(x => x.status === "assigned").length;
+      pending += results.filter(x => x.status === "pending").length;
+      duplicates += results.filter(x => x.status === "duplicate").length;
+    }
+    const created = assigned + pending;
+    message.textContent = "Processed " + processed + " booking(s) across " + batches.length + " batch(es). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + (duplicates + bulkParsedBookings.filter(b => b._duplicate_reason).length) + ".";
+    document.getElementById("bulkBookingText").value = "";
+    document.getElementById("bulkBookingPreview").innerHTML = "";
+    bulkParsedBookings = [];
+    await refreshDashboard(); await loadDailySchedule(); await loadBusinessReports();
+  } catch (error) {
+    message.textContent = "Import stopped. " + (error.message || String(error)) + " Previously completed batches are saved; safely preview and retry because duplicate protection will skip bookings already created.";
+  }
+  finally { button.disabled = bulkParsedBookings.length === 0; button.textContent = "IMPORT & ASSIGN BOOKINGS"; }
+}
+
 
 async function createBooking(event) {
   event.preventDefault();
@@ -1136,74 +1582,123 @@ function renderRecentBookings() {
 async function showDriverDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
-
-    <div class="container">
-      <div class="card">
-        <div class="topline">
-          <div>
-            <h2>Driver Dashboard</h2>
-            <p>Welcome, <strong>${escapeText(profile.full_name)}</strong></p>
-            <p class="muted">Account Role: Driver</p>
-          </div>
-
-          <button onclick="logoutUser()">LOGOUT</button>
+    <main class="container driver-workspace">
+      <section class="card driver-hero">
+        <div class="driver-hero-copy">
+          <p class="eyebrow">YESBOSS DRIVER WORKSPACE</p>
+          <h2>Good day, ${escapeText(profile.full_name || "Driver")}</h2>
+          <p class="muted">Your trips, pickup details and daily activity in one place.</p>
+          <span class="driver-role-pill">VERIFIED DRIVER ACCOUNT</span>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="topline">
-          <h3>My Assigned Bookings</h3>
-          <button class="secondary" onclick="loadDriverBookings()">
-            REFRESH
-          </button>
-        </div>
-
-        <div id="driverBookings">Loading bookings...</div>
-      </div>
-
-      <p class="muted">
-        YESBOSS Luxury Transport LLC | Driver Management
-      </p>
-    </div>
+        <button class="secondary driver-logout" onclick="logoutUser()">LOG OUT</button>
+      </section>
+      <section class="driver-stat-grid" aria-label="Your trip summary">
+        <article class="driver-stat"><span>Today's Trips</span><strong id="driverTodayTrips">—</strong><small>Scheduled for today</small></article>
+        <article class="driver-stat"><span>Needs Your Action</span><strong id="driverActionTrips">—</strong><small>Accept or update status</small></article>
+        <article class="driver-stat"><span>Completed Trips</span><strong id="driverCompletedTrips">—</strong><small>All assigned history</small></article>
+        <article class="driver-stat"><span>Total Assigned</span><strong id="driverTotalTrips">—</strong><small>Your trip list</small></article>
+      </section>
+      <section class="card driver-tools">
+        <div><p class="eyebrow">ON THE ROAD</p><h3>Driver tools</h3><p class="muted">Open your trip list, refresh new assignments or contact a guest directly from a booking.</p></div>
+        <button type="button" onclick="loadDriverBookings()">REFRESH MY TRIPS</button>
+      </section>
+      <section class="card driver-bookings-section">
+        <div class="topline"><div><p class="eyebrow">YOUR SCHEDULE</p><h3>My Assigned Trips</h3></div><span class="driver-live-label"><i></i> LIVE ACCOUNT DATA</span></div>
+        <nav class="driver-filter-bar" aria-label="Filter your trips">
+          <button type="button" class="driver-filter is-active" data-driver-filter="all" aria-pressed="true" onclick="setDriverBookingFilter('all')">ALL TRIPS</button>
+          <button type="button" class="driver-filter" data-driver-filter="today" aria-pressed="false" onclick="setDriverBookingFilter('today')">TODAY</button>
+          <button type="button" class="driver-filter" data-driver-filter="upcoming" aria-pressed="false" onclick="setDriverBookingFilter('upcoming')">UPCOMING</button>
+          <button type="button" class="driver-filter" data-driver-filter="completed" aria-pressed="false" onclick="setDriverBookingFilter('completed')">COMPLETED</button>
+        </nav>
+        <div id="driverBookings" aria-live="polite">Loading your trips...</div>
+      </section>
+      <p class="driver-footer">YESBOSS Luxury Transport LLC · Professional service, every journey.</p>
+    </main>
   `;
-
   setupBookingNotifications();
   await loadDriverBookings();
 }
 
+function renderNavigationLinks(location) {
+  const address = String(location || "").trim();
+  if (!address) return '<span class="muted">Location unavailable</span>';
+  const query = encodeURIComponent(address);
+  const googleUrl = "https://www.google.com/maps/search/?api=1&query=" + query;
+  const wazeUrl = "https://waze.com/ul?q=" + query + "&navigate=yes";
+  return '<div class="booking-navigation-links">' +
+    '<a class="secondary" href="' + escapeText(googleUrl) + '" target="_blank" rel="noopener noreferrer">GOOGLE MAPS</a> ' +
+    '<a class="secondary" href="' + escapeText(wazeUrl) + '" target="_blank" rel="noopener noreferrer">WAZE</a>' +
+    '</div>';
+}
+
+async function updateDriverTripSummary(bookings) {
+  const rows = Array.isArray(bookings) ? bookings : [];
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  const set = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = String(value);
+  };
+  set("driverTodayTrips", rows.filter(item => item.booking_date === today).length);
+  set("driverActionTrips", rows.filter(item => ["assigned","accepted","arrived","guest_received"].includes(String(item.status || "").toLowerCase())).length);
+  set("driverCompletedTrips", rows.filter(item => String(item.status || "").toLowerCase() === "completed").length);
+  set("driverTotalTrips", rows.length);
+}
+
+function setDriverBookingFilter(filter) {
+  const allowed = ["all","today","upcoming","completed"];
+  if (!allowed.includes(filter)) return;
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  document.querySelectorAll("[data-driver-filter]").forEach(button => {
+    const active = button.dataset.driverFilter === filter;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  const cards = document.querySelectorAll("#driverBookings .driver-booking-card");
+  cards.forEach(card => {
+    const status = String(card.dataset.status || "").toLowerCase();
+    const date = String(card.dataset.date || "");
+    const visible = filter === "all" ||
+      (filter === "today" && date === today) ||
+      (filter === "upcoming" && date >= today && !["completed","rejected","cancelled"].includes(status)) ||
+      (filter === "completed" && status === "completed");
+    card.hidden = !visible;
+  });
+  const empty = document.getElementById("driverFilterEmpty");
+  if (empty) empty.hidden = [...cards].some(card => !card.hidden);
+}
+
 async function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
-
   if (!container || !currentUser) return;
-
-  container.textContent = "Loading your bookings...";
-
-  const { data, error } = await db
-    .from("bookings")
+  container.innerHTML = '<div class="driver-loading"><span class="driver-spinner"></span><span>Loading your assigned trips…</span></div>';
+  return db.from("bookings")
     .select("*")
     .eq("assigned_driver", currentUser.id)
-    .order("booking_date", { ascending: true });
-
-  if (error) {
-    container.textContent = "Booking Error: " + error.message;
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    container.textContent = "No bookings assigned to you yet.";
-    return;
-  }
-
-  container.innerHTML = data.map(booking => `
-    <div class="card">
-      <h3>${escapeText(booking.booking_reference || "")}</h3>
+    .order("booking_date", { ascending: true })
+    .then(async ({ data, error }) => {
+      if (error) {
+        container.textContent = "Booking Error: " + error.message;
+        return;
+      }
+      updateDriverTripSummary(data || []);
+      if (!data || data.length === 0) {
+        container.innerHTML = '<div class="driver-empty"><span class="driver-empty-icon">✦</span><h3>No trips assigned yet</h3><p>Your new YESBOSS assignments will appear here. Keep notifications enabled and refresh this page when needed.</p></div>';
+        return;
+      }
+      container.innerHTML = data.map(booking => `
+    <article class="driver-booking-card" data-date="${escapeText(booking.booking_date || "")}" data-status="${escapeText(String(booking.status || "").toLowerCase())}">
+      <div class="driver-booking-topline"><div><p class="eyebrow">TRIP REFERENCE</p><h3>${escapeText(booking.booking_reference || "YESBOSS TRIP")}</h3></div><span class="booking-status-chip status-${escapeText(String(booking.status || "pending").toLowerCase())}">${escapeText(String(booking.status || "pending").replaceAll("_"," "))}</span></div>
 
       <p><strong>Guest:</strong>
         ${escapeText(booking.guest_name || booking.customer_name || "")}
       </p>
 
-      <p><strong>Phone:</strong>
-        ${escapeText(booking.guest_phone || "N/A")}
+      <p><strong>Guest contact:</strong>
+        ${booking.guest_phone ? '<a class="driver-call-link" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+0-9]/g, "")) + '">CALL GUEST · ' + escapeText(booking.guest_phone) + '</a>' : '<span class="muted">Not provided</span>'}
       </p>
 
       <p><strong>Trip:</strong>
@@ -1213,10 +1708,12 @@ async function loadDriverBookings() {
       <p><strong>Pickup:</strong>
         ${escapeText(booking.pickup_location || "")}
       </p>
+      ${renderNavigationLinks(booking.pickup_location)}
 
       <p><strong>Drop-off:</strong>
         ${escapeText(booking.dropoff_location || "")}
       </p>
+      ${renderNavigationLinks(booking.dropoff_location)}
 
       <p><strong>Date:</strong>
         ${escapeText(booking.booking_date || "")}
@@ -1279,13 +1776,19 @@ async function loadDriverBookings() {
           `
           : ""
       }
-    </div>
-  `).join("");
+    </article>
+  `).join("") + '<p id="driverFilterEmpty" class="driver-empty" hidden>No trips match this filter.</p>';
+      setDriverBookingFilter("all");
 
-  await Promise.all(data.flatMap(booking => [
-    loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
-    loadBookingActivity(booking.id, "driverActivity-" + booking.id)
-  ]));
+      await Promise.all(data.flatMap(booking => [
+        loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
+        loadBookingActivity(booking.id, "driverActivity-" + booking.id)
+      ]));
+    })
+    .catch(error => {
+      console.error("YESBOSS driver trip list failed:", error);
+      if (container) container.textContent = "Could not load trips. Please refresh and try again.";
+    });
 }
 
 
@@ -1394,6 +1897,12 @@ async function uploadBookingPhoto(bookingId) {
     return;
   }
 
+  const role = String(currentProfile?.role || "").toLowerCase();
+  if (!["driver", "admin", "manager", "staff"].includes(role)) {
+    if (message) message.textContent = "Only assigned drivers and authorized office staff can upload trip photos.";
+    return;
+  }
+
   const { data: booking, error: bookingError } = await db
     .from("bookings")
     .select("id, trip_type, assigned_driver")
@@ -1405,7 +1914,6 @@ async function uploadBookingPhoto(bookingId) {
     return;
   }
 
-  const role = String(currentProfile?.role || "").toLowerCase();
   if (role === "driver" && booking.assigned_driver !== currentUser.id) {
     if (message) message.textContent = "This booking is not assigned to your account.";
     return;
@@ -1441,8 +1949,12 @@ async function uploadBookingPhoto(bookingId) {
     });
 
   if (recordError) {
-    if (message) message.textContent =
-      "Photo uploaded, but its booking record could not be saved: " + recordError.message;
+    const { error: cleanupError } = await db.storage
+      .from("booking-photos")
+      .remove([filePath]);
+    if (message) message.textContent = cleanupError
+      ? "Photo record could not be saved: " + recordError.message + ". Temporary file cleanup also failed: " + cleanupError.message
+      : "Photo record could not be saved: " + recordError.message + ". The temporary upload was removed.";
     return;
   }
 
@@ -1498,6 +2010,8 @@ async function loadBookingPhotoGallery(bookingId, targetId) {
   }).join("");
 }
 
+const yesbossDriverActionsInProgress = new Set();
+
 async function driverBookingAction(bookingId, action) {
   const messages = {
     accepted: "Accepting booking...",
@@ -1506,33 +2020,50 @@ async function driverBookingAction(bookingId, action) {
     guest_received: "Updating guest received status...",
     completed: "Completing booking..."
   };
-
-  if (!confirm("Are you sure you want to " +
-    action.replace("_", " ") + "?")) {
-    return;
-  }
+  const allowedActions = new Set(Object.keys(messages));
+  const key = String(bookingId || "");
+  if (!currentUser || !key || !allowedActions.has(action) || yesbossDriverActionsInProgress.has(key)) return;
+  if (!confirm("Are you sure you want to " + action.replace("_", " ") + "?")) return;
 
   const container = document.getElementById("driverBookings");
-
-  if (container) {
-    container.textContent = messages[action] || "Updating booking...";
+  const card = container?.querySelector('.driver-booking-card [onclick*="' + key + '"]')?.closest(".driver-booking-card");
+  const status = document.createElement("p");
+  status.className = "message driver-action-status";
+  status.setAttribute("role","status");
+  status.textContent = messages[action] || "Updating booking...";
+  if (card) {
+    const oldStatus = card.querySelector(".driver-action-status");
+    oldStatus?.remove();
+    card.appendChild(status);
+    card.querySelectorAll('button[onclick*="driverBookingAction"]').forEach(button => {
+      button.disabled = true;
+      button.setAttribute("aria-busy","true");
+    });
   }
 
-  const { data, error } = await db.rpc("yesboss_driver_update", {
-    p_booking_id: bookingId,
-    p_action: action
-  });
-
-  if (error) {
-    alert("Booking Error: " + error.message);
+  yesbossDriverActionsInProgress.add(key);
+  try {
+    const { data, error } = await db.rpc("yesboss_driver_update", {
+      p_booking_id: bookingId,
+      p_action: action
+    });
+    if (error) throw error;
+    if (status.isConnected) status.textContent = data || "Booking updated successfully.";
     await loadDriverBookings();
-    return;
+  } catch (error) {
+    console.error("YESBOSS driver booking action:",error);
+    if (status.isConnected) status.textContent = "Could not update this trip. Check your connection and refresh before trying again.";
+    else alert("Booking update failed. Please refresh your trips before retrying.");
+    await loadDriverBookings();
+  } finally {
+    yesbossDriverActionsInProgress.delete(key);
+    if (card?.isConnected) card.querySelectorAll('button[onclick*="driverBookingAction"]').forEach(button => {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    });
   }
+}
 
-  alert(data || "Booking updated successfully.");
-
-  await loadDriverBookings();
-    }
 async function showBookingDetails(bookingId) {
   const container = document.getElementById("bookingDetails");
 
@@ -1583,10 +2114,12 @@ async function showBookingDetails(bookingId) {
       <p><strong>Pickup:</strong>
         ${escapeText(booking.pickup_location || "N/A")}
       </p>
+      ${renderNavigationLinks(booking.pickup_location)}
 
       <p><strong>Drop-off:</strong>
         ${escapeText(booking.dropoff_location || "N/A")}
       </p>
+      ${renderNavigationLinks(booking.dropoff_location)}
 
       <p><strong>Flight:</strong>
         ${escapeText(booking.flight_number || "N/A")}
@@ -1966,7 +2499,7 @@ async function loadVehicles() {
   if (!rows) return;
   if (message) message.textContent = "Loading vehicles...";
   const [vehicleResult, driverResult] = await Promise.all([
-    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url, created_at").order("created_at", { ascending: false }),
+    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider, fuel_card_reference, salik_tag_reference, created_at").order("created_at", { ascending: false }),
     db.from("profiles").select("id, full_name, driver_id").eq("role", "driver").eq("is_active", true).order("full_name")
   ]);
   if (driverResult.error) {
@@ -1995,17 +2528,27 @@ async function loadVehicles() {
   setFleetValue("fleetAssigned", assignedCount);
   const fleetCards = document.getElementById("fleetVehicleCards");
   if (fleetCards) {
+    const todayDubaiParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const todayDubaiPart = type => todayDubaiParts.find(item => item.type === type)?.value || "";
+    const todayDubai = todayDubaiPart("year") + "-" + todayDubaiPart("month") + "-" + todayDubaiPart("day");
     fleetCards.innerHTML = vehicles.length ? vehicles.map(v => {
       const driver = activeDrivers.find(d => d.id === v.driver_id);
       const photo = safeVehicleImageUrl(v.image_url);
       const active = String(v.status || "active").toLowerCase() === "active";
+      const registrationStatus = v.registration_expiry && v.registration_expiry < todayDubai ? " · EXPIRED" : "";
+      const insuranceStatus = v.insurance_expiry && v.insurance_expiry < todayDubai ? " · EXPIRED" : "";
       return '<article class="fleet-vehicle-card">' +
         '<div class="fleet-vehicle-image">' +
           (photo ? '<img src="' + escapeText(photo) + '" alt="' + escapeText(decodeVehicleMakeModel(v.make_model)) + '" loading="lazy" referrerpolicy="no-referrer">' : '<div class="fleet-vehicle-placeholder"><span>YESBOSS</span><strong>' + escapeText(decodeVehicleMakeModel(v.make_model) || "VEHICLE") + '</strong></div>') +
           '<span class="fleet-status ' + (active ? 'is-active' : 'is-inactive') + '">' + (active ? 'ACTIVE' : 'INACTIVE') + '</span>' +
         '</div><div class="fleet-vehicle-content"><h4>' + escapeText(decodeVehicleMakeModel(v.make_model)) + '</h4>' +
         '<p class="fleet-plate">' + escapeText(v.plate_number || "Plate not set") + '</p>' +
-        '<div class="fleet-vehicle-meta"><span>' + escapeText(v.vehicle_type || "Sedan") + '</span><span>' + escapeText(v.color || "Black") + '</span></div>' +
+        '<div class="fleet-vehicle-meta"><span>' + escapeText(v.vehicle_type || "Sedan") + '</span><span>' + escapeText(v.color || "Black") + '</span><span>' + escapeText((v.ownership_type || "company").replace("_", " ").toUpperCase()) + '</span></div>' +
+        '<p class="muted">Registration expiry: ' + escapeText(v.registration_expiry || "Not recorded") + escapeText(registrationStatus) + ' · Insurance expiry: ' + escapeText(v.insurance_expiry || "Not recorded") + escapeText(insuranceStatus) + '</p>' +
+        '<p class="muted">Owner: ' + escapeText(v.owner_name || "Not recorded") + ' · Insurer: ' + escapeText(v.insurance_provider || "Not recorded") + '</p>' +
+        '<p class="muted">Fuel card: ' + escapeText(v.fuel_card_reference || "Not recorded") + ' · Salik: ' + escapeText(v.salik_tag_reference || "Not recorded") + '</p>' +
         '<p class="fleet-driver-label">DRIVER</p><strong class="fleet-driver-name">' + escapeText(driver?.full_name || (v.driver_id ? "Assigned driver" : "Unassigned")) + '</strong>' +
         '<button type="button" class="secondary fleet-edit-button" data-fleet-edit="' + escapeText(v.id) + '">EDIT VEHICLE</button></div></article>';
     }).join("") : '<div class="fleet-empty">No vehicles in the fleet yet. Add the first vehicle below.</div>';
@@ -2034,13 +2577,20 @@ async function editVehicle(vehicleId) {
 
   if (!isYesbossOffice()) { alert("Office access required."); return; }
   const { data, error } = await db.from("vehicles")
-    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url").eq("id", vehicleId).single();
+    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider, fuel_card_reference, salik_tag_reference").eq("id", vehicleId).single();
   if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
   document.getElementById("vehicleRecordId").value = data.id;
   document.getElementById("vehicleMakeModel").value = decodeVehicleMakeModel(data.make_model);
   document.getElementById("vehiclePlate").value = data.plate_number || "";
   document.getElementById("vehicleType").value = data.vehicle_type || "Sedan";
   document.getElementById("vehicleColor").value = data.color || "Black";
+  document.getElementById("vehicleOwnershipType").value = data.ownership_type || "company";
+  document.getElementById("vehicleOwnerName").value = data.owner_name || "";
+  document.getElementById("vehicleRegistrationExpiry").value = data.registration_expiry || "";
+  document.getElementById("vehicleInsuranceExpiry").value = data.insurance_expiry || "";
+  document.getElementById("vehicleInsuranceProvider").value = data.insurance_provider || "";
+  document.getElementById("vehicleFuelCardReference").value = data.fuel_card_reference || "";
+  document.getElementById("vehicleSalikTagReference").value = data.salik_tag_reference || "";
   document.getElementById("vehicleImageUrl").value = data.image_url || "";
   const fileInput = document.getElementById("vehicleImageFile");
   if (fileInput) fileInput.value = "";
@@ -2065,6 +2615,13 @@ async function saveVehicle(event) {
   const imageUrl = safeVehicleImageUrl(imageUrlInput);
   const status = document.getElementById("vehicleStatus").value;
   const driverId = document.getElementById("vehicleDriver").value || null;
+  const ownershipType = document.getElementById("vehicleOwnershipType").value;
+  const ownerName = document.getElementById("vehicleOwnerName").value.trim() || null;
+  const registrationExpiry = document.getElementById("vehicleRegistrationExpiry").value || null;
+  const insuranceExpiry = document.getElementById("vehicleInsuranceExpiry").value || null;
+  const insuranceProvider = document.getElementById("vehicleInsuranceProvider").value.trim() || null;
+  const fuelCardReference = document.getElementById("vehicleFuelCardReference").value.trim() || null;
+  const salikTagReference = document.getElementById("vehicleSalikTagReference").value.trim() || null;
   if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
   if (!color) { msg.textContent = "Please enter vehicle color."; return; }
   if (imageUrlInput && !imageUrl) { msg.textContent = "Vehicle photo URL must use HTTPS."; return; }
@@ -2075,7 +2632,14 @@ async function saveVehicle(event) {
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
   try {
-    const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, ...(selectedPhoto ? {} : { image_url: imageUrl || null }) };
+    const payload = {
+      driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType,
+      color, status, ownership_type: ownershipType, owner_name: ownerName,
+      registration_expiry: registrationExpiry, insurance_expiry: insuranceExpiry,
+      insurance_provider: insuranceProvider, fuel_card_reference: fuelCardReference,
+      salik_tag_reference: salikTagReference,
+      ...(selectedPhoto ? {} : { image_url: imageUrl || null })
+    };
     let vehicleId = recordId;
     if (recordId) {
       const result = await db.from("vehicles").update(payload).eq("id", recordId).select("id").single();
@@ -2093,10 +2657,24 @@ async function saveVehicle(event) {
       const upload = await db.storage.from("vehicle-photos").upload(storagePath, selectedPhoto, {
         cacheControl: "3600", contentType: selectedPhoto.type, upsert: false
       });
-      if (upload.error) throw upload.error;
+      if (upload.error) {
+        if (!recordId) {
+          const rollback = await db.from("vehicles").delete().eq("id", vehicleId);
+          if (rollback.error) console.warn("Vehicle record rollback warning:", rollback.error.message);
+        }
+        throw upload.error;
+      }
       const publicUrl = db.storage.from("vehicle-photos").getPublicUrl(storagePath).data.publicUrl;
       const photoUpdate = await db.from("vehicles").update({ image_url: publicUrl }).eq("id", vehicleId);
-      if (photoUpdate.error) throw photoUpdate.error;
+      if (photoUpdate.error) {
+        const cleanup = await db.storage.from("vehicle-photos").remove([storagePath]);
+        if (cleanup.error) console.warn("Vehicle photo cleanup warning:", cleanup.error.message);
+        if (!recordId) {
+          const rollback = await db.from("vehicles").delete().eq("id", vehicleId);
+          if (rollback.error) console.warn("Vehicle record rollback warning:", rollback.error.message);
+        }
+        throw photoUpdate.error;
+      }
     }
     msg.textContent = recordId ? "Vehicle updated successfully." : "Vehicle added successfully.";
     resetVehicleForm();
@@ -2114,10 +2692,11 @@ async function removeVehicle(vehicleId) {
   const { data: vehicle, error: vehicleError } = await db.from("vehicles")
     .select("id, driver_id, image_url").eq("id", vehicleId).single();
   if (vehicleError || !vehicle) { alert("Could not verify vehicle: " + (vehicleError?.message || "Not found")); return; }
-  const driver = activeDrivers.find(d => d.id === vehicle.driver_id);
-  if (driver) {
+  // Check by the stored driver UUID, not the active-driver dropdown.
+  // An inactive driver can still own an unfinished booking.
+  if (vehicle.driver_id) {
     const active = await db.from("bookings").select("id", {count:"exact", head:true})
-      .eq("assigned_driver", driver.id).not("status", "in", '("completed","cancelled")');
+      .eq("assigned_driver", vehicle.driver_id).not("status", "in", '("completed","cancelled")');
     if (active.error) { alert("Safety check failed; vehicle was not removed: " + active.error.message); return; }
     if ((active.count || 0) > 0) { alert("This driver has active bookings. Reassign or complete them before removing this vehicle."); return; }
   }
@@ -2143,6 +2722,13 @@ async function removeVehicle(vehicleId) {
 }
 
 
+function yesbossCsvCell(value) {
+  let text = String(value ?? "");
+  // Prefix formula-leading content so Excel/Sheets treats exported user data as text.
+  if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
 async function exportDailySchedule() {
   const date = document.getElementById("scheduleDate")?.value;
   if (!date) { alert("Select a date first."); return; }
@@ -2152,15 +2738,13 @@ async function exportDailySchedule() {
   if (error) { alert("Could not export schedule: " + error.message); return; }
   const records = data || [];
   const driverIds = [...new Set(records.map(b => b.assigned_driver).filter(Boolean))];
-  let driverMap = new Map();
   if (driverIds.length) {
     const result = await db.from("profiles").select("id, full_name, driver_id").in("id", driverIds);
-    if (!result.error) driverMap = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+    if (!result.error) yesbossReportDriverLabels = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
   }
   const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
-  const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
-  const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...values].map(row => row.map(csvCell).join(",")).join("\r\n");
+  const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (yesbossReportDriverLabels.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
+  const csv = [columns, ...values].map(row => row.map(yesbossCsvCell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -2173,6 +2757,8 @@ async function exportDailySchedule() {
 }
 
 let yesbossReportBookings = [];
+let yesbossReportLoadedRange = null;
+let yesbossReportDriverLabels = new Map();
 
 async function loadBusinessReports() {
   if (!isYesbossOffice()) return;
@@ -2187,6 +2773,9 @@ async function loadBusinessReports() {
     message.textContent = "Please choose a valid date range.";
     return;
   }
+  yesbossReportLoadedRange = null;
+  yesbossReportBookings = [];
+  yesbossReportDriverLabels = new Map();
   message.textContent = "Generating report...";
   statusRows.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
   driverRows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
@@ -2201,6 +2790,7 @@ async function loadBusinessReports() {
     return;
   }
   yesbossReportBookings = data || [];
+  yesbossReportLoadedRange = { start, end };
   const list = yesbossReportBookings;
   const statusCounts = {};
   list.forEach(b => { const key = String(b.status || "unknown").toLowerCase(); statusCounts[key] = (statusCounts[key] || 0) + 1; });
@@ -2229,7 +2819,7 @@ async function loadBusinessReports() {
     if (b.status === "cancelled") item.cancelled++;
   });
   const sortedWorkloads = [...workloads.entries()].sort((a,b) => b[1].total-a[1].total);
-  driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(driverMap.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
+  driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(yesbossReportDriverLabels.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
   message.textContent = list.length + " booking(s) from " + start + " to " + end + ".";
 }
 
@@ -2237,10 +2827,13 @@ function exportBusinessReports() {
   const start = document.getElementById("reportStartDate")?.value;
   const end = document.getElementById("reportEndDate")?.value;
   if (!start || !end || start > end) { alert("Choose a valid date range first."); return; }
-  const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
-  const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n");
+  if (!yesbossReportLoadedRange || yesbossReportLoadedRange.start !== start || yesbossReportLoadedRange.end !== end) {
+    alert("Generate the report for this exact date range before exporting.");
+    return;
+  }
+  const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver","Status"];
+  const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver ? (yesbossReportDriverLabels.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
+  const csv = [columns, ...rows].map(row => row.map(yesbossCsvCell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
@@ -2249,6 +2842,7 @@ function exportBusinessReports() {
 }
 
 let yesbossFinanceExpenses = [];
+let yesbossFinanceExpenseLoadedRange = null;
 
 function resetExpenseForm() {
   const form = document.getElementById("expenseForm");
@@ -2256,7 +2850,13 @@ function resetExpenseForm() {
   const id = document.getElementById("expenseRecordId");
   if (id) id.value = "";
   const date = document.getElementById("expenseDate");
-  if (date) date.value = new Date().toLocaleDateString("en-CA");
+  if (date) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const part = type => parts.find(item => item.type === type)?.value || "";
+    date.value = part("year") + "-" + part("month") + "-" + part("day");
+  }
   const title = document.getElementById("expenseFormTitle");
   if (title) title.textContent = "Add Expense";
   const button = document.getElementById("saveExpenseButton");
@@ -2276,15 +2876,23 @@ async function loadFinanceExpenses() {
     message.textContent = "Please choose a valid expense date range.";
     return;
   }
+  yesbossFinanceExpenseLoadedRange = null;
   message.textContent = "Loading expenses...";
   rows.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
-  const [expenseResult, vehicleResult, driverResult] = await Promise.all([
-    db.from("expenses").select("id, expense_date, category, amount, description, vendor, payment_method, vehicle_id, driver_id, notes, created_at")
-      .gte("expense_date", start).lte("expense_date", end)
-      .order("expense_date", { ascending: false }).order("created_at", { ascending: false }),
-    db.from("vehicles").select("id, make_model, plate_number").order("created_at", { ascending: false }),
-    db.from("profiles").select("id, full_name, driver_id").eq("role", "driver")
-  ]);
+  let expenseResult, vehicleResult, driverResult;
+  try {
+    [expenseResult, vehicleResult, driverResult] = await Promise.all([
+      db.from("expenses").select("id, expense_date, category, amount, description, vendor, payment_method, vehicle_id, driver_id, notes, created_at")
+        .gte("expense_date", start).lte("expense_date", end)
+        .order("expense_date", { ascending: false }).order("created_at", { ascending: false }),
+      db.from("vehicles").select("id, make_model, plate_number").order("created_at", { ascending: false }),
+      db.from("profiles").select("id, full_name, driver_id").eq("role", "driver")
+    ]);
+  } catch (error) {
+    message.textContent = "Could not load finance records: " + (error?.message || String(error));
+    rows.innerHTML = '<tr><td colspan="7">Finance records could not be loaded. Check the connection and try again.</td></tr>';
+    return;
+  }
   if (expenseResult.error) {
     message.textContent = "Finance error: " + expenseResult.error.message;
     rows.innerHTML = '<tr><td colspan="7">Could not load expenses. Check that the finance SQL migration has been applied.</td></tr>';
@@ -2306,6 +2914,7 @@ async function loadFinanceExpenses() {
   if (vehicleSelect && selectedVehicle) vehicleSelect.value = selectedVehicle;
   if (driverSelect && selectedDriver) driverSelect.value = selectedDriver;
   yesbossFinanceExpenses = expenseResult.data || [];
+  yesbossFinanceExpenseLoadedRange = { start, end };
   const total = yesbossFinanceExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   document.getElementById("financeTotal").textContent = total.toFixed(2);
   document.getElementById("financeCount").textContent = yesbossFinanceExpenses.length;
@@ -2329,24 +2938,43 @@ async function saveExpense(event) {
   const button = document.getElementById("saveExpenseButton");
   const message = document.getElementById("expenseMessage");
   const recordId = document.getElementById("expenseRecordId").value;
-  const amount = Number(document.getElementById("expenseAmount").value);
+  const amountRaw = document.getElementById("expenseAmount").value.trim();
+  const amount = Number(amountRaw);
   const description = document.getElementById("expenseDescription").value.trim();
-  if (!Number.isFinite(amount) || amount <= 0 || !description) {
-    message.textContent = "Enter a valid amount and description.";
+  const category = document.getElementById("expenseCategory").value.trim();
+  const paymentMethod = document.getElementById("expensePaymentMethod").value.trim();
+  const expenseDate = document.getElementById("expenseDate").value;
+  const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(expenseDate);
+  const dateIsValid = dateParts && (() => {
+    const date = new Date(Date.UTC(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3])));
+    return date.getUTCFullYear() === Number(dateParts[1]) &&
+      date.getUTCMonth() === Number(dateParts[2]) - 1 &&
+      date.getUTCDate() === Number(dateParts[3]);
+  })();
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999.99 ||
+      Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) {
+    message.textContent = "Enter a positive expense amount with no more than 2 decimal places.";
+    return;
+  }
+  if (!description || !category || !paymentMethod) {
+    message.textContent = "Choose a category and payment method, and enter a description.";
+    return;
+  }
+  if (!dateIsValid) {
+    message.textContent = "Choose a valid expense date.";
     return;
   }
   const payload = {
-    category: document.getElementById("expenseCategory").value,
+    category,
     amount,
-    expense_date: document.getElementById("expenseDate").value,
+    expense_date: expenseDate,
     description,
     vendor: document.getElementById("expenseVendor").value.trim() || null,
-    payment_method: document.getElementById("expensePaymentMethod").value,
+    payment_method: paymentMethod,
     vehicle_id: document.getElementById("expenseVehicle").value || null,
     driver_id: document.getElementById("expenseDriver").value || null,
     notes: document.getElementById("expenseNotes").value.trim() || null
   };
-  if (!payload.expense_date) { message.textContent = "Choose the expense date."; return; }
   button.disabled = true;
   message.textContent = "Saving expense...";
   try {
@@ -2357,6 +2985,8 @@ async function saveExpense(event) {
     resetExpenseForm();
     message.textContent = recordId ? "Expense updated." : "Expense saved.";
     await loadFinanceExpenses();
+  } catch (error) {
+    message.textContent = "Unexpected expense save error: " + (error?.message || String(error));
   } finally {
     button.disabled = false;
   }
@@ -2385,9 +3015,13 @@ async function editExpense(expenseId) {
 async function deleteExpense(expenseId) {
   if (!isYesbossOffice()) { alert("Office access required."); return; }
   if (!confirm("Delete this expense record? This cannot be undone.")) return;
-  const { error } = await db.from("expenses").delete().eq("id", expenseId);
-  if (error) { alert("Could not delete expense: " + error.message); return; }
-  await loadFinanceExpenses();
+  try {
+    const { error } = await db.from("expenses").delete().eq("id", expenseId);
+    if (error) { alert("Could not delete expense: " + error.message); return; }
+    await loadFinanceExpenses();
+  } catch (error) {
+    alert("Could not delete expense: " + (error?.message || String(error)));
+  }
 }
 
 function exportFinanceExpenses() {
@@ -2395,10 +3029,26 @@ function exportFinanceExpenses() {
   const start = document.getElementById("expenseStartDate")?.value;
   const end = document.getElementById("expenseEndDate")?.value;
   if (!start || !end || start > end) { alert("Choose a valid expense date range first."); return; }
-  const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
-  const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r\n");
+  if (!yesbossFinanceExpenseLoadedRange ||
+      yesbossFinanceExpenseLoadedRange.start !== start ||
+      yesbossFinanceExpenseLoadedRange.end !== end) {
+    alert("Apply the date range and load expenses before exporting.");
+    return;
+  }
+  const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle","Driver","Notes"];
+  const optionLabels = id => new Map(
+    [...(document.getElementById(id)?.options || [])]
+      .filter(option => option.value)
+      .map(option => [option.value, option.textContent.trim()])
+  );
+  const vehicleLabels = optionLabels("expenseVehicle");
+  const driverLabels = optionLabels("expenseDriver");
+  const data = yesbossFinanceExpenses.map(item => [
+    item.expense_date, item.category, item.amount, item.description, item.vendor,
+    item.payment_method, vehicleLabels.get(item.vehicle_id) || item.vehicle_id,
+    driverLabels.get(item.driver_id) || item.driver_id, item.notes
+  ]);
+  const csv = [columns, ...data].map(row => row.map(yesbossCsvCell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url;
@@ -2566,6 +3216,120 @@ async function loadDriverManagement() {
     });
   });
   message.textContent = list.length + " driver account(s) found.";
+}
+
+
+/* YESBOSS Driver Shift Management — Admin UI, Dubai-local time, DB overlap trigger is authoritative. */
+function driverShiftTimestamp(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(value || ""));
+  if (!match) return null;
+  const [,ys,ms,ds,hs,mins] = match;
+  const y=Number(ys), mo=Number(ms), d=Number(ds), h=Number(hs), minute=Number(mins);
+  const check=new Date(Date.UTC(y,mo-1,d,h,minute));
+  if(check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d||h>23||minute>59)return null;
+  const target=Date.UTC(y,mo-1,d,h,minute);
+  let guess=target;
+  for(let i=0;i<3;i++){
+    const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(guess));
+    const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+    const represented=Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day),Number(v.hour),Number(v.minute));
+    guess += target-represented;
+  }
+  return new Date(guess).toISOString();
+}
+function driverShiftLocalInput(value) {
+  if(!value)return "";
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(value));
+  const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  return v.year+"-"+v.month+"-"+v.day+"T"+v.hour+":"+v.minute;
+}
+function driverShiftDisplay(value) {
+  return value ? new Date(value).toLocaleString("en-GB",{timeZone:"Asia/Dubai",dateStyle:"medium",timeStyle:"short"}) : "—";
+}
+function resetDriverShiftForm() {
+  const form=document.getElementById("driverShiftForm");
+  if(!form)return;
+  form.reset();
+  document.getElementById("shiftRecordId").value="";
+  document.getElementById("shiftStatus").value="scheduled";
+  document.getElementById("saveShiftButton").textContent="SAVE SHIFT";
+  document.getElementById("shiftMessage").textContent="New shift — all times are Dubai local time.";
+}
+async function loadDriverShifts() {
+  if(!isYesbossAdmin())return;
+  const rows=document.getElementById("driverShiftRows"), message=document.getElementById("shiftMessage");
+  if(!rows||!message)return;
+  const from=document.getElementById("shiftFromDate")?.value;
+  const to=document.getElementById("shiftToDate")?.value;
+  if(from&&to&&from>to){message.textContent="Invalid date range.";return;}
+  message.textContent="Loading shifts…"; rows.innerHTML='<tr><td colspan="6">Loading…</td></tr>';
+  const [shiftResult,driverResult]=await Promise.all([
+    db.from("driver_shifts").select("id,driver_id,shift_start,shift_end,status,notes,created_at").order("shift_start",{ascending:true}).limit(1000),
+    db.from("profiles").select("id,full_name,driver_id,is_active").eq("role","driver").order("full_name",{ascending:true})
+  ]);
+  if(shiftResult.error||driverResult.error){message.textContent="Could not load shift register: "+(shiftResult.error||driverResult.error).message;rows.innerHTML='<tr><td colspan="6">Shift data unavailable.</td></tr>';return;}
+  const drivers=driverResult.data||[], driverMap=new Map(drivers.map(d=>[d.id,d]));
+  const select=document.getElementById("shiftDriverId"),selected=select.value;
+  select.innerHTML='<option value="">Select active driver</option>'+drivers.filter(d=>d.is_active===true).map(d=>'<option value="'+escapeText(d.id)+'">'+escapeText(d.full_name||"Driver")+(d.driver_id?" ("+escapeText(d.driver_id)+")":"")+'</option>').join("");
+  if(selected&&drivers.some(d=>d.id===selected&&d.is_active))select.value=selected;
+  const list=(shiftResult.data||[]).filter(s=>(!from||driverShiftLocalInput(s.shift_start).slice(0,10)<=to||!to)&&(!to||driverShiftLocalInput(s.shift_end).slice(0,10)>=from||!from));
+  rows.innerHTML=list.length?list.map(s=>{
+    const driver=driverMap.get(s.driver_id);
+    const actions=(s.status==="scheduled"?'<button type="button" data-shift-edit="'+escapeText(s.id)+'">EDIT</button><button type="button" class="secondary" data-shift-status="'+escapeText(s.id)+'" data-next="confirmed">CONFIRM</button><button type="button" class="secondary" data-shift-status="'+escapeText(s.id)+'" data-next="cancelled">CANCEL</button>':s.status==="confirmed"?'<button type="button" data-shift-edit="'+escapeText(s.id)+'">EDIT</button><button type="button" class="secondary" data-shift-status="'+escapeText(s.id)+'" data-next="completed">COMPLETE</button><button type="button" class="secondary" data-shift-status="'+escapeText(s.id)+'" data-next="cancelled">CANCEL</button>':'—');
+    return '<tr><td>'+escapeText(driver?.full_name||"Unknown driver")+'</td><td>'+escapeText(driverShiftDisplay(s.shift_start))+'</td><td>'+escapeText(driverShiftDisplay(s.shift_end))+'</td><td class="status">'+escapeText(s.status)+'</td><td>'+escapeText(s.notes||"—")+'</td><td>'+actions+'</td></tr>';
+  }).join(""):'<tr><td colspan="6">No shifts in this date range.</td></tr>';
+  rows.querySelectorAll("[data-shift-edit]").forEach(b=>b.addEventListener("click",()=>editDriverShift(b.dataset.shiftEdit)));
+  rows.querySelectorAll("[data-shift-status]").forEach(b=>b.addEventListener("click",()=>setDriverShiftStatus(b.dataset.shiftStatus,b.dataset.next)));
+  message.textContent=list.length+" shift record(s) loaded. The database rejects overlapping active shifts.";
+}
+async function editDriverShift(id) {
+  if(!isYesbossAdmin())return;
+  const {data,error}=await db.from("driver_shifts").select("id,driver_id,shift_start,shift_end,status,notes").eq("id",id).maybeSingle();
+  if(error||!data){document.getElementById("shiftMessage").textContent="Could not load shift: "+(error?.message||"Record not found.");return;}
+  if(!["scheduled","confirmed"].includes(data.status)){document.getElementById("shiftMessage").textContent="Only active shifts can be edited.";return;}
+  document.getElementById("shiftRecordId").value=data.id;
+  document.getElementById("shiftDriverId").value=data.driver_id;
+  document.getElementById("shiftStart").value=driverShiftLocalInput(data.shift_start);
+  document.getElementById("shiftEnd").value=driverShiftLocalInput(data.shift_end);
+  document.getElementById("shiftStatus").value=data.status;
+  document.getElementById("shiftNotes").value=data.notes||"";
+  document.getElementById("saveShiftButton").textContent="UPDATE DRIVER SHIFT";
+  document.getElementById("shiftMessage").textContent="UPDATE DRIVER SHIFT — "+driverShiftDisplay(data.shift_start);
+  document.getElementById("driverShiftForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function setDriverShiftStatus(id,status) {
+  if(!isYesbossAdmin())return;
+  const allowed={scheduled:["confirmed","cancelled"],confirmed:["completed","cancelled"]};
+  const {data:current,error:readError}=await db.from("driver_shifts").select("id,status").eq("id",id).maybeSingle();
+  if(readError||!current){document.getElementById("shiftMessage").textContent="Could not verify current shift status.";return;}
+  if(!(allowed[current.status]||[]).includes(status)){document.getElementById("shiftMessage").textContent="Invalid shift transition.";return;}
+  if(!confirm("Change shift status from "+current.status+" to "+status+"?"))return;
+  const {data,error}=await db.from("driver_shifts").update({status}).eq("id",id).eq("status",current.status).select("id").maybeSingle();
+  if(error||!data){document.getElementById("shiftMessage").textContent=error?"Could not update shift: "+error.message:"Shift changed elsewhere or you do not have permission.";return;}
+  await loadDriverShifts();
+}
+async function saveDriverShift(e) {
+  e.preventDefault();
+  if(!isYesbossAdmin()){alert("Admin access required.");return;}
+  const id=document.getElementById("shiftRecordId").value;
+  const driverId=document.getElementById("shiftDriverId").value;
+  const start=driverShiftTimestamp(document.getElementById("shiftStart").value);
+  const end=driverShiftTimestamp(document.getElementById("shiftEnd").value);
+  const status=document.getElementById("shiftStatus").value;
+  const notes=document.getElementById("shiftNotes").value.trim();
+  const message=document.getElementById("shiftMessage"),button=document.getElementById("saveShiftButton");
+  if(!driverId||!start||!end||new Date(end)<=new Date(start)){message.textContent="Select a driver and a valid Dubai-time window; end must be after start.";return;}
+  if(!["scheduled","confirmed"].includes(status)){message.textContent="New shifts must be scheduled or confirmed.";return;}
+  const driver=activeDrivers.find(d=>d.id===driverId);
+  if(!driver){const {data}=await db.from("profiles").select("id,is_active").eq("id",driverId).eq("role","driver").maybeSingle();if(!data?.is_active){message.textContent="Select an active driver.";return;}}
+  button.disabled=true;message.textContent="Saving shift…";
+  const payload={driver_id:driverId,shift_start:start,shift_end:end,status,notes:notes||null};
+  const result=id
+    ? await db.from("driver_shifts").update(payload).eq("id",id).in("status",["scheduled","confirmed"]).select("id").maybeSingle()
+    : await db.from("driver_shifts").insert({...payload,created_by:currentUser.id}).select("id").single();
+  button.disabled=false;
+  if(result.error||!result.data){message.textContent=result.error?"Shift was not saved: "+result.error.message:"Shift was changed or is no longer editable.";return;}
+  resetDriverShiftForm();message.textContent="Shift saved. Database overlap protection was applied.";await loadDriverShifts();
 }
 
 async function loadStaffRoleManagement() {

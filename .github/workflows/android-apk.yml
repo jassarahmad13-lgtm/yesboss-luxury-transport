@@ -6,6 +6,7 @@ on:
       - main
       - feature/booking-photo-evidence
       - integration/production-ready
+      - integration/company-pilot-20261222
     paths:
       - "public/**"
       - "app.js"
@@ -13,6 +14,7 @@ on:
       - "style.css"
       - "capacitor.config.json"
       - "package.json"
+      - "scripts/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 

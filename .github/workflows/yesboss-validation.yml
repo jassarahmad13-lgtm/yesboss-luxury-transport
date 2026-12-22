@@ -5,9 +5,12 @@ on:
       - main
       - feature/booking-photo-evidence
       - integration/production-ready
+      - integration/company-pilot-20261222
+      - feature/driver-customer-experience-v1
   pull_request:
     branches:
       - feature/booking-photo-evidence
+      - integration/company-pilot-20261222
       - main
 jobs:
   validate:
@@ -17,16 +20,61 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Audit npm dependencies for known vulnerabilities
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit
+          npm audit --audit-level=high
       - name: Check JavaScript syntax
         run: |
           node --check app.js
           node --check public/app.js
+          node --check app.js
+          node scripts/test-bulk-import-batching.mjs
           node --check public/service-worker.js
+          node --check customer.js
+          node --check public/customer.js
+          node --check operations.js
+          node --check public/operations.js
+          node --check audit.js
+          node --check public/audit.js
+          node --check whatsapp-inbox.js
+          node --check public/whatsapp-inbox.js
+          node --check driver-tools.js
+          node --check public/driver-tools.js
+          node --check driver-live-location.js
+          node --check public/driver-live-location.js
+          node scripts/test-customer-portal-integration.mjs
+          node scripts/test-booking-dispatch-contract.mjs
+      - name: Check driver shift management
+        run: npm run test:shift-management
+      - name: Check passenger RPC patch guard
+        run: npm run test:passenger-rpc-patch
+      - name: Check operations Dubai timezone handling
+        run: npm run test:ops-timezone
+      - name: Check WhatsApp webhook signature and extraction
+        run: npm run test:whatsapp-webhook
+      - name: Check booking push routing and token cleanup
+        run: npm run test:push-routing
+      - name: Check profile role authorization and audit guards
+        run: npm run test:role-security
+      - name: Check vehicle deletion booking safety
+        run: npm run test:vehicle-safety
+      - name: Check finance expense input validation
+        run: npm run test:finance-expenses
+      - name: Check business report CSV freshness
+        run: npm run test:business-reports
+      - name: Check signed Android release workflow
+        run: npm run test:android-release
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
           cmp index.html public/index.html
           cmp style.css public/style.css
+          cmp brand-theme.css public/brand-theme.css
+          cmp customer.js public/customer.js
+          cmp whatsapp-inbox.js public/whatsapp-inbox.js
+          cmp driver-tools.js public/driver-tools.js
+          cmp driver-live-location.js public/driver-live-location.js
       - name: Check vehicle driver IDs and photo capture
         run: |
           node <<'NODE'
@@ -57,6 +105,24 @@ jobs:
             throw new Error('Admin manager-access controls must be present in the app.');
           }
           NODE
+      - name: Validate audit privacy redaction
+        run: npm run test:audit-privacy
+      - name: Validate CSV export safety
+        run: npm run test:csv-export-safety
+      - name: Validate vehicle photo rollback
+        run: npm run test:vehicle-photo-rollback
+      - name: Validate login and dashboard resilience
+        run: npm run test:login-resilience
+      - name: Validate driver and customer experience
+        run: npm run test:driver-workspace
+      - name: Validate office live location monitor
+        run: npm run test:office-live-location
+      - name: Validate driver live location
+        run: npm run test:driver-live-location
+      - name: Validate driver self-service
+        run: npm run test:driver-self-service
+      - name: Validate WhatsApp inbox UI
+        run: npm run test:whatsapp-inbox
       - name: Validate PWA manifest and references
         run: |
           node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8')); if(m.display!=='standalone'||!m.icons?.length) process.exit(1);"

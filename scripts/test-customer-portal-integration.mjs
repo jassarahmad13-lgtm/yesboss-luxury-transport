@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const customer = readFileSync(new URL("../public/customer.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+
+assert.match(app, /if\s*\(role\s*===\s*["']customer["']\)[\s\S]*?showCustomerDashboard\(profile\)/,
+  "Authenticated customer role must route to its portal.");
+assert.match(customer, /async function showCustomerDashboard\(profile\)/,
+  "Customer dashboard implementation must exist.");
+assert.match(html, /app\.js[^>]*defer[^>]*>[\s\S]*customer\.js[^>]*defer/,
+  "Customer portal must load after app.js so shared auth globals are initialized first.");
+for (const globalName of ["appHeader", "escapeText", "logoutUser", "currentUser", "currentProfile", "db"]) {
+  assert.ok(app.includes(globalName), "Main app must provide shared global " + globalName + ".");
+}
+for (const rpc of ["yesboss_get_my_customer_bookings", "yesboss_review_customer_booking_request", "yesboss_convert_customer_request_to_booking"]) {
+  assert.ok(customer.includes(rpc), "Customer module must retain expected RPC " + rpc + ".");
+}
+assert.match(customer, /\.eq\(["']customer_user_id["'],\s*currentUser\.id\)/,
+  "Customer request history must be scoped to the authenticated user.");
+assert.match(customer, /currentProfile\?\.role[\s\S]*?["']customer["']/,
+  "Ride requests must be guarded by the customer role.");
+console.log("YESBOSS customer portal integration checks passed.");
+
+const operations = readFileSync(new URL("../public/operations.js", import.meta.url), "utf8");
+const audit = readFileSync(new URL("../public/audit.js", import.meta.url), "utf8");
+for (const htmlFile of ["../index.html", "../public/index.html"]) {
+  const entry = readFileSync(new URL(htmlFile, import.meta.url), "utf8");
+  assert.match(entry, /customer\.js[^>]*defer[^>]*>[\s\S]*operations\.js[^>]*defer[^>]*>[\s\S]*audit\.js[^>]*defer/,
+    "Both web entrypoints must load customer, operations, then audit modules.");
+}
+assert.match(operations, /function\s+isYesbossOffice|isYesbossOffice\(\)/,
+  "Operations dashboard must enforce office access.");
+assert.match(operations, /db\.from\(["']maintenance_records["']\)/,
+  "Operations dashboard must read existing maintenance records.");
+assert.match(audit, /function isAdmin\(\)[\s\S]*?currentProfile\.role === ["']admin["']/,
+  "Audit UI must be restricted to active administrators.");
+assert.match(audit, /company_audit_log/,
+  "Audit UI must read the existing audit log.");
+assert.match(audit, /redactAuditObject|maskPhone|maskEmail/,
+  "Audit details must redact sensitive fields before display.");
+console.log("YESBOSS customer, operations and audit integration checks passed.");
+
+const photoUploadStart = app.indexOf("async function uploadBookingPhoto(bookingId) {");
+const photoUploadEnd = app.indexOf("\nasync function loadBookingPhotoGallery", photoUploadStart);
+assert.ok(photoUploadEnd > photoUploadStart, "Booking photo upload handler must exist.");
+const photoUpload = app.slice(photoUploadStart, photoUploadEnd);
+assert.match(photoUpload, /if\s*\(recordError\)[\s\S]*?db\.storage[\s\S]*?\.remove\(\[filePath\]\)/,
+  "If the booking photo metadata insert fails, remove the uploaded storage object.");
+assert.match(photoUpload, /cleanupError[\s\S]*?Temporary file cleanup also failed/,
+  "Report cleanup failures rather than silently leaving an orphaned file.");
+console.log("YESBOSS booking photo orphan-cleanup checks passed.");
+
+assert.match(customer, /let yesbossCustomerRequestLoadVersion = 0/, "Customer history loads must have a monotonic request version.");
+assert.match(customer, /loadVersion !== yesbossCustomerRequestLoadVersion/, "Stale history responses must not overwrite a newer customer view.");
+assert.match(customer, /\.order\("created_at", \{ ascending: false \}\)\.limit\(100\)/, "Customer history must have a bounded page size.");
+
+assert.match(customer, /loadVersion === yesbossCustomerRequestLoadVersion && target\.isConnected/, "Stale failures must not replace the latest customer history state.");
+
+const rootCustomer = readFileSync(new URL("../customer.js", import.meta.url), "utf8");
+assert.equal(rootCustomer, customer, "Root and served customer modules must stay in sync.");
+assert.match(customer, /let yesbossOfficeCustomerRequestLoadVersion = 0/,
+  "Office customer-request refreshes must use a monotonic request version.");
+assert.match(customer, /requestVersion !== yesbossOfficeCustomerRequestLoadVersion/,
+  "Older office customer-request responses must not overwrite newer refreshes.");
+assert.match(customer, /!target\.isConnected \|\| !message\.isConnected/,
+  "Office customer-request loads must ignore removed dashboard views.");
+assert.match(customer, /Could not load customer requests\. Please retry\./,
+  "Office customer-request load failures must provide a recoverable message.");
+assert.match(customer, /Could not save request status\. Check your connection and retry\./,
+  "Office request status network failures must be handled without an unhandled rejection.");
+assert.match(customer, /Could not create booking:/,
+  "Customer-request conversion failures must be handled and leave retry available.");
+console.log("YESBOSS office customer-request race and recovery checks passed.");
+
+assert.match(customer, /let yesbossCRMCustomerLoadVersion = 0/,
+  "Customer CRM refreshes must use a monotonic request version.");
+assert.match(customer, /requestVersion !== yesbossCRMCustomerLoadVersion/,
+  "Older CRM customer or booking responses must not overwrite the newest refresh.");
+assert.match(customer, /!rows\.isConnected \|\| !message\.isConnected/,
+  "CRM loads must ignore responses after the CRM view is removed.");
+assert.match(customer, /Could not load customer CRM\. Please retry\./,
+  "CRM network failures must render a recoverable message.");
+console.log("YESBOSS customer CRM refresh race and recovery checks passed.");
+
+assert.match(customer, /let yesbossCRMSaveInProgress = false/,
+  "CRM customer saves must prevent duplicate in-flight submissions.");
+assert.match(customer, /finally \{[\s\S]*?yesbossCRMSaveInProgress = false/,
+  "CRM save controls must recover after success or network failure.");
+assert.match(customer, /Customer save failed\. Check your connection and retry\./,
+  "CRM save network failures must show a recoverable message.");
+assert.match(customer, /let yesbossCRMHistoryLoadVersion = 0/,
+  "CRM booking-history requests must use a monotonic request version.");
+assert.match(customer, /requestVersion !== yesbossCRMHistoryLoadVersion/,
+  "Older CRM history responses must not replace a newer selected customer's history.");
+assert.match(customer, /History could not be loaded\. Please retry\./,
+  "CRM booking-history failures must show a recoverable message.");
+console.log("YESBOSS CRM save and booking-history recovery checks passed.");
+
+assert.match(customer, /const yesbossCRMArchiveInProgress = new Set\(\)/,
+  "CRM archive and restore actions must prevent duplicate in-flight updates per customer.");
+assert.match(customer, /yesbossCRMArchiveInProgress\.has\(id\)/,
+  "Repeated archive clicks must be ignored while the same customer is updating.");
+assert.match(customer, /Could not update this customer\. Check your connection and retry\./,
+  "CRM archive network failures must show a recoverable message.");
+console.log("YESBOSS CRM archive action safety checks passed.");

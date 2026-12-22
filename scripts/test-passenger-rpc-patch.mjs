@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const patch=readFileSync(new URL("../supabase/patches/align-bulk-passenger-limit.sql",import.meta.url),"utf8");
+assert.match(patch,/pg_get_functiondef\('public\.yesboss_bulk_create_bookings\(jsonb,boolean\)'::regprocedure\)/);
+assert.match(patch,/v_passenger_count > 50/);
+assert.match(patch,/v_passenger_count > 20/);
+assert.match(patch,/passenger count must be between 1 and 20/);
+assert.match(patch,/Expected current passenger-count guard was not found/);
+assert.match(patch,/Do NOT run against production until the company approves/);
+console.log("YESBOSS bulk booking server passenger-limit patch guard passed.");
