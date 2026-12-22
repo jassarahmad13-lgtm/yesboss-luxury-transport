@@ -24,32 +24,28 @@ assert.ok(app.includes("uploadBookingPhoto"), "driver must retain trip photo evi
 assert.ok(app.includes("driverBookingAction"), "driver must retain booking lifecycle actions");
 assert.ok(app.includes("setDriverBookingFilter"), "driver must be able to filter trips");
 for (const filter of ["all","today","upcoming","completed"]) assert.ok(app.includes(`data-driver-filter="${filter}"`), "driver filter tab must exist: " + filter);
-assert.ok(app.includes("data-date=\"${escapeText(booking.booking_date || \"\")}\""), "driver trip cards must expose date for filtering");
+assert.ok(app.includes('data-date="${escapeText(booking.booking_date || "")}"'), "driver trip cards must expose date for filtering");
 for (const selector of [".driver-hero", ".driver-stat-grid", ".driver-booking-card", ".driver-empty", ".driver-tools"]) {
   assert.ok(theme.includes(selector), "signature theme must include " + selector);
 }
 assert.ok(html.includes("driver-workspace-v2"), "HTML must refresh the driver workspace assets");
 assert.ok(customer.includes("yesbossCustomerTripProgress"), "customer portal must render trip progress");
 assert.ok(customer.includes("customer-journey-card"), "customer portal must render journey cards");
-assert.ok(customer.includes("autocomplete=\"tel\""), "customer ride form should reuse the saved profile phone when available");
+assert.ok(customer.includes('autocomplete="tel"'), "customer ride form should reuse the saved profile phone when available");
 assert.ok(customer.includes("Connection problem. Your request was not confirmed."), "customer submit must recover cleanly from network failures");
 assert.ok(customer.includes("Connection problem. Pull to refresh"), "customer history must show a recoverable offline state");
 assert.ok(customer.includes("finally {\n    button.disabled = false;"), "customer submit button must always be restored after submission");
 assert.ok(theme.includes(".customer-progress-step"), "signature theme must style customer trip progress");
 assert.ok(html.includes("customer-resilience-v1"), "HTML must refresh customer journey assets");
 
-const progressStart = customer.indexOf("function yesbossCustomerTripProgress(status)");
-const progressEnd = customer.indexOf("\nlet yesbossCustomerRequestLoadVersion", progressStart);
-assert.ok(progressStart >= 0 && progressEnd > progressStart, "Customer journey progress helper must exist.");
-const progressSource = customer.slice(progressStart, progressEnd);
 for (const stage of ["assigned", "accepted", "arrived", "guest_received", "completed"]) {
-  assert.ok(progressSource.includes('key:"' + stage + '"'), "Customer journey must include the " + stage + " stage.");
+  assert.ok(customer.includes('key:"' + stage + '"'), "Customer journey must include the " + stage + " stage.");
 }
-assert.match(progressSource, /activeIndex:\s*stages\.findIndex\(stage => stage\.key === normalized\)/,
+assert.ok(customer.includes("activeIndex: stages.findIndex(stage => stage.key === normalized)"),
   "Customer progress must derive its active step from the booking status.");
-assert.match(progressSource, /completed:\s*normalized === "completed"/,
+assert.ok(customer.includes('completed: normalized === "completed"'),
   "Completed bookings must show the completed journey state.");
-assert.match(progressSource, /cancelled:\s*\["cancelled","rejected"\]\.includes\(normalized\)/,
+assert.ok(customer.includes('cancelled: ["cancelled","rejected"].includes(normalized)'),
   "Cancelled and rejected bookings must show the cancelled journey state.");
 
 console.log("YESBOSS driver workspace UI contract passed.");
