@@ -156,6 +156,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Latest full validation passed: [run 50968354376](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50968354376).
 - [ ] Fresh Android debug APK build from the same app-code revision is running: [run 50968348822](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50968348822). Do not claim an artifact until upload is confirmed.
 
+
+## Latest navigation-enabled Android debug build (2026-12-22)
+- [x] Android build, web validation, Capacitor sync, Gradle debug APK build and artifact upload all passed: [run 50969915320](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50969915320).
+- [x] Artifact: `YESBOSS-Android-Debug-APK`, 3,764,551 bytes, SHA-256 `3afa0ba0d2f4bc571fb6b1239c3f9cf7b0d8819f88faeda49e7bf99e4df10298`, expires 2027-01-05.
+- [ ] This is a debug APK, not the signed company release; physical install/role/booking acceptance and signed-release workflow remain.
+
 ## Vehicle removal safety hardening (2026-12-22)
 - [x] Found and fixed a code-level edge case: vehicle deletion previously checked unfinished bookings only when its assigned driver appeared in the active-driver dropdown. If the assigned driver was inactive, the check could be skipped.
 - [x] Vehicle deletion now checks unfinished bookings directly by the stored `vehicle.driver_id` UUID, regardless of driver active status; if the booking query fails, deletion is blocked.
