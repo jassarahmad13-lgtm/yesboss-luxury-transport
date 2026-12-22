@@ -88,7 +88,7 @@
             (status !== "ignored" ? '<button type="button" class="quiet" onclick="ybWhatsAppSetStatus(\'' + esc(row.id) + '\',\'ignored\')">IGNORE</button>' : '') +
             (status === "ignored" ? '<button type="button" class="secondary" onclick="ybWhatsAppSetStatus(\'' + esc(row.id) + '\',\'pending\')">RESTORE</button>' : '') +
             '</div>';
-        return '<article class="yb-wa-message" data-status="' + esc(status) + '">' +
+        return '<article class="yb-wa-message" data-id="' + esc(row.id) + '" data-status="' + esc(status) + '">' +
           '<div class="yb-wa-message-head"><div><strong>' + esc(row.contact_name || "WhatsApp contact") + '</strong><span>' + esc(row.from_phone) + '</span></div>' +
           '<span class="yb-wa-status yb-wa-status-' + esc(status) + '">' + esc(status.replaceAll("_"," ").toUpperCase()) + '</span></div>' +
           '<div class="yb-wa-meta">' + esc(String(row.message_type || "message").toUpperCase()) + ' · ' + esc(date) + '</div>' +
@@ -125,10 +125,9 @@
 
   function useMessage(id) {
     if (!canUseInbox()) return;
-    const card = document.querySelector('.yb-wa-message [data-message-id="' + CSS.escape(String(id)) + '"]');
-    const row = document.querySelector('#ybWhatsAppInbox .yb-wa-message[data-id="' + CSS.escape(String(id)) + '"]');
+    const row = [...document.querySelectorAll("#ybWhatsAppInbox .yb-wa-message")].find(item => item.dataset.id === String(id));
     const target = document.getElementById("bulkBookingText");
-    const source = row?.querySelector(".yb-wa-text")?.textContent || card?.textContent || "";
+    const source = row?.querySelector(".yb-wa-text")?.textContent || "";
     if (!target || !source.trim()) return;
     target.value = target.value.trim() ? target.value.trim() + "\n\n" + source.trim() : source.trim();
     target.dispatchEvent(new Event("input", {bubbles:true}));
