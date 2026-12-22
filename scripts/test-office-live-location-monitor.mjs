@@ -20,3 +20,7 @@ assert.match(source, /ybOpsLiveLocations/, "Operations center must render the li
 assert.match(theme, /\.yb-ops-live-locations/, "Office live location monitor must use responsive YESBOSS styles.");
 assert.match(html, /operations\.js/, "Operations module must be loaded by the app.");
 console.log("YESBOSS office live-location monitor checks passed.");
+
+assert.match(source, /let loadVersion = 0/, "Operations refreshes must version asynchronous loads.");
+assert.match(source, /requestVersion !== loadVersion/, "Older operations refreshes must not overwrite the newest analysis.");
+assert.ok(!source.includes("if (loading || (typeof isYesbossOffice"), "Office refresh must be able to supersede a slow request.");
