@@ -216,3 +216,13 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Artifact `YESBOSS-Android-Debug-APK`, 3,764,675 bytes, SHA-256 `ea653699a4b12ceccb77ba743e2feb9eea275fbbce3264de8d92717fcb22dd43`, expires 2027-01-05.
 - [x] This confirms a fresh installable debug build from app commit `77a24b918f427079577862200bb04c3342ce9fcc`; it is not a signed company release and does not replace physical install/acceptance testing.
 - [ ] Signed company APK/AAB remains blocked on protected signing secrets and an authorized manual release workflow run; no secret was accessed or changed.
+
+
+## Office login and dashboard startup resilience (2026-12-22)
+- [x] Investigated the Office login path in the accepted integration source. Found that login awaited the entire dashboard initialization and that the dashboard used one `Promise.all` for all section loaders; a single rejected loader could abort the overall startup path.
+- [x] Wrapped sign-in/post-login initialization in visible error handling with a retry fallback rather than leaving an unhandled rejected login promise.
+- [x] Changed Office dashboard section startup to isolated `Promise.allSettled` tasks so one failing report/finance/schedule/driver/vehicle/admin panel does not prevent the rest of the dashboard from opening; failed sections are surfaced in the dashboard message.
+- [x] Mirrored `app.js` and `public/app.js` exactly (verified byte-identical).
+- [x] Added `scripts/test-login-dashboard-resilience.mjs` and wired it into `web:check` plus GitHub validation.
+- [ ] CI result for commit `32a14cd3c503754c7410927c46fa9e0f5cdbded8` has not yet appeared in the connector; do not call this regression verified until the workflow passes.
+- [ ] Physical Office login verification on the Vivo remains a separate acceptance check; this code-level resilience patch is not a claim that the earlier native app exit is fully diagnosed.
