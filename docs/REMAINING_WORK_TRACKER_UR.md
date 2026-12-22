@@ -136,6 +136,17 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Debug APK build [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267) completed successfully; artifact `YESBOSS-Android-Debug-APK`, 3,762,503 bytes, SHA-256 `61d6768642e1845bf5ec19f6a221747fc02c24c8bab80b5108162a8dfa9c6a57`, expires 2027-01-05. It is a debug artifact, not a signed company release.
 
 
+
+## Finance expense input hardening (2026-12-22)
+- [x] Expense form now rejects non-positive, over-precision (>2 decimal), and values outside the database `numeric(12,2)` range.
+- [x] Expense category, payment method and description are required before save.
+- [x] Expense date is validated as a real calendar date in strict `YYYY-MM-DD` form.
+- [x] New expense form date defaults to the Dubai business date (`Asia/Dubai`), not the device timezone.
+- [x] Unexpected save exceptions are shown to office staff and the save button is restored in `finally`.
+- [x] Added finance expense validation regression test to `web:check` and CI.
+- [x] Latest full validation passed: [run 50968354376](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50968354376).
+- [ ] Fresh Android debug APK build from the same app-code revision is running: [run 50968348822](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50968348822). Do not claim an artifact until upload is confirmed.
+
 ## Vehicle removal safety hardening (2026-12-22)
 - [x] Found and fixed a code-level edge case: vehicle deletion previously checked unfinished bookings only when its assigned driver appeared in the active-driver dropdown. If the assigned driver was inactive, the check could be skipped.
 - [x] Vehicle deletion now checks unfinished bookings directly by the stored `vehicle.driver_id` UUID, regardless of driver active status; if the booking query fails, deletion is blocked.
