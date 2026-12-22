@@ -1594,37 +1594,33 @@ function renderRecentBookings() {
 async function showDriverDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
-
-    <div class="container">
-      <div class="card">
-        <div class="topline">
-          <div>
-            <h2>Driver Dashboard</h2>
-            <p>Welcome, <strong>${escapeText(profile.full_name)}</strong></p>
-            <p class="muted">Account Role: Driver</p>
-          </div>
-
-          <button onclick="logoutUser()">LOGOUT</button>
+    <main class="container driver-workspace">
+      <section class="card driver-hero">
+        <div class="driver-hero-copy">
+          <p class="eyebrow">YESBOSS DRIVER WORKSPACE</p>
+          <h2>Good day, ${escapeText(profile.full_name || "Driver")}</h2>
+          <p class="muted">Your trips, pickup details and daily activity in one place.</p>
+          <span class="driver-role-pill">VERIFIED DRIVER ACCOUNT</span>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="topline">
-          <h3>My Assigned Bookings</h3>
-          <button class="secondary" onclick="loadDriverBookings()">
-            REFRESH
-          </button>
-        </div>
-
-        <div id="driverBookings">Loading bookings...</div>
-      </div>
-
-      <p class="muted">
-        YESBOSS Luxury Transport LLC | Driver Management
-      </p>
-    </div>
+        <button class="secondary driver-logout" onclick="logoutUser()">LOG OUT</button>
+      </section>
+      <section class="driver-stat-grid" aria-label="Your trip summary">
+        <article class="driver-stat"><span>Today's Trips</span><strong id="driverTodayTrips">—</strong><small>Scheduled for today</small></article>
+        <article class="driver-stat"><span>Needs Your Action</span><strong id="driverActionTrips">—</strong><small>Accept or update status</small></article>
+        <article class="driver-stat"><span>Completed Trips</span><strong id="driverCompletedTrips">—</strong><small>All assigned history</small></article>
+        <article class="driver-stat"><span>Total Assigned</span><strong id="driverTotalTrips">—</strong><small>Your trip list</small></article>
+      </section>
+      <section class="card driver-tools">
+        <div><p class="eyebrow">ON THE ROAD</p><h3>Driver tools</h3><p class="muted">Open your trip list, refresh new assignments or contact a guest directly from a booking.</p></div>
+        <button type="button" onclick="loadDriverBookings()">REFRESH MY TRIPS</button>
+      </section>
+      <section class="card driver-bookings-section">
+        <div class="topline"><div><p class="eyebrow">YOUR SCHEDULE</p><h3>My Assigned Trips</h3></div><span class="driver-live-label"><i></i> LIVE ACCOUNT DATA</span></div>
+        <div id="driverBookings" aria-live="polite">Loading your trips...</div>
+      </section>
+      <p class="driver-footer">YESBOSS Luxury Transport LLC · Professional service, every journey.</p>
+    </main>
   `;
-
   setupBookingNotifications();
   await loadDriverBookings();
 }
@@ -1641,32 +1637,42 @@ function renderNavigationLinks(location) {
     '</div>';
 }
 
-async function loadDriverBookings() {
+async function updateDriverTripSummary(bookings) {
+  const rows = Array.isArray(bookings) ? bookings : [];
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  const set = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = String(value);
+  };
+  set("driverTodayTrips", rows.filter(item => item.booking_date === today).length);
+  set("driverActionTrips", rows.filter(item => ["assigned","accepted","arrived","guest_received"].includes(String(item.status || "").toLowerCase())).length);
+  set("driverCompletedTrips", rows.filter(item => String(item.status || "").toLowerCase() === "completed").length);
+  set("driverTotalTrips", rows.length);
+}
+
+function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
-
   if (!container || !currentUser) return;
-
-  container.textContent = "Loading your bookings...";
-
-  const { data, error } = await db
-    .from("bookings")
+  container.innerHTML = '<div class="driver-loading"><span class="driver-spinner"></span><span>Loading your assigned trips…</span></div>';
+  return db.from("bookings")
     .select("*")
     .eq("assigned_driver", currentUser.id)
-    .order("booking_date", { ascending: true });
-
-  if (error) {
-    container.textContent = "Booking Error: " + error.message;
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    container.textContent = "No bookings assigned to you yet.";
-    return;
-  }
-
-  container.innerHTML = data.map(booking => `
-    <div class="card">
-      <h3>${escapeText(booking.booking_reference || "")}</h3>
+    .order("booking_date", { ascending: true })
+    .then(({ data, error }) => {
+      if (error) {
+        container.textContent = "Booking Error: " + error.message;
+        return;
+      }
+      updateDriverTripSummary(data || []);
+      if (!data || data.length === 0) {
+        container.innerHTML = '<div class="driver-empty"><span class="driver-empty-icon">✦</span><h3>No trips assigned yet</h3><p>Your new YESBOSS assignments will appear here. Keep notifications enabled and refresh this page when needed.</p></div>';
+        return;
+      }
+      container.innerHTML = data.map(booking => `
+    <article class="driver-booking-card">
+      <div class="driver-booking-topline"><div><p class="eyebrow">TRIP REFERENCE</p><h3>${escapeText(booking.booking_reference || "YESBOSS TRIP")}</h3></div><span class="booking-status-chip status-${escapeText(String(booking.status || "pending").toLowerCase())}">${escapeText(String(booking.status || "pending").replaceAll("_"," "))}</span></div>
 
       <p><strong>Guest:</strong>
         ${escapeText(booking.guest_name || booking.customer_name || "")}
@@ -1751,13 +1757,18 @@ async function loadDriverBookings() {
           `
           : ""
       }
-    </div>
+    </article>
   `).join("");
 
-  await Promise.all(data.flatMap(booking => [
-    loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
-    loadBookingActivity(booking.id, "driverActivity-" + booking.id)
-  ]));
+      await Promise.all(data.flatMap(booking => [
+        loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
+        loadBookingActivity(booking.id, "driverActivity-" + booking.id)
+      ]));
+    })
+    .catch(error => {
+      console.error("YESBOSS driver trip list failed:", error);
+      if (container) container.textContent = "Could not load trips. Please refresh and try again.";
+    });
 }
 
 
