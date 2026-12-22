@@ -141,5 +141,5 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Vehicle deletion now checks unfinished bookings directly by the stored `vehicle.driver_id` UUID, regardless of driver active status; if the booking query fails, deletion is blocked.
 - [x] Root `app.js` and served `public/app.js` mirrored after fix.
 - [x] Added `scripts/test-vehicle-removal-safety.mjs` and included it in `web:check` and GitHub CI.
-- [ ] Validation runs [50966642576](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966642576) and [50966637579](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966637579) are queued; await successful latest-head validation before marking this check accepted.
-- [ ] Android debug rebuild [50966637689](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966637689) queued for the app code update; no new artifact claimed.
+- [x] Latest full validation passed: [run 50966723713](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966723713). Log confirms: `YESBOSS vehicle deletion booking-safety checks passed.`
+- [ ] Rebuild Android debug APK from the updated app-code revision; the last successful APK predates this vehicle-removal fix. Debug APK is still not the signed company release.
