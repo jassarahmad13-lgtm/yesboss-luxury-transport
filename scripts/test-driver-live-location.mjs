@@ -19,6 +19,8 @@ assert.match(source, /START SHARING/, "Driver must explicitly start location sha
 assert.match(source, /STOP SHARING/, "Driver must be able to stop sharing.");
 assert.match(source, /sharing_active:true/, "Live location rows must be marked active while sharing.");
 assert.match(source, /sharing_active:false/, "Live location must be marked inactive on stop.");
+assert.match(source, /sharingSession\+\+/, "Stopping sharing must invalidate in-flight GPS callbacks.");
+assert.match(source, /session !== sharingSession/, "Late GPS writes must not reactivate a stopped session.");
 assert.match(source, /visibilitychange/, "Sharing must stop when the app moves to the background.");
 assert.match(source, /if\(!sharing \|\| sending \|\| !selectedBookingId\) return/, "No location writes may occur before explicit opt-in.");
 assert.match(source, /setTimeout|30000/, "Location writes must be throttled.");
