@@ -28,6 +28,10 @@ for (const selector of [".driver-hero", ".driver-stat-grid", ".driver-booking-ca
 assert.ok(html.includes("driver-workspace-v1"), "HTML must refresh the driver workspace assets");
 assert.ok(customer.includes("yesbossCustomerTripProgress"), "customer portal must render trip progress");
 assert.ok(customer.includes("customer-journey-card"), "customer portal must render journey cards");
+assert.ok(customer.includes("autocomplete=\"tel\""), "customer ride form should reuse the saved profile phone when available");
+assert.ok(customer.includes("Connection problem. Your request was not confirmed."), "customer submit must recover cleanly from network failures");
+assert.ok(customer.includes("Connection problem. Pull to refresh"), "customer history must show a recoverable offline state");
+assert.ok(customer.includes("finally {\n    button.disabled = false;"), "customer submit button must always be restored after submission");
 assert.ok(theme.includes(".customer-progress-step"), "signature theme must style customer trip progress");
 assert.ok(html.includes("journey-tracker-v1"), "HTML must refresh customer journey assets");
 
