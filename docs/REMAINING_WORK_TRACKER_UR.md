@@ -133,4 +133,4 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Latest full validation [50966205044](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966205044) passed on commit `eb76cff4b1c30d6ad421599f5037fd7682700814`, including `YESBOSS profile-role authorization and audit fail-closed contract checks passed`.
 - [ ] Android debug APK rebuild for the same commit is queued: [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267). No new artifact claimed yet.
 
-- [ ] Debug APK build for latest role-security test commit is still running: [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267); it is a packaging check only, not a signed release.
+- [x] Debug APK build [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267) completed successfully; artifact `YESBOSS-Android-Debug-APK`, 3,762,503 bytes, SHA-256 `61d6768642e1845bf5ec19f6a221747fc02c24c8bab80b5108162a8dfa9c6a57`, expires 2027-01-05. It is a debug artifact, not a signed company release.
