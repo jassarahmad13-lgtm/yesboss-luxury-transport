@@ -128,33 +128,62 @@ async function submitCustomerRideRequest(event) {
   await loadMyCustomerRequests();
 }
 
+function yesbossCustomerTripProgress(status) {
+  const stages = [
+    { key:"assigned", label:"Driver assigned" },
+    { key:"accepted", label:"Driver accepted" },
+    { key:"arrived", label:"Driver arrived" },
+    { key:"guest_received", label:"Guest onboard" },
+    { key:"completed", label:"Trip completed" }
+  ];
+  const normalized = String(status || "").toLowerCase();
+  return {
+    stages,
+    activeIndex: stages.findIndex(stage => stage.key === normalized),
+    completed: normalized === "completed",
+    cancelled: ["cancelled","rejected"].includes(normalized)
+  };
+}
+
 async function loadMyCustomerRequests() {
   const target = document.getElementById("myCustomerRequests");
   if (!target || !currentUser) return;
-  target.textContent = "Loading your requests...";
+  target.innerHTML = '<div class="customer-request-loading">Loading your journey updates…</div>';
   const { data, error } = await db.from("customer_booking_requests")
     .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, linked_booking_id, created_at")
     .eq("customer_user_id", currentUser.id)
     .order("created_at", { ascending: false });
-  if (error) { target.textContent = "Could not load requests: " + error.message; return; }
-  if (!data?.length) { target.innerHTML = '<p class="muted">You have not sent any ride requests yet.</p>'; return; }
+  if (error) {
+    target.innerHTML = '<p class="customer-request-error">Could not load requests: ' + escapeText(error.message) + '</p>';
+    return;
+  }
+  if (!data?.length) {
+    target.innerHTML = '<div class="customer-request-empty"><span>✦</span><h3>Your next journey starts here</h3><p>When you send a ride request, its confirmation and trip updates will appear in this space.</p></div>';
+    return;
+  }
   const { data: linkedBookings, error: trackingError } = await db.rpc("yesboss_get_my_customer_bookings");
   const bookingById = new Map((linkedBookings || []).map(booking => [booking.booking_id, booking]));
-  const trackingNotice = trackingError
-    ? '<p class="muted">Live booking tracking is temporarily unavailable. Your ride requests are still shown below.</p>'
-    : '';
-  target.innerHTML = trackingNotice + '<div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Journey</th><th>Vehicle</th><th>Request Status</th><th>Booking Reference</th><th>Trip Status</th></tr></thead><tbody>' +
-    data.map(item => {
-      const booking = item.linked_booking_id ? bookingById.get(item.linked_booking_id) : null;
-      const tripStatus = trackingError ? "Temporarily unavailable" : booking ? String(booking.status).replaceAll("_"," ").toUpperCase() : item.linked_booking_id ? "Tracking unavailable" : "Not booked yet";
-      return '<tr><td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) +
-      '</td><td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) +
-      '</td><td>' + escapeText(item.vehicle_type) + ' · ' + Number(item.passenger_count) +
-      '</td><td>' + escapeText(String(item.status).replaceAll("_"," ").toUpperCase()) +
-      '</td><td>' + escapeText(booking?.booking_reference || (item.linked_booking_id ? "—" : "—")) +
-      '</td><td>' + escapeText(tripStatus) + '</td></tr>';
-    }).join("") +
-    '</tbody></table></div>';
+  const cards = data.map(item => {
+    const booking = item.linked_booking_id ? bookingById.get(item.linked_booking_id) : null;
+    const tripStatus = trackingError ? "unavailable" : booking ? String(booking.status || "assigned").toLowerCase() : item.linked_booking_id ? "unavailable" : "not_booked";
+    const requestStatus = String(item.status || "pending").replaceAll("_"," ").toUpperCase();
+    const progress = yesbossCustomerTripProgress(tripStatus);
+    const currentIndex = progress.activeIndex;
+    const progressMarkup = booking && !progress.cancelled
+      ? '<div class="customer-progress" aria-label="Trip progress">' + progress.stages.map((stage,index) =>
+          '<div class="customer-progress-step ' + (index < currentIndex || progress.completed ? 'is-done' : index === currentIndex ? 'is-current' : '') + '">' +
+          '<span></span><small>' + escapeText(stage.label) + '</small></div>'
+        ).join("") + '</div>'
+      : '<p class="customer-trip-note">' + (trackingError ? 'Live trip updates are temporarily unavailable. Your request is still saved.' : progress.cancelled ? 'This trip request is marked ' + escapeText(tripStatus) + '.' : item.linked_booking_id ? 'Your booking is linked. Trip details are being refreshed.' : 'Your request is with the YESBOSS office. The team will confirm availability and fare.') + '</p>';
+    return '<article class="customer-journey-card">' +
+      '<div class="customer-journey-head"><div><p class="eyebrow">YOUR JOURNEY</p><strong>' + escapeText(item.booking_date) + ' · ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</strong></div>' +
+      '<span class="customer-request-status">' + escapeText(requestStatus) + '</span></div>' +
+      '<div class="customer-route"><div><small>PICK-UP</small><strong>' + escapeText(item.pickup_location) + '</strong></div><span aria-hidden="true">→</span><div><small>DROP-OFF</small><strong>' + escapeText(item.dropoff_location) + '</strong></div></div>' +
+      '<div class="customer-journey-meta"><span>' + escapeText(item.vehicle_type) + '</span><span>' + Number(item.passenger_count) + ' passenger(s)</span>' +
+      (booking?.booking_reference ? '<span>Ref: ' + escapeText(booking.booking_reference) + '</span>' : '') + '</div>' +
+      progressMarkup + '</article>';
+  }).join("");
+  target.innerHTML = '<div class="customer-journey-list">' + cards + '</div>';
 }
 
 function yesbossCustomerRequestStatusOptions(item) {
