@@ -34,8 +34,8 @@
     else if (tools) tools.insertAdjacentElement("afterend",card);
     else workspace.appendChild(card);
     document.getElementById("ybDriverLocationBooking").addEventListener("change",event=>{
-      selectedBookingId=event.target.value;
       if(sharing) stopSharing("Trip changed. Location sharing stopped.");
+      selectedBookingId=event.target.value;
     });
     document.getElementById("ybDriverLocationStart").addEventListener("click",startSharing);
     document.getElementById("ybDriverLocationStop").addEventListener("click",()=>stopSharing("You stopped location sharing."));
@@ -43,8 +43,9 @@
       if(document.hidden && sharing) stopSharing("App moved to the background. Sharing paused for privacy.");
     });
     window.addEventListener("pagehide",()=>{
-      if(watchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
-      watchId=null;sharing=false;
+      if(sharing) stopSharing("App closed. Location sharing stopped.");
+      else if(watchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+      watchId=null;
     });
     loadActiveTrips();
     return true;
