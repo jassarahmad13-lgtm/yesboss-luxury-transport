@@ -3011,7 +3011,7 @@ async function loadDriverShifts() {
   const select=document.getElementById("shiftDriverId"),selected=select.value;
   select.innerHTML='<option value="">Select active driver</option>'+drivers.filter(d=>d.is_active===true).map(d=>'<option value="'+escapeText(d.id)+'">'+escapeText(d.full_name||"Driver")+(d.driver_id?" ("+escapeText(d.driver_id)+")":"")+'</option>').join("");
   if(selected&&drivers.some(d=>d.id===selected&&d.is_active))select.value=selected;
-  const list=(shiftResult.data||[]).filter(s=>(!from||s.shift_start.slice(0,10)<=to||!to)&&(!to||s.shift_end.slice(0,10)>=from||!from));
+  const list=(shiftResult.data||[]).filter(s=>(!from||driverShiftLocalInput(s.shift_start).slice(0,10)<=to||!to)&&(!to||driverShiftLocalInput(s.shift_end).slice(0,10)>=from||!from));
   rows.innerHTML=list.length?list.map(s=>{
     const driver=driverMap.get(s.driver_id);
     const actions=(s.status==="scheduled"?'<button type="button" data-shift-edit="'+escapeText(s.id)+'">EDIT</button><button type="button" class="secondary" data-shift-status="'+escapeText(s.id)+'" data-next="confirmed">CONFIRM</button><button type="button" class="secondary" data-shift-status="'+escapeText(s.id)+'" data-next="cancelled">CANCEL</button>':s.status==="confirmed"?'<button type="button" data-shift-edit="'+escapeText(s.id)+'">EDIT</button><button type="button" class="secondary" data-shift-status="'+escapeText(s.id)+'" data-next="completed">COMPLETE</button><button type="button" class="secondary" data-shift-status="'+escapeText(s.id)+'" data-next="cancelled">CANCEL</button>':'—');
