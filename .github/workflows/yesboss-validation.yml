@@ -88,6 +88,8 @@ jobs:
             throw new Error('Admin manager-access controls must be present in the app.');
           }
           NODE
+      - name: Validate login and dashboard resilience
+        run: npm run test:login-resilience
       - name: Validate PWA manifest and references
         run: |
           node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8')); if(m.display!=='standalone'||!m.icons?.length) process.exit(1);"
