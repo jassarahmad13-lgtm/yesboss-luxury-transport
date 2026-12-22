@@ -56,4 +56,8 @@ assert.ok(exportHandler.includes("yesbossFinanceExpenseLoadedRange.start !== sta
   exportHandler.includes("yesbossFinanceExpenseLoadedRange.end !== end") &&
   exportHandler.includes("Apply the date range and load expenses before exporting."),
   "Expense CSV export must not export stale results for a changed date range.");
+assert.ok(exportHandler.includes('"Vehicle","Driver"') &&
+  exportHandler.includes('vehicleLabels.get(item.vehicle_id)') &&
+  exportHandler.includes('driverLabels.get(item.driver_id)'),
+  "Expense CSV must export readable vehicle and driver names instead of only UUIDs.");
 console.log("YESBOSS finance expense validation checks passed.");
