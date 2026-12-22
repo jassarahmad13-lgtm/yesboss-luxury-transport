@@ -14,6 +14,7 @@ on:
       - "style.css"
       - "capacitor.config.json"
       - "package.json"
+      - "scripts/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
