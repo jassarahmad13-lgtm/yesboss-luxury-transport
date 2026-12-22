@@ -53,24 +53,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  await holdWelcomeScreen();
+  try {
+    await holdWelcomeScreen();
 
-  const { data: { session }, error } = await db.auth.getSession();
+    const { data: { session }, error } = await db.auth.getSession();
 
-  if (isPasswordRecovery) {
-    showResetForm();
-    return;
-  }
+    if (isPasswordRecovery) {
+      showResetForm();
+      return;
+    }
 
-  if (error) {
-    showLogin(error.message);
-    return;
-  }
+    if (error) {
+      showLogin(error.message);
+      return;
+    }
 
-  if (session) {
-    await loadUserProfile(session.user);
-  } else {
-    showLogin();
+    if (session) {
+      await loadUserProfile(session.user);
+    } else {
+      showLogin();
+    }
+  } catch (startupError) {
+    console.error("YESBOSS app startup/session restoration failed:", startupError);
+    const message = startupError?.message || String(startupError);
+    showLogin("Could not restore your session or open the dashboard. Please retry. " + message);
   }
 });
 
