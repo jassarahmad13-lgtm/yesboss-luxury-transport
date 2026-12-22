@@ -125,3 +125,10 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Latest validation for integration head `5ee13c3eb8e92d72c1cfaade653316170960e789` passed: [run 50966054334](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966054334). The prior queued run on an intermediate commit is not acceptance evidence.
 - [x] Latest available Android debug artifact from the same application-code revision family completed: [run 50965716756](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50965716756), 3,762,500 bytes, SHA-256 `a484e834b0f2600df1d6a8048b005b8943edf24f6e53bb38da8f58cc281a0332`. Later commits in this set changed tests/workflow only, not app runtime code. This remains a debug artifact, not signed company release.
 - [ ] End-to-end push acceptance still requires a legitimate company booking and authorized live driver account; no production booking was created or changed during this work.
+
+
+## Role and audit authorization regression coverage (2026-12-22)
+- [x] Added `scripts/test-role-security-contract.mjs` to assert Admin-only Manager promotion, active-driver-only target, no self-role changes, Manager-only role grants, revocation of public/anon execute, direct profile-role update policy removal, and fail-closed booking audit actor checks.
+- [x] Added role authorization test to standard `web:check` and GitHub validation workflow.
+- [ ] Validation run [50966188254](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188254) is queued/in progress for commit `346aacebdad6b3da4ba9e9eb80f7e3d311ceb658`; do not count this suite as passed until the run succeeds.
+- [ ] Android debug APK rebuild for the same commit is queued: [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267). No new artifact claimed yet.
