@@ -30,3 +30,7 @@ console.log("YESBOSS WhatsApp inbox UI checks passed.");
 assert.match(source, /data-wa-status/, "Inbox actions must use safe data attributes.");
 assert.match(source, /addEventListener\("click", event =>/, "Inbox actions must use delegated click handling.");
 assert.ok(!source.includes("onclick="), "Inbox must not interpolate message IDs into inline JavaScript.");
+
+assert.match(source, /let loadVersion = 0/, "Inbox filter loads must use a monotonic request version.");
+assert.match(source, /requestVersion !== loadVersion/, "Older inbox responses must not overwrite a newer filter view.");
+assert.match(source, /!target\.isConnected/, "Inbox must ignore responses after its view is removed.");
