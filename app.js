@@ -2639,6 +2639,7 @@ function exportBusinessReports() {
 }
 
 let yesbossFinanceExpenses = [];
+let yesbossFinanceExpenseLoadedRange = null;
 
 function resetExpenseForm() {
   const form = document.getElementById("expenseForm");
@@ -2672,6 +2673,7 @@ async function loadFinanceExpenses() {
     message.textContent = "Please choose a valid expense date range.";
     return;
   }
+  yesbossFinanceExpenseLoadedRange = null;
   message.textContent = "Loading expenses...";
   rows.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
   let expenseResult, vehicleResult, driverResult;
@@ -2709,6 +2711,7 @@ async function loadFinanceExpenses() {
   if (vehicleSelect && selectedVehicle) vehicleSelect.value = selectedVehicle;
   if (driverSelect && selectedDriver) driverSelect.value = selectedDriver;
   yesbossFinanceExpenses = expenseResult.data || [];
+  yesbossFinanceExpenseLoadedRange = { start, end };
   const total = yesbossFinanceExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   document.getElementById("financeTotal").textContent = total.toFixed(2);
   document.getElementById("financeCount").textContent = yesbossFinanceExpenses.length;
@@ -2823,6 +2826,12 @@ function exportFinanceExpenses() {
   const start = document.getElementById("expenseStartDate")?.value;
   const end = document.getElementById("expenseEndDate")?.value;
   if (!start || !end || start > end) { alert("Choose a valid expense date range first."); return; }
+  if (!yesbossFinanceExpenseLoadedRange ||
+      yesbossFinanceExpenseLoadedRange.start !== start ||
+      yesbossFinanceExpenseLoadedRange.end !== end) {
+    alert("Apply the date range and load expenses before exporting.");
+    return;
+  }
   const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
   const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
   const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
