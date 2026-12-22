@@ -316,3 +316,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] PR #10 is open and not merged. Do not merge or deploy without explicit approval.
 - [x] Added explicit opt-in driver live location for accepted/arrived/guest-received trips only, using the existing owner-scoped RLS policies. Sharing starts only after the driver taps Start, throttles writes, can be stopped, and pauses when the app moves to the background.
 - [ ] Full ETA, continuous background tracking, production map validation, and physical Android acceptance after the integrated company APK is built remain unfinished. Complete Yango integration, fare calculation/pricing, and full finance/payroll/VAT workflows remain separate unfinished work.
+
+
+## Office live driver-location monitor (2026-12-22)
+- [x] Added an Office Operations Center view of driver live-location rows where `sharing_active=true` and the update is no older than 15 minutes.
+- [x] Each row identifies the active trip/driver and opens the location in Google Maps; root and `public/` modules/styles are mirrored.
+- [x] Read access relies on the existing staff RLS policy; no schema or production data mutation was made.
+- [x] Added automated contract checks and wired them into the validation workflow.
+- [ ] Latest validation and CodeQL are running for PR #10 head `bcd86ddd1c512fba3e77928586f3db75299531db`; verify results before integration.
+- [ ] Office map auto-refresh, route ETA and continuous background tracking are not claimed as complete.
