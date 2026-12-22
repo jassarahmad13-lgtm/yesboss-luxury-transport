@@ -39,7 +39,7 @@ assert.ok(loader.includes("try {") && loader.includes("Promise.all([") &&
   loader.includes("} catch (error) {") && loader.includes("Could not load finance records:"),
   "Finance list network failures must be caught and shown.");
 const deleteStart = served.indexOf("async function deleteExpense(");
-const deleteEnd = served.indexOf("\\nfunction exportFinanceExpenses(", deleteStart);
+const deleteEnd = served.indexOf("\nfunction exportFinanceExpenses(", deleteStart);
 const deleteHandler = served.slice(deleteStart, deleteEnd);
 assert.ok(deleteHandler.includes("try {") && deleteHandler.includes(".delete()") &&
   deleteHandler.includes("} catch (error) {"),
@@ -47,10 +47,10 @@ assert.ok(deleteHandler.includes("try {") && deleteHandler.includes(".delete()")
 
 assert.ok(served.includes("let yesbossFinanceExpenseLoadedRange = null;"),
   "Finance export must track the loaded date range.");
-assert.match(served, /yesbossFinanceExpenseLoadedRange = \\{ start, end \\}/,
+assert.ok(served.includes("yesbossFinanceExpenseLoadedRange = { start, end };"),
   "Successful finance loads must record the selected date range.");
 const exportStart = served.indexOf("function exportFinanceExpenses()");
-const exportEnd = served.indexOf("\\n/* YESBOSS daily dispatch schedule */", exportStart);
+const exportEnd = served.indexOf("\n/* YESBOSS daily dispatch schedule */", exportStart);
 const exportHandler = served.slice(exportStart, exportEnd);
 assert.ok(exportHandler.includes("yesbossFinanceExpenseLoadedRange.start !== start") &&
   exportHandler.includes("yesbossFinanceExpenseLoadedRange.end !== end") &&
