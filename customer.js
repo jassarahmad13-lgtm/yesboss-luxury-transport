@@ -496,14 +496,29 @@ async function saveCRMCustomer(event) {
   }
 }
 
+const yesbossCRMArchiveInProgress = new Set();
+
 async function toggleCRMCustomerArchive(id) {
   const customer = yesbossCRMCustomers.find(x => x.id === id);
-  if(!customer || !isYesbossOffice()) return;
+  if(!customer || !isYesbossOffice() || yesbossCRMArchiveInProgress.has(id)) return;
   const next = customer.status === "active" ? "archived" : "active";
   if(!confirm((next === "archived" ? "Archive " : "Restore ") + customer.full_name + "? Existing bookings and history will be retained.")) return;
-  const {error} = await db.from("customers").update({status:next,updated_at:new Date().toISOString()}).eq("id",id);
-  if(error) { alert("Could not update customer: " + error.message); return; }
-  await loadCustomerCRM();
+  const row = [...document.querySelectorAll("#crmCustomerRows [data-crm-archive]")].find(button => button.dataset.crmArchive === id);
+  yesbossCRMArchiveInProgress.add(id);
+  if(row) { row.disabled = true; row.setAttribute("aria-busy","true"); }
+  const message = document.getElementById("crmMessage");
+  try {
+    const {error} = await db.from("customers").update({status:next,updated_at:new Date().toISOString()}).eq("id",id);
+    if(error) throw error;
+    if(message?.isConnected) message.textContent = "Customer " + (next === "archived" ? "archived." : "restored.");
+    await loadCustomerCRM();
+  } catch(error) {
+    console.error("YESBOSS customer archive:",error);
+    if(message?.isConnected) message.textContent = "Could not update this customer. Check your connection and retry.";
+  } finally {
+    yesbossCRMArchiveInProgress.delete(id);
+    if(row?.isConnected) { row.disabled = false; row.removeAttribute("aria-busy"); }
+  }
 }
 
 let yesbossCRMHistoryLoadVersion = 0;
