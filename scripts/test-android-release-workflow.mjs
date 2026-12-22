@@ -10,7 +10,7 @@ assert.match(workflow, /keyAlias "yesboss-upload"/, "Release signing must use th
 assert.match(workflow, /p\.write_text\(text\.rstrip\(\) \+ "\\n\\n" \+ signing \+ "\\n"\)/,
   "Gradle signing block must be separated with actual newline characters, not literal backslash-n text.");
 assert.match(workflow, /assembleRelease bundleRelease/, "Release workflow must build APK and AAB.");
-assert.match(workflow, /apksigner" verify --verbose --print-certs/, "Release workflow must verify the APK signature.");
+assert.match(workflow, /verify --verbose --print-certs app\/build\/outputs\/apk\/release\/app-release\.apk/, "Release workflow must verify the APK signature.");
 assert.match(workflow, /YESBOSS-SIGNED-RELEASE/, "Signed outputs must be uploaded as a release artifact.");
 assert.doesNotMatch(workflow, /echo ["']\$KEYSTORE_BASE64/, "The private keystore must never be printed to logs.");
 
