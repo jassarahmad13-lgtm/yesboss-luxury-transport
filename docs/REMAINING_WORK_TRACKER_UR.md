@@ -85,7 +85,8 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] Confirm app stability and notification behavior on the available Vivo device.
 
 ### Stage 7 — Final Android company release
-- [ ] Build a fresh signed APK from the accepted main commit.
+- [x] Corrected the manual signed-release workflow to check out `integration/company-pilot-20261222` instead of the older `feature/bulk-booking-dispatch` branch.
+- [ ] Verify signing secrets are present and build a fresh signed APK from the accepted source.
 - [ ] Verify APK signature, version, installation and login on device.
 - [ ] Deliver the final company APK and release notes.
 
