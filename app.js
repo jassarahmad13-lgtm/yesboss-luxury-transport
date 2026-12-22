@@ -2637,7 +2637,7 @@ async function removeVehicle(vehicleId) {
 function yesbossCsvCell(value) {
   let text = String(value ?? "");
   // Prefix formula-leading content so Excel/Sheets treats exported user data as text.
-  if (/^[\\u0000-\\u0020]*[=+\\-@]/.test(text)) text = "'" + text;
+  if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
