@@ -396,3 +396,16 @@ td { color:#e0eeeb !important; }
   .yb-driver-location-actions { display:grid;grid-template-columns:1fr 1fr; }
   .yb-driver-location-actions button { min-width:0;width:100%;padding-left:8px;padding-right:8px;font-size:10px; }
 }
+
+
+/* Office live driver location monitor */
+.yb-ops-live-locations { display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:9px;margin:12px 0 20px; }
+.yb-ops-live-row { display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;padding:13px;border:1px solid rgba(137,190,181,.2);border-radius:12px;background:linear-gradient(145deg,rgba(24,55,59,.75),rgba(16,38,44,.8)); }
+.yb-ops-live-row > div { min-width:0; }
+.yb-ops-live-row strong,.yb-ops-live-row span,.yb-ops-live-row small { display:block;overflow-wrap:anywhere; }
+.yb-ops-live-row strong { color:#e7f3ee;font-size:13px; }
+.yb-ops-live-row span { margin-top:3px;color:#a3c7bd;font-size:10px; }
+.yb-ops-live-row small { margin-top:4px;color:#819f98;font-size:9px; }
+.yb-ops-live-row a { flex:0 0 auto;padding:8px 10px;border:1px solid rgba(116,211,188,.25);border-radius:8px;color:#a9e9d8;font-size:9px;font-weight:900;letter-spacing:.5px;text-decoration:none; }
+.yb-ops-live-empty { grid-column:1/-1;padding:16px;border:1px dashed rgba(137,190,181,.24);border-radius:11px;color:#93b0a8;font-size:11px; }
+@media(max-width:520px) { .yb-ops-live-row { align-items:flex-start;flex-direction:column; } .yb-ops-live-row a { width:100%;text-align:center; } }
