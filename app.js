@@ -13,7 +13,6 @@ let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
 let bulkParsedBookings = [];
-let pendingWhatsAppImportIds = [];
 let isPasswordRecovery = false;
 
 const recoveryHashParams = new URLSearchParams(
@@ -1378,12 +1377,6 @@ async function importBulkBookings() {
     }
     const created = assigned + pending;
     message.textContent = "Processed " + processed + " booking(s) across " + batches.length + " batch(es). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + (duplicates + bulkParsedBookings.filter(b => b._duplicate_reason).length) + ".";
-    if (pendingWhatsAppImportIds.length) {
-      const nextStatus = created > 0 ? "converted" : "reviewed";
-      const inboxUpdate = await db.from("whatsapp_inbox").update({processing_status:nextStatus,processed_at:new Date().toISOString()}).in("id",pendingWhatsAppImportIds);
-      if (inboxUpdate.error) message.textContent += " WhatsApp inbox status could not be updated: " + inboxUpdate.error.message;
-      pendingWhatsAppImportIds = [];
-    }
     document.getElementById("bulkBookingText").value = "";
     document.getElementById("bulkBookingPreview").innerHTML = "";
     bulkParsedBookings = [];
