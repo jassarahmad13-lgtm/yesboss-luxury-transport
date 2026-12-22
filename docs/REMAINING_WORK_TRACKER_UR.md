@@ -290,3 +290,15 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] Stage 6 live execution remains blocked until company Admin has an active vehicle and valid shift for an authorized driver and approves one genuine operational booking. Latest read-only snapshot had 0 active vehicles, 0 upcoming shifts and 0 eligible driver/vehicle pairs. No synthetic booking or production mutation has been made.
 - [ ] Physical Vivo acceptance (cold start, Office/Driver login, photo save, CSV exports, notification behavior) remains outstanding; do not infer device success from CI or APK packaging.
 - [ ] Company must decide whether vehicle photos may remain in the currently public `vehicle-photos` bucket or require private signed URLs before pilot approval.
+
+## Startup reliability and security hardening (2026-12-22)
+- [x] Pinned the Supabase browser SDK to exact version 2.121.0 instead of the floating major-version CDN reference.
+- [x] Hardened app bootstrap: if the Supabase SDK is unavailable, the app now shows a clear retry state instead of throwing during script evaluation and leaving the splash screen stuck.
+- [x] Mirrored root and served app/HTML entrypoints; added a startup-dependency regression test to `web:check`.
+- [x] First npm audit found 6 known dependency vulnerabilities (3 high, 3 critical), including the Capacitor 7.4.3 Android/iOS proxy-origin advisory and vulnerable transitive `tar`/`plist` packages. Updated Capacitor packages to 7.6.11 and added patched transitive overrides `tar@8.0.2` and `plist@5.0.1`.
+- [x] Follow-up npm dependency audit passed in GitHub validation run [51066249622](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51066249622); full integration validation also passed on commit `ebf4ca1df2b8c4c2bc9157528c4928f2af01ea64`.
+- [x] Added scheduled/push/PR CodeQL JavaScript security analysis using the security-extended query suite; the latest CodeQL run is still in progress.
+- [ ] Fresh Android debug APK rebuild using patched Capacitor 7.6.11 is still running: [51066249706](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51066249706). Do not claim APK packaging until Gradle build and artifact upload succeed.
+- [ ] CodeQL scan result is pending: [51066249927](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51066249927).
+- [ ] These automated checks reduce known dependency and code risks but do not prove the app is malware-free or guarantee zero crashes; physical Vivo acceptance and ongoing company-use fixes remain separate.
+
