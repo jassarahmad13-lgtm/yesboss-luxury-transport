@@ -113,9 +113,16 @@
   function jsonSummary(value) {
     if (value == null) return "—";
     try {
-      const raw = typeof value === "string"
-        ? value
-        : JSON.stringify(redactAuditObject(value), null, 2);
+      let parsed = value;
+      if (typeof value === "string") {
+        try { parsed = JSON.parse(value); } catch (_) { parsed = value; }
+      }
+      const safeValue = parsed && typeof parsed === "object"
+        ? redactAuditObject(parsed)
+        : parsed;
+      const raw = typeof safeValue === "string"
+        ? safeValue
+        : JSON.stringify(safeValue, null, 2);
       return raw.length > 12000 ? raw.slice(0,12000) + "\n… truncated for display" : raw;
     } catch (_) { return "[Unable to render audit details]"; }
   }
