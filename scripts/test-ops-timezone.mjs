@@ -10,7 +10,9 @@ const parsed = timeOf({ booking_date: "2026-12-22", pickup_time: "10:30:00" });
 assert.equal(parsed.toISOString(), "2026-12-22T06:30:00.000Z", "Dubai 10:30 must map to 06:30 UTC regardless of device timezone.");
 assert.equal(timeOf({ booking_date: "2026-12-22", pickup_time: "10:30" }).toISOString(), "2026-12-22T06:30:00.000Z");
 assert.equal(timeOf({ booking_date: "not-a-date", pickup_time: "10:30" }), null);
+assert.equal(timeOf({ booking_date: "2026-02-31", pickup_time: "10:30" }), null, "Impossible calendar dates must not roll into the next month.");
 assert.equal(timeOf({ booking_date: "2026-12-22", pickup_time: "25:00" }), null);
+assert.equal(timeOf({ booking_date: "2026-12-22", pickup_time: "10:75" }), null);
 
 const dueStart = source.indexOf("  function yesbossMaintenanceDue(");
 const dueEnd = source.indexOf("\n  function install(", dueStart);
