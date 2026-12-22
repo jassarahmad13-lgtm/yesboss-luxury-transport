@@ -21,7 +21,8 @@ assert.match(source, /update\(\{ processing_status: status, processed_at:/, "Inb
 assert.match(source, /\["pending","reviewed","ignored"\]\.includes\(status\)/, "Inbox may only use valid review transitions.");
 assert.match(source, /bulkBookingText/, "Office must be able to send message text into the existing bulk booking parser.");
 assert.match(source, /esc\(text\)/, "Incoming WhatsApp text must be escaped before display.");
+assert.ok(!source.includes("setTimeout(() => observer.disconnect()"), "Inbox must remain available if Office logs in after the initial splash.");
 assert.ok(!source.includes("innerHTML = row.raw_payload"), "Raw webhook payload must never be rendered as HTML.");
 assert.match(theme, /\.yb-wa-message/, "WhatsApp inbox message cards must be styled.");
-assert.match(html, /whatsapp-inbox\.js\?v=20261222-inbox-v1/, "Entry points must load the inbox module.");
+assert.match(html, /whatsapp-inbox\.js\?v=20261222-inbox-v2/, "Entry points must load the inbox module.");
 console.log("YESBOSS WhatsApp inbox UI checks passed.");
