@@ -22,6 +22,9 @@ assert.ok(app.includes('href="tel:'), "driver booking cards must provide one-tap
 assert.ok(app.includes("renderNavigationLinks(booking.pickup_location)"), "driver must retain pickup navigation");
 assert.ok(app.includes("uploadBookingPhoto"), "driver must retain trip photo evidence");
 assert.ok(app.includes("driverBookingAction"), "driver must retain booking lifecycle actions");
+assert.ok(app.includes("setDriverBookingFilter"), "driver must be able to filter trips");
+for (const filter of ["all","today","upcoming","completed"]) assert.ok(app.includes(`data-driver-filter="${filter}"`), "driver filter tab must exist: " + filter);
+assert.ok(app.includes("data-date=\"${escapeText(booking.booking_date || \"\")}\""), "driver trip cards must expose date for filtering");
 for (const selector of [".driver-hero", ".driver-stat-grid", ".driver-booking-card", ".driver-empty", ".driver-tools"]) {
   assert.ok(theme.includes(selector), "signature theme must include " + selector);
 }
