@@ -276,6 +276,15 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Added `scripts/test-vehicle-photo-rollback.mjs` covering JPG/PNG/WEBP and 5 MB validation, upload-failure rollback, metadata-failure object cleanup, and new-row rollback.
 - [x] Latest validation passed all 21 steps on commit `44ca7fec494d1f5ea9fd3f9d25dea0b6b1a243e5`: [run 51049283037](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049283037). A second run [51049294041](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049294041) also completed successfully.
 - [x] Android APK workflow now watches `scripts/**`, so test changes used by `web:check` trigger a fresh APK validation/build rather than leaving stale artifacts.
-- [ ] Fresh APK from latest validated source is building in [run 51049402161](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049402161); record artifact and digest after upload.
+- [x] Fresh Android debug APK from latest validated source completed successfully in [run 51049402161](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049402161): artifact `YESBOSS-Android-Debug-APK`, 3,765,694 bytes, SHA-256 `d90c42c7b594cc5d2e2b0d38f26ed0df1866a4c8c25e2bda619edfdfb2c94d42`, source commit `5b23cf371a1365843ff9b77ded88497996a7ffe0`. Debug build only; not signed company release.
 - [ ] The `vehicle-photos` bucket is public by current design. No bucket visibility/policy change was made; company must decide whether vehicle images are approved for public URLs or should be migrated to private signed URLs.
 - [ ] Physical device test remains: install latest APK on Vivo, verify Office login/cold-start, save vehicle with photo, and open CSV exports. CI cannot replace device acceptance.
+
+
+## Stage 6 company pilot preparation (2026-12-22)
+- [x] Added `docs/COMPANY_PILOT_ACCEPTANCE_UR.md` on the integration branch: controlled pilot entry conditions, 14 end-to-end acceptance tests, stop/rollback criteria, evidence record, and explicit safety boundaries.
+- [x] Confirmed latest integration validation [51049402144](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049402144) passed 21/21 checks.
+- [x] Confirmed latest Android debug APK build [51049402161](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51049402161) succeeded; artifact size 3,765,694 bytes; SHA-256 `d90c42c7b594cc5d2e2b0d38f26ed0df1866a4c8c25e2bda619edfdfb2c94d42`.
+- [ ] Stage 6 live execution remains blocked until company Admin has an active vehicle and valid shift for an authorized driver and approves one genuine operational booking. Latest read-only snapshot had 0 active vehicles, 0 upcoming shifts and 0 eligible driver/vehicle pairs. No synthetic booking or production mutation has been made.
+- [ ] Physical Vivo acceptance (cold start, Office/Driver login, photo save, CSV exports, notification behavior) remains outstanding; do not infer device success from CI or APK packaging.
+- [ ] Company must decide whether vehicle photos may remain in the currently public `vehicle-photos` bucket or require private signed URLs before pilot approval.
