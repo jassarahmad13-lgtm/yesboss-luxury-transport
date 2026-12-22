@@ -111,7 +111,7 @@ jobs:
           """
           if "signingConfigs {" in text:
               raise SystemExit("Signing config already exists; refusing to duplicate it.")
-          p.write_text(text.rstrip() + "\\n\\n" + signing + "\\n")
+          p.write_text(text.rstrip() + "\n\n" + signing + "\n")
           PY
 
       - name: Sync Capacitor
