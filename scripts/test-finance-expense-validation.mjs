@@ -31,4 +31,18 @@ assert.match(handler, /catch \(error\)[\s\S]*?Unexpected expense save error/,
 assert.match(handler, /finally \{[\s\S]*?button\.disabled = false/,
   "Save button must be re-enabled after success or failure.");
 
+const loadStart = served.indexOf("async function loadFinanceExpenses()");
+const loadEnd = served.indexOf("\nasync function saveExpense(", loadStart);
+assert.ok(loadStart >= 0 && loadEnd > loadStart, "Finance list loader must exist.");
+const loader = served.slice(loadStart, loadEnd);
+assert.match(loader, /try \\{[\\s\\S]*?Promise\\.all\\([\\s\\S]*?catch \\(error\\)/,
+  "Finance list network failures must be caught and shown.");
+assert.match(loader, /Could not load finance records:/,
+  "Finance list network failures must provide a visible message.");
+const deleteStart = served.indexOf("async function deleteExpense(");
+const deleteEnd = served.indexOf("\nfunction exportFinanceExpenses(", deleteStart);
+const deleteHandler = served.slice(deleteStart, deleteEnd);
+assert.match(deleteHandler, /try \\{[\\s\\S]*?delete\\(\\)[\\s\\S]*?catch \\(error\\)/,
+  "Expense deletion network failures must be caught.");
+
 console.log("YESBOSS finance expense validation checks passed.");
