@@ -33,6 +33,8 @@ jobs:
           node --check public/audit.js
           node scripts/test-customer-portal-integration.mjs
           node scripts/test-booking-dispatch-contract.mjs
+      - name: Check driver shift management
+        run: npm run test:shift-management
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
