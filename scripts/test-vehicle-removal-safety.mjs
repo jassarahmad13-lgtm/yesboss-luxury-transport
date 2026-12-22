@@ -18,4 +18,16 @@ assert.match(handler, /if \(active\.error\)[\s\S]*?vehicle was not removed/,
 assert.match(handler, /if \(\(active\.count \|\| 0\) > 0\)[\s\S]*?driver has active bookings/,
   "Any unfinished booking must block vehicle deletion.");
 
+for (const field of ["ownership_type", "owner_name", "registration_expiry", "insurance_expiry",
+  "insurance_provider", "fuel_card_reference", "salik_tag_reference"]) {
+  assert.ok(served.includes(field), "Vehicle manager must load and save " + field + ".");
+}
+for (const input of ["vehicleOwnershipType", "vehicleOwnerName", "vehicleRegistrationExpiry",
+  "vehicleInsuranceExpiry", "vehicleInsuranceProvider", "vehicleFuelCardReference",
+  "vehicleSalikTagReference"]) {
+  assert.ok(served.includes('id="' + input + '"'), "Vehicle form must expose " + input + ".");
+}
+assert.ok(served.includes('replace("_", " ").toUpperCase()') &&
+  served.includes("Registration expiry:") && served.includes("Insurance expiry:"),
+  "Fleet cards must display ownership and registration/insurance expiry details.");
 console.log("YESBOSS vehicle deletion booking-safety checks passed.");
