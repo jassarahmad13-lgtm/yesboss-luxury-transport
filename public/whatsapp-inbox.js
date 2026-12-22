@@ -109,8 +109,6 @@
       console.error("YESBOSS WhatsApp inbox:", error);
       target.innerHTML = '<div class="yb-wa-error">WhatsApp messages could not be loaded. Check your Office access and connection.</div>';
       if (message) message.textContent = "Inbox error: " + (error?.message || "Unknown error");
-    } finally {
-      if (requestVersion === loadVersion) { /* newest filter request owns the view */ }
     }
   }
 
