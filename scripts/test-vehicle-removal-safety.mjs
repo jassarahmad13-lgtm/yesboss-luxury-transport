@@ -15,7 +15,7 @@ assert.doesNotMatch(handler, /activeDrivers\.find\(d => d\.id === vehicle\.drive
   "The active-driver dropdown must not control the vehicle deletion safety check.");
 assert.match(handler, /if \(active\.error\)[\s\S]*?vehicle was not removed/,
   "A failed booking safety query must block vehicle deletion.");
-assert.match(handler, /if \(\(active\.count \|\| 0\) > 0\)[\s\S]*?vehicle has active bookings/,
+assert.match(handler, /if \(\(active\.count \|\| 0\) > 0\)[\s\S]*?driver has active bookings/,
   "Any unfinished booking must block vehicle deletion.");
 
 console.log("YESBOSS vehicle deletion booking-safety checks passed.");
