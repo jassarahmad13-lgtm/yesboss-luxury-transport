@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - feature/booking-photo-evidence
+      - integration/company-pilot-20261222
       - main
 jobs:
   validate:
