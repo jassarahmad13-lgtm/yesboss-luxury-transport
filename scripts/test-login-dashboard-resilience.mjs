@@ -6,6 +6,15 @@ const served = fs.readFileSync("public/app.js", "utf8");
 
 assert.equal(served, source, "Root app.js and served public/app.js must remain identical.");
 
+
+const startupStart = source.indexOf('document.addEventListener("DOMContentLoaded"');
+const startupEnd = source.indexOf("\nfunction holdWelcomeScreen", startupStart);
+assert.ok(startupStart >= 0 && startupEnd > startupStart, "App startup handler must exist.");
+const startup = source.slice(startupStart, startupEnd);
+assert.ok(startup.includes("try {"), "Cold-start session restoration must be guarded.");
+assert.ok(startup.includes("catch (startupError)"), "Cold-start failures must be caught.");
+assert.ok(startup.includes("Could not restore your session or open the dashboard."), "Cold-start failure must return the user to a visible retryable login screen.");
+
 const loginStart = source.indexOf("async function loginUser(event)");
 const loginEnd = source.indexOf("\nasync function loadUserProfile", loginStart);
 assert.ok(loginStart >= 0 && loginEnd > loginStart, "Login handler must exist.");
