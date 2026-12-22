@@ -22,7 +22,7 @@ assert.match(source, /sharing_active:false/, "Live location must be marked inact
 assert.match(source, /sharingSession\+\+/, "Stopping sharing must invalidate in-flight GPS callbacks.");
 assert.match(source, /session !== sharingSession/, "Late GPS writes must not reactivate a stopped session.");
 assert.match(source, /visibilitychange/, "Sharing must stop when the app moves to the background.");
-assert.match(source, /if\(!sharing \|\| sending \|\| !selectedBookingId\) return/, "No location writes may occur before explicit opt-in.");
+assert.match(source, /if\(!sharing \|\| session !== sharingSession \|\| sending \|\| !selectedBookingId\) return/, "No location writes may occur before explicit opt-in or after a session is stopped.");
 assert.match(source, /setTimeout|30000/, "Location writes must be throttled.");
 assert.match(theme, /\.yb-driver-location/, "Live location control must use the YESBOSS theme.");
 assert.match(html, /driver-live-location\.js\?v=20261222-live-location-v1/, "Both app entrypoints must load the location module.");
