@@ -2603,10 +2603,9 @@ async function exportDailySchedule() {
   if (error) { alert("Could not export schedule: " + error.message); return; }
   const records = data || [];
   const driverIds = [...new Set(records.map(b => b.assigned_driver).filter(Boolean))];
-  let driverMap = new Map();
   if (driverIds.length) {
     const result = await db.from("profiles").select("id, full_name, driver_id").in("id", driverIds);
-    if (!result.error) driverMap = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
+    if (!result.error) yesbossReportDriverLabels = new Map((result.data || []).map(d => [d.id, d.full_name || d.driver_id || "Driver"]));
   }
   const columns = ["Reference","Guest","Trip Type","Pickup","Drop-off","Date","Time","Flight","Driver","Status"];
   const values = records.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.pickup_location, b.dropoff_location, b.booking_date, b.pickup_time, b.flight_number, b.assigned_driver ? (driverMap.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
@@ -2625,6 +2624,7 @@ async function exportDailySchedule() {
 
 let yesbossReportBookings = [];
 let yesbossReportLoadedRange = null;
+let yesbossReportDriverLabels = new Map();
 
 async function loadBusinessReports() {
   if (!isYesbossOffice()) return;
@@ -2641,6 +2641,7 @@ async function loadBusinessReports() {
   }
   yesbossReportLoadedRange = null;
   yesbossReportBookings = [];
+  yesbossReportDriverLabels = new Map();
   message.textContent = "Generating report...";
   statusRows.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
   driverRows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
@@ -2684,7 +2685,7 @@ async function loadBusinessReports() {
     if (b.status === "cancelled") item.cancelled++;
   });
   const sortedWorkloads = [...workloads.entries()].sort((a,b) => b[1].total-a[1].total);
-  driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(driverMap.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
+  driverRows.innerHTML = sortedWorkloads.length ? sortedWorkloads.map(([id,w]) => '<tr><td>' + escapeText(yesbossReportDriverLabels.get(id) || "Driver") + '</td><td>' + w.total + '</td><td>' + w.completed + '</td><td>' + w.cancelled + '</td></tr>').join("") : '<tr><td colspan="4">No assigned bookings in this period.</td></tr>';
   message.textContent = list.length + " booking(s) from " + start + " to " + end + ".";
 }
 
@@ -2696,8 +2697,8 @@ function exportBusinessReports() {
     alert("Generate the report for this exact date range before exporting.");
     return;
   }
-  const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
-  const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
+  const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver","Status"];
+  const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver ? (yesbossReportDriverLabels.get(b.assigned_driver) || "Assigned") : "Unassigned", b.status]);
   const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
   const csv = [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
