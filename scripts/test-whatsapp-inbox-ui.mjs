@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const source = fs.readFileSync(new URL("../whatsapp-inbox.js", import.meta.url), "utf8");
+const served = fs.readFileSync(new URL("../public/whatsapp-inbox.js", import.meta.url), "utf8");
+const theme = fs.readFileSync(new URL("../brand-theme.css", import.meta.url), "utf8");
+const servedTheme = fs.readFileSync(new URL("../public/brand-theme.css", import.meta.url), "utf8");
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const servedHtml = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+
+assert.equal(source, served, "root and served WhatsApp inbox modules must match");
+assert.equal(theme, servedTheme, "root and served theme must match");
+assert.equal(html, servedHtml, "root and served entrypoints must match");
+assert.match(source, /allowedRoles = new Set\(\["admin","manager","staff"\]\)/, "Inbox must restrict access to office roles.");
+assert.match(source, /currentProfile\.is_active !== false/, "Inbox must reject inactive accounts.");
+assert.match(source, /from\("whatsapp_inbox"\)/, "Inbox must use the verified webhook message table.");
+for (const field of ["from_phone","contact_name","message_type","message_text","processing_status","received_at","booking_id"]) {
+  assert.ok(source.includes(field), "Inbox must display field " + field);
+}
+assert.match(source, /update\(\{ processing_status: status, processed_at:/, "Inbox status changes must record processing time.");
+assert.match(source, /\["pending","reviewed","ignored"\]\.includes\(status\)/, "Inbox may only use valid review transitions.");
+assert.match(source, /bulkBookingText/, "Office must be able to send message text into the existing bulk booking parser.");
+assert.match(source, /esc\(text\)/, "Incoming WhatsApp text must be escaped before display.");
+assert.ok(!source.includes("innerHTML = row.raw_payload"), "Raw webhook payload must never be rendered as HTML.");
+assert.match(theme, /\.yb-wa-message/, "WhatsApp inbox message cards must be styled.");
+assert.match(html, /whatsapp-inbox\.js\?v=20261222-inbox-v1/, "Entry points must load the inbox module.");
+console.log("YESBOSS WhatsApp inbox UI checks passed.");
