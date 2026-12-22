@@ -40,6 +40,8 @@ jobs:
           node --check public/whatsapp-inbox.js
           node --check driver-tools.js
           node --check public/driver-tools.js
+          node --check driver-live-location.js
+          node --check public/driver-live-location.js
           node scripts/test-customer-portal-integration.mjs
           node scripts/test-booking-dispatch-contract.mjs
       - name: Check driver shift management
@@ -71,6 +73,7 @@ jobs:
           cmp customer.js public/customer.js
           cmp whatsapp-inbox.js public/whatsapp-inbox.js
           cmp driver-tools.js public/driver-tools.js
+          cmp driver-live-location.js public/driver-live-location.js
       - name: Check vehicle driver IDs and photo capture
         run: |
           node <<'NODE'
@@ -111,6 +114,8 @@ jobs:
         run: npm run test:login-resilience
       - name: Validate driver and customer experience
         run: npm run test:driver-workspace
+      - name: Validate driver live location
+        run: npm run test:driver-live-location
       - name: Validate driver self-service
         run: npm run test:driver-self-service
       - name: Validate WhatsApp inbox UI
