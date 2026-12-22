@@ -8,6 +8,7 @@
   let lastPoint = null;
   let sending = false;
   let sharing = false;
+  let sharingSession = 0;
 
   const esc = value => typeof escapeText === "function"
     ? escapeText(String(value ?? ""))
@@ -81,27 +82,36 @@
     return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
   }
 
-  async function persistPosition(position) {
-    if(!sharing || sending || !selectedBookingId) return;
+  async function persistPosition(position, session) {
+    if(!sharing || session !== sharingSession || sending || !selectedBookingId) return;
+    const bookingId = selectedBookingId;
     const now=Date.now();
     const point={latitude:position.coords.latitude,longitude:position.coords.longitude};
     if(lastPoint && now-lastSentAt<30000 && distanceMeters(lastPoint,point)<25) return;
     sending=true;
     try {
       const {data:booking,error:bookingError}=await db.from("bookings").select("status")
-        .eq("id",selectedBookingId).eq("assigned_driver",currentUser.id).maybeSingle();
+        .eq("id",bookingId).eq("assigned_driver",currentUser.id).maybeSingle();
       if(bookingError) throw bookingError;
+      if(!sharing || session !== sharingSession) return;
       if(!booking || !ACTIVE.has(String(booking.status||"").toLowerCase())) {
         stopSharing("This trip is no longer active. Location sharing stopped.");
         return;
       }
       const {error}=await db.from("driver_live_locations").upsert({
-        driver_user_id:currentUser.id,booking_id:selectedBookingId,
+        driver_user_id:currentUser.id,booking_id:bookingId,
         latitude:point.latitude,longitude:point.longitude,
         accuracy_m:Number.isFinite(position.coords.accuracy)?position.coords.accuracy:null,
         sharing_active:true,recorded_at:new Date().toISOString()
       },{onConflict:"driver_user_id"});
       if(error) throw error;
+      if(!sharing || session !== sharingSession) {
+        const {error:stopError}=await db.from("driver_live_locations")
+          .update({sharing_active:false,recorded_at:new Date().toISOString()})
+          .eq("driver_user_id",currentUser.id).eq("booking_id",bookingId);
+        if(stopError) console.warn("YESBOSS late location write stop:",stopError);
+        return;
+      }
       lastPoint=point;lastSentAt=now;
       const message=document.getElementById("ybDriverLocationMessage");
       if(message) message.textContent="Sharing is active for this trip · accuracy ±"+Math.round(position.coords.accuracy||0)+" m · last update "+new Date().toLocaleTimeString("en-AE",{timeZone:"Asia/Dubai"});
@@ -124,14 +134,14 @@
       return;
     }
     selectedBookingId=select.value;
-    sharing=true;lastSentAt=0;lastPoint=null;
+    sharing=true;const session=++sharingSession;lastSentAt=0;lastPoint=null;
     document.getElementById("ybDriverLocationStart").disabled=true;
     document.getElementById("ybDriverLocationStop").disabled=false;
     const state=document.getElementById("ybDriverLocationState");
     if(state){state.textContent="STARTING";state.classList.add("is-sharing");}
     if(message) message.textContent="Waiting for your device GPS permission and first location…";
     watchId=navigator.geolocation.watchPosition(
-      persistPosition,
+      position=>persistPosition(position,session),
       error=>{
         console.warn("YESBOSS geolocation:",error);
         stopSharing(error.code===1?"Location permission was denied. Enable permission only if you want to share this trip.":"GPS unavailable. Sharing has been stopped.");
@@ -142,7 +152,9 @@
 
   async function stopSharing(reason) {
     const wasSharing=sharing;
+    const bookingId=selectedBookingId;
     sharing=false;
+    sharingSession++;
     if(watchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
     watchId=null;
     const start=document.getElementById("ybDriverLocationStart");
@@ -157,7 +169,7 @@
       try {
         const {error}=await db.from("driver_live_locations")
           .update({sharing_active:false,recorded_at:new Date().toISOString()})
-          .eq("driver_user_id",currentUser.id).eq("booking_id",selectedBookingId);
+          .eq("driver_user_id",currentUser.id).eq("booking_id",bookingId);
         if(error) console.warn("YESBOSS location stop update:",error);
       } catch(error) { console.warn("YESBOSS location stop could not be confirmed:",error); }
     }
