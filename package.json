@@ -21,7 +21,8 @@
     "test:role-security": "node scripts/test-role-security-contract.mjs",
     "test:vehicle-safety": "node scripts/test-vehicle-removal-safety.mjs",
     "test:finance-expenses": "node scripts/test-finance-expense-validation.mjs",
-    "test:business-reports": "node scripts/test-business-report-export.mjs"
+    "test:business-reports": "node scripts/test-business-report-export.mjs",
+    "test:android-release": "node scripts/test-android-release-workflow.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.4.3"
