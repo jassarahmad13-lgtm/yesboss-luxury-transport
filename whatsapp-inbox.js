@@ -43,6 +43,12 @@
     `;
     importCard.insertAdjacentElement("afterend", card);
     document.getElementById("ybWaRefresh").addEventListener("click", load);
+    document.getElementById("ybWaRows").addEventListener("click", event => {
+      const useButton = event.target.closest("[data-wa-use]");
+      if (useButton) { useMessage(useButton.dataset.waUse); return; }
+      const statusButton = event.target.closest("[data-wa-status]");
+      if (statusButton) setStatus(statusButton.dataset.waId, statusButton.dataset.waStatus);
+    });
     document.getElementById("ybWaFilter").addEventListener("change", event => {
       filter = event.target.value;
       load();
@@ -83,10 +89,10 @@
         const actions = status === "converted"
           ? '<span class="yb-wa-linked">BOOKING LINKED</span>'
           : '<div class="yb-wa-actions">' +
-            (text ? '<button type="button" class="secondary" onclick="ybWhatsAppUseMessage(\'' + esc(row.id) + '\')">ADD TO BULK IMPORT</button>' : '') +
-            (status !== "reviewed" ? '<button type="button" class="secondary" onclick="ybWhatsAppSetStatus(\'' + esc(row.id) + '\',\'reviewed\')">MARK REVIEWED</button>' : '') +
-            (status !== "ignored" ? '<button type="button" class="quiet" onclick="ybWhatsAppSetStatus(\'' + esc(row.id) + '\',\'ignored\')">IGNORE</button>' : '') +
-            (status === "ignored" ? '<button type="button" class="secondary" onclick="ybWhatsAppSetStatus(\'' + esc(row.id) + '\',\'pending\')">RESTORE</button>' : '') +
+            (text ? '<button type="button" class="secondary" data-wa-use="' + esc(row.id) + '">ADD TO BULK IMPORT</button>' : '') +
+            (status !== "reviewed" ? '<button type="button" class="secondary" data-wa-id="' + esc(row.id) + '" data-wa-status="reviewed">MARK REVIEWED</button>' : '') +
+            (status !== "ignored" ? '<button type="button" class="quiet" data-wa-id="' + esc(row.id) + '" data-wa-status="ignored">IGNORE</button>' : '') +
+            (status === "ignored" ? '<button type="button" class="secondary" data-wa-id="' + esc(row.id) + '" data-wa-status="pending">RESTORE</button>' : '') +
             '</div>';
         return '<article class="yb-wa-message" data-id="' + esc(row.id) + '" data-status="' + esc(status) + '">' +
           '<div class="yb-wa-message-head"><div><strong>' + esc(row.contact_name || "WhatsApp contact") + '</strong><span>' + esc(row.from_phone) + '</span></div>' +
@@ -137,8 +143,6 @@
     if (message) message.textContent = "Message added to the bulk import editor. Review the parsed booking before importing.";
   }
 
-  window.ybWhatsAppSetStatus = setStatus;
-  window.ybWhatsAppUseMessage = useMessage;
 
   function boot() {
     if (install()) return;
