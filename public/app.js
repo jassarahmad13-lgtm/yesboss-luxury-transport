@@ -2583,10 +2583,24 @@ async function saveVehicle(event) {
       const upload = await db.storage.from("vehicle-photos").upload(storagePath, selectedPhoto, {
         cacheControl: "3600", contentType: selectedPhoto.type, upsert: false
       });
-      if (upload.error) throw upload.error;
+      if (upload.error) {
+        if (!recordId) {
+          const rollback = await db.from("vehicles").delete().eq("id", vehicleId);
+          if (rollback.error) console.warn("Vehicle record rollback warning:", rollback.error.message);
+        }
+        throw upload.error;
+      }
       const publicUrl = db.storage.from("vehicle-photos").getPublicUrl(storagePath).data.publicUrl;
       const photoUpdate = await db.from("vehicles").update({ image_url: publicUrl }).eq("id", vehicleId);
-      if (photoUpdate.error) throw photoUpdate.error;
+      if (photoUpdate.error) {
+        const cleanup = await db.storage.from("vehicle-photos").remove([storagePath]);
+        if (cleanup.error) console.warn("Vehicle photo cleanup warning:", cleanup.error.message);
+        if (!recordId) {
+          const rollback = await db.from("vehicles").delete().eq("id", vehicleId);
+          if (rollback.error) console.warn("Vehicle record rollback warning:", rollback.error.message);
+        }
+        throw photoUpdate.error;
+      }
     }
     msg.textContent = recordId ? "Vehicle updated successfully." : "Vehicle added successfully.";
     resetVehicleForm();
