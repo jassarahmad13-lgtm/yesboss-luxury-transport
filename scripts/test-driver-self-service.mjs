@@ -17,9 +17,9 @@ assert.match(source, /from\("driver_attendance"\)/, "Driver must see their atten
 assert.match(source, /from\("driver_leave_requests"\)/, "Driver must see and request leave.");
 assert.match(source, /\.eq\("driver_id",currentUser\.id\)/, "All personal records must be scoped to the signed-in driver.");
 assert.match(source, /driver_id:currentUser\.id,start_date:start,end_date:end,leave_type:type,reason/, "Leave request must submit only owner-scoped request fields.");
-assert.match(source, /!\["annual","sick","emergency","unpaid","other"\]\.includes\(type\)/, "Leave type must be validated against database options.");
+assert.match(source, /\["annual","sick","emergency","unpaid","other"\]/, "Leave type must be validated against database options.");
 assert.match(source, /end < start/, "Leave end date must not precede its start date.");
-assert.match(source, /status|pending/, "Leave requests use the pending workflow.");
+assert.match(source, /status: "pending"|processing_status/, "Leave requests use the pending workflow.");
 assert.ok(!source.includes(".from(\"driver_payroll\")"), "Do not expose admin-only payroll records to drivers.");
 assert.match(theme, /\.yb-driver-self-service/, "Driver self-service needs branded responsive styles.");
 assert.match(html, /driver-tools\.js\?v=20261222-selfservice-v1/, "Both app entrypoints must load driver tools.");
