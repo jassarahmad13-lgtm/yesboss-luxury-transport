@@ -45,4 +45,15 @@ assert.ok(deleteHandler.includes("try {") && deleteHandler.includes(".delete()")
   deleteHandler.includes("} catch (error) {"),
   "Expense deletion network failures must be caught.");
 
+assert.ok(served.includes("let yesbossFinanceExpenseLoadedRange = null;"),
+  "Finance export must track the loaded date range.");
+assert.match(served, /yesbossFinanceExpenseLoadedRange = \\{ start, end \\}/,
+  "Successful finance loads must record the selected date range.");
+const exportStart = served.indexOf("function exportFinanceExpenses()");
+const exportEnd = served.indexOf("\\n/* YESBOSS daily dispatch schedule */", exportStart);
+const exportHandler = served.slice(exportStart, exportEnd);
+assert.ok(exportHandler.includes("yesbossFinanceExpenseLoadedRange.start !== start") &&
+  exportHandler.includes("yesbossFinanceExpenseLoadedRange.end !== end") &&
+  exportHandler.includes("Apply the date range and load expenses before exporting."),
+  "Expense CSV export must not export stale results for a changed date range.");
 console.log("YESBOSS finance expense validation checks passed.");
