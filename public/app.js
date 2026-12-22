@@ -1660,7 +1660,7 @@ async function loadDriverBookings() {
     .select("*")
     .eq("assigned_driver", currentUser.id)
     .order("booking_date", { ascending: true })
-    .then(({ data, error }) => {
+    .then(async ({ data, error }) => {
       if (error) {
         container.textContent = "Booking Error: " + error.message;
         return;
