@@ -203,3 +203,9 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Read-only Security Advisor returned 13 warnings for authenticated execution of SECURITY DEFINER RPCs. Inspected the deployed definitions and ACLs: all 13 grant EXECUTE only to `authenticated` (and owner `postgres`), not `anon`/PUBLIC; each mutating RPC contains an authenticated identity and/or Admin/Staff/Driver/Customer authorization check. These are app RPC endpoints and should not be blindly revoked or converted to SECURITY INVOKER because they intentionally perform guarded operations across RLS boundaries.
 - [x] Reviewed leaked-password protection warning. It is an Auth dashboard security setting, not a code patch; left unchanged and retained as a company/security-owner setting for later review.
 - [x] No Supabase schema, grants, auth settings, production records, or deployed functions were modified during this audit.
+
+
+## Release workflow guard wiring follow-up (2026-12-22)
+- [x] Added the signed Android release workflow contract test to `web:check` in commit `77a24b918f427079577862200bb04c3342ce9fcc`.
+- [x] Full GitHub validation passed on that commit: [run 50978902145](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50978902145); all 17 validation steps succeeded, including the signed-release guard.
+- [ ] Android debug APK rebuild from the same commit is still running: [run 50978902310](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50978902310). The Gradle build step is active; no artifact is claimed until upload completes.
