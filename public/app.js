@@ -2725,7 +2725,7 @@ async function saveExpense(event) {
   const category = document.getElementById("expenseCategory").value.trim();
   const paymentMethod = document.getElementById("expensePaymentMethod").value.trim();
   const expenseDate = document.getElementById("expenseDate").value;
-  const dateParts = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(expenseDate);
+  const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(expenseDate);
   const dateIsValid = dateParts && (() => {
     const date = new Date(Date.UTC(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3])));
     return date.getUTCFullYear() === Number(dateParts[1]) &&
