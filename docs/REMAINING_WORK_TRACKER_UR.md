@@ -209,3 +209,10 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Added the signed Android release workflow contract test to `web:check` in commit `77a24b918f427079577862200bb04c3342ce9fcc`.
 - [x] Full GitHub validation passed on that commit: [run 50978902145](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50978902145); all 17 validation steps succeeded, including the signed-release guard.
 - [ ] Android debug APK rebuild from the same commit is still running: [run 50978902310](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50978902310). The Gradle build step is active; no artifact is claimed until upload completes.
+
+
+## Debug APK rebuild completion (2026-12-22)
+- [x] The previously running Android debug build [run 50978902310](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50978902310) has now completed successfully; all 10 build steps passed, including Gradle APK build and artifact upload.
+- [x] Artifact `YESBOSS-Android-Debug-APK`, 3,764,675 bytes, SHA-256 `ea653699a4b12ceccb77ba743e2feb9eea275fbbce3264de8d92717fcb22dd43`, expires 2027-01-05.
+- [x] This confirms a fresh installable debug build from app commit `77a24b918f427079577862200bb04c3342ce9fcc`; it is not a signed company release and does not replace physical install/acceptance testing.
+- [ ] Signed company APK/AAB remains blocked on protected signing secrets and an authorized manual release workflow run; no secret was accessed or changed.
