@@ -242,3 +242,10 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Artifact `YESBOSS-Android-Debug-APK`: 3,765,374 bytes; SHA-256 `53e6b563b7a479c53e13f20e25425cf88c4e37eed9930a94164eb701c65f29a3`; expires 2027-01-05.
 - [ ] Physical Vivo login/cold-start test remains required; this debug artifact is not the signed company release.
 - [ ] Next independent work: review remaining Stage 5 finance/fleet/booking-photo and WhatsApp inbox gaps; add only compatible, test-backed code changes, then rerun validation and Android packaging. Keep company-only live acceptance and signed-release secret access gated.
+
+
+## PR #4 finance/fleet integration compatibility audit (2026-12-22)
+- [x] Re-read the advanced finance, finance-reports and fleet modules from `feature/bulk-booking-dispatch` against the current integration app before deciding whether to port them.
+- [x] Static DOM contract comparison found 129 distinct element IDs referenced by those advanced modules and zero direct matches among the current `app.js` dashboard's 141 generated/static IDs. This confirms the modules are not safe drop-in replacements for the current dashboard; copying their script tags alone would leave their forms, tables and action targets unresolved.
+- [x] Decision: retain the currently working Finance/Expense and Vehicle Management panels. Do not import the advanced modules wholesale or replay their migrations. Any future finance/fleet enhancement must first add a compatible dashboard section/DOM contract and tests against the live app structure.
+- [ ] Remaining Stage 5 priorities stay scoped to compatible incremental improvements and evidence-based packaging; company-only live finance/fleet acceptance remains separate.
