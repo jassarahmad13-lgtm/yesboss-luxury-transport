@@ -51,3 +51,15 @@ assert.equal(progress("completed").completed, true, "Completed trip must mark al
 assert.equal(progress("rejected").cancelled, true, "Rejected trip must be presented as cancelled.");
 
 console.log("YESBOSS driver workspace UI contract passed.");
+
+assert.match(app, /const yesbossDriverActionsInProgress = new Set\(\)/,
+  "Driver trip actions must prevent duplicate requests per booking.");
+assert.match(app, /yesbossDriverActionsInProgress\.has\(key\)/,
+  "Repeated driver status taps must be ignored while a request is pending.");
+assert.match(app, /button\.setAttribute\("aria-busy","true"\)/,
+  "Driver trip action buttons must communicate pending state.");
+assert.match(app, /Could not update this trip\. Check your connection and refresh before trying again\./,
+  "Driver trip action network failures must give a recoverable instruction.");
+assert.ok(!app.includes('container.textContent = messages[action]'),
+  "Driver actions must not erase the trip workspace while updating.");
+console.log("YESBOSS driver trip action resilience checks passed.");
