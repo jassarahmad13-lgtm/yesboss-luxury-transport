@@ -189,3 +189,16 @@ This tracker records only work that is not yet fully accepted. Completed items a
 
 - [x] After the root/served source mirror was synchronized, latest-head validation passed: [run 50972649437](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50972649437).
 - [x] Fresh Android debug APK built from synchronized source commit `4d123388aaa6f13946018105fa32981524c79a29`: [run 50972649443](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50972649443). Artifact `YESBOSS-Android-Debug-APK`, 3,764,678 bytes, SHA-256 `8921b344167670c1801c9b0979e72f7fb601de5639d5cdbd6ee4930c1b0eba1a`, expires 2027-01-05. Still a debug APK, not signed company release.
+
+
+## Signed Android release workflow static hardening (2026-12-22)
+- [x] Static review found a Gradle generation defect: the Python workflow step wrote literal backslash-n characters around the release signing block instead of real newline characters. Corrected the workflow to emit valid Gradle formatting.
+- [x] Added `scripts/test-android-release-workflow.mjs` to guard manual-only triggering, accepted source branch, protected keystore secrets, permanent alias, real newline generation, APK/AAB build, signature verification, artifact upload, and no secret logging.
+- [x] Wired the signed-release workflow guard into `web:check` and GitHub validation.
+- [ ] Full CI for the new guard is running: [run 50977589848](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50977589848). Do not claim validation passed until completion.
+- [ ] Signed release still requires confirming the repository secrets are present and an explicitly approved manual workflow run; no signing workflow was triggered and no private key was generated or exposed.
+
+## Supabase Security Advisor review (read-only, 2026-12-22)
+- [x] Read-only Security Advisor returned 13 warnings for authenticated execution of SECURITY DEFINER RPCs. Inspected the deployed definitions and ACLs: all 13 grant EXECUTE only to `authenticated` (and owner `postgres`), not `anon`/PUBLIC; each mutating RPC contains an authenticated identity and/or Admin/Staff/Driver/Customer authorization check. These are app RPC endpoints and should not be blindly revoked or converted to SECURITY INVOKER because they intentionally perform guarded operations across RLS boundaries.
+- [x] Reviewed leaked-password protection warning. It is an Auth dashboard security setting, not a code patch; left unchanged and retained as a company/security-owner setting for later review.
+- [x] No Supabase schema, grants, auth settings, production records, or deployed functions were modified during this audit.
