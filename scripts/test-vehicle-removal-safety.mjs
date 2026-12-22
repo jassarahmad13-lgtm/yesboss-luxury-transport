@@ -20,14 +20,18 @@ assert.match(handler, /if \(\(active\.count \|\| 0\) > 0\)[\s\S]*?driver has act
 
 for (const field of ["ownership_type", "owner_name", "registration_expiry", "insurance_expiry",
   "insurance_provider", "fuel_card_reference", "salik_tag_reference"]) {
-  assert.ok(served.includes(field), "Vehicle manager must load and save " + field + ".");
+  assert.ok(app.includes(field), "Vehicle manager must load and save " + field + ".");
 }
 for (const input of ["vehicleOwnershipType", "vehicleOwnerName", "vehicleRegistrationExpiry",
   "vehicleInsuranceExpiry", "vehicleInsuranceProvider", "vehicleFuelCardReference",
   "vehicleSalikTagReference"]) {
-  assert.ok(served.includes('id="' + input + '"'), "Vehicle form must expose " + input + ".");
+  assert.ok(app.includes('id="' + input + '"'), "Vehicle form must expose " + input + ".");
 }
-assert.ok(served.includes('replace("_", " ").toUpperCase()') &&
-  served.includes("Registration expiry:") && served.includes("Insurance expiry:"),
+assert.ok(app.includes('replace("_", " ").toUpperCase()') &&
+  app.includes("Registration expiry:") && app.includes("Insurance expiry:"),
   "Fleet cards must display ownership and registration/insurance expiry details.");
+assert.ok(app.includes('timeZone: "Asia/Dubai"') &&
+  app.includes('registrationStatus = v.registration_expiry && v.registration_expiry < todayDubai ? " · EXPIRED"') &&
+  app.includes('insuranceStatus = v.insurance_expiry && v.insurance_expiry < todayDubai ? " · EXPIRED"'),
+  "Fleet cards must flag expired registration and insurance using the Dubai business date.");
 console.log("YESBOSS vehicle deletion booking-safety checks passed.");
