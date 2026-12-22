@@ -378,3 +378,21 @@ td { color:#e0eeeb !important; }
   .yb-driver-self-head { flex-direction:column; }
   .yb-driver-self-head button { width:100%; }
 }
+
+
+/* Driver live location consent control */
+.yb-driver-location { margin:14px 0; }
+.yb-driver-location-head { align-items:flex-start; }
+.yb-driver-location-head h3 { margin:2px 0 5px; }
+.yb-driver-location-head .muted { margin:0;max-width:640px; }
+.yb-driver-location > label { display:block;margin:12px 0 5px;color:#a9c5bd;font-size:11px;font-weight:800; }
+.yb-driver-location select { width:100%;max-width:100%; }
+.yb-location-state { flex:0 0 auto;padding:6px 10px;border:1px solid rgba(137,190,181,.2);border-radius:999px;background:rgba(8,23,28,.5);color:#9bb8b1;font-size:9px;font-weight:900;letter-spacing:1px; }
+.yb-location-state.is-sharing { border-color:rgba(91,220,176,.4);background:rgba(67,198,173,.12);color:#a8efda; }
+.yb-driver-location-actions { display:flex;flex-wrap:wrap;gap:9px;margin-top:12px; }
+.yb-driver-location-actions button { min-width:145px; }
+@media(max-width:520px) {
+  .yb-driver-location-head { flex-direction:column; }
+  .yb-driver-location-actions { display:grid;grid-template-columns:1fr 1fr; }
+  .yb-driver-location-actions button { min-width:0;width:100%;padding-left:8px;padding-right:8px;font-size:10px; }
+}
