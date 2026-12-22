@@ -2624,6 +2624,7 @@ async function exportDailySchedule() {
 }
 
 let yesbossReportBookings = [];
+let yesbossReportLoadedRange = null;
 
 async function loadBusinessReports() {
   if (!isYesbossOffice()) return;
@@ -2638,6 +2639,8 @@ async function loadBusinessReports() {
     message.textContent = "Please choose a valid date range.";
     return;
   }
+  yesbossReportLoadedRange = null;
+  yesbossReportBookings = [];
   message.textContent = "Generating report...";
   statusRows.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
   driverRows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
@@ -2652,6 +2655,7 @@ async function loadBusinessReports() {
     return;
   }
   yesbossReportBookings = data || [];
+  yesbossReportLoadedRange = { start, end };
   const list = yesbossReportBookings;
   const statusCounts = {};
   list.forEach(b => { const key = String(b.status || "unknown").toLowerCase(); statusCounts[key] = (statusCounts[key] || 0) + 1; });
@@ -2688,6 +2692,10 @@ function exportBusinessReports() {
   const start = document.getElementById("reportStartDate")?.value;
   const end = document.getElementById("reportEndDate")?.value;
   if (!start || !end || start > end) { alert("Choose a valid date range first."); return; }
+  if (!yesbossReportLoadedRange || yesbossReportLoadedRange.start !== start || yesbossReportLoadedRange.end !== end) {
+    alert("Generate the report for this exact date range before exporting.");
+    return;
+  }
   const columns = ["Reference","Guest","Trip Type","Date","Pickup Time","Driver ID","Status"];
   const rows = yesbossReportBookings.map(b => [b.booking_reference, b.guest_name || b.customer_name, b.trip_type, b.booking_date, b.pickup_time, b.assigned_driver, b.status]);
   const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
