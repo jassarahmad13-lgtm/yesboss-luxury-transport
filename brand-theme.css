@@ -305,3 +305,43 @@ td { color:#e0eeeb !important; }
   border-color:rgba(115,223,201,.5);background:rgba(67,198,173,.15);color:#b7f0e3;
 }
 .driver-booking-card[hidden],#driverFilterEmpty[hidden] { display:none !important; }
+
+
+/* YESBOSS verified WhatsApp inbox */
+.yb-wa-inbox { margin-top:16px; }
+.yb-wa-head { align-items:flex-start; }
+.yb-wa-head h3 { margin:2px 0 5px; }
+.yb-wa-head .muted { margin:0;max-width:650px; }
+.yb-wa-toolbar { display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0; }
+.yb-wa-toolbar label { margin:0;color:#9ab9b2;font-size:10px;font-weight:900;letter-spacing:1px; }
+.yb-wa-toolbar select { min-width:170px;max-width:100%; }
+.yb-wa-count { margin-left:auto;color:#9be5d4;font-size:10px;font-weight:900;letter-spacing:.8px; }
+.yb-wa-rows { display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px; }
+.yb-wa-message { min-width:0;padding:15px;border:1px solid rgba(137,190,181,.2);border-radius:14px;background:linear-gradient(145deg,#18373b,#10262c); }
+.yb-wa-message-head { display:flex;justify-content:space-between;align-items:flex-start;gap:10px; }
+.yb-wa-message-head > div { min-width:0; }
+.yb-wa-message-head strong,.yb-wa-message-head span { display:block;overflow-wrap:anywhere; }
+.yb-wa-message-head strong { color:#edf6f3;font-size:14px; }
+.yb-wa-message-head > div span { margin-top:3px;color:#8daea7;font-size:11px; }
+.yb-wa-status { flex:0 0 auto;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:.6px;background:rgba(216,196,154,.1);color:#e3d2ad; }
+.yb-wa-status-reviewed { background:rgba(67,198,173,.12);color:#a7e9da; }
+.yb-wa-status-converted { background:rgba(97,173,224,.14);color:#a8d7f5; }
+.yb-wa-status-ignored,.yb-wa-status-failed { background:rgba(208,126,119,.12);color:#efb5ad; }
+.yb-wa-meta { margin:9px 0;color:#789c95;font-size:9px;font-weight:800;letter-spacing:.7px; }
+.yb-wa-text { margin:0 0 12px;padding:11px;border-radius:9px;background:rgba(5,18,22,.42);color:#d7e8e3;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto; }
+.yb-wa-attachment { color:#b7c9c4;font-size:12px; }
+.yb-wa-actions { display:flex;flex-wrap:wrap;gap:7px; }
+.yb-wa-actions button { margin:0;min-height:34px;padding:7px 10px;font-size:9px; }
+.yb-wa-actions .quiet { border:1px solid rgba(208,126,119,.25);background:rgba(208,126,119,.08);color:#e9b3ab; }
+.yb-wa-linked { color:#9edbcf;font-size:10px;font-weight:800; }
+.yb-wa-empty { grid-column:1/-1;padding:28px 15px;text-align:center;border:1px dashed rgba(137,190,181,.25);border-radius:13px;color:#9bb8b1; }
+.yb-wa-empty > span { color:#a7eadc;font-size:22px; }
+.yb-wa-empty h4 { margin:8px 0 4px;color:#e6f1ed; }
+.yb-wa-empty p { margin:0;font-size:12px; }
+.yb-wa-error { padding:15px;border-radius:10px;background:rgba(208,126,119,.1);color:#f0bdb5;font-size:12px; }
+@media(max-width:520px) {
+  .yb-wa-rows { grid-template-columns:1fr; }
+  .yb-wa-head { flex-direction:column; }
+  .yb-wa-head button { width:100%; }
+  .yb-wa-count { margin-left:0; }
+}
