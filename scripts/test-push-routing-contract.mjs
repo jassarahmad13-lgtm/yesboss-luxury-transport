@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const sender = readFileSync(new URL("../supabase/functions/yesboss-send-push/index.ts", import.meta.url), "utf8");
+const trigger = readFileSync(new URL("../supabase/migrations/20261221190000_yesboss_booking_push_routing_hardening.sql", import.meta.url), "utf8");
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+
+assert.match(sender, /request\.method !== "POST"[\s\S]*?status: 405/, "Push sender must reject non-POST requests.");
+assert.match(sender, /x-yesboss-push-secret/);
+assert.match(sender, /if \(!secret \|\| request\.headers\.get\("x-yesboss-push-secret"\) !== secret\)/, "Push sender must authenticate the server-to-server secret.");
+assert.match(sender, /SUPABASE_SERVICE_ROLE_KEY/, "Service role key must be read only in the Edge Function.");
+assert.match(sender, /user_id[\s\S]*?in\.\([\s\S]*?recipientIds/, "Push tokens must be limited to intended recipient user IDs.");
+assert.match(sender, /role[\s\S]*?in\.\(admin,manager,staff\)/, "Office notifications must target active office roles only.");
+assert.match(sender, /UNREGISTERED[\s\S]*?is_active: false/, "Invalid FCM tokens must be deactivated.");
+assert.match(sender, /channel_id: "yesboss-bookings", sound: "default"/, "Android push must use the YESBOSS booking channel and default sound.");
+assert.match(sender, /priority: "HIGH"/, "Android push must request high priority.");
+
+assert.match(trigger, /old\.assigned_driver is not distinct from new\.assigned_driver[\s\S]*?old\.status is not distinct from new\.status[\s\S]*?return new/, "Unrelated booking updates must not trigger a push.");
+assert.match(trigger, /if new\.assigned_driver is null then[\s\S]*?return new/, "Unassigned bookings must not send driver pushes.");
+assert.match(trigger, /vault\.decrypted_secrets[\s\S]*?yesboss_push_webhook_secret/, "Trigger must retrieve the push secret from Vault.");
+assert.match(trigger, /net\.http_post[\s\S]*?yesboss-send-push/, "Booking trigger must call the push Edge Function.");
+
+const realtimeStart = app.indexOf("function setupBookingNotifications()");
+const realtimeEnd = app.indexOf("\n/* YESBOSS Driver Management */", realtimeStart);
+assert.ok(realtimeStart >= 0 && realtimeEnd > realtimeStart, "Realtime notification handler must exist.");
+const realtime = app.slice(realtimeStart, realtimeEnd);
+assert.match(realtime, /role === "driver"/, "Realtime updates must handle drivers.");
+assert.match(realtime, /\["admin", "manager"\]\.includes\(role\)/, "Realtime updates must handle office roles.");
+assert.match(realtime, /payload\.new\?\.assigned_driver === currentUser\.id/, "Driver updates must be scoped to the current driver.");
+assert.match(realtime, /showYesbossToast/, "Realtime events must provide visible in-app feedback.");
+
+console.log("YESBOSS push trigger, recipient routing, token cleanup and realtime notification contract checks passed.");
