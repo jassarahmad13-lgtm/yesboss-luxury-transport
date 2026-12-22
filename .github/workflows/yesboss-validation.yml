@@ -63,6 +63,8 @@ jobs:
           cmp app.js public/app.js
           cmp index.html public/index.html
           cmp style.css public/style.css
+          cmp brand-theme.css public/brand-theme.css
+          cmp customer.js public/customer.js
       - name: Check vehicle driver IDs and photo capture
         run: |
           node <<'NODE'
@@ -101,6 +103,8 @@ jobs:
         run: npm run test:vehicle-photo-rollback
       - name: Validate login and dashboard resilience
         run: npm run test:login-resilience
+      - name: Validate driver and customer experience
+        run: npm run test:driver-workspace
       - name: Validate PWA manifest and references
         run: |
           node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8')); if(m.display!=='standalone'||!m.icons?.length) process.exit(1);"
