@@ -97,3 +97,11 @@ assert.match(customer, /requestVersion !== yesbossCRMHistoryLoadVersion/,
 assert.match(customer, /History could not be loaded\. Please retry\./,
   "CRM booking-history failures must show a recoverable message.");
 console.log("YESBOSS CRM save and booking-history recovery checks passed.");
+
+assert.match(customer, /const yesbossCRMArchiveInProgress = new Set\(\)/,
+  "CRM archive and restore actions must prevent duplicate in-flight updates per customer.");
+assert.match(customer, /yesbossCRMArchiveInProgress\.has\(id\)/,
+  "Repeated archive clicks must be ignored while the same customer is updating.");
+assert.match(customer, /Could not update this customer\. Check your connection and retry\./,
+  "CRM archive network failures must show a recoverable message.");
+console.log("YESBOSS CRM archive action safety checks passed.");
