@@ -2832,9 +2832,20 @@ function exportFinanceExpenses() {
     alert("Apply the date range and load expenses before exporting.");
     return;
   }
-  const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle ID","Driver ID","Notes"];
+  const columns = ["Date","Category","Amount AED","Description","Vendor","Payment Method","Vehicle","Driver","Notes"];
   const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const data = yesbossFinanceExpenses.map(item => [item.expense_date,item.category,item.amount,item.description,item.vendor,item.payment_method,item.vehicle_id,item.driver_id,item.notes]);
+  const optionLabels = id => new Map(
+    [...(document.getElementById(id)?.options || [])]
+      .filter(option => option.value)
+      .map(option => [option.value, option.textContent.trim()])
+  );
+  const vehicleLabels = optionLabels("expenseVehicle");
+  const driverLabels = optionLabels("expenseDriver");
+  const data = yesbossFinanceExpenses.map(item => [
+    item.expense_date, item.category, item.amount, item.description, item.vendor,
+    item.payment_method, vehicleLabels.get(item.vehicle_id) || item.vehicle_id,
+    driverLabels.get(item.driver_id) || item.driver_id, item.notes
+  ]);
   const csv = [columns, ...data].map(row => row.map(cell).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
