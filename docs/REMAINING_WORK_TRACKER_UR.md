@@ -107,3 +107,10 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] User confirmed the app should be completed without creating their personal driver/vehicle/shift records now; these will be entered by the user/company Admin after the app is ready.
 - [x] Confirmed the updated integration branch debug APK build and artifact upload succeeded (run 50964604976). This proves packaging only; it is not the signed release APK or device/company acceptance.
 - [ ] Continue implementation and verification that does not require production driver/vehicle/shift records. Keep live dispatch acceptance as a clearly identified pilot prerequisite, not a blocker to completing remaining app code and packaging.
+
+
+## Operations timezone hardening (2026-12-22)
+- [x] Operations Command Center booking pickup timestamps now parse explicitly as Dubai UTC+04:00, independent of the phone's configured timezone.
+- [x] Fleet registration/insurance expiry boundaries and operational time displays now explicitly use `Asia/Dubai`.
+- [x] Added strict validation for malformed dates/times, including impossible calendar dates and out-of-range clock values; mirrored root `operations.js` and `public/operations.js` are byte-identical.
+- [x] The first CI run [50965628273](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50965628273) correctly caught a regex-escaping defect in the newly added test path; the regex was corrected and the helper's Dubai-time/invalid-input assertions passed in a local Node check. A fresh full CI run for the corrected head is still pending; do not count the timezone suite as CI-passed until that run succeeds.
