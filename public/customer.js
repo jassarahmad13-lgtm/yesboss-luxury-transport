@@ -438,9 +438,11 @@ async function loadCustomerCRM() {
   }
 }
 
+let yesbossCRMSaveInProgress = false;
+
 async function saveCRMCustomer(event) {
   event.preventDefault();
-  if(!isYesbossOffice() || !currentUser) return;
+  if(!isYesbossOffice() || !currentUser || yesbossCRMSaveInProgress) return;
   const message = document.getElementById("crmMessage");
   const button = document.getElementById("crmSaveButton");
   const id = document.getElementById("crmCustomerId").value || null;
@@ -455,37 +457,43 @@ async function saveCRMCustomer(event) {
     updated_at:new Date().toISOString()
   };
   if(payload.full_name.length < 2 || payload.phone.length < 5) {
-    message.textContent = "Enter a valid customer name and phone number.";
+    if(message) message.textContent = "Enter a valid customer name and phone number.";
     return;
   }
+  if(!button || !message) return;
+  yesbossCRMSaveInProgress = true;
   button.disabled = true;
   button.textContent = id ? "UPDATING..." : "SAVING...";
-  let result;
-  if(id) result = await db.from("customers").update(payload).eq("id",id).select("id").single();
-  else result = await db.from("customers").insert({...payload,created_by:currentUser.id}).select("id").single();
-  if(result.error) {
-    message.textContent = "Customer save failed: " + result.error.message;
-    button.disabled = false;
-    button.textContent = id ? "UPDATE CUSTOMER" : "SAVE CUSTOMER";
-    return;
-  }
-  let saveNotice = "Customer profile saved.";
-  // Link legacy bookings only when this phone belongs to one CRM profile.
-  if(!id) {
-    const normalizedPhone = payload.phone.replace(/\D/g,"");
-    const sharedPhone = yesbossCRMCustomers.filter(c => String(c.phone||"").replace(/\D/g,"") === normalizedPhone).length > 0;
-    if(sharedPhone) {
-      saveNotice += " This phone is already used by another customer profile, so legacy bookings were not auto-linked.";
-    } else {
-      const {error:linkError} = await db.from("bookings").update({customer_id:result.data.id})
-        .eq("guest_phone",payload.phone).is("customer_id",null);
-      if(linkError) saveNotice += " Legacy booking links need office review: " + linkError.message;
+  try {
+    let result;
+    if(id) result = await db.from("customers").update(payload).eq("id",id).select("id").single();
+    else result = await db.from("customers").insert({...payload,created_by:currentUser.id}).select("id").single();
+    if(result.error) throw result.error;
+    let saveNotice = "Customer profile saved.";
+    if(!id) {
+      const normalizedPhone = payload.phone.replace(/\D/g,"");
+      const sharedPhone = yesbossCRMCustomers.filter(c => String(c.phone||"").replace(/\D/g,"") === normalizedPhone).length > 0;
+      if(sharedPhone) {
+        saveNotice += " This phone is already used by another customer profile, so legacy bookings were not auto-linked.";
+      } else {
+        const {error:linkError} = await db.from("bookings").update({customer_id:result.data.id})
+          .eq("guest_phone",payload.phone).is("customer_id",null);
+        if(linkError) saveNotice += " Legacy booking links need office review: " + linkError.message;
+      }
+    }
+    resetCustomerCRMForm();
+    await loadCustomerCRM();
+    if(message.isConnected) message.textContent = saveNotice;
+  } catch(saveError) {
+    console.error("YESBOSS customer save:",saveError);
+    if(message.isConnected) message.textContent = "Customer save failed. Check your connection and retry.";
+  } finally {
+    yesbossCRMSaveInProgress = false;
+    if(button.isConnected) {
+      button.disabled = false;
+      button.textContent = document.getElementById("crmCustomerId")?.value ? "UPDATE CUSTOMER" : "SAVE CUSTOMER";
     }
   }
-  resetCustomerCRMForm();
-  button.disabled = false;
-  await loadCustomerCRM();
-  message.textContent = saveNotice;
 }
 
 async function toggleCRMCustomerArchive(id) {
@@ -498,33 +506,41 @@ async function toggleCRMCustomerArchive(id) {
   await loadCustomerCRM();
 }
 
+let yesbossCRMHistoryLoadVersion = 0;
+
 async function showCRMCustomerHistory(id) {
   const customer = yesbossCRMCustomers.find(x => x.id === id);
   const panel = document.getElementById("crmHistoryPanel");
   if(!customer || !panel) return;
+  const requestVersion = ++yesbossCRMHistoryLoadVersion;
   panel.style.display = "block";
   panel.innerHTML = '<h3>'+escapeText(customer.full_name)+' — Booking History</h3><p class="muted">Loading history...</p>';
-  const linked = await db.from("bookings")
-    .select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location")
-    .eq("customer_id",id).order("booking_date",{ascending:false}).limit(100);
-  const normalizedPhone = String(customer.phone||"").replace(/\D/g,"");
-  const samePhoneProfiles = yesbossCRMCustomers.filter(c => String(c.phone||"").replace(/\D/g,"") === normalizedPhone);
-  let phone = {data:[],error:null};
-  if(normalizedPhone && samePhoneProfiles.length === 1) {
-    phone = await db.from("bookings")
+  try {
+    const linked = await db.from("bookings")
       .select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location")
-      .eq("guest_phone",customer.phone).order("booking_date",{ascending:false}).limit(100);
+      .eq("customer_id",id).order("booking_date",{ascending:false}).limit(100);
+    if(requestVersion !== yesbossCRMHistoryLoadVersion || !panel.isConnected) return;
+    const normalizedPhone = String(customer.phone||"").replace(/\D/g,"");
+    const samePhoneProfiles = yesbossCRMCustomers.filter(c => String(c.phone||"").replace(/\D/g,"") === normalizedPhone);
+    let phone = {data:[],error:null};
+    if(normalizedPhone && samePhoneProfiles.length === 1) {
+      phone = await db.from("bookings")
+        .select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location")
+        .eq("guest_phone",customer.phone).order("booking_date",{ascending:false}).limit(100);
+    }
+    if(requestVersion !== yesbossCRMHistoryLoadVersion || !panel.isConnected) return;
+    if(linked.error || phone.error) throw (linked.error || phone.error);
+    const map = new Map();
+    [linked,phone].forEach(r => (r.data || []).forEach(b => map.set(b.id,b)));
+    const items = [...map.values()].sort((a,b) => String(b.booking_date).localeCompare(String(a.booking_date)));
+    panel.innerHTML = '<div class="topline"><h3>'+escapeText(customer.full_name)+' — Booking History</h3><button class="secondary" type="button" onclick="document.getElementById(\'crmHistoryPanel\').style.display=\'none\'">CLOSE</button></div>' +
+      (items.length ? '<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Date / Time</th><th>Journey</th><th>Status</th></tr></thead><tbody>'+items.map(b => '<tr><td>'+escapeText(b.booking_reference || "—")+'</td><td>'+escapeText(b.booking_date)+' '+escapeText(String(b.pickup_time || "").slice(0,5))+'</td><td>'+escapeText(b.pickup_location)+' → '+escapeText(b.dropoff_location)+'</td><td>'+escapeText(String(b.status).toUpperCase())+'</td></tr>').join("")+'</tbody></table></div>' : '<p class="muted">No booking history matched this customer yet.</p>');
+    panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+  } catch(historyError) {
+    if(requestVersion !== yesbossCRMHistoryLoadVersion || !panel.isConnected) return;
+    console.error("YESBOSS customer booking history:",historyError);
+    panel.innerHTML = '<h3>Booking history unavailable</h3><p class="muted">History could not be loaded. Please retry.</p>';
   }
-  if(linked.error || phone.error) {
-    panel.innerHTML = '<h3>Booking history unavailable</h3><p>'+escapeText(linked.error?.message||phone.error?.message)+'</p>';
-    return;
-  }
-  const map = new Map();
-  [linked,phone].forEach(r => (r.data || []).forEach(b => map.set(b.id,b)));
-  const items = [...map.values()].sort((a,b) => String(b.booking_date).localeCompare(String(a.booking_date)));
-  panel.innerHTML = '<div class="topline"><h3>'+escapeText(customer.full_name)+' — Booking History</h3><button class="secondary" type="button" onclick="document.getElementById(\'crmHistoryPanel\').style.display=\'none\'">CLOSE</button></div>' +
-    (items.length ? '<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Date / Time</th><th>Journey</th><th>Status</th></tr></thead><tbody>'+items.map(b => '<tr><td>'+escapeText(b.booking_reference || "—")+'</td><td>'+escapeText(b.booking_date)+' '+escapeText(String(b.pickup_time || "").slice(0,5))+'</td><td>'+escapeText(b.pickup_location)+' → '+escapeText(b.dropoff_location)+'</td><td>'+escapeText(String(b.status).toUpperCase())+'</td></tr>').join("")+'</tbody></table></div>' : '<p class="muted">No booking history matched this customer yet.</p>');
-  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
 function exportCustomerCRM() {
