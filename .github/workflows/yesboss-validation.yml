@@ -49,6 +49,8 @@ jobs:
         run: npm run test:vehicle-safety
       - name: Check finance expense input validation
         run: npm run test:finance-expenses
+      - name: Check business report CSV freshness
+        run: npm run test:business-reports
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
