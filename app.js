@@ -1652,7 +1652,7 @@ async function updateDriverTripSummary(bookings) {
   set("driverTotalTrips", rows.length);
 }
 
-function loadDriverBookings() {
+async function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
   if (!container || !currentUser) return;
   container.innerHTML = '<div class="driver-loading"><span class="driver-spinner"></span><span>Loading your assigned trips…</span></div>';
