@@ -1395,8 +1395,8 @@ async function createBooking(event) {
   }
 
   const role = String(currentProfile?.role || "").toLowerCase();
-  if (!["admin", "manager"].includes(role)) {
-    message.textContent = "Only authorized office accounts can edit bookings.";
+  if (!["admin", "manager"].includes(role) || currentProfile?.is_active !== true) {
+    message.textContent = "Only active Admin or Manager accounts can create bookings.";
     return;
   }
 
@@ -1415,63 +1415,63 @@ async function createBooking(event) {
     return;
   }
 
-  const validDriver = !driverId ||
-    activeDrivers.some(driver => driver.id === driverId);
+  if (!["arrival", "departure"].includes(tripType)) {
+    message.textContent = "Please select a valid trip type.";
+    return;
+  }
 
+  const validDriver = !driverId || activeDrivers.some(driver => driver.id === driverId);
   if (!validDriver) {
     message.textContent = "Please select a valid active driver.";
     return;
   }
 
-  const datePart = bookingDate.replace(/-/g, "");
-  const randomPart = Math.random().toString(36).substring(2, 7).toUpperCase();
-
-  const bookingReference = "YESBOSS-" + datePart + "-" + randomPart;
-
-  const bookingData = {
-    booking_reference: bookingReference,
-    customer_name: guestName,
+  const bookingPayload = {
     guest_name: guestName,
     guest_phone: guestPhone || null,
     trip_type: tripType,
-    booking_type: tripType,
     pickup_location: pickup,
     dropoff_location: dropoff,
     flight_number: flight || null,
     booking_date: bookingDate,
     pickup_time: pickupTime,
     assigned_driver: driverId || null,
-    status: driverId ? "assigned" : "pending",
-    created_by: currentUser.id,
-    assigned_by: driverId ? currentUser.id : null
+    passenger_count: 1,
+    required_vehicle_type: "Sedan",
+    source_reference: null
   };
 
   button.disabled = true;
   button.textContent = "SAVING BOOKING...";
-  message.textContent = "Please wait. Saving booking...";
+  message.textContent = "Checking driver, vehicle, shift and schedule before saving...";
 
   try {
-    const { data, error } = await db
-      .from("bookings")
-      .insert(bookingData)
-      .select("id, booking_reference")
-      .single();
+    const { data, error } = await db.rpc("yesboss_bulk_create_bookings", {
+      p_bookings: [bookingPayload],
+      p_auto_assign: false
+    });
 
-    if (error) {
-      message.textContent = "Booking Error: " + error.message;
+    if (error) throw error;
+
+    const results = yesbossValidateBulkImportResults(data, 1);
+    const result = results[0];
+
+    if (result.status === "duplicate") {
+      message.textContent = "Possible duplicate booking detected. Existing reference: " + result.booking_reference + ". No new booking was created.";
       return;
     }
 
-    message.textContent =
-      "Booking created successfully! Reference: " + data.booking_reference;
+    if (result.status === "pending") {
+      message.textContent = "Booking created as Pending. No driver was assigned.";
+    } else {
+      message.textContent = "Booking created and assigned successfully! Reference: " + result.booking_reference;
+    }
 
     document.getElementById("bookingForm").reset();
-
     await refreshDashboard();
-
+    await loadDailySchedule();
   } catch (error) {
-    message.textContent = "Error: " + error.message;
-
+    message.textContent = "Booking could not be saved: " + (error.message || String(error));
   } finally {
     button.disabled = false;
     button.textContent = "CREATE BOOKING";
