@@ -83,3 +83,17 @@ assert.match(customer, /!rows\.isConnected \|\| !message\.isConnected/,
 assert.match(customer, /Could not load customer CRM\. Please retry\./,
   "CRM network failures must render a recoverable message.");
 console.log("YESBOSS customer CRM refresh race and recovery checks passed.");
+
+assert.match(customer, /let yesbossCRMSaveInProgress = false/,
+  "CRM customer saves must prevent duplicate in-flight submissions.");
+assert.match(customer, /finally \{[\s\S]*?yesbossCRMSaveInProgress = false/,
+  "CRM save controls must recover after success or network failure.");
+assert.match(customer, /Customer save failed\. Check your connection and retry\./,
+  "CRM save network failures must show a recoverable message.");
+assert.match(customer, /let yesbossCRMHistoryLoadVersion = 0/,
+  "CRM booking-history requests must use a monotonic request version.");
+assert.match(customer, /requestVersion !== yesbossCRMHistoryLoadVersion/,
+  "Older CRM history responses must not replace a newer selected customer's history.");
+assert.match(customer, /History could not be loaded\. Please retry\./,
+  "CRM booking-history failures must show a recoverable message.");
+console.log("YESBOSS CRM save and booking-history recovery checks passed.");
