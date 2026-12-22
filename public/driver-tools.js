@@ -4,7 +4,7 @@
   const esc = value => typeof escapeText === "function"
     ? escapeText(String(value ?? ""))
     : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  let loading = false;
+  let loadVersion = 0;
   let submitting = false;
 
   function canUse() {
@@ -65,8 +65,8 @@
   }
 
   async function load() {
-    if (loading || !canUse()) return;
-    loading = true;
+    if (!canUse()) return;
+    const requestVersion = ++loadVersion;
     const shiftsNode = document.getElementById("ybDriverShifts");
     const attendanceNode = document.getElementById("ybDriverAttendance");
     const leaveNode = document.getElementById("ybDriverLeaveRows");
@@ -80,6 +80,7 @@
         db.from("driver_leave_requests").select("id,start_date,end_date,leave_type,status,reason,review_note,created_at")
           .eq("driver_id",currentUser.id).order("created_at",{ascending:false}).limit(20)
       ]);
+      if (requestVersion !== loadVersion || !shiftsNode?.isConnected || !attendanceNode?.isConnected || !leaveNode?.isConnected) return;
       if (shifts.error) throw shifts.error;
       if (attendance.error) throw attendance.error;
       if (leaves.error) throw leaves.error;
@@ -97,9 +98,10 @@
         (row.review_note ? '<small>Office: ' + esc(row.review_note) + '</small>' : '') + '</div><b class="yb-driver-state yb-driver-state-' + esc(row.status) + '">' + esc(String(row.status||"pending").toUpperCase()) + '</b></article>'
       ).join("") : '<p class="yb-driver-self-empty">You have not submitted a leave request.</p>';
     } catch (error) {
+      if (requestVersion !== loadVersion || !shiftsNode?.isConnected || !attendanceNode?.isConnected || !leaveNode?.isConnected) return;
       console.error("YESBOSS driver self-service:",error);
       for (const node of [shiftsNode,attendanceNode,leaveNode]) if (node) node.innerHTML = '<p class="yb-driver-self-error">Could not load this section. Refresh when your connection is available.</p>';
-    } finally { loading = false; }
+    }
   }
 
   async function submitLeave(event) {
