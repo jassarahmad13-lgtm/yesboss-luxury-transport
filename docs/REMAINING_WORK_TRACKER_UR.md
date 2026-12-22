@@ -134,3 +134,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] Android debug APK rebuild for the same commit is queued: [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267). No new artifact claimed yet.
 
 - [x] Debug APK build [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267) completed successfully; artifact `YESBOSS-Android-Debug-APK`, 3,762,503 bytes, SHA-256 `61d6768642e1845bf5ec19f6a221747fc02c24c8bab80b5108162a8dfa9c6a57`, expires 2027-01-05. It is a debug artifact, not a signed company release.
+
+
+## Vehicle removal safety hardening (2026-12-22)
+- [x] Found and fixed a code-level edge case: vehicle deletion previously checked unfinished bookings only when its assigned driver appeared in the active-driver dropdown. If the assigned driver was inactive, the check could be skipped.
+- [x] Vehicle deletion now checks unfinished bookings directly by the stored `vehicle.driver_id` UUID, regardless of driver active status; if the booking query fails, deletion is blocked.
+- [x] Root `app.js` and served `public/app.js` mirrored after fix.
+- [x] Added `scripts/test-vehicle-removal-safety.mjs` and included it in `web:check` and GitHub CI.
+- [ ] Validation runs [50966642576](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966642576) and [50966637579](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966637579) are queued; await successful latest-head validation before marking this check accepted.
+- [ ] Android debug rebuild [50966637689](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966637689) queued for the app code update; no new artifact claimed.
