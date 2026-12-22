@@ -4,7 +4,7 @@
   "private": true,
   "description": "YESBOSS Luxury Transport LLC mobile application",
   "scripts": {
-    "web:check": "node --check public/app.js && node --check public/service-worker.js && node --check public/customer.js && npm run test:customer-portal && npm run test:ops-audit && npm run test:bulk-import && npm run test:dispatch-contract && npm run test:shift-management && npm run test:passenger-rpc-patch && npm run test:ops-timezone && npm run test:whatsapp-webhook && npm run test:push-routing && npm run test:role-security && npm run test:vehicle-safety && npm run test:finance-expenses && npm run test:business-reports && npm run test:android-release && npm run test:login-resilience && npm run test:runtime-entrypoint && npm run test:audit-privacy",
+    "web:check": "node --check public/app.js && node --check public/service-worker.js && node --check public/customer.js && npm run test:customer-portal && npm run test:ops-audit && npm run test:bulk-import && npm run test:dispatch-contract && npm run test:shift-management && npm run test:passenger-rpc-patch && npm run test:ops-timezone && npm run test:whatsapp-webhook && npm run test:push-routing && npm run test:role-security && npm run test:vehicle-safety && npm run test:finance-expenses && npm run test:business-reports && npm run test:android-release && npm run test:login-resilience && npm run test:runtime-entrypoint && npm run test:audit-privacy && npm run test:csv-export-safety",
     "mobile:sync": "cap sync",
     "android:open": "cap open android",
     "ios:open": "cap open ios",
@@ -25,7 +25,8 @@
     "test:android-release": "node scripts/test-android-release-workflow.mjs",
     "test:login-resilience": "node scripts/test-login-dashboard-resilience.mjs",
     "test:runtime-entrypoint": "node scripts/test-runtime-entrypoint-contract.mjs",
-    "test:audit-privacy": "node scripts/test-audit-privacy-redaction.mjs"
+    "test:audit-privacy": "node scripts/test-audit-privacy-redaction.mjs",
+    "test:csv-export-safety": "node scripts/test-csv-export-safety.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.4.3"
