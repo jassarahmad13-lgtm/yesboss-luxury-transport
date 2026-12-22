@@ -28,7 +28,7 @@ assert.ok(app.includes("data-date=\"${escapeText(booking.booking_date || \"\")}\
 for (const selector of [".driver-hero", ".driver-stat-grid", ".driver-booking-card", ".driver-empty", ".driver-tools"]) {
   assert.ok(theme.includes(selector), "signature theme must include " + selector);
 }
-assert.ok(html.includes("driver-trip-filters-v1"), "HTML must refresh the driver workspace assets");
+assert.ok(html.includes("driver-workspace-v2"), "HTML must refresh the driver workspace assets");
 assert.ok(customer.includes("yesbossCustomerTripProgress"), "customer portal must render trip progress");
 assert.ok(customer.includes("customer-journey-card"), "customer portal must render journey cards");
 assert.ok(customer.includes("autocomplete=\"tel\""), "customer ride form should reuse the saved profile phone when available");
