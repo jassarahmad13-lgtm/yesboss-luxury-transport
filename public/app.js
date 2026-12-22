@@ -1683,7 +1683,7 @@ function setDriverBookingFilter(filter) {
   if (empty) empty.hidden = [...cards].some(card => !card.hidden);
 }
 
-function loadDriverBookings() {
+async function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
   if (!container || !currentUser) return;
   container.innerHTML = '<div class="driver-loading"><span class="driver-spinner"></span><span>Loading your assigned trips…</span></div>';
