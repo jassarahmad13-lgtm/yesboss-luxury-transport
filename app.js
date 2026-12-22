@@ -1565,6 +1565,18 @@ async function showDriverDashboard(profile) {
   await loadDriverBookings();
 }
 
+function renderNavigationLinks(location) {
+  const address = String(location || "").trim();
+  if (!address) return '<span class="muted">Location unavailable</span>';
+  const query = encodeURIComponent(address);
+  const googleUrl = "https://www.google.com/maps/search/?api=1&query=" + query;
+  const wazeUrl = "https://waze.com/ul?q=" + query + "&navigate=yes";
+  return '<div class="booking-navigation-links">' +
+    '<a class="secondary" href="' + escapeText(googleUrl) + '" target="_blank" rel="noopener noreferrer">GOOGLE MAPS</a> ' +
+    '<a class="secondary" href="' + escapeText(wazeUrl) + '" target="_blank" rel="noopener noreferrer">WAZE</a>' +
+    '</div>';
+}
+
 async function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
 
@@ -1607,10 +1619,12 @@ async function loadDriverBookings() {
       <p><strong>Pickup:</strong>
         ${escapeText(booking.pickup_location || "")}
       </p>
+      ${renderNavigationLinks(booking.pickup_location)}
 
       <p><strong>Drop-off:</strong>
         ${escapeText(booking.dropoff_location || "")}
       </p>
+      ${renderNavigationLinks(booking.dropoff_location)}
 
       <p><strong>Date:</strong>
         ${escapeText(booking.booking_date || "")}
@@ -1986,10 +2000,12 @@ async function showBookingDetails(bookingId) {
       <p><strong>Pickup:</strong>
         ${escapeText(booking.pickup_location || "N/A")}
       </p>
+      ${renderNavigationLinks(booking.pickup_location)}
 
       <p><strong>Drop-off:</strong>
         ${escapeText(booking.dropoff_location || "N/A")}
       </p>
+      ${renderNavigationLinks(booking.dropoff_location)}
 
       <p><strong>Flight:</strong>
         ${escapeText(booking.flight_number || "N/A")}
