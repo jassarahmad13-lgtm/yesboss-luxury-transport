@@ -1354,7 +1354,7 @@ function yesbossChunkBookings(bookings, chunkSize = 100) {
 async function importBulkBookings() {
   const message = document.getElementById("bulkBookingMessage");
   const button = document.getElementById("bulkImportButton");
-  if (!currentUser || !["admin","manager","staff"].includes(String(currentProfile?.role || "").toLowerCase())) { message.textContent = "Office access required."; return; }
+  if (!currentUser || !["admin","manager"].includes(String(currentProfile?.role || "").toLowerCase()) || currentProfile?.is_active !== true) { message.textContent = "Active Admin or Manager access required."; return; }
   if (!bulkParsedBookings.length || bulkParsedBookings.some(b => b._errors.length)) { message.textContent = "Preview and correct all bookings first."; return; }
   const newBookings = bulkParsedBookings.filter(b => !b._duplicate_reason);
   if (!newBookings.length) { message.textContent = "No new bookings to import. All valid rows are duplicates."; return; }
