@@ -66,10 +66,16 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] Review remaining Supabase Security Advisor warnings; skip Pro-only leaked-password protection and use available free safeguards.
 
 ### Stage 5 — Operations and finance
-- [ ] Verify vehicle/fleet records and document fields.
-- [ ] Verify expenses, finance reports, booking summaries and CSV exports.
-- [ ] Verify booking photos/evidence upload and ownership restrictions.
-- [ ] Verify maps/location and operational flows that are supported by the current plan.
+- [x] Added vehicle form fields and load/edit/save support for ownership type, owner/lessor, registration expiry, insurance expiry/provider, fuel-card reference and Salik-tag reference; these columns were confirmed in the live schema.
+- [x] Fleet cards now display ownership and expiry details and flag expired registration/insurance using the Dubai business date.
+- [x] Vehicle deletion safety checks unfinished bookings by stored driver UUID, including inactive drivers; query errors block deletion.
+- [x] Expense entry now validates AED numeric(12,2) limits, two-decimal precision, required fields and real ISO dates; new records default to the Dubai business date.
+- [x] Finance list and delete network failures now show user-facing errors; CSV export refuses stale date-range results and exports readable vehicle/driver labels.
+- [x] Booking photo evidence path checked: private `booking-photos` bucket, 5 MB JPG/PNG/WEBP limits, signed URLs, and booking ownership/office RLS policies.
+- [ ] Confirm whether the `vehicle-photos` bucket being public is intentional before company rollout; upload/delete policies are office-only, but public bucket reads are not private.
+- [ ] Verify live finance reports, booking summaries, actual vehicle/driver records and photo upload with approved company accounts.
+- [ ] Verify maps/live-location integration and remaining operational flows.
+- [ ] Full Stage 5 acceptance remains open; no production data, bucket settings or schema were changed.
 
 ### Stage 6 — Company pilot
 - [ ] Run a controlled pilot with approved company users and real operational bookings.
