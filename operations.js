@@ -97,7 +97,7 @@
   }
 
   function timeOf(b) {
-    const raw = String(b.booking_date || "") + "T" + String(b.pickup_time || "00:00");
+    const raw = String(b.booking_date || "") + "T" + String(b.pickup_time || "00:00").slice(0,8) + "+04:00";
     const value = new Date(raw);
     return Number.isNaN(value.getTime()) ? null : value;
   }
@@ -165,12 +165,12 @@
         }
       });
       const due = [];
-      const todayStart = new Date(today+"T00:00:00");
+      const todayStart = new Date(today+"T00:00:00+04:00");
       const cutoff = new Date(todayStart.getTime()+30*86400000);
       vehicles.forEach(v=>{
         ["registration_expiry","insurance_expiry"].forEach(field=>{
           if(!v[field]) return;
-          const d=new Date(v[field]+"T00:00:00");
+          const d=new Date(v[field]+"T00:00:00+04:00");
           if(!Number.isNaN(d.getTime())&&d<=cutoff) due.push({vehicle:v,field,date:v[field],expired:d<todayStart});
         });
       });
@@ -204,7 +204,7 @@
       document.getElementById("ybOpsMaintenanceDue").textContent=maintenanceDue.length;
       document.getElementById("ybOpsRiskRows").innerHTML=risks.length?risks.map(x=>{
         const b=x.b;const t=timeOf(b);
-        return "<tr><td>"+esc(t?t.toLocaleString():"—")+"</td><td>"+esc(b.booking_reference||b.id?.slice(0,8)||"—")+"</td><td>"+esc(b.guest_name||b.customer_name||"—")+"</td><td>"+esc(b.assigned_driver?labelOf(b.assigned_driver,profileMap):"Unassigned")+"</td><td class=\"status\">"+esc(x.risk)+"</td></tr>";
+        return "<tr><td>"+esc(t?t.toLocaleString("en-AE",{timeZone:"Asia/Dubai"}):"—")+"</td><td>"+esc(b.booking_reference||b.id?.slice(0,8)||"—")+"</td><td>"+esc(b.guest_name||b.customer_name||"—")+"</td><td>"+esc(b.assigned_driver?labelOf(b.assigned_driver,profileMap):"Unassigned")+"</td><td class=\"status\">"+esc(x.risk)+"</td></tr>";
       }).join(""):'<tr><td colspan="5">No dispatch risks detected in the current window.</td></tr>';
       const workload=[...byDriver.entries()].map(([id,list])=>({id,name:labelOf(id,profileMap),total:list.length,active:list.filter(b=>["accepted","arrived","guest_received","in_progress"].includes(String(b.status||"").toLowerCase())).length})).sort((a,b)=>b.total-a.total);
       document.getElementById("ybOpsDriverRows").innerHTML=workload.length?workload.map(x=>"<tr><td>"+esc(x.name)+"</td><td>"+x.total+"</td><td>"+x.active+"</td></tr>").join(""):'<tr><td colspan="3">No assigned upcoming trips.</td></tr>';
@@ -216,7 +216,7 @@
         return "<tr><td>"+esc(v.make_model||"Vehicle")+"</td><td>"+esc(v.plate_number||"—")+"</td><td>"+esc(r.service_type||"Service")+"</td><td>"+esc(r.service_date||"—")+"</td><td>"+esc(r.next_service_date||"—")+(x.due.nextKm===null?"":" · "+x.due.nextKm.toLocaleString()+" km")+"</td><td class=\"status\">"+label+(x.due.days===null?"":" · "+Math.abs(x.due.days)+" days")+kmText+"</td></tr>";
       }).join(""):'<tr><td colspan="6">No vehicle services due by date or odometer.</td></tr>';
       lastSnapshot={risks,bookings,drivers,vehicles,due,maintenanceDue,generatedAt:new Date().toISOString()};
-      message.textContent="Analysis complete · "+bookings.length+" bookings checked · refreshed "+new Date().toLocaleTimeString()+". Conflicts are flagged using a 90-minute planning buffer; verify real journey duration before changing assignments.";
+      message.textContent="Analysis complete · "+bookings.length+" bookings checked · refreshed "+new Date().toLocaleTimeString("en-AE",{timeZone:"Asia/Dubai"})+". Conflicts are flagged using a 90-minute planning buffer; verify real journey duration before changing assignments.";
     } catch(error) {
       if(message) message.textContent="Operations analysis failed: "+(error?.message||"Unknown error");
       console.error("YESBOSS Operations Command Center:",error);
