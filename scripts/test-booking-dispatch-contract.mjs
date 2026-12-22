@@ -13,8 +13,10 @@ function section(startMarker, endMarker) {
 
 const driverAction = section("async function driverBookingAction(", "async function showBookingDetails(");
 assert.match(driverAction, /db\.rpc\("yesboss_driver_update"/, "Driver state changes must use the guarded database RPC.");
-assert.match(driverAction, /p_booking_id:\s*bookingId/);
+assert.match(driverAction, /p_booking_id:\s*(?:bookingId|key)/, "Driver action must send the booking ID to the guarded RPC.");
 assert.match(driverAction, /p_action:\s*action/);
+assert.match(driverAction, /yesbossDriverActionsInProgress\.has\(key\)/, "Driver actions must reject duplicate taps while a request is pending.");
+assert.match(driverAction, /finally \{/ , "Driver action lock must be released after success or failure.");
 
 const driverCards = section("async function loadDriverBookings()", "function bookingEventLabel(");
 for (const [from, action] of [
