@@ -43,6 +43,8 @@ jobs:
         run: npm run test:whatsapp-webhook
       - name: Check booking push routing and token cleanup
         run: npm run test:push-routing
+      - name: Check profile role authorization and audit guards
+        run: npm run test:role-security
       - name: Check mirrored frontend files
         run: |
           cmp app.js public/app.js
