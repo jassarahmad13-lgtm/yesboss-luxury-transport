@@ -657,6 +657,20 @@ async function showDashboard(profile) {
           <input id="vehicleColor" required value="Black" placeholder="e.g. Black">
           <label>Plate Number *</label>
           <input id="vehiclePlate" required placeholder="Enter plate number">
+          <label>Ownership Type</label>
+          <select id="vehicleOwnershipType"><option value="company">Company owned</option><option value="leased">Leased</option><option value="third_party">Third-party</option></select>
+          <label>Owner / Lessor Name</label>
+          <input id="vehicleOwnerName" maxlength="160" placeholder="Optional owner or lessor name">
+          <label>Registration Expiry</label>
+          <input id="vehicleRegistrationExpiry" type="date">
+          <label>Insurance Expiry</label>
+          <input id="vehicleInsuranceExpiry" type="date">
+          <label>Insurance Provider</label>
+          <input id="vehicleInsuranceProvider" maxlength="160" placeholder="Insurance company">
+          <label>Fuel Card Reference</label>
+          <input id="vehicleFuelCardReference" maxlength="100" placeholder="Optional fuel card reference">
+          <label>Salik Tag Reference</label>
+          <input id="vehicleSalikTagReference" maxlength="100" placeholder="Optional Salik tag reference">
           <label>Upload Vehicle Photo (JPG, PNG or WEBP, max 5 MB)</label>
           <input id="vehicleImageFile" type="file" accept="image/jpeg,image/png,image/webp">
           <label>Or use an existing HTTPS Photo URL</label>
@@ -2355,7 +2369,7 @@ async function loadVehicles() {
   if (!rows) return;
   if (message) message.textContent = "Loading vehicles...";
   const [vehicleResult, driverResult] = await Promise.all([
-    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url, created_at").order("created_at", { ascending: false }),
+    db.from("vehicles").select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider, fuel_card_reference, salik_tag_reference, created_at").order("created_at", { ascending: false }),
     db.from("profiles").select("id, full_name, driver_id").eq("role", "driver").eq("is_active", true).order("full_name")
   ]);
   if (driverResult.error) {
@@ -2394,7 +2408,8 @@ async function loadVehicles() {
           '<span class="fleet-status ' + (active ? 'is-active' : 'is-inactive') + '">' + (active ? 'ACTIVE' : 'INACTIVE') + '</span>' +
         '</div><div class="fleet-vehicle-content"><h4>' + escapeText(decodeVehicleMakeModel(v.make_model)) + '</h4>' +
         '<p class="fleet-plate">' + escapeText(v.plate_number || "Plate not set") + '</p>' +
-        '<div class="fleet-vehicle-meta"><span>' + escapeText(v.vehicle_type || "Sedan") + '</span><span>' + escapeText(v.color || "Black") + '</span></div>' +
+        '<div class="fleet-vehicle-meta"><span>' + escapeText(v.vehicle_type || "Sedan") + '</span><span>' + escapeText(v.color || "Black") + '</span><span>' + escapeText((v.ownership_type || "company").replace("_", " ").toUpperCase()) + '</span></div>' +
+        '<p class="muted">Registration expiry: ' + escapeText(v.registration_expiry || "Not recorded") + ' · Insurance expiry: ' + escapeText(v.insurance_expiry || "Not recorded") + '</p>' +
         '<p class="fleet-driver-label">DRIVER</p><strong class="fleet-driver-name">' + escapeText(driver?.full_name || (v.driver_id ? "Assigned driver" : "Unassigned")) + '</strong>' +
         '<button type="button" class="secondary fleet-edit-button" data-fleet-edit="' + escapeText(v.id) + '">EDIT VEHICLE</button></div></article>';
     }).join("") : '<div class="fleet-empty">No vehicles in the fleet yet. Add the first vehicle below.</div>';
@@ -2423,13 +2438,20 @@ async function editVehicle(vehicleId) {
 
   if (!isYesbossOffice()) { alert("Office access required."); return; }
   const { data, error } = await db.from("vehicles")
-    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url").eq("id", vehicleId).single();
+    .select("id, driver_id, make_model, plate_number, vehicle_type, color, status, image_url, ownership_type, owner_name, registration_expiry, insurance_expiry, insurance_provider, fuel_card_reference, salik_tag_reference").eq("id", vehicleId).single();
   if (error || !data) { alert("Could not open vehicle: " + (error?.message || "Not found")); return; }
   document.getElementById("vehicleRecordId").value = data.id;
   document.getElementById("vehicleMakeModel").value = decodeVehicleMakeModel(data.make_model);
   document.getElementById("vehiclePlate").value = data.plate_number || "";
   document.getElementById("vehicleType").value = data.vehicle_type || "Sedan";
   document.getElementById("vehicleColor").value = data.color || "Black";
+  document.getElementById("vehicleOwnershipType").value = data.ownership_type || "company";
+  document.getElementById("vehicleOwnerName").value = data.owner_name || "";
+  document.getElementById("vehicleRegistrationExpiry").value = data.registration_expiry || "";
+  document.getElementById("vehicleInsuranceExpiry").value = data.insurance_expiry || "";
+  document.getElementById("vehicleInsuranceProvider").value = data.insurance_provider || "";
+  document.getElementById("vehicleFuelCardReference").value = data.fuel_card_reference || "";
+  document.getElementById("vehicleSalikTagReference").value = data.salik_tag_reference || "";
   document.getElementById("vehicleImageUrl").value = data.image_url || "";
   const fileInput = document.getElementById("vehicleImageFile");
   if (fileInput) fileInput.value = "";
@@ -2454,6 +2476,13 @@ async function saveVehicle(event) {
   const imageUrl = safeVehicleImageUrl(imageUrlInput);
   const status = document.getElementById("vehicleStatus").value;
   const driverId = document.getElementById("vehicleDriver").value || null;
+  const ownershipType = document.getElementById("vehicleOwnershipType").value;
+  const ownerName = document.getElementById("vehicleOwnerName").value.trim() || null;
+  const registrationExpiry = document.getElementById("vehicleRegistrationExpiry").value || null;
+  const insuranceExpiry = document.getElementById("vehicleInsuranceExpiry").value || null;
+  const insuranceProvider = document.getElementById("vehicleInsuranceProvider").value.trim() || null;
+  const fuelCardReference = document.getElementById("vehicleFuelCardReference").value.trim() || null;
+  const salikTagReference = document.getElementById("vehicleSalikTagReference").value.trim() || null;
   if (!makeModel || !plate) { msg.textContent = "Please enter Make / Model and Plate Number."; return; }
   if (!color) { msg.textContent = "Please enter vehicle color."; return; }
   if (imageUrlInput && !imageUrl) { msg.textContent = "Vehicle photo URL must use HTTPS."; return; }
@@ -2464,7 +2493,14 @@ async function saveVehicle(event) {
   button.disabled = true;
   msg.textContent = "Saving vehicle...";
   try {
-    const payload = { driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType, color, status, ...(selectedPhoto ? {} : { image_url: imageUrl || null }) };
+    const payload = {
+      driver_id: driverId, make_model: makeModel, plate_number: plate, vehicle_type: vehicleType,
+      color, status, ownership_type: ownershipType, owner_name: ownerName,
+      registration_expiry: registrationExpiry, insurance_expiry: insuranceExpiry,
+      insurance_provider: insuranceProvider, fuel_card_reference: fuelCardReference,
+      salik_tag_reference: salikTagReference,
+      ...(selectedPhoto ? {} : { image_url: imageUrl || null })
+    };
     let vehicleId = recordId;
     if (recordId) {
       const result = await db.from("vehicles").update(payload).eq("id", recordId).select("id").single();
