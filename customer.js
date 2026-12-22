@@ -169,7 +169,9 @@ async function loadMyCustomerRequests() {
       .order("created_at", { ascending: false }).limit(100);
   } catch (loadError) {
     console.error("YESBOSS customer request history failed:", loadError);
-    target.innerHTML = '<p class="customer-request-error">Connection problem. Pull to refresh or try again when online.</p>';
+    if (loadVersion === yesbossCustomerRequestLoadVersion && target.isConnected) {
+      target.innerHTML = '<p class="customer-request-error">Connection problem. Pull to refresh or try again when online.</p>';
+    }
     return;
   }
   if (loadVersion !== yesbossCustomerRequestLoadVersion || !target.isConnected) return;
