@@ -10,10 +10,10 @@ jobs:
   signed-release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout advanced YESBOSS app source
+      - name: Checkout accepted YESBOSS company-pilot source
         uses: actions/checkout@v4
         with:
-          ref: feature/bulk-booking-dispatch
+          ref: integration/company-pilot-20261222
 
       - name: Checkout existing Firebase Android configuration
         uses: actions/checkout@v4
