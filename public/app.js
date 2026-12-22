@@ -1658,7 +1658,7 @@ async function updateDriverTripSummary(bookings) {
   set("driverTotalTrips", rows.length);
 }
 
-async function setDriverBookingFilter(filter) {
+function setDriverBookingFilter(filter) {
   const allowed = ["all","today","upcoming","completed"];
   if (!allowed.includes(filter)) return;
   const today = new Intl.DateTimeFormat("en-CA", {
