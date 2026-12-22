@@ -2960,7 +2960,7 @@ async function loadDriverManagement() {
 
 /* YESBOSS Driver Shift Management — Admin UI, Dubai-local time, DB overlap trigger is authoritative. */
 function driverShiftTimestamp(value) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(String(value || ""));
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(value || ""));
   if (!match) return null;
   const [,ys,ms,ds,hs,mins] = match;
   const y=Number(ys), mo=Number(ms), d=Number(ds), h=Number(hs), minute=Number(mins);
