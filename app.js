@@ -856,6 +856,19 @@ Date: 13-DEC-2026"></textarea>
           <label>Pickup Time *</label>
           <input id="pickupTime" type="time" required>
 
+          <label>Vehicle Class *</label>
+          <select id="requiredVehicleType" required>
+            <option value="Sedan">Sedan</option>
+            <option value="SUV">SUV</option>
+            <option value="Van">Van</option>
+          </select>
+
+          <label>Passenger Count *</label>
+          <input id="passengerCount" type="number" min="1" max="20" step="1" value="1" required>
+
+          <label>Special Instructions</label>
+          <textarea id="specialInstructions" rows="2" maxlength="1000" placeholder="Optional passenger or trip notes"></textarea>
+
           <label>Assign Driver</label>
           <select id="assignedDriver">
             <option value="">No Driver Assigned</option>
