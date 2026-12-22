@@ -99,7 +99,7 @@
   function timeOf(b) {
     const date = String(b.booking_date || "");
     const time = String(b.pickup_time || "00:00").slice(0,8);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}(:\\d{2})?$/.test(time)) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}(:\d{2})?$/.test(time)) return null;
     const dateCheck = new Date(date + "T00:00:00Z");
     if (!Number.isFinite(dateCheck.getTime()) || dateCheck.toISOString().slice(0,10) !== date) return null;
     const [hour, minute, second = "00"] = time.split(":").map(Number);
