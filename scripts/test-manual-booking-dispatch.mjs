@@ -15,7 +15,7 @@ assert.match(fn, /assigned_driver:\s*driverId \|\| null/, "Explicit driver choic
 assert.match(fn, /passenger_count:\s*passengerCount/, "Selected passenger count must be sent to the RPC.");
 assert.match(fn, /required_vehicle_type:\s*requiredVehicleType/, "Selected vehicle class must be sent to the RPC.");
 assert.match(fn, /special_instructions:\s*specialInstructions \|\| null/, "Optional special instructions must be preserved.");
-assert.match(source, /id="requiredVehicleType"[\\s\\S]*?value="SUV"[\\s\\S]*?value="Van"/, "Manual form must offer Sedan, SUV and Van.");
+assert.match(source, /id="requiredVehicleType"[\s\S]*?value="SUV"[\s\S]*?value="Van"/, "Manual form must offer Sedan, SUV and Van.");
 assert.match(source, /id="passengerCount"[^>]*max="20"/, "Manual form must support up to 20 passengers.");
 assert.match(fn, /yesbossValidateBulkImportResults\(data, 1\)/, "RPC response must be validated before success is shown.");
 assert.match(fn, /result\.status === "duplicate"/, "Duplicate responses must not be reported as successful new bookings.");
