@@ -2398,10 +2398,17 @@ async function loadVehicles() {
   setFleetValue("fleetAssigned", assignedCount);
   const fleetCards = document.getElementById("fleetVehicleCards");
   if (fleetCards) {
+    const todayDubaiParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const todayDubaiPart = type => todayDubaiParts.find(item => item.type === type)?.value || "";
+    const todayDubai = todayDubaiPart("year") + "-" + todayDubaiPart("month") + "-" + todayDubaiPart("day");
     fleetCards.innerHTML = vehicles.length ? vehicles.map(v => {
       const driver = activeDrivers.find(d => d.id === v.driver_id);
       const photo = safeVehicleImageUrl(v.image_url);
       const active = String(v.status || "active").toLowerCase() === "active";
+      const registrationStatus = v.registration_expiry && v.registration_expiry < todayDubai ? " · EXPIRED" : "";
+      const insuranceStatus = v.insurance_expiry && v.insurance_expiry < todayDubai ? " · EXPIRED" : "";
       return '<article class="fleet-vehicle-card">' +
         '<div class="fleet-vehicle-image">' +
           (photo ? '<img src="' + escapeText(photo) + '" alt="' + escapeText(decodeVehicleMakeModel(v.make_model)) + '" loading="lazy" referrerpolicy="no-referrer">' : '<div class="fleet-vehicle-placeholder"><span>YESBOSS</span><strong>' + escapeText(decodeVehicleMakeModel(v.make_model) || "VEHICLE") + '</strong></div>') +
@@ -2409,7 +2416,7 @@ async function loadVehicles() {
         '</div><div class="fleet-vehicle-content"><h4>' + escapeText(decodeVehicleMakeModel(v.make_model)) + '</h4>' +
         '<p class="fleet-plate">' + escapeText(v.plate_number || "Plate not set") + '</p>' +
         '<div class="fleet-vehicle-meta"><span>' + escapeText(v.vehicle_type || "Sedan") + '</span><span>' + escapeText(v.color || "Black") + '</span><span>' + escapeText((v.ownership_type || "company").replace("_", " ").toUpperCase()) + '</span></div>' +
-        '<p class="muted">Registration expiry: ' + escapeText(v.registration_expiry || "Not recorded") + ' · Insurance expiry: ' + escapeText(v.insurance_expiry || "Not recorded") + '</p>' +
+        '<p class="muted">Registration expiry: ' + escapeText(v.registration_expiry || "Not recorded") + escapeText(registrationStatus) + ' · Insurance expiry: ' + escapeText(v.insurance_expiry || "Not recorded") + escapeText(insuranceStatus) + '</p>' +
         '<p class="fleet-driver-label">DRIVER</p><strong class="fleet-driver-name">' + escapeText(driver?.full_name || (v.driver_id ? "Assigned driver" : "Unassigned")) + '</strong>' +
         '<button type="button" class="secondary fleet-edit-button" data-fleet-edit="' + escapeText(v.id) + '">EDIT VEHICLE</button></div></article>';
     }).join("") : '<div class="fleet-empty">No vehicles in the fleet yet. Add the first vehicle below.</div>';
