@@ -31,11 +31,15 @@
     "test:startup-dependency": "node scripts/test-startup-dependency.mjs"
   },
   "dependencies": {
-    "@capacitor/core": "7.4.3"
+    "@capacitor/core": "7.6.11"
   },
   "devDependencies": {
-    "@capacitor/android": "7.4.3",
-    "@capacitor/cli": "7.4.3",
-    "@capacitor/ios": "7.4.3"
+    "@capacitor/android": "7.6.11",
+    "@capacitor/cli": "7.6.11",
+    "@capacitor/ios": "7.6.11"
+  },
+  "overrides": {
+    "tar": "8.0.2",
+    "plist": "5.0.1"
   }
 }
