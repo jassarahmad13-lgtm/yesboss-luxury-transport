@@ -13,8 +13,10 @@ function section(startMarker, endMarker) {
 
 const driverAction = section("async function driverBookingAction(", "async function showBookingDetails(");
 assert.match(driverAction, /db\.rpc\("yesboss_driver_update"/, "Driver state changes must use the guarded database RPC.");
-assert.match(driverAction, /p_booking_id:\s*bookingId/);
+assert.match(driverAction, /p_booking_id:\s*(?:bookingId|key)/, "Driver action must send the booking ID to the guarded RPC.");
 assert.match(driverAction, /p_action:\s*action/);
+assert.match(driverAction, /yesbossDriverActionsInProgress\.has\(key\)/, "Driver actions must reject duplicate taps while a request is pending.");
+assert.match(driverAction, /finally \{/ , "Driver action lock must be released after success or failure.");
 
 const driverCards = section("async function loadDriverBookings()", "function bookingEventLabel(");
 for (const [from, action] of [
@@ -39,5 +41,11 @@ const bulk = section("async function importBulkBookings()", "async function crea
 assert.match(bulk, /db\.rpc\("yesboss_bulk_create_bookings"/, "Bulk import must use the validated bulk RPC.");
 assert.match(bulk, /yesbossChunkBookings\(payload,\s*100\)/, "Bulk import must respect the 100-row server limit.");
 assert.match(bulk, /yesbossValidateBulkImportResults\(data,\s*batches\[index\]\.length\)/, "Every batch response must be validated.");
+
+const bulkImport = section("async function importBulkBookings()", "async function createBooking(event)");
+assert.match(bulkImport, /\["admin","manager"\]/,
+  "Bulk import must allow only roles that can actually enter the office dashboard.");
+assert.match(bulkImport, /currentProfile\?\.is_active !== true/,
+  "Bulk import must reject inactive office profiles.");
 
 console.log("YESBOSS booking lifecycle, dispatch and audit UI contract checks passed.");

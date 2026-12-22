@@ -13,7 +13,6 @@ let currentUser = null;
 let currentProfile = null;
 let activeDrivers = [];
 let bulkParsedBookings = [];
-let pendingWhatsAppImportIds = [];
 let isPasswordRecovery = false;
 
 const recoveryHashParams = new URLSearchParams(
@@ -1355,7 +1354,7 @@ function yesbossChunkBookings(bookings, chunkSize = 100) {
 async function importBulkBookings() {
   const message = document.getElementById("bulkBookingMessage");
   const button = document.getElementById("bulkImportButton");
-  if (!currentUser || !["admin","manager","staff"].includes(String(currentProfile?.role || "").toLowerCase())) { message.textContent = "Office access required."; return; }
+  if (!currentUser || !["admin","manager"].includes(String(currentProfile?.role || "").toLowerCase()) || currentProfile?.is_active !== true) { message.textContent = "Active Admin or Manager access required."; return; }
   if (!bulkParsedBookings.length || bulkParsedBookings.some(b => b._errors.length)) { message.textContent = "Preview and correct all bookings first."; return; }
   const newBookings = bulkParsedBookings.filter(b => !b._duplicate_reason);
   if (!newBookings.length) { message.textContent = "No new bookings to import. All valid rows are duplicates."; return; }
@@ -1378,12 +1377,6 @@ async function importBulkBookings() {
     }
     const created = assigned + pending;
     message.textContent = "Processed " + processed + " booking(s) across " + batches.length + " batch(es). New: " + created + " (assigned " + assigned + ", pending " + pending + "). Duplicates skipped: " + (duplicates + bulkParsedBookings.filter(b => b._duplicate_reason).length) + ".";
-    if (pendingWhatsAppImportIds.length) {
-      const nextStatus = created > 0 ? "converted" : "reviewed";
-      const inboxUpdate = await db.from("whatsapp_inbox").update({processing_status:nextStatus,processed_at:new Date().toISOString()}).in("id",pendingWhatsAppImportIds);
-      if (inboxUpdate.error) message.textContent += " WhatsApp inbox status could not be updated: " + inboxUpdate.error.message;
-      pendingWhatsAppImportIds = [];
-    }
     document.getElementById("bulkBookingText").value = "";
     document.getElementById("bulkBookingPreview").innerHTML = "";
     bulkParsedBookings = [];
@@ -1594,37 +1587,39 @@ function renderRecentBookings() {
 async function showDriverDashboard(profile) {
   document.body.innerHTML = `
     ${appHeader()}
-
-    <div class="container">
-      <div class="card">
-        <div class="topline">
-          <div>
-            <h2>Driver Dashboard</h2>
-            <p>Welcome, <strong>${escapeText(profile.full_name)}</strong></p>
-            <p class="muted">Account Role: Driver</p>
-          </div>
-
-          <button onclick="logoutUser()">LOGOUT</button>
+    <main class="container driver-workspace">
+      <section class="card driver-hero">
+        <div class="driver-hero-copy">
+          <p class="eyebrow">YESBOSS DRIVER WORKSPACE</p>
+          <h2>Good day, ${escapeText(profile.full_name || "Driver")}</h2>
+          <p class="muted">Your trips, pickup details and daily activity in one place.</p>
+          <span class="driver-role-pill">VERIFIED DRIVER ACCOUNT</span>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="topline">
-          <h3>My Assigned Bookings</h3>
-          <button class="secondary" onclick="loadDriverBookings()">
-            REFRESH
-          </button>
-        </div>
-
-        <div id="driverBookings">Loading bookings...</div>
-      </div>
-
-      <p class="muted">
-        YESBOSS Luxury Transport LLC | Driver Management
-      </p>
-    </div>
+        <button class="secondary driver-logout" onclick="logoutUser()">LOG OUT</button>
+      </section>
+      <section class="driver-stat-grid" aria-label="Your trip summary">
+        <article class="driver-stat"><span>Today's Trips</span><strong id="driverTodayTrips">—</strong><small>Scheduled for today</small></article>
+        <article class="driver-stat"><span>Needs Your Action</span><strong id="driverActionTrips">—</strong><small>Accept or update status</small></article>
+        <article class="driver-stat"><span>Completed Trips</span><strong id="driverCompletedTrips">—</strong><small>All assigned history</small></article>
+        <article class="driver-stat"><span>Total Assigned</span><strong id="driverTotalTrips">—</strong><small>Your trip list</small></article>
+      </section>
+      <section class="card driver-tools">
+        <div><p class="eyebrow">ON THE ROAD</p><h3>Driver tools</h3><p class="muted">Open your trip list, refresh new assignments or contact a guest directly from a booking.</p></div>
+        <button type="button" onclick="loadDriverBookings()">REFRESH MY TRIPS</button>
+      </section>
+      <section class="card driver-bookings-section">
+        <div class="topline"><div><p class="eyebrow">YOUR SCHEDULE</p><h3>My Assigned Trips</h3></div><span class="driver-live-label"><i></i> LIVE ACCOUNT DATA</span></div>
+        <nav class="driver-filter-bar" aria-label="Filter your trips">
+          <button type="button" class="driver-filter is-active" data-driver-filter="all" aria-pressed="true" onclick="setDriverBookingFilter('all')">ALL TRIPS</button>
+          <button type="button" class="driver-filter" data-driver-filter="today" aria-pressed="false" onclick="setDriverBookingFilter('today')">TODAY</button>
+          <button type="button" class="driver-filter" data-driver-filter="upcoming" aria-pressed="false" onclick="setDriverBookingFilter('upcoming')">UPCOMING</button>
+          <button type="button" class="driver-filter" data-driver-filter="completed" aria-pressed="false" onclick="setDriverBookingFilter('completed')">COMPLETED</button>
+        </nav>
+        <div id="driverBookings" aria-live="polite">Loading your trips...</div>
+      </section>
+      <p class="driver-footer">YESBOSS Luxury Transport LLC · Professional service, every journey.</p>
+    </main>
   `;
-
   setupBookingNotifications();
   await loadDriverBookings();
 }
@@ -1641,39 +1636,74 @@ function renderNavigationLinks(location) {
     '</div>';
 }
 
+async function updateDriverTripSummary(bookings) {
+  const rows = Array.isArray(bookings) ? bookings : [];
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  const set = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = String(value);
+  };
+  set("driverTodayTrips", rows.filter(item => item.booking_date === today).length);
+  set("driverActionTrips", rows.filter(item => ["assigned","accepted","arrived","guest_received"].includes(String(item.status || "").toLowerCase())).length);
+  set("driverCompletedTrips", rows.filter(item => String(item.status || "").toLowerCase() === "completed").length);
+  set("driverTotalTrips", rows.length);
+}
+
+function setDriverBookingFilter(filter) {
+  const allowed = ["all","today","upcoming","completed"];
+  if (!allowed.includes(filter)) return;
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  document.querySelectorAll("[data-driver-filter]").forEach(button => {
+    const active = button.dataset.driverFilter === filter;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  const cards = document.querySelectorAll("#driverBookings .driver-booking-card");
+  cards.forEach(card => {
+    const status = String(card.dataset.status || "").toLowerCase();
+    const date = String(card.dataset.date || "");
+    const visible = filter === "all" ||
+      (filter === "today" && date === today) ||
+      (filter === "upcoming" && date >= today && !["completed","rejected","cancelled"].includes(status)) ||
+      (filter === "completed" && status === "completed");
+    card.hidden = !visible;
+  });
+  const empty = document.getElementById("driverFilterEmpty");
+  if (empty) empty.hidden = [...cards].some(card => !card.hidden);
+}
+
 async function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
-
   if (!container || !currentUser) return;
-
-  container.textContent = "Loading your bookings...";
-
-  const { data, error } = await db
-    .from("bookings")
+  container.innerHTML = '<div class="driver-loading"><span class="driver-spinner"></span><span>Loading your assigned trips…</span></div>';
+  return db.from("bookings")
     .select("*")
     .eq("assigned_driver", currentUser.id)
-    .order("booking_date", { ascending: true });
-
-  if (error) {
-    container.textContent = "Booking Error: " + error.message;
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    container.textContent = "No bookings assigned to you yet.";
-    return;
-  }
-
-  container.innerHTML = data.map(booking => `
-    <div class="card">
-      <h3>${escapeText(booking.booking_reference || "")}</h3>
+    .order("booking_date", { ascending: true })
+    .then(async ({ data, error }) => {
+      if (error) {
+        container.textContent = "Booking Error: " + error.message;
+        return;
+      }
+      updateDriverTripSummary(data || []);
+      if (!data || data.length === 0) {
+        container.innerHTML = '<div class="driver-empty"><span class="driver-empty-icon">✦</span><h3>No trips assigned yet</h3><p>Your new YESBOSS assignments will appear here. Keep notifications enabled and refresh this page when needed.</p></div>';
+        return;
+      }
+      container.innerHTML = data.map(booking => `
+    <article class="driver-booking-card" data-date="${escapeText(booking.booking_date || "")}" data-status="${escapeText(String(booking.status || "").toLowerCase())}">
+      <div class="driver-booking-topline"><div><p class="eyebrow">TRIP REFERENCE</p><h3>${escapeText(booking.booking_reference || "YESBOSS TRIP")}</h3></div><span class="booking-status-chip status-${escapeText(String(booking.status || "pending").toLowerCase())}">${escapeText(String(booking.status || "pending").replaceAll("_"," "))}</span></div>
 
       <p><strong>Guest:</strong>
         ${escapeText(booking.guest_name || booking.customer_name || "")}
       </p>
 
-      <p><strong>Phone:</strong>
-        ${escapeText(booking.guest_phone || "N/A")}
+      <p><strong>Guest contact:</strong>
+        ${booking.guest_phone ? '<a class="driver-call-link" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+0-9]/g, "")) + '">CALL GUEST · ' + escapeText(booking.guest_phone) + '</a>' : '<span class="muted">Not provided</span>'}
       </p>
 
       <p><strong>Trip:</strong>
@@ -1751,13 +1781,19 @@ async function loadDriverBookings() {
           `
           : ""
       }
-    </div>
-  `).join("");
+    </article>
+  `).join("") + '<p id="driverFilterEmpty" class="driver-empty" hidden>No trips match this filter.</p>';
+      setDriverBookingFilter("all");
 
-  await Promise.all(data.flatMap(booking => [
-    loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
-    loadBookingActivity(booking.id, "driverActivity-" + booking.id)
-  ]));
+      await Promise.all(data.flatMap(booking => [
+        loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
+        loadBookingActivity(booking.id, "driverActivity-" + booking.id)
+      ]));
+    })
+    .catch(error => {
+      console.error("YESBOSS driver trip list failed:", error);
+      if (container) container.textContent = "Could not load trips. Please refresh and try again.";
+    });
 }
 
 
@@ -1979,6 +2015,8 @@ async function loadBookingPhotoGallery(bookingId, targetId) {
   }).join("");
 }
 
+const yesbossDriverActionsInProgress = new Set();
+
 async function driverBookingAction(bookingId, action) {
   const messages = {
     accepted: "Accepting booking...",
@@ -1987,33 +2025,50 @@ async function driverBookingAction(bookingId, action) {
     guest_received: "Updating guest received status...",
     completed: "Completing booking..."
   };
-
-  if (!confirm("Are you sure you want to " +
-    action.replace("_", " ") + "?")) {
-    return;
-  }
+  const allowedActions = new Set(Object.keys(messages));
+  const key = String(bookingId || "");
+  if (!currentUser || !key || !allowedActions.has(action) || yesbossDriverActionsInProgress.has(key)) return;
+  if (!confirm("Are you sure you want to " + action.replace("_", " ") + "?")) return;
 
   const container = document.getElementById("driverBookings");
-
-  if (container) {
-    container.textContent = messages[action] || "Updating booking...";
+  const card = container?.querySelector('.driver-booking-card [onclick*="' + key + '"]')?.closest(".driver-booking-card");
+  const status = document.createElement("p");
+  status.className = "message driver-action-status";
+  status.setAttribute("role","status");
+  status.textContent = messages[action] || "Updating booking...";
+  if (card) {
+    const oldStatus = card.querySelector(".driver-action-status");
+    oldStatus?.remove();
+    card.appendChild(status);
+    card.querySelectorAll('button[onclick*="driverBookingAction"]').forEach(button => {
+      button.disabled = true;
+      button.setAttribute("aria-busy","true");
+    });
   }
 
-  const { data, error } = await db.rpc("yesboss_driver_update", {
-    p_booking_id: bookingId,
-    p_action: action
-  });
-
-  if (error) {
-    alert("Booking Error: " + error.message);
+  yesbossDriverActionsInProgress.add(key);
+  try {
+    const { data, error } = await db.rpc("yesboss_driver_update", {
+      p_booking_id: bookingId,
+      p_action: action
+    });
+    if (error) throw error;
+    if (status.isConnected) status.textContent = data || "Booking updated successfully.";
     await loadDriverBookings();
-    return;
+  } catch (error) {
+    console.error("YESBOSS driver booking action:",error);
+    if (status.isConnected) status.textContent = "Could not update this trip. Check your connection and refresh before trying again.";
+    else alert("Booking update failed. Please refresh your trips before retrying.");
+    await loadDriverBookings();
+  } finally {
+    yesbossDriverActionsInProgress.delete(key);
+    if (card?.isConnected) card.querySelectorAll('button[onclick*="driverBookingAction"]').forEach(button => {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    });
   }
+}
 
-  alert(data || "Booking updated successfully.");
-
-  await loadDriverBookings();
-    }
 async function showBookingDetails(bookingId) {
   const container = document.getElementById("bookingDetails");
 

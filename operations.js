@@ -5,7 +5,7 @@
   const ACTIVE_STATUSES = new Set(["pending", "assigned", "accepted", "arrived", "guest_received", "in_progress"]);
   const SECTION_IDS = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   let lastSnapshot = null;
-  let loading = false;
+  let loadVersion = 0;
 
   const esc = (value) => typeof escapeText === "function"
     ? escapeText(String(value ?? ""))
@@ -54,7 +54,10 @@
         <div class="stat"><span>Compliance Due · 30d</span><strong id="ybOpsCompliance">—</strong></div>
         <div class="stat"><span>Trips · Next 7d</span><strong id="ybOpsWeek">—</strong></div>
       </div>
-      <h3>Dispatch Risk Queue</h3>
+      <h3>Live Driver Locations · Opt-in</h3>
+      <p class="muted">Only drivers who started sharing for an active trip appear here. Locations older than 15 minutes are excluded.</p>
+      <div id="ybOpsLiveLocations" class="yb-ops-live-locations"><p class="muted">Refresh to load active shared locations.</p></div>
+            <h3>Dispatch Risk Queue</h3>
       <div class="table-wrap"><table><thead><tr><th>Pickup</th><th>Reference</th><th>Guest</th><th>Driver</th><th>Risk</th></tr></thead><tbody id="ybOpsRiskRows"><tr><td colspan="5">Press refresh to analyse dispatch.</td></tr></tbody></table></div>
       <h3>Driver Workload · Next 7 Days</h3>
       <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Upcoming Trips</th><th>Active Trips</th></tr></thead><tbody id="ybOpsDriverRows"><tr><td colspan="3">Loading...</td></tr></tbody></table></div>
@@ -114,12 +117,12 @@
   }
 
   async function load() {
-    if (loading || (typeof isYesbossOffice === "function" && !isYesbossOffice())) return;
+    if (typeof isYesbossOffice === "function" && !isYesbossOffice()) return;
+    const requestVersion = ++loadVersion;
     if (typeof db === "undefined") {
       document.getElementById("ybOpsMessage").textContent = "Database connection is not available.";
       return;
     }
-    loading = true;
     const message = document.getElementById("ybOpsMessage");
     if (message) message.textContent = "Analysing live bookings, driver schedules and fleet compliance…";
     try {
@@ -127,16 +130,19 @@
       const yesterday = localDate(-1);
       const horizon = localDate(30);
       const week = localDate(7);
-      const [bookingResult, driverResult, vehicleResult, maintenanceResult, fuelOdometerResult, importedOdometerResult, serviceOdometerResult] = await Promise.all([
+      const locationSince = new Date(Date.now()-15*60*1000).toISOString();
+      const [bookingResult, driverResult, vehicleResult, maintenanceResult, fuelOdometerResult, importedOdometerResult, serviceOdometerResult, locationResult] = await Promise.all([
         db.from("bookings").select("id,booking_reference,guest_name,customer_name,booking_date,pickup_time,assigned_driver,assigned_vehicle_id,required_vehicle_type,status").gte("booking_date", yesterday).lte("booking_date", horizon).order("booking_date",{ascending:true}).order("pickup_time",{ascending:true}).limit(1500),
         db.from("profiles").select("id,full_name,driver_id,is_active,role").eq("role","driver").eq("is_active",true),
         db.from("vehicles").select("id,make_model,plate_number,vehicle_type,color,status,registration_expiry,insurance_expiry,driver_id").eq("status","active"),
         db.from("maintenance_records").select("id,vehicle_id,service_date,service_type,next_service_date,next_service_odometer_km,odometer_km,vehicles(make_model,plate_number)").order("service_date",{ascending:false}).limit(1000),
         db.from("fuel_logs").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
         db.from("fuel_transactions").select("vehicle_id,plate_number,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
-        db.from("maintenance_records").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000)
+        db.from("maintenance_records").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
+        db.from("driver_live_locations").select("driver_user_id,booking_id,latitude,longitude,accuracy_m,recorded_at,bookings(booking_reference,guest_name,customer_name,pickup_location,dropoff_location)").eq("sharing_active",true).gte("recorded_at",locationSince).order("recorded_at",{ascending:false}).limit(100)
       ]);
-      const errors = [bookingResult.error,driverResult.error,vehicleResult.error,maintenanceResult.error,fuelOdometerResult.error,importedOdometerResult.error,serviceOdometerResult.error].filter(Boolean);
+      if (requestVersion !== loadVersion) return;
+      const errors = [bookingResult.error,driverResult.error,vehicleResult.error,maintenanceResult.error,fuelOdometerResult.error,importedOdometerResult.error,serviceOdometerResult.error,locationResult.error].filter(Boolean);
       if (errors.length) throw new Error(errors.map(e=>e.message).join(" · "));
       const bookings = bookingResult.data || [];
       const drivers = driverResult.data || [];
@@ -199,6 +205,18 @@
       const unique = new Map();
       riskItems.sort((a,b)=>a.rank-b.rank).forEach(x=>unique.set(x.b.id,x));
       const risks=[...unique.values()].slice(0,80);
+      const liveLocations = locationResult.data || [];
+      const liveTarget = document.getElementById("ybOpsLiveLocations");
+      if (liveTarget) liveTarget.innerHTML = liveLocations.length ? liveLocations.map(row => {
+        const profile = profileMap.get(row.driver_user_id);
+        const booking = row.bookings || {};
+        const point = Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude))
+          ? Number(row.latitude).toFixed(5) + "," + Number(row.longitude).toFixed(5) : "";
+        const mapUrl = point ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(point) : "";
+        const recorded = new Date(row.recorded_at);
+        const age = Number.isNaN(recorded.getTime()) ? "Unknown" : Math.max(0,Math.round((Date.now()-recorded.getTime())/60000)) + " min ago";
+        return '<article class="yb-ops-live-row"><div><strong>' + esc(profile?.full_name || profile?.driver_id || "Driver") + '</strong><span>' + esc(booking.booking_reference || "Active trip") + ' · ' + esc(booking.guest_name || booking.customer_name || "Guest") + '</span><small>' + esc(booking.pickup_location || "Pickup") + ' → ' + esc(booking.dropoff_location || "Destination") + '</small><small>Accuracy ±' + esc(Math.round(Number(row.accuracy_m)||0)) + ' m · ' + esc(age) + '</small></div>' + (mapUrl ? '<a href="' + mapUrl + '" target="_blank" rel="noopener noreferrer">OPEN MAP ↗</a>' : '<span class="muted">Map unavailable</span>') + '</article>';
+      }).join("") : '<div class="yb-ops-live-empty">No drivers are currently sharing a recent live location. Drivers control when sharing starts and stops.</div>';
       document.getElementById("ybOpsUpcoming").textContent=upcoming24.length;
       document.getElementById("ybOpsUnassigned").textContent=unassigned24.length;
       document.getElementById("ybOpsOverdue").textContent=overdue.length;
@@ -224,9 +242,10 @@
       lastSnapshot={risks,bookings,drivers,vehicles,due,maintenanceDue,generatedAt:new Date().toISOString()};
       message.textContent="Analysis complete · "+bookings.length+" bookings checked · refreshed "+new Date().toLocaleTimeString("en-AE",{timeZone:"Asia/Dubai"})+". Conflicts are flagged using a 90-minute planning buffer; verify real journey duration before changing assignments.";
     } catch(error) {
+      if (requestVersion !== loadVersion) return;
       if(message) message.textContent="Operations analysis failed: "+(error?.message||"Unknown error");
       console.error("YESBOSS Operations Command Center:",error);
-    } finally { loading=false; }
+    }
   }
 
   function exportCsv() {
