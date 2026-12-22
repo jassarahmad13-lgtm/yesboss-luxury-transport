@@ -1678,8 +1678,8 @@ function loadDriverBookings() {
         ${escapeText(booking.guest_name || booking.customer_name || "")}
       </p>
 
-      <p><strong>Phone:</strong>
-        ${escapeText(booking.guest_phone || "N/A")}
+      <p><strong>Guest contact:</strong>
+        ${booking.guest_phone ? '<a class="driver-call-link" href="tel:' + escapeText(String(booking.guest_phone).replace(/[^+0-9]/g, "")) + '">CALL GUEST · ' + escapeText(booking.guest_phone) + '</a>' : '<span class="muted">Not provided</span>'}
       </p>
 
       <p><strong>Trip:</strong>
