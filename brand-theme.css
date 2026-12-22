@@ -258,3 +258,39 @@ td { color:#e0eeeb !important; }
 @media(prefers-reduced-motion:reduce) {
   .driver-spinner { animation:none; }
 }
+
+
+/* YESBOSS customer journey cards and progress tracker */
+.customer-journey-list { display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:13px; }
+.customer-journey-card { min-width:0;padding:16px;border:1px solid rgba(137,190,181,.2);border-radius:15px;background:linear-gradient(150deg,#19383b,#10262b); }
+.customer-journey-head { display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(137,190,181,.14); }
+.customer-journey-head .eyebrow { margin:0 0 4px; }
+.customer-journey-head strong { color:#f1f7f5;font-size:14px; }
+.customer-request-status { padding:6px 9px;border-radius:999px;background:rgba(67,198,173,.12);border:1px solid rgba(67,198,173,.22);color:#a9eadc;font-size:9px;font-weight:900;letter-spacing:.7px; }
+.customer-route { display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:8px;padding:15px 0; }
+.customer-route > div { min-width:0; }
+.customer-route small { display:block;margin-bottom:5px;color:#83a39d;font-size:9px;font-weight:900;letter-spacing:1.1px; }
+.customer-route strong { display:block;color:#edf6f3;font-size:12px;line-height:1.4;overflow-wrap:anywhere; }
+.customer-route > span { color:#8ce4d2;text-align:center;font-size:18px; }
+.customer-journey-meta { display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px; }
+.customer-journey-meta span { padding:5px 8px;border-radius:7px;background:rgba(67,198,173,.09);color:#b8d9d2;font-size:10px; }
+.customer-progress { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:14px 0 2px; }
+.customer-progress-step { position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center; }
+.customer-progress-step:before { content:"";position:absolute;z-index:0;top:5px;left:-52%;width:104%;height:2px;background:#345154; }
+.customer-progress-step:first-child:before { display:none; }
+.customer-progress-step span { position:relative;z-index:1;width:12px;height:12px;border:2px solid #52716e;border-radius:50%;background:#12292d; }
+.customer-progress-step.is-done span,.customer-progress-step.is-current span { border-color:#73dfc9;background:#73dfc9;box-shadow:0 0 0 4px rgba(115,223,201,.1); }
+.customer-progress-step small { max-width:72px;color:#789993;font-size:8px;line-height:1.3; }
+.customer-progress-step.is-done small,.customer-progress-step.is-current small { color:#bde9df; }
+.customer-trip-note { margin:14px 0 2px;padding:11px 12px;border-radius:10px;background:rgba(216,196,154,.07);color:#c4d3ce;font-size:12px;line-height:1.5; }
+.customer-request-loading,.customer-request-empty { padding:26px 16px;text-align:center;color:#9db5b0; }
+.customer-request-empty { border:1px dashed rgba(137,190,181,.25);border-radius:14px; }
+.customer-request-empty > span { color:#a7eadc;font-size:24px; }
+.customer-request-empty h3 { margin:8px 0 5px; }
+.customer-request-empty p { max-width:380px;margin:0 auto;font-size:12px; }
+.customer-request-error { padding:12px;border-radius:10px;background:rgba(239,140,136,.08);color:#ffc2bd; }
+@media(max-width:430px) {
+  .customer-journey-list { grid-template-columns:1fr; }
+  .customer-journey-card { padding:13px; }
+  .customer-progress-step small { font-size:7px; }
+}
