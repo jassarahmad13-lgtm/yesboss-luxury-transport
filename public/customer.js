@@ -15,9 +15,9 @@ async function showCustomerDashboard(profile) {
       <section class="card customer-form-card">
         <h3>Request a Ride</h3>
         <form id="customerRideForm">
-          <label>Your Name *</label><input id="customerRideName" required maxlength="100" value="${escapeText(profile.full_name || "")}">
-          <label>Mobile / WhatsApp *</label><input id="customerRidePhone" required type="tel" maxlength="30" placeholder="+971 5X XXX XXXX">
-          <label>Pickup Location *</label><input id="customerRidePickup" required maxlength="300" placeholder="Hotel, airport or address">
+          <label>Your Name *</label><input id="customerRideName" required maxlength="100" autocomplete="name" value="${escapeText(profile.full_name || "")}">
+          <label>Mobile / WhatsApp *</label><input id="customerRidePhone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${escapeText(profile.phone || profile.phone_number || "")}" placeholder="+971 5X XXX XXXX">
+          <label>Pickup Location *</label><input id="customerRidePickup" required maxlength="300" autocomplete="street-address" placeholder="Hotel, airport or address">
           <label>Drop-off Location *</label><input id="customerRideDropoff" required maxlength="300" placeholder="Destination">
           <div class="form-grid">
             <div><label>Date *</label><input id="customerRideDate" required type="date"></div>
@@ -110,9 +110,18 @@ async function submitCustomerRideRequest(event) {
   button.disabled = true;
   button.textContent = "SENDING REQUEST...";
   message.textContent = "Sending your request securely to YESBOSS...";
-  const { error } = await db.from("customer_booking_requests").insert(payload);
-  button.disabled = false;
-  button.textContent = "SEND RIDE REQUEST";
+  let error = null;
+  try {
+    const result = await db.from("customer_booking_requests").insert(payload);
+    error = result.error || null;
+  } catch (requestError) {
+    console.error("YESBOSS customer ride request failed:", requestError);
+    message.textContent = "Connection problem. Your request was not confirmed. Please retry when online.";
+    return;
+  } finally {
+    button.disabled = false;
+    button.textContent = "SEND RIDE REQUEST";
+  }
   if (error) {
     message.textContent = error.code === "23505"
       ? "You already have an active request for this same journey and time. Check My Ride Requests."
@@ -149,10 +158,18 @@ async function loadMyCustomerRequests() {
   const target = document.getElementById("myCustomerRequests");
   if (!target || !currentUser) return;
   target.innerHTML = '<div class="customer-request-loading">Loading your journey updates…</div>';
-  const { data, error } = await db.from("customer_booking_requests")
-    .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, linked_booking_id, created_at")
-    .eq("customer_user_id", currentUser.id)
-    .order("created_at", { ascending: false });
+  let requestResult;
+  try {
+    requestResult = await db.from("customer_booking_requests")
+      .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, linked_booking_id, created_at")
+      .eq("customer_user_id", currentUser.id)
+      .order("created_at", { ascending: false });
+  } catch (loadError) {
+    console.error("YESBOSS customer request history failed:", loadError);
+    target.innerHTML = '<p class="customer-request-error">Connection problem. Pull to refresh or try again when online.</p>';
+    return;
+  }
+  const { data, error } = requestResult;
   if (error) {
     target.innerHTML = '<p class="customer-request-error">Could not load requests: ' + escapeText(error.message) + '</p>';
     return;
@@ -161,7 +178,13 @@ async function loadMyCustomerRequests() {
     target.innerHTML = '<div class="customer-request-empty"><span>✦</span><h3>Your next journey starts here</h3><p>When you send a ride request, its confirmation and trip updates will appear in this space.</p></div>';
     return;
   }
-  const { data: linkedBookings, error: trackingError } = await db.rpc("yesboss_get_my_customer_bookings");
+  let trackingResult = { data: [], error: null };
+  try {
+    trackingResult = await db.rpc("yesboss_get_my_customer_bookings");
+  } catch (trackingLoadError) {
+    trackingResult = { data: [], error: trackingLoadError };
+  }
+  const { data: linkedBookings, error: trackingError } = trackingResult;
   const bookingById = new Map((linkedBookings || []).map(booking => [booking.booking_id, booking]));
   const cards = data.map(item => {
     const booking = item.linked_booking_id ? bookingById.get(item.linked_booking_id) : null;
