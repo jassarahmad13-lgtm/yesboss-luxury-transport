@@ -88,6 +88,8 @@ jobs:
             throw new Error('Admin manager-access controls must be present in the app.');
           }
           NODE
+      - name: Validate audit privacy redaction
+        run: npm run test:audit-privacy
       - name: Validate login and dashboard resilience
         run: npm run test:login-resilience
       - name: Validate PWA manifest and references
