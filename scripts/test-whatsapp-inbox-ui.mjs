@@ -39,3 +39,8 @@ assert.match(source, /updatingMessageIds = new Set\(\)/, "Inbox status writes mu
 assert.match(source, /updatingMessageIds\.has\(key\)/, "Repeated status actions for the same message must be blocked.");
 assert.match(source, /button\.disabled = true/, "A status action must disable its clicked button while saving.");
 assert.match(source, /updatingMessageIds\.delete\(key\)/, "Status action locks must always be released.");
+
+assert.match(source, /void setStatus\(id, "reviewed", null\)/,
+  "Transferring a WhatsApp message to the bulk editor must mark it reviewed, not converted.");
+assert.match(source, /only a verified booking link may be marked converted/,
+  "The inbox must not claim conversion merely because message text was copied.");
