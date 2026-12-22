@@ -68,6 +68,7 @@ This tracker records only work that is not yet fully accepted. Completed items a
 ### Stage 5 — Operations and finance
 - [x] Added vehicle form fields and load/edit/save support for ownership type, owner/lessor, registration expiry, insurance expiry/provider, fuel-card reference and Salik-tag reference; these columns were confirmed in the live schema.
 - [x] Fleet cards now display ownership and expiry details and flag expired registration/insurance using the Dubai business date.
+- [x] Fleet cards also display owner/lessor, insurer, fuel-card and Salik references; the full vehicle-compliance UI regression passed in [validation run 50969685856](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50969685856).
 - [x] Vehicle deletion safety checks unfinished bookings by stored driver UUID, including inactive drivers; query errors block deletion.
 - [x] Expense entry now validates AED numeric(12,2) limits, two-decimal precision, required fields and real ISO dates; new records default to the Dubai business date.
 - [x] Finance list and delete network failures now show user-facing errors; CSV export refuses stale date-range results and exports readable vehicle/driver labels.
