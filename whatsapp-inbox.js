@@ -6,7 +6,7 @@
     ? escapeText(String(value ?? ""))
     : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const allowedRoles = new Set(["admin","manager","staff"]);
-  let loading = false;
+  let loadVersion = 0;
   let filter = "pending";
 
   function canUseInbox() {
@@ -59,12 +59,12 @@
   }
 
   async function load() {
-    if (loading || !canUseInbox()) return;
+    if (!canUseInbox()) return;
+    const requestVersion = ++loadVersion;
     const target = document.getElementById("ybWaRows");
     const message = document.getElementById("ybWaMessage");
     const count = document.getElementById("ybWaCount");
     if (!target) return;
-    loading = true;
     target.innerHTML = '<p class="muted">Loading secure inbox…</p>';
     if (message) message.textContent = "Refreshing inbox…";
     try {
@@ -75,6 +75,7 @@
       if (filter !== "all") query = query.eq("processing_status", filter);
       const { data, error } = await query;
       if (error) throw error;
+      if (requestVersion !== loadVersion || !target.isConnected) return;
       const rows = data || [];
       if (count) count.textContent = rows.length + (rows.length === 1 ? " MESSAGE" : " MESSAGES");
       if (!rows.length) {
@@ -104,11 +105,12 @@
       }).join("");
       if (message) message.textContent = "Inbox refreshed · newest 100 messages shown.";
     } catch (error) {
+      if (requestVersion !== loadVersion || !target.isConnected) return;
       console.error("YESBOSS WhatsApp inbox:", error);
       target.innerHTML = '<div class="yb-wa-error">WhatsApp messages could not be loaded. Check your Office access and connection.</div>';
       if (message) message.textContent = "Inbox error: " + (error?.message || "Unknown error");
     } finally {
-      loading = false;
+      if (requestVersion === loadVersion) { /* newest filter request owns the view */ }
     }
   }
 
