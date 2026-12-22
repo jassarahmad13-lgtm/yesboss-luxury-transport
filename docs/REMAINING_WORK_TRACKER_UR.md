@@ -226,3 +226,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Added `scripts/test-login-dashboard-resilience.mjs` and wired it into `web:check` plus GitHub validation.
 - [ ] CI result for commit `32a14cd3c503754c7410927c46fa9e0f5cdbded8` has not yet appeared in the connector; do not call this regression verified until the workflow passes.
 - [ ] Physical Office login verification on the Vivo remains a separate acceptance check; this code-level resilience patch is not a claim that the earlier native app exit is fully diagnosed.
+
+
+## Office cold-start/login resilience follow-up (2026-12-22)
+- [x] Guarded the app's cold-start session restoration (getSession and authenticated profile/dashboard initialization) so rejected startup promises return to a visible login/retry screen instead of becoming an unhandled failure.
+- [x] Kept app.js and public/app.js identical after the change.
+- [x] Extended scripts/test-login-dashboard-resilience.mjs to assert cold-start error handling as well as login and partial dashboard module recovery.
+- [x] Latest integration validation workflow [50980262205](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50980262205) passed on commit 745b14cda1f3f79ed177794f5b1cd6fa38c97175.
+- [ ] Fresh Android debug APK for this cold-start fix is building in workflow [50980262220](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50980262220); do not mark packaging complete until artifact upload succeeds.
+- [ ] Physical Vivo login/cold-start test remains required to establish whether the earlier native app exit is resolved; static/CI checks do not prove device acceptance.
