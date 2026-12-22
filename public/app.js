@@ -886,7 +886,7 @@ Date: 13-DEC-2026"></textarea>
   const officeRole = String(profile.role || "").toLowerCase();
   const isAdmin = officeRole === "admin";
   if (!isAdmin) {
-    ["driverManagement", "driverDeviceManagement", "staffRoleManagement"].forEach(id => {
+    ["driverManagement", "driverShiftManagement", "driverDeviceManagement", "staffRoleManagement"].forEach(id => {
       const section = document.getElementById(id);
       if (section) section.remove();
     });
@@ -895,6 +895,7 @@ Date: 13-DEC-2026"></textarea>
   // Admin-only panels are hidden entirely for manager accounts.
   if (!isYesbossAdmin()) {
     document.getElementById("driverManagement")?.remove();
+    document.getElementById("driverShiftManagement")?.remove();
     document.getElementById("driverDeviceManagement")?.remove();
   }
 
