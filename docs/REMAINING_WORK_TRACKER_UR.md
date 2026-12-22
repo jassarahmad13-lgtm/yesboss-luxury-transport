@@ -75,7 +75,8 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [x] Booking photo evidence path checked: private `booking-photos` bucket, 5 MB JPG/PNG/WEBP limits, signed URLs, and booking ownership/office RLS policies.
 - [ ] Confirm whether the `vehicle-photos` bucket being public is intentional before company rollout; upload/delete policies are office-only, but public bucket reads are not private.
 - [ ] Verify live finance reports, booking summaries, actual vehicle/driver records and photo upload with approved company accounts.
-- [ ] Verify maps/live-location integration and remaining operational flows.
+- [x] Added Google Maps and Waze destination links for pickup and drop-off in driver booking cards and office Booking Details; navigation regression passed in [run 50969926013](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50969926013).
+- [ ] Live GPS sharing/ETA tracking and Yango navigation are not yet implemented or accepted; verify remaining operational flows.
 - [ ] Full Stage 5 acceptance remains open; no production data, bucket settings or schema were changed.
 
 ### Stage 6 — Company pilot
