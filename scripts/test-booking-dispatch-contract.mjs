@@ -43,3 +43,9 @@ assert.match(bulk, /yesbossChunkBookings\(payload,\s*100\)/, "Bulk import must r
 assert.match(bulk, /yesbossValidateBulkImportResults\(data,\s*batches\[index\]\.length\)/, "Every batch response must be validated.");
 
 console.log("YESBOSS booking lifecycle, dispatch and audit UI contract checks passed.");
+
+const bulkImport = section("async function importBulkBookings()", "async function createBooking(event)");
+assert.match(bulkImport, /\["admin","manager"\]/,
+  "Bulk import must allow only roles that can actually enter the office dashboard.");
+assert.match(bulkImport, /currentProfile\?\.is_active !== true/,
+  "Bulk import must reject inactive office profiles.");
