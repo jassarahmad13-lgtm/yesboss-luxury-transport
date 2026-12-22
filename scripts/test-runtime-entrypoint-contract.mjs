@@ -24,7 +24,7 @@ for (const [name, index] of [["app.js", appIndex], ["customer.js", customerIndex
 assert.ok(appIndex < customerIndex && customerIndex < operationsIndex && operationsIndex < auditIndex,
   "Deferred scripts must load app globals before customer, operations and audit modules.");
 for (const name of ["app.js", "customer.js", "operations.js", "audit.js"]) {
-  assert.match(html, new RegExp(name.replace(".", "\\\\.") + "\\\\?v="),
+  assert.match(html, new RegExp(name.replace(".", "\\.") + "\\?v="),
     `${name} must carry a version query so installed clients can refresh cached code.`);
 }
 assert.match(sw, /request\.method !== "GET"/, "Service worker must not intercept non-GET requests.");
