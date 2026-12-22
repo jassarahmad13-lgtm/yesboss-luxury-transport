@@ -5,7 +5,7 @@
   const ACTIVE_STATUSES = new Set(["pending", "assigned", "accepted", "arrived", "guest_received", "in_progress"]);
   const SECTION_IDS = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   let lastSnapshot = null;
-  let loading = false;
+  let loadVersion = 0;
 
   const esc = (value) => typeof escapeText === "function"
     ? escapeText(String(value ?? ""))
@@ -117,12 +117,12 @@
   }
 
   async function load() {
-    if (loading || (typeof isYesbossOffice === "function" && !isYesbossOffice())) return;
+    if (typeof isYesbossOffice === "function" && !isYesbossOffice()) return;
+    const requestVersion = ++loadVersion;
     if (typeof db === "undefined") {
       document.getElementById("ybOpsMessage").textContent = "Database connection is not available.";
       return;
     }
-    loading = true;
     const message = document.getElementById("ybOpsMessage");
     if (message) message.textContent = "Analysing live bookings, driver schedules and fleet compliance…";
     try {
@@ -141,6 +141,7 @@
         db.from("maintenance_records").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
         db.from("driver_live_locations").select("driver_user_id,booking_id,latitude,longitude,accuracy_m,recorded_at,bookings(booking_reference,guest_name,customer_name,pickup_location,dropoff_location)").eq("sharing_active",true).gte("recorded_at",locationSince).order("recorded_at",{ascending:false}).limit(100)
       ]);
+      if (requestVersion !== loadVersion) return;
       const errors = [bookingResult.error,driverResult.error,vehicleResult.error,maintenanceResult.error,fuelOdometerResult.error,importedOdometerResult.error,serviceOdometerResult.error,locationResult.error].filter(Boolean);
       if (errors.length) throw new Error(errors.map(e=>e.message).join(" · "));
       const bookings = bookingResult.data || [];
@@ -241,9 +242,10 @@
       lastSnapshot={risks,bookings,drivers,vehicles,due,maintenanceDue,generatedAt:new Date().toISOString()};
       message.textContent="Analysis complete · "+bookings.length+" bookings checked · refreshed "+new Date().toLocaleTimeString("en-AE",{timeZone:"Asia/Dubai"})+". Conflicts are flagged using a 90-minute planning buffer; verify real journey duration before changing assignments.";
     } catch(error) {
+      if (requestVersion !== loadVersion) return;
       if(message) message.textContent="Operations analysis failed: "+(error?.message||"Unknown error");
       console.error("YESBOSS Operations Command Center:",error);
-    } finally { loading=false; }
+    }
   }
 
   function exportCsv() {
