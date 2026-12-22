@@ -26,3 +26,7 @@ assert.ok(!source.includes("innerHTML = row.raw_payload"), "Raw webhook payload 
 assert.match(theme, /\.yb-wa-message/, "WhatsApp inbox message cards must be styled.");
 assert.match(html, /whatsapp-inbox\.js\?v=20261222-inbox-v2/, "Entry points must load the inbox module.");
 console.log("YESBOSS WhatsApp inbox UI checks passed.");
+
+assert.match(source, /data-wa-status/, "Inbox actions must use safe data attributes.");
+assert.match(source, /addEventListener\("click", event =>/, "Inbox actions must use delegated click handling.");
+assert.ok(!source.includes("onclick="), "Inbox must not interpolate message IDs into inline JavaScript.");
