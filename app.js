@@ -2719,24 +2719,43 @@ async function saveExpense(event) {
   const button = document.getElementById("saveExpenseButton");
   const message = document.getElementById("expenseMessage");
   const recordId = document.getElementById("expenseRecordId").value;
-  const amount = Number(document.getElementById("expenseAmount").value);
+  const amountRaw = document.getElementById("expenseAmount").value.trim();
+  const amount = Number(amountRaw);
   const description = document.getElementById("expenseDescription").value.trim();
-  if (!Number.isFinite(amount) || amount <= 0 || !description) {
-    message.textContent = "Enter a valid amount and description.";
+  const category = document.getElementById("expenseCategory").value.trim();
+  const paymentMethod = document.getElementById("expensePaymentMethod").value.trim();
+  const expenseDate = document.getElementById("expenseDate").value;
+  const dateParts = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(expenseDate);
+  const dateIsValid = dateParts && (() => {
+    const date = new Date(Date.UTC(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3])));
+    return date.getUTCFullYear() === Number(dateParts[1]) &&
+      date.getUTCMonth() === Number(dateParts[2]) - 1 &&
+      date.getUTCDate() === Number(dateParts[3]);
+  })();
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999.99 ||
+      Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) {
+    message.textContent = "Enter a positive expense amount with no more than 2 decimal places.";
+    return;
+  }
+  if (!description || !category || !paymentMethod) {
+    message.textContent = "Choose a category and payment method, and enter a description.";
+    return;
+  }
+  if (!dateIsValid) {
+    message.textContent = "Choose a valid expense date.";
     return;
   }
   const payload = {
-    category: document.getElementById("expenseCategory").value,
+    category,
     amount,
-    expense_date: document.getElementById("expenseDate").value,
+    expense_date: expenseDate,
     description,
     vendor: document.getElementById("expenseVendor").value.trim() || null,
-    payment_method: document.getElementById("expensePaymentMethod").value,
+    payment_method: paymentMethod,
     vehicle_id: document.getElementById("expenseVehicle").value || null,
     driver_id: document.getElementById("expenseDriver").value || null,
     notes: document.getElementById("expenseNotes").value.trim() || null
   };
-  if (!payload.expense_date) { message.textContent = "Choose the expense date."; return; }
   button.disabled = true;
   message.textContent = "Saving expense...";
   try {
@@ -2747,6 +2766,8 @@ async function saveExpense(event) {
     resetExpenseForm();
     message.textContent = recordId ? "Expense updated." : "Expense saved.";
     await loadFinanceExpenses();
+  } catch (error) {
+    message.textContent = "Unexpected expense save error: " + (error?.message || String(error));
   } finally {
     button.disabled = false;
   }
