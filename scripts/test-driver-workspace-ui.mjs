@@ -5,11 +5,14 @@ const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const servedApp = fs.readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const theme = fs.readFileSync(new URL("../brand-theme.css", import.meta.url), "utf8");
 const servedTheme = fs.readFileSync(new URL("../public/brand-theme.css", import.meta.url), "utf8");
+const customer = fs.readFileSync(new URL("../customer.js", import.meta.url), "utf8");
+const servedCustomer = fs.readFileSync(new URL("../public/customer.js", import.meta.url), "utf8");
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const servedHtml = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
 assert.equal(app, servedApp, "root and served app scripts must remain identical");
 assert.equal(theme, servedTheme, "root and served theme styles must remain identical");
+assert.equal(customer, servedCustomer, "root and served customer portal scripts must remain identical");
 assert.equal(html, servedHtml, "root and served HTML must remain identical");
 for (const id of ["driverTodayTrips", "driverActionTrips", "driverCompletedTrips", "driverTotalTrips"]) {
   assert.ok(app.includes(id), "driver dashboard summary must render " + id);
@@ -23,4 +26,8 @@ for (const selector of [".driver-hero", ".driver-stat-grid", ".driver-booking-ca
   assert.ok(theme.includes(selector), "signature theme must include " + selector);
 }
 assert.ok(html.includes("driver-workspace-v1"), "HTML must refresh the driver workspace assets");
+assert.ok(customer.includes("yesbossCustomerTripProgress"), "customer portal must render trip progress");
+assert.ok(customer.includes("customer-journey-card"), "customer portal must render journey cards");
+assert.ok(theme.includes(".customer-progress-step"), "signature theme must style customer trip progress");
+assert.ok(html.includes("journey-tracker-v1"), "HTML must refresh customer journey assets");
 console.log("YESBOSS driver workspace UI contract passed.");
