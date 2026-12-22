@@ -231,60 +231,85 @@ function yesbossCustomerRequestStatusOptions(item) {
   ).join("");
 }
 
+let yesbossOfficeCustomerRequestLoadVersion = 0;
+
 async function loadCustomerBookingRequests() {
   if (!isYesbossOffice()) return;
+  const requestVersion = ++yesbossOfficeCustomerRequestLoadVersion;
   const target = document.getElementById("customerRequestRows");
   const message = document.getElementById("customerRequestMessage");
   if (!target || !message) return;
   message.textContent = "Loading customer requests...";
-  const { data, error } = await db.from("customer_booking_requests")
-    .select("id, customer_name, customer_phone, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, notes, status, linked_booking_id, created_at")
-    .order("created_at", { ascending: false }).limit(250);
-  if (error) { message.textContent = "Could not load requests: " + error.message; return; }
-  if (!data?.length) { target.innerHTML = '<tr><td colspan="8">No customer requests yet.</td></tr>'; message.textContent = "No requests."; return; }
-  target.innerHTML = data.map(item => '<tr><td>' + escapeText(item.customer_name) + '<br><a href="tel:' + escapeText(item.customer_phone) + '">' + escapeText(item.customer_phone) + '</a></td>' +
-    '<td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</td>' +
-    '<td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) + '</td>' +
-    '<td>' + escapeText(item.vehicle_type) + ' / ' + Number(item.passenger_count) + '</td>' +
-    '<td>' + escapeText(item.notes || "—") + '</td><td><select data-customer-request-status="' + escapeText(item.id) + '">' +
-    yesbossCustomerRequestStatusOptions(item) +
-    '</select></td><td><button type="button" data-customer-call="' + escapeText(item.customer_phone) + '">CALL</button></td><td>' +
-    (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
-    '</td></tr>').join("");
-  target.querySelectorAll("[data-customer-request-status]").forEach(select => select.addEventListener("change", async () => {
-    select.disabled = true;
-    const { data: updatedRequest, error: updateError } = await db.rpc("yesboss_review_customer_booking_request", {
-      p_request_id: select.dataset.customerRequestStatus,
-      p_status: select.value
-    });
-    const savedRequest = Array.isArray(updatedRequest) ? updatedRequest[0] : updatedRequest;
-    if (updateError || !savedRequest?.request_id) {
-      alert("Could not confirm request update: " + (updateError?.message || "The request may already be linked to a booking or its status may no longer allow this change."));
-      await loadCustomerBookingRequests();
+  target.innerHTML = '<tr><td colspan="8">Loading requests...</td></tr>';
+  try {
+    const { data, error } = await db.from("customer_booking_requests")
+      .select("id, customer_name, customer_phone, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, notes, status, linked_booking_id, created_at")
+      .order("created_at", { ascending: false }).limit(250);
+    if (requestVersion !== yesbossOfficeCustomerRequestLoadVersion || !target.isConnected || !message.isConnected) return;
+    if (error) throw error;
+    if (!data?.length) {
+      target.innerHTML = '<tr><td colspan="8">No customer requests yet.</td></tr>';
+      message.textContent = "No requests.";
       return;
     }
-    select.disabled = false;
-    message.textContent = "Request status saved: " + String(savedRequest.status || select.value).toUpperCase() + ".";
-  }));
-  target.querySelectorAll("[data-customer-convert]").forEach(button => button.addEventListener("click", async () => {
-    if (!isYesbossOffice() || !currentUser) return;
-    if (!confirm("Create an operational booking from this customer request? It will enter the dispatch schedule as an unassigned point-to-point trip.")) return;
-    button.disabled = true;
-    button.textContent = "CREATING...";
-    const { data: result, error: conversionError } = await db.rpc("yesboss_convert_customer_request_to_booking", {
-      p_request_id: button.dataset.customerConvert
-    });
-    if (conversionError) {
-      alert("Could not create booking: " + conversionError.message);
-      await loadCustomerBookingRequests();
-      return;
-    }
-    const created = Array.isArray(result) ? result[0] : result;
-    alert("Booking created: " + (created?.booking_reference || "YESBOSS"));
-    await Promise.all([loadCustomerBookingRequests(), refreshDashboard()]);
-  }));
-  target.querySelectorAll("[data-customer-call]").forEach(button => button.addEventListener("click", () => { location.href = "tel:" + button.dataset.customerCall; }));
-  message.textContent = data.length + " customer request(s).";
+    target.innerHTML = data.map(item => '<tr><td>' + escapeText(item.customer_name) + '<br><a href="tel:' + escapeText(item.customer_phone) + '">' + escapeText(item.customer_phone) + '</a></td>' +
+      '<td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</td>' +
+      '<td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) + '</td>' +
+      '<td>' + escapeText(item.vehicle_type) + ' / ' + Number(item.passenger_count) + '</td>' +
+      '<td>' + escapeText(item.notes || "—") + '</td><td><select data-customer-request-status="' + escapeText(item.id) + '">' +
+      yesbossCustomerRequestStatusOptions(item) +
+      '</select></td><td><button type="button" data-customer-call="' + escapeText(item.customer_phone) + '">CALL</button></td><td>' +
+      (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
+      '</td></tr>').join("");
+    target.querySelectorAll("[data-customer-request-status]").forEach(select => select.addEventListener("change", async () => {
+      select.disabled = true;
+      try {
+        const { data: updatedRequest, error: updateError } = await db.rpc("yesboss_review_customer_booking_request", {
+          p_request_id: select.dataset.customerRequestStatus,
+          p_status: select.value
+        });
+        const savedRequest = Array.isArray(updatedRequest) ? updatedRequest[0] : updatedRequest;
+        if (updateError || !savedRequest?.request_id) {
+          alert("Could not confirm request update: " + (updateError?.message || "The request may already be linked to a booking or its status may no longer allow this change."));
+          await loadCustomerBookingRequests();
+          return;
+        }
+        if (select.isConnected) select.disabled = false;
+        if (message.isConnected) message.textContent = "Request status saved: " + String(savedRequest.status || select.value).toUpperCase() + ".";
+      } catch (updateError) {
+        alert("Could not save request status. Check your connection and retry.");
+        if (select.isConnected) select.disabled = false;
+      }
+    }));
+    target.querySelectorAll("[data-customer-convert]").forEach(button => button.addEventListener("click", async () => {
+      if (!isYesbossOffice() || !currentUser) return;
+      if (!confirm("Create an operational booking from this customer request? It will enter the dispatch schedule as an unassigned point-to-point trip.")) return;
+      button.disabled = true;
+      button.textContent = "CREATING...";
+      try {
+        const { data: result, error: conversionError } = await db.rpc("yesboss_convert_customer_request_to_booking", {
+          p_request_id: button.dataset.customerConvert
+        });
+        if (conversionError) throw conversionError;
+        const created = Array.isArray(result) ? result[0] : result;
+        alert("Booking created: " + (created?.booking_reference || "YESBOSS"));
+        await Promise.all([loadCustomerBookingRequests(), refreshDashboard()]);
+      } catch (conversionError) {
+        alert("Could not create booking: " + (conversionError?.message || "Check your connection and retry."));
+        if (button.isConnected) {
+          button.disabled = false;
+          button.textContent = "CREATE BOOKING";
+        }
+      }
+    }));
+    target.querySelectorAll("[data-customer-call]").forEach(button => button.addEventListener("click", () => { location.href = "tel:" + button.dataset.customerCall; }));
+    message.textContent = data.length + " customer request(s).";
+  } catch (loadError) {
+    if (requestVersion !== yesbossOfficeCustomerRequestLoadVersion || !target.isConnected || !message.isConnected) return;
+    console.error("YESBOSS office customer requests:", loadError);
+    target.innerHTML = '<tr><td colspan="8">Customer requests could not be loaded. Refresh when your connection is available.</td></tr>';
+    message.textContent = "Could not load customer requests. Please retry.";
+  }
 }
 
 function yesbossExportExcel(filename, sheetName, headers, rows) {
