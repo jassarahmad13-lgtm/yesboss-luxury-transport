@@ -90,6 +90,8 @@ jobs:
           NODE
       - name: Validate audit privacy redaction
         run: npm run test:audit-privacy
+      - name: Validate CSV export safety
+        run: npm run test:csv-export-safety
       - name: Validate login and dashboard resilience
         run: npm run test:login-resilience
       - name: Validate PWA manifest and references
