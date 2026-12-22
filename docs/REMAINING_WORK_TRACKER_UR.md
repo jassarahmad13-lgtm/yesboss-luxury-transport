@@ -79,10 +79,12 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] Live GPS sharing/ETA tracking and Yango navigation are not yet implemented or accepted; verify remaining operational flows.
 - [ ] Full Stage 5 acceptance remains open; no production data, bucket settings or schema were changed.
 
-### Stage 6 — Company pilot
-- [ ] Run a controlled pilot with approved company users and real operational bookings.
-- [ ] Collect and fix blocking issues; rerun regression checks.
-- [ ] Confirm app stability and notification behavior on the available Vivo device.
+### Stage 6 — Company pilot (AFTER a usable app build is delivered; NOT a development gate)
+- [ ] Deliver the usable company app candidate first; do not wait for a real company booking, vehicle, shift or pilot account to finish independent app development and packaging.
+- [ ] Run a controlled pilot with approved company users and real operational bookings after delivery.
+- [ ] Collect and fix blocking issues reported by company users; rerun the relevant developer regression checks with each fix.
+- [ ] Confirm app stability and notification behavior on the available Vivo device during the pilot.
+- [x] Clarified the workflow per user direction: developer validation (automated code/build checks) happens while the app is being built; company operational testing happens after a usable app build is delivered. A missing live company booking must not block independent app development.
 
 ### Stage 7 — Final Android company release
 - [x] Corrected the manual signed-release workflow to check out `integration/company-pilot-20261222` instead of the older `feature/bulk-booking-dispatch` branch.
