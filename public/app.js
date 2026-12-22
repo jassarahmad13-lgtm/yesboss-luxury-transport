@@ -2646,7 +2646,13 @@ function resetExpenseForm() {
   const id = document.getElementById("expenseRecordId");
   if (id) id.value = "";
   const date = document.getElementById("expenseDate");
-  if (date) date.value = new Date().toLocaleDateString("en-CA");
+  if (date) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const part = type => parts.find(item => item.type === type)?.value || "";
+    date.value = part("year") + "-" + part("month") + "-" + part("day");
+  }
   const title = document.getElementById("expenseFormTitle");
   if (title) title.textContent = "Add Expense";
   const button = document.getElementById("saveExpenseButton");
