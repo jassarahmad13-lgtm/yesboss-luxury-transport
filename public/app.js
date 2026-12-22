@@ -2022,6 +2022,8 @@ async function loadBookingPhotoGallery(bookingId, targetId) {
   }).join("");
 }
 
+const yesbossDriverActionsInProgress = new Set();
+
 async function driverBookingAction(bookingId, action) {
   const messages = {
     accepted: "Accepting booking...",
@@ -2030,33 +2032,50 @@ async function driverBookingAction(bookingId, action) {
     guest_received: "Updating guest received status...",
     completed: "Completing booking..."
   };
-
-  if (!confirm("Are you sure you want to " +
-    action.replace("_", " ") + "?")) {
-    return;
-  }
+  const allowedActions = new Set(Object.keys(messages));
+  const key = String(bookingId || "");
+  if (!currentUser || !key || !allowedActions.has(action) || yesbossDriverActionsInProgress.has(key)) return;
+  if (!confirm("Are you sure you want to " + action.replace("_", " ") + "?")) return;
 
   const container = document.getElementById("driverBookings");
-
-  if (container) {
-    container.textContent = messages[action] || "Updating booking...";
+  const card = container?.querySelector('.driver-booking-card [onclick*="' + key + '"]')?.closest(".driver-booking-card");
+  const status = document.createElement("p");
+  status.className = "message driver-action-status";
+  status.setAttribute("role","status");
+  status.textContent = messages[action] || "Updating booking...";
+  if (card) {
+    const oldStatus = card.querySelector(".driver-action-status");
+    oldStatus?.remove();
+    card.appendChild(status);
+    card.querySelectorAll('button[onclick*="driverBookingAction"]').forEach(button => {
+      button.disabled = true;
+      button.setAttribute("aria-busy","true");
+    });
   }
 
-  const { data, error } = await db.rpc("yesboss_driver_update", {
-    p_booking_id: bookingId,
-    p_action: action
-  });
-
-  if (error) {
-    alert("Booking Error: " + error.message);
+  yesbossDriverActionsInProgress.add(key);
+  try {
+    const { data, error } = await db.rpc("yesboss_driver_update", {
+      p_booking_id: key,
+      p_action: action
+    });
+    if (error) throw error;
+    if (status.isConnected) status.textContent = data || "Booking updated successfully.";
     await loadDriverBookings();
-    return;
+  } catch (error) {
+    console.error("YESBOSS driver booking action:",error);
+    if (status.isConnected) status.textContent = "Could not update this trip. Check your connection and refresh before trying again.";
+    else alert("Booking update failed. Please refresh your trips before retrying.");
+    await loadDriverBookings();
+  } finally {
+    yesbossDriverActionsInProgress.delete(key);
+    if (card?.isConnected) card.querySelectorAll('button[onclick*="driverBookingAction"]').forEach(button => {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    });
   }
+}
 
-  alert(data || "Booking updated successfully.");
-
-  await loadDriverBookings();
-    }
 async function showBookingDetails(bookingId) {
   const container = document.getElementById("bookingDetails");
 
