@@ -24,3 +24,8 @@ assert.ok(!source.includes(".from(\"driver_payroll\")"), "Do not expose admin-on
 assert.match(theme, /\.yb-driver-self-service/, "Driver self-service needs branded responsive styles.");
 assert.match(html, /driver-tools\.js\?v=20261222-selfservice-v2/, "Both app entrypoints must load driver tools.");
 console.log("YESBOSS driver self-service checks passed.");
+
+assert.match(source, /let loadVersion = 0/, "Driver refreshes must version asynchronous loads.");
+assert.match(source, /requestVersion !== loadVersion/, "Stale driver schedule responses must not overwrite newer results.");
+assert.match(source, /!shiftsNode\?\.isConnected/, "Driver loads must ignore responses after their workspace is removed.");
+assert.ok(!source.includes("if (loading || !canUse()) return"), "A refresh must be able to supersede a slow previous request.");
