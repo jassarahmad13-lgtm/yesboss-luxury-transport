@@ -294,3 +294,14 @@ td { color:#e0eeeb !important; }
   .customer-journey-card { padding:13px; }
   .customer-progress-step small { font-size:7px; }
 }
+
+.driver-filter-bar { display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px; }
+.driver-filter {
+  min-height:36px;padding:8px 13px;border:1px solid rgba(137,190,181,.2);
+  border-radius:999px;background:rgba(9,25,30,.55);color:#9bb8b2;
+  font-size:10px;font-weight:900;letter-spacing:.8px;
+}
+.driver-filter.is-active,.driver-filter[aria-pressed="true"] {
+  border-color:rgba(115,223,201,.5);background:rgba(67,198,173,.15);color:#b7f0e3;
+}
+.driver-booking-card[hidden],#driverFilterEmpty[hidden] { display:none !important; }
