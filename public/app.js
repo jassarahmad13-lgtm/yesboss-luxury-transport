@@ -52,17 +52,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  if (isPasswordRecovery) {
-    showResetForm();
-    return;
-  }
-
   try {
     await holdWelcomeScreen();
 
     const { data: { session }, error } = await db.auth.getSession();
 
-    if (isPasswordRecovery) {
+    if (isPasswordRecovery && session) {
       showResetForm();
       return;
     }
