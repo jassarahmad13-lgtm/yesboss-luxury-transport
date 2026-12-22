@@ -130,5 +130,7 @@ This tracker records only work that is not yet fully accepted. Completed items a
 ## Role and audit authorization regression coverage (2026-12-22)
 - [x] Added `scripts/test-role-security-contract.mjs` to assert Admin-only Manager promotion, active-driver-only target, no self-role changes, Manager-only role grants, revocation of public/anon execute, direct profile-role update policy removal, and fail-closed booking audit actor checks.
 - [x] Added role authorization test to standard `web:check` and GitHub validation workflow.
-- [ ] Validation run [50966188254](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188254) is queued/in progress for commit `346aacebdad6b3da4ba9e9eb80f7e3d311ceb658`; do not count this suite as passed until the run succeeds.
+- [x] Latest full validation [50966205044](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966205044) passed on commit `eb76cff4b1c30d6ad421599f5037fd7682700814`, including `YESBOSS profile-role authorization and audit fail-closed contract checks passed`.
 - [ ] Android debug APK rebuild for the same commit is queued: [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267). No new artifact claimed yet.
+
+- [ ] Debug APK build for latest role-security test commit is still running: [50966188267](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/50966188267); it is a packaging check only, not a signed release.
