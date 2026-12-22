@@ -302,3 +302,16 @@ This tracker records only work that is not yet fully accepted. Completed items a
 - [ ] CodeQL scan result is pending: [51066249927](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51066249927).
 - [ ] These automated checks reduce known dependency and code risks but do not prove the app is malware-free or guarantee zero crashes; physical Vivo acceptance and ongoing company-use fixes remain separate.
 
+
+## Driver, customer and WhatsApp experience upgrade (2026-12-22)
+- [x] Opened PR #10 from `feature/driver-customer-experience-v1` into `integration/company-pilot-20261222`: https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/pull/10
+- [x] Driver workspace now includes Dubai-local trip summaries, All/Today/Upcoming/Completed filters, one-tap guest calling, and preserves trip lifecycle, navigation, photo evidence and activity history.
+- [x] Added driver self-service for own upcoming shifts, attendance history and leave requests. Reads and leave inserts use existing owner-scoped RLS; driver payroll remains admin-only and is not exposed.
+- [x] Customer portal now renders journey cards and a five-stage trip progress tracker; customer request submit/history recovers from network errors and restores its submit button reliably.
+- [x] Added Office/Admin/Manager/Staff WhatsApp Inbox using the existing `whatsapp_inbox` table and its staff SELECT/UPDATE RLS policies. Office can review/ignore messages and add message text to the existing bulk import editor; actual booking import remains a separate deliberate action.
+- [x] Added responsive YESBOSS emerald/champagne styling and persistent login-aware module observers; root and `public/` copies are kept identical.
+- [x] Added UI/contract tests for driver filters, customer journey progress and offline recovery, WhatsApp inbox access/workflow, and driver schedule/leave self-service.
+- [x] Latest full GitHub validation passed on commit `4bdd9f8304354a69622859ca7ac47071db369296`: [run 51071727770](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51071727770).
+- [ ] CodeQL for the latest source is still running: [run 51071727713](https://github.com/jassarahmad13-lgtm/yesboss-luxury-transport/actions/runs/51071727713).
+- [ ] PR #10 is open and not merged. Do not merge or deploy without explicit approval.
+- [ ] These modules have automated contract checks but still need physical Android acceptance after the integrated company APK is built. Live GPS/ETA, complete Yango integration, fare calculation/pricing, and full finance/payroll/VAT workflows remain separate unfinished work.
