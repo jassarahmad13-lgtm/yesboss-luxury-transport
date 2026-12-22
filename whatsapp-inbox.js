@@ -7,6 +7,7 @@
     : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const allowedRoles = new Set(["admin","manager","staff"]);
   let loadVersion = 0;
+  const updatingMessageIds = new Set();
   let filter = "pending";
 
   function canUseInbox() {
@@ -47,7 +48,7 @@
       const useButton = event.target.closest("[data-wa-use]");
       if (useButton) { useMessage(useButton.dataset.waUse); return; }
       const statusButton = event.target.closest("[data-wa-status]");
-      if (statusButton) setStatus(statusButton.dataset.waId, statusButton.dataset.waStatus);
+      if (statusButton) setStatus(statusButton.dataset.waId, statusButton.dataset.waStatus, statusButton);
     });
     document.getElementById("ybWaFilter").addEventListener("change", event => {
       filter = event.target.value;
@@ -112,8 +113,11 @@
     }
   }
 
-  async function setStatus(id, status) {
-    if (!canUseInbox() || !["pending","reviewed","ignored"].includes(status)) return;
+  async function setStatus(id, status, button) {
+    const key = String(id || "");
+    if (!canUseInbox() || !key || !["pending","reviewed","ignored"].includes(status) || updatingMessageIds.has(key)) return;
+    updatingMessageIds.add(key);
+    if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
     const message = document.getElementById("ybWaMessage");
     if (message) message.textContent = "Updating message…";
     try {
@@ -126,6 +130,9 @@
     } catch (error) {
       console.error("YESBOSS WhatsApp status update:", error);
       if (message) message.textContent = "Could not update this message: " + (error?.message || "Unknown error");
+    } finally {
+      updatingMessageIds.delete(key);
+      if (button?.isConnected) { button.disabled = false; button.removeAttribute("aria-busy"); }
     }
   }
 
