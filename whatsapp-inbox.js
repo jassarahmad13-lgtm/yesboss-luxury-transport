@@ -144,7 +144,6 @@
     if (install()) return;
     const observer = new MutationObserver(() => { if (install()) observer.disconnect(); });
     observer.observe(document.body, {childList:true,subtree:true});
-    setTimeout(() => observer.disconnect(), 60000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, {once:true});
   else boot();
