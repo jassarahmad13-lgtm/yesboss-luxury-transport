@@ -57,7 +57,7 @@
         <div class="stat"><span>Trips · Next 7d</span><strong id="ybOpsWeek">—</strong></div>
       </div>
       <h3>Live Driver Locations · Opt-in</h3>
-      <p class="muted">Only drivers who started sharing for an active trip appear here. Locations older than 15 minutes are excluded.</p>
+      <p class="muted">Only drivers who started sharing for an active trip appear here. Locations older than 15 minutes are excluded. This view refreshes every 30 seconds while open.</p>
       <div id="ybOpsLiveLocations" class="yb-ops-live-locations"><p class="muted">Refresh to load active shared locations.</p></div>
             <h3>Dispatch Risk Queue</h3>
       <div class="table-wrap"><table><thead><tr><th>Pickup</th><th>Reference</th><th>Guest</th><th>Driver</th><th>Risk</th></tr></thead><tbody id="ybOpsRiskRows"><tr><td colspan="5">Press refresh to analyse dispatch.</td></tr></tbody></table></div>
@@ -93,6 +93,9 @@
       if (!document.hidden && isOpen()) load();
     });
     window.addEventListener("pagehide", stopAutoRefresh, {once:true});
+    window.addEventListener("pageshow", () => {
+      if (isOpen()) { startAutoRefresh(); load(); }
+    });
     return true;
   }
 
