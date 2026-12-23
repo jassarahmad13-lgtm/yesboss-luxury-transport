@@ -205,7 +205,7 @@ async function loadMyCustomerRequests() {
           '<span></span><small>' + escapeText(stage.label) + '</small></div>'
         ).join("") + '</div>'
       : '<p class="customer-trip-note">' + (trackingError ? 'Live trip updates are temporarily unavailable. Your request is still saved.' : progress.cancelled ? 'This trip request is marked ' + escapeText(tripStatus) + '.' : item.linked_booking_id ? 'Your booking is linked. Trip details are being refreshed.' : 'Your request is with the YESBOSS office. The team will confirm availability and fare.') + '</p>';
-    return '<article class="customer-journey-card">' +
+    return '<article class="customer-journey-card" data-customer-request-id="' + escapeText(item.id) + '">' +
       '<div class="customer-journey-head"><div><p class="eyebrow">YOUR JOURNEY</p><strong>' + escapeText(item.booking_date) + ' · ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</strong></div>' +
       '<span class="customer-request-status">' + escapeText(requestStatus) + '</span></div>' +
       '<div class="customer-route"><div><small>PICK-UP</small><strong>' + escapeText(item.pickup_location) + '</strong></div><span aria-hidden="true">→</span><div><small>DROP-OFF</small><strong>' + escapeText(item.dropoff_location) + '</strong></div></div>' +
@@ -611,5 +611,14 @@ function applyCRMCustomerToBooking() {
 window.addEventListener("yesboss:push-open", async (event) => {
   if (String(currentProfile?.role || "").toLowerCase() !== "customer") return;
   await loadMyCustomerRequests();
-  document.getElementById("myCustomerRequests")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const requestId = String(event.detail?.requestId || "");
+  const requestCard = requestId
+    ? document.querySelector('[data-customer-request-id="' + CSS.escape(requestId) + '"]')
+    : null;
+  const destination = requestCard || document.getElementById("myCustomerRequests");
+  destination?.scrollIntoView({ behavior: "smooth", block: requestCard ? "center" : "start" });
+  if (requestCard) {
+    requestCard.classList.add("customer-journey-card-highlight");
+    window.setTimeout(() => requestCard.classList.remove("customer-journey-card-highlight"), 5000);
+  }
 });
