@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const sender = readFileSync(new URL("../supabase/functions/yesboss-send-push/index.ts", import.meta.url), "utf8");
 const trigger = readFileSync(new URL("../supabase/migrations/20261221190000_yesboss_booking_push_routing_hardening.sql", import.meta.url), "utf8");
+const customerTrigger = readFileSync(new URL("../supabase/migrations/20261223072458_yesboss_customer_request_push_notifications.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const customerApp = readFileSync(new URL("../customer.js", import.meta.url), "utf8");
 
@@ -13,6 +14,14 @@ assert.match(sender, /SUPABASE_SERVICE_ROLE_KEY/, "Service role key must be read
 assert.match(sender, /user_id[\s\S]*?in\.\([\s\S]*?recipientIds/, "Push tokens must be limited to intended recipient user IDs.");
 assert.match(sender, /role[\s\S]*?in\.\(admin,manager,staff\)/, "Office notifications must target active office roles only.");
 assert.match(sender, /customer_booking_requests[\s\S]*?linked_booking_id[\s\S]*?customer_user_id/, "Linked customer portal users must receive their booking updates.");
+assert.match(sender, /isCustomerRequest[\s\S]*?row\.customer_user_id[\s\S]*?YESBOSS Ride Request Update/,
+  "Customer request status changes must route a notification directly to the authenticated portal account.");
+assert.match(sender, /request_id: String\(isCustomerRequest \? row\.id/,
+  "Customer request notifications must include the request ID for deep-link refresh.");
+assert.match(customerTrigger, /after update of status, linked_booking_id on public\.customer_booking_requests/i);
+assert.match(customerTrigger, /'type', 'CUSTOMER_REQUEST'[\s\S]*?'customer_user_id', new\.customer_user_id/);
+assert.match(customerTrigger, /vault\.decrypted_secrets[\s\S]*?net\.http_post[\s\S]*?yesboss-send-push/);
+
 assert.match(sender, /UNREGISTERED[\s\S]*?is_active: false/, "Invalid FCM tokens must be deactivated.");
 assert.match(sender, /channel_id: "yesboss-bookings", sound: "default"/, "Android push must use the YESBOSS booking channel and default sound.");
 assert.match(sender, /priority: "HIGH"/, "Android push must request high priority.");
