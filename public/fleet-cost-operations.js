@@ -8,6 +8,7 @@
   let fuelRows = [];
   let maintenanceRows = [];
   let salikRows = [];
+  let dueServiceCount = null;
   let busy = false;
 
   const allowed = () => typeof currentProfile !== "undefined" &&
@@ -145,12 +146,13 @@
     busy = true;
     panel.querySelector("#fleetOpsMessage").textContent = "Loading fleet cost records…";
     try {
-      const [vehicleResult, driverResult, fuelResult, maintenanceResult, salikResult] = await Promise.all([
+      const [vehicleResult, driverResult, fuelResult, maintenanceResult, salikResult, dueResult] = await Promise.all([
         db.from("vehicles").select("id,make_model,plate_number,vehicle_type,status,driver_id").order("plate_number"),
         db.from("profiles").select("id,full_name,role").eq("role","driver").order("full_name"),
         db.from("fuel_logs").select("id,fuel_date,vehicle_id,driver_id,quantity_liters,amount,odometer_km,station,payment_method,notes").gte("fuel_date",range.startDate).lte("fuel_date",range.endDate).order("fuel_date",{ascending:false}).limit(500),
         db.from("maintenance_records").select("id,service_date,vehicle_id,service_type,amount,odometer_km,workshop,next_service_date,next_service_odometer_km,notes").gte("service_date",range.startDate).lte("service_date",range.endDate).order("service_date",{ascending:false}).limit(500),
-        db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,vehicle_id,driver_id,toll_gate,direction,amount").gte("transaction_at",range.startTs).lte("transaction_at",range.endTs).order("transaction_at",{ascending:false}).limit(500)
+        db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,vehicle_id,driver_id,toll_gate,direction,amount").gte("transaction_at",range.startTs).lte("transaction_at",range.endTs).order("transaction_at",{ascending:false}).limit(500),
+        db.from("maintenance_records").select("id").lte("next_service_date",todayDubai()).not("next_service_date","is",null).limit(500)
       ]);
       if (vehicleResult.error) throw vehicleResult.error;
       if (driverResult.error) throw driverResult.error;
@@ -162,10 +164,14 @@
       fuelRows = fuelResult.data || [];
       maintenanceRows = maintenanceResult.data || [];
       salikRows = salikResult.data || [];
+      dueServiceCount = dueResult.error ? null : (dueResult.data || []).length;
       fillSelects();
       render();
+      const capped = [fuelRows,maintenanceRows,salikRows].some(rows => rows.length === 500);
       panel.querySelector("#fleetOpsMessage").textContent =
-        fuelRows.length + " fuel logs, " + maintenanceRows.length + " maintenance records and " + salikRows.length + " Salik records loaded.";
+        fuelRows.length + " fuel logs, " + maintenanceRows.length + " maintenance records and " + salikRows.length + " Salik records loaded." +
+        (capped ? " A 500-record display cap was reached for at least one ledger." : "") +
+        (dueResult.error ? " Service due count is unavailable." : "");
     } catch (error) {
       panel.querySelector("#fleetOpsMessage").textContent = "Fleet operations could not load: " + (error?.message || String(error));
     } finally {
@@ -177,10 +183,8 @@
     const fuel = fuelRows.reduce((sum,row) => sum + Number(row.amount || 0),0);
     const maintenance = maintenanceRows.reduce((sum,row) => sum + Number(row.amount || 0),0);
     const salik = salikRows.reduce((sum,row) => sum + Number(row.amount || 0),0);
-    const today = todayDubai();
-    const due = maintenanceRows.filter(row => row.next_service_date && row.next_service_date <= today).length;
     panel.querySelector("#fleetOpsStats").innerHTML = [
-      ["Manual Fuel (AED)",money(fuel)],["Maintenance (AED)",money(maintenance)],["Salik (AED)",money(salik)],["Service Due",due]
+      ["Manual Fuel (AED)",money(fuel)],["Maintenance (AED)",money(maintenance)],["Salik (AED)",money(salik)],["Service Due",dueServiceCount === null ? "Unavailable" : dueServiceCount]
     ].map(([label,value]) => '<div class="stat"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>').join("");
     const vehicle = id => vehicles.find(row => row.id === id);
     const driver = id => drivers.find(row => row.id === id);
