@@ -6,6 +6,8 @@ let activeUserId = null;
 let activeDeviceId = null;
 let listenersReady = false;
 let registrationPromise = null;
+let registrationRetryCount = 0;
+let registrationRetryTimer = null;
 
 function getDeviceId() {
   const key = "yesboss_push_device_id";
@@ -54,13 +56,34 @@ async function saveToken(tokenValue) {
   }
 }
 
+function scheduleRegistrationRetry() {
+  if (!activeUserId || registrationRetryTimer || registrationRetryCount >= 3) return;
+  const delays = [2000, 10000, 30000];
+  const delay = delays[registrationRetryCount++];
+  registrationRetryTimer = window.setTimeout(() => {
+    registrationRetryTimer = null;
+    const db = activeDb;
+    const userId = activeUserId;
+    if (db && userId) void initializePushNotifications(db, userId);
+  }, delay);
+}
+
 async function installListeners() {
   if (listenersReady) return;
   await PushNotifications.addListener("registration", ({ value }) => {
+    registrationRetryCount = 0;
+    if (registrationRetryTimer) window.clearTimeout(registrationRetryTimer);
+    registrationRetryTimer = null;
     void saveToken(value);
   });
   await PushNotifications.addListener("registrationError", (error) => {
     console.warn("YESBOSS native push registration failed:", error?.error || "Unknown error");
+    scheduleRegistrationRetry();
+  });
+  window.addEventListener("online", () => {
+    if (activeDb && activeUserId && !registrationPromise) {
+      void initializePushNotifications(activeDb, activeUserId);
+    }
   });
   await PushNotifications.addListener("pushNotificationReceived", (notification) => {
     const title = notification?.title || "YESBOSS notification";
@@ -141,6 +164,9 @@ export async function deactivatePushNotifications(db, userId) {
     activeUserId = null;
     activeDb = null;
     activeDeviceId = null;
+    registrationRetryCount = 0;
+    if (registrationRetryTimer) window.clearTimeout(registrationRetryTimer);
+    registrationRetryTimer = null;
   }
 
   const deviceId = getDeviceId();
