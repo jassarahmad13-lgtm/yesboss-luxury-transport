@@ -71,6 +71,7 @@ jobs:
       - name: Check vehicle deletion booking safety
         run: npm run test:vehicle-safety
       # Stage 5 finance, CRM, payroll and invoice-booking regression coverage; run against the final PR head.
+      # Fleet operations date and RLS regression coverage.
       - name: Check fleet fuel maintenance and Salik operations
         run: npm run test:fleet-cost-operations
       - name: Check payroll calculations and role access
