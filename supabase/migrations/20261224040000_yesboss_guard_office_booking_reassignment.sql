@@ -84,8 +84,8 @@ begin
 
   if v_driver is null then
     v_vehicle := null;
-  elsif v_booking.status not in ('completed', 'cancelled', 'rejected')
-      and (v_driver_changed or v_schedule_changed) then
+  elsif v_booking.status not in ('completed', 'cancelled')
+      and (v_driver_changed or (v_schedule_changed and v_booking.status <> 'rejected')) then
     select veh.id, veh.vehicle_type
       into v_vehicle, v_vehicle_type
     from public.profiles p
