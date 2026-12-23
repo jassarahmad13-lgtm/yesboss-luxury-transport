@@ -144,7 +144,15 @@ jobs:
           cd android
           ./gradlew assembleRelease bundleRelease
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
-          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk | tee ../release-signature.txt
+          EXPECTED_CERT_SHA256="36:F9:A5:27:4F:87:9B:35:19:34:56:DB:B8:BC:69:C8:61:BD:60:8E:83:3E:1A:92:75:BD:57:4C:3D:8C:06:BF"
+          ACTUAL_CERT_SHA256="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' ../release-signature.txt | head -n 1 | tr '[:lower:]' '[:upper:]')"
+          if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "Signing certificate mismatch. Refusing to publish an APK that cannot update the installed YESBOSS app."
+            echo "Expected installed-app certificate: $EXPECTED_CERT_SHA256"
+            echo "Actual build certificate: ${ACTUAL_CERT_SHA256:-not found}"
+            exit 1
+          fi
 
       - name: Upload signed release files
         uses: actions/upload-artifact@v4
