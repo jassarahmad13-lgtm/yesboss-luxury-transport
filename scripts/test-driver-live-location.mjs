@@ -21,7 +21,13 @@ assert.match(source, /sharing_active:true/, "Live location rows must be marked a
 assert.match(source, /sharing_active:false/, "Live location must be marked inactive on stop.");
 assert.match(source, /sharingSession\+\+/, "Stopping sharing must invalidate in-flight GPS callbacks.");
 assert.match(source, /session !== sharingSession/, "Late GPS writes must not reactivate a stopped session.");
-assert.match(source, /visibilitychange/, "Sharing must stop when the app moves to the background.");
+assert.match(source, /visibilitychange/, "Sharing must respond to app visibility changes.");
+assert.match(source, /nativeWatcherId === null && !nativeWatcherStarting/, "Native opt-in background tracking must remain active while the app is backgrounded.");
+assert.match(source, /BackgroundGeolocation|YESBOSSBackgroundGeolocation/, "The native background geolocation bridge must be integrated.");
+assert.match(source, /backgroundMessage: "Your location is shared with the YESBOSS office for this active trip/, "Native background tracking must show a persistent, purpose-specific notification.");
+assert.match(source, /requestPermissions: true/, "Native location must request the required user permissions.");
+assert.match(source, /removeWatcher\(\{id:watcherId\}\)/, "Stopping sharing must remove the native location watcher.");
+assert.match(source, /window\.Capacitor\?\.isNativePlatform\?\.\(\)/, "Native background tracking must only run inside the Capacitor app.");
 assert.match(source, /if\(!sharing \|\| session !== sharingSession \|\| sending \|\| !selectedBookingId\) return/, "No location writes may occur before explicit opt-in or after a session is stopped.");
 assert.match(source, /setTimeout|30000/, "Location writes must be throttled.");
 assert.match(source, /navigator\.geolocation\.getCurrentPosition/, "Stationary drivers must still request fresh GPS fixes.");
