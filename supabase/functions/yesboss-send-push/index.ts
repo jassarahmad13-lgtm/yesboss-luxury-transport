@@ -103,6 +103,21 @@ Deno.serve(async (request: Request) => {
       recipientIds.push(...(staffRows || []).map((item: { id?: string }) => item.id).filter(Boolean));
     }
 
+    // Customer portal accounts are linked through customer_booking_requests,
+    // not bookings.customer_id (which is the CRM customer record). Resolve the
+    // authenticated customer recipient from the linked request when present.
+    if (row.id) {
+      const customerQuery = new URL("/rest/v1/customer_booking_requests", supabaseUrl);
+      customerQuery.searchParams.set("linked_booking_id", "eq." + String(row.id));
+      customerQuery.searchParams.set("select", "customer_user_id");
+      const customerRes = await fetch(customerQuery, {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+      });
+      const customerRows = await customerRes.json();
+      if (!customerRes.ok) throw new Error("Customer recipient lookup failed: " + JSON.stringify(customerRows));
+      recipientIds.push(...(customerRows || []).map((item: { customer_user_id?: string }) => item.customer_user_id).filter(Boolean));
+    }
+
     const query = new URL("/rest/v1/push_device_tokens", supabaseUrl);
     query.searchParams.set("user_id", "in.(" + [...new Set(recipientIds)].join(",") + ")");
     query.searchParams.set("is_active", "eq.true");
