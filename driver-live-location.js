@@ -11,6 +11,8 @@
   let sharingSession = 0;
   let locationRefreshTimer = null;
   let refreshingGps = false;
+  let nativeWatcherId = null;
+  let nativeWatcherStarting = false;
 
   const esc = value => typeof escapeText === "function"
     ? escapeText(String(value ?? ""))
@@ -43,10 +45,10 @@
     document.getElementById("ybDriverLocationStart").addEventListener("click",startSharing);
     document.getElementById("ybDriverLocationStop").addEventListener("click",()=>stopSharing("You stopped location sharing."));
     document.addEventListener("visibilitychange",()=>{
-      if(document.hidden && sharing) stopSharing("App moved to the background. Sharing paused for privacy.");
+      if(document.hidden && sharing && nativeWatcherId === null && !nativeWatcherStarting) stopSharing("App moved to the background. Sharing paused for privacy.");
     });
     window.addEventListener("pagehide",()=>{
-      if(sharing) stopSharing("App closed. Location sharing stopped.");
+      if(sharing && nativeWatcherId === null && !nativeWatcherStarting) stopSharing("App closed. Location sharing stopped.");
       else if(watchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
       watchId=null;
     });
@@ -146,7 +148,57 @@
     );
   }
 
-  function startSharing() {
+  async function startNativeBackgroundWatcher(session) {
+    const plugin = window.YESBOSSBackgroundGeolocation;
+    if (!plugin || typeof plugin.addWatcher !== "function") {
+      stopSharing("Native background location is unavailable in this build. Please use the foreground sharing mode after reopening the app.");
+      return;
+    }
+    nativeWatcherStarting = true;
+    try {
+      const watcherId = await plugin.addWatcher({
+        backgroundTitle: "YESBOSS trip location active",
+        backgroundMessage: "Your location is shared with the YESBOSS office for this active trip. Stop sharing in the app at any time.",
+        requestPermissions: true,
+        stale: false,
+        distanceFilter: 25
+      }, (location, error) => {
+        if (!sharing || session !== sharingSession) return;
+        if (error) {
+          console.warn("YESBOSS native background GPS:", error);
+          if (error.code === "NOT_AUTHORIZED") {
+            stopSharing("Location permission is unavailable. Sharing has been stopped.");
+          } else {
+            const message = document.getElementById("ybDriverLocationMessage");
+            if (message) message.textContent = "Background GPS temporarily unavailable. Check device location permission and try again.";
+          }
+          return;
+        }
+        if (!location || !Number.isFinite(Number(location.latitude)) || !Number.isFinite(Number(location.longitude))) return;
+        void persistPosition({
+          coords: {
+            latitude: Number(location.latitude),
+            longitude: Number(location.longitude),
+            accuracy: Number.isFinite(Number(location.accuracy)) ? Number(location.accuracy) : null
+          }
+        }, session);
+      });
+      if (!sharing || session !== sharingSession) {
+        await plugin.removeWatcher({ id: watcherId });
+        return;
+      }
+      nativeWatcherId = watcherId;
+      const message = document.getElementById("ybDriverLocationMessage");
+      if (message) message.textContent = "Background location is active for this trip. Android will show a persistent YESBOSS location notification while sharing.";
+    } catch (error) {
+      console.error("YESBOSS native background location start:", error);
+      stopSharing("Could not start background GPS. Check location and notification permissions, then try again.");
+    } finally {
+      nativeWatcherStarting = false;
+    }
+  }
+
+  async function startSharing() {
     if(!canUse() || sharing) return;
     const select=document.getElementById("ybDriverLocationBooking");
     const message=document.getElementById("ybDriverLocationMessage");
@@ -165,6 +217,11 @@
     const state=document.getElementById("ybDriverLocationState");
     if(state){state.textContent="STARTING";state.classList.add("is-sharing");}
     if(message) message.textContent="Waiting for your device GPS permission and first location…";
+    const isNative = !!window.Capacitor?.isNativePlatform?.();
+    if (isNative && window.YESBOSSBackgroundGeolocation?.addWatcher) {
+      void startNativeBackgroundWatcher(session);
+      return;
+    }
     watchId=navigator.geolocation.watchPosition(
       position=>persistPosition(position,session),
       error=>{
@@ -181,6 +238,13 @@
     const bookingId=selectedBookingId;
     sharing=false;
     sharingSession++;
+    if(nativeWatcherId !== null && window.YESBOSSBackgroundGeolocation?.removeWatcher) {
+      const watcherId = nativeWatcherId;
+      nativeWatcherId = null;
+      void window.YESBOSSBackgroundGeolocation.removeWatcher({id:watcherId}).catch(error => {
+        console.warn("YESBOSS native GPS watcher stop:", error);
+      });
+    }
     if(watchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
     watchId=null;
     if(locationRefreshTimer!==null) window.clearInterval(locationRefreshTimer);
