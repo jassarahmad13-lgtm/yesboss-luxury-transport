@@ -28,3 +28,14 @@ assert.equal(constantTimeEqual("sha256=abcdef", "sha256=abcdef00"), false);
 assert.match(source, /constantTimeEqual\("sha256=" \+ hex\(digest\), signature\.toLowerCase\(\)\)/, "Webhook HMAC verification must use constant-time comparison.");
 
 console.log("YESBOSS WhatsApp webhook extraction tests passed.");
+
+// Webhook delivery is at-least-once: retain the provider message ID and
+// make duplicate Meta retries harmless through the database unique key.
+assert.match(source, /wa_message_id:\s*String\(message\.id\)/,
+  "Every inbound WhatsApp message must retain its provider message ID for idempotency.");
+assert.match(source, /Prefer:\s*"resolution=ignore-duplicates,return=minimal"/,
+  "Webhook retries must ignore duplicate message IDs rather than create duplicate inbox rows.");
+assert.match(source, /if \(!message\.id \|\| !message\.from\) continue/,
+  "Malformed provider events without a stable message ID or sender must be ignored.");
+
+console.log("YESBOSS WhatsApp duplicate-delivery idempotency checks passed.");
