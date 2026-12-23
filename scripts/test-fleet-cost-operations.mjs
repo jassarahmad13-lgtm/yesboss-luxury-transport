@@ -14,6 +14,7 @@ assert.match(source, /amount <= 0/, "Fuel and Salik entries must require positiv
 assert.match(source, /function monthRange\(/);
 assert.match(source, /nextMonth \+ "T00:00:00\\+04:00"/, "Salik month boundaries must use Dubai local time.");
 assert.match(source, /driver_id:vehicle\.driver_id/);
+assert.match(source, /new Date\(localDateTime \+ "\\+04:00"\)/, "Salik datetime-local values must be interpreted in Dubai timezone.");
 assert.match(source, /\.gte\("transaction_at",range\.startTs\)\.lte\("transaction_at",range\.endTs\)/);
 assert.doesNotMatch(source, /\.delete\(\)/, "Fleet cost history must not be deleted from this workspace.");
 
