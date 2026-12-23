@@ -88,10 +88,11 @@
         const status = String(row.processing_status || "pending").toLowerCase();
         const date = row.received_at ? new Date(row.received_at).toLocaleString("en-AE", {timeZone:"Asia/Dubai"}) : "Time unavailable";
         const text = String(row.message_text || "");
+        const staffOnly = String(currentProfile?.role || "").toLowerCase() === "staff";
         const actions = status === "converted"
           ? '<span class="yb-wa-linked">BOOKING LINKED</span>'
           : '<div class="yb-wa-actions">' +
-            (text ? '<button type="button" class="secondary" data-wa-use="' + esc(row.id) + '">ADD TO BULK IMPORT</button>' : '') +
+            (!staffOnly && text ? '<button type="button" class="secondary" data-wa-use="' + esc(row.id) + '">ADD TO BULK IMPORT</button>' : '') +
             (status !== "reviewed" ? '<button type="button" class="secondary" data-wa-id="' + esc(row.id) + '" data-wa-status="reviewed">MARK REVIEWED</button>' : '') +
             (status !== "ignored" ? '<button type="button" class="quiet" data-wa-id="' + esc(row.id) + '" data-wa-status="ignored">IGNORE</button>' : '') +
             (status === "ignored" ? '<button type="button" class="secondary" data-wa-id="' + esc(row.id) + '" data-wa-status="pending">RESTORE</button>' : '') +
