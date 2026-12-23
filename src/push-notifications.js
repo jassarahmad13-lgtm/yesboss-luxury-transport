@@ -148,5 +148,9 @@ export async function deactivatePushNotifications(db, userId) {
     .delete()
     .eq("user_id", userId)
     .eq("device_id", deviceId);
-  if (error) console.warn("YESBOSS push token cleanup failed:", error.message);
+  if (error) {
+    console.warn("YESBOSS push token cleanup failed:", error.message);
+    return false;
+  }
+  return true;
 }
