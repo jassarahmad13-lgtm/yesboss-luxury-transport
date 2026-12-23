@@ -36,7 +36,7 @@ assert.ok(customer.includes("Connection problem. Your request was not confirmed.
 assert.ok(customer.includes("Connection problem. Pull to refresh"), "customer history must show a recoverable offline state");
 assert.ok(customer.includes("finally {\n    button.disabled = false;"), "customer submit button must always be restored after submission");
 assert.ok(theme.includes(".customer-progress-step"), "signature theme must style customer trip progress");
-assert.ok(html.includes("customer-resilience-v1"), "HTML must refresh customer journey assets");
+assert.ok(html.includes("customer-live-location-v1"), "HTML must refresh customer journey and live-location assets");
 
 for (const stage of ["assigned", "accepted", "arrived", "guest_received", "completed"]) {
   assert.ok(customer.includes('key:"' + stage + '"'), "Customer journey must include the " + stage + " stage.");

@@ -21,6 +21,20 @@ assert.match(customer, /\.eq\(["']customer_user_id["'],\s*currentUser\.id\)/,
   "Customer request history must be scoped to the authenticated user.");
 assert.match(customer, /currentProfile\?\.role[\s\S]*?["']customer["']/,
   "Ride requests must be guarded by the customer role.");
+const liveLocationMigration = readFileSync(new URL("../supabase/migrations/20261224020000_yesboss_customer_live_location_in_own_booking_progress.sql", import.meta.url), "utf8");
+assert.match(liveLocationMigration, /SECURITY DEFINER/i, "Customer live location must be returned through a guarded server-side function.");
+assert.match(liveLocationMigration, /p\.role = 'customer'[\s\S]*?p\.is_active = true/i, "Only active customer accounts may retrieve live location.");
+assert.match(liveLocationMigration, /r\.customer_user_id = v_user_id[\s\S]*?r\.linked_booking_id IS NOT NULL/i, "Customer location must be scoped to the customer's own linked booking.");
+assert.match(liveLocationMigration, /l\.sharing_active = true[\s\S]*?l\.recorded_at >= now\(\) - interval '15 minutes'/i, "Only fresh, actively shared driver locations may be returned.");
+assert.match(liveLocationMigration, /l\.driver_user_id = b\.assigned_driver/i, "Location must belong to the driver assigned to that booking.");
+assert.match(liveLocationMigration, /b\.status IN \('accepted','arrived','guest_received'\)/i, "Customer live location must only appear during an active trip.");
+assert.match(liveLocationMigration, /REVOKE ALL ON FUNCTION public\.yesboss_get_my_customer_bookings\(\) FROM PUBLIC/i, "Public users must not execute the customer progress RPC.");
+assert.match(liveLocationMigration, /REVOKE ALL ON FUNCTION public\.yesboss_get_my_customer_bookings\(\) FROM anon/i, "Anonymous users must not execute the customer progress RPC.");
+assert.match(liveLocationMigration, /GRANT EXECUTE ON FUNCTION public\.yesboss_get_my_customer_bookings\(\) TO authenticated/i, "Only authenticated users receive execute permission, with customer role verified inside the function.");
+assert.match(customer, /live_latitude[\s\S]*?live_longitude[\s\S]*?live_recorded_at/, "Customer portal must consume the scoped live-location fields.");
+assert.match(customer, /VIEW DRIVER ROUTE \+ ETA IN MAPS/, "Customer journey must expose a route/ETA map link only when a fresh location exists.");
+assert.match(customer, /window\.setInterval\(refreshCustomerIfVisible, 30000\)/, "Customer journey must refresh location and trip progress every 30 seconds.");
+assert.match(customer, /document\.hidden/, "Customer auto-refresh must pause in the background.");
 console.log("YESBOSS customer portal integration checks passed.");
 
 const operations = readFileSync(new URL("../public/operations.js", import.meta.url), "utf8");

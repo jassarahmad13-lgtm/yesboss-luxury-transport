@@ -6,6 +6,8 @@
   const SECTION_IDS = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   let lastSnapshot = null;
   let loadVersion = 0;
+  let loadInProgress = false;
+  let refreshTimer = null;
 
   const esc = (value) => typeof escapeText === "function"
     ? escapeText(String(value ?? ""))
@@ -55,7 +57,7 @@
         <div class="stat"><span>Trips · Next 7d</span><strong id="ybOpsWeek">—</strong></div>
       </div>
       <h3>Live Driver Locations · Opt-in</h3>
-      <p class="muted">Only drivers who started sharing for an active trip appear here. Locations older than 15 minutes are excluded.</p>
+      <p class="muted">Only drivers who started sharing for an active trip appear here. Locations older than 15 minutes are excluded. This view refreshes every 30 seconds while open.</p>
       <div id="ybOpsLiveLocations" class="yb-ops-live-locations"><p class="muted">Refresh to load active shared locations.</p></div>
             <h3>Dispatch Risk Queue</h3>
       <div class="table-wrap"><table><thead><tr><th>Pickup</th><th>Reference</th><th>Guest</th><th>Driver</th><th>Risk</th></tr></thead><tbody id="ybOpsRiskRows"><tr><td colspan="5">Press refresh to analyse dispatch.</td></tr></tbody></table></div>
@@ -82,11 +84,41 @@
     }
     document.getElementById("ybOpsRefresh").addEventListener("click", load);
     document.getElementById("ybOpsBack").addEventListener("click", () => {
+      stopAutoRefresh();
       card.style.display = "none";
       if (typeof showOfficeSection === "function") showOfficeSection("officeOverview");
     });
     document.getElementById("ybOpsExport").addEventListener("click", exportCsv);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && isOpen()) load();
+    });
+    window.addEventListener("pagehide", stopAutoRefresh, {once:true});
+    window.addEventListener("pageshow", () => {
+      if (isOpen()) { startAutoRefresh(); load(); }
+    });
     return true;
+  }
+
+  function isOpen() {
+    const card = document.getElementById("yesbossOpsCenter");
+    return !!card && card.style.display !== "none";
+  }
+
+  function stopAutoRefresh() {
+    if (refreshTimer !== null) {
+      window.clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+
+  function startAutoRefresh() {
+    if (refreshTimer !== null) return;
+    refreshTimer = window.setInterval(() => {
+      const card = document.getElementById("yesbossOpsCenter");
+      if (!card) { stopAutoRefresh(); return; }
+      if (document.hidden || card.style.display === "none") return;
+      load();
+    }, 30000);
   }
 
   function open() {
@@ -96,6 +128,7 @@
     if (card) card.style.display = "";
     if (typeof toggleOfficeMenu === "function") toggleOfficeMenu(false);
     card?.scrollIntoView({behavior:"smooth",block:"start"});
+    startAutoRefresh();
     load();
   }
 
@@ -118,14 +151,13 @@
 
   async function load() {
     if (typeof isYesbossOffice === "function" && !isYesbossOffice()) return;
+    if (loadInProgress) return;
+    loadInProgress = true;
     const requestVersion = ++loadVersion;
-    if (typeof db === "undefined") {
-      document.getElementById("ybOpsMessage").textContent = "Database connection is not available.";
-      return;
-    }
     const message = document.getElementById("ybOpsMessage");
     if (message) message.textContent = "Analysing live bookings, driver schedules and fleet compliance…";
     try {
+      if (typeof db === "undefined") throw new Error("Database connection is not available.");
       const today = localDate(0);
       const yesterday = localDate(-1);
       const horizon = localDate(30);
@@ -213,9 +245,12 @@
         const point = Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude))
           ? Number(row.latitude).toFixed(5) + "," + Number(row.longitude).toFixed(5) : "";
         const mapUrl = point ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(point) : "";
+        const routeUrl = point && booking.pickup_location && booking.dropoff_location
+          ? "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(point) + "&destination=" + encodeURIComponent(booking.dropoff_location) + "&waypoints=" + encodeURIComponent(booking.pickup_location) + "&travelmode=driving"
+          : mapUrl;
         const recorded = new Date(row.recorded_at);
         const age = Number.isNaN(recorded.getTime()) ? "Unknown" : Math.max(0,Math.round((Date.now()-recorded.getTime())/60000)) + " min ago";
-        return '<article class="yb-ops-live-row"><div><strong>' + esc(profile?.full_name || profile?.driver_id || "Driver") + '</strong><span>' + esc(booking.booking_reference || "Active trip") + ' · ' + esc(booking.guest_name || booking.customer_name || "Guest") + '</span><small>' + esc(booking.pickup_location || "Pickup") + ' → ' + esc(booking.dropoff_location || "Destination") + '</small><small>Accuracy ±' + esc(Math.round(Number(row.accuracy_m)||0)) + ' m · ' + esc(age) + '</small></div>' + (mapUrl ? '<a href="' + mapUrl + '" target="_blank" rel="noopener noreferrer">OPEN MAP ↗</a>' : '<span class="muted">Map unavailable</span>') + '</article>';
+        return '<article class="yb-ops-live-row"><div><strong>' + esc(profile?.full_name || profile?.driver_id || "Driver") + '</strong><span>' + esc(booking.booking_reference || "Active trip") + ' · ' + esc(booking.guest_name || booking.customer_name || "Guest") + '</span><small>' + esc(booking.pickup_location || "Pickup") + ' → ' + esc(booking.dropoff_location || "Destination") + '</small><small>Accuracy ±' + esc(Math.round(Number(row.accuracy_m)||0)) + ' m · ' + esc(age) + '</small></div>' + (routeUrl ? '<a href="' + esc(routeUrl) + '" target="_blank" rel="noopener noreferrer">' + (routeUrl !== mapUrl ? 'OPEN ROUTE + ETA ↗' : 'OPEN MAP ↗') + '</a>' : '<span class="muted">Map unavailable</span>') + '</article>';
       }).join("") : '<div class="yb-ops-live-empty">No drivers are currently sharing a recent live location. Drivers control when sharing starts and stops.</div>';
       document.getElementById("ybOpsUpcoming").textContent=upcoming24.length;
       document.getElementById("ybOpsUnassigned").textContent=unassigned24.length;
@@ -245,6 +280,8 @@
       if (requestVersion !== loadVersion) return;
       if(message) message.textContent="Operations analysis failed: "+(error?.message||"Unknown error");
       console.error("YESBOSS Operations Command Center:",error);
+    } finally {
+      loadInProgress = false;
     }
   }
 

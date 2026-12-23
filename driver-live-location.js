@@ -9,6 +9,8 @@
   let sending = false;
   let sharing = false;
   let sharingSession = 0;
+  let locationRefreshTimer = null;
+  let refreshingGps = false;
 
   const esc = value => typeof escapeText === "function"
     ? escapeText(String(value ?? ""))
@@ -121,6 +123,29 @@
     } finally { sending=false; }
   }
 
+  function requestCurrentPosition(session) {
+    if (!sharing || session !== sharingSession || refreshingGps || !navigator.geolocation?.getCurrentPosition) return;
+    refreshingGps = true;
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        refreshingGps = false;
+        void persistPosition(position, session);
+      },
+      error => {
+        refreshingGps = false;
+        if (!sharing || session !== sharingSession) return;
+        console.warn("YESBOSS GPS refresh:", error);
+        if (error.code === 1) {
+          stopSharing("Location permission was revoked. Sharing has been stopped.");
+          return;
+        }
+        const message = document.getElementById("ybDriverLocationMessage");
+        if (message) message.textContent = "GPS refresh is temporarily unavailable. The last verified location remains timestamped; sharing will retry.";
+      },
+      {enableHighAccuracy:true,maximumAge:5000,timeout:20000}
+    );
+  }
+
   function startSharing() {
     if(!canUse() || sharing) return;
     const select=document.getElementById("ybDriverLocationBooking");
@@ -148,6 +173,7 @@
       },
       {enableHighAccuracy:true,maximumAge:10000,timeout:20000}
     );
+    locationRefreshTimer = window.setInterval(() => requestCurrentPosition(session), 30000);
   }
 
   async function stopSharing(reason) {
@@ -157,6 +183,9 @@
     sharingSession++;
     if(watchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
     watchId=null;
+    if(locationRefreshTimer!==null) window.clearInterval(locationRefreshTimer);
+    locationRefreshTimer=null;
+    refreshingGps=false;
     const start=document.getElementById("ybDriverLocationStart");
     const stop=document.getElementById("ybDriverLocationStop");
     const state=document.getElementById("ybDriverLocationState");
