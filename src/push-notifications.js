@@ -134,6 +134,11 @@ export async function initializePushNotifications(db, userId) {
   // Set the current account before checking for an in-flight registration.
   // If login switches A -> B while A is registering, B waits and then
   // registers again under B instead of being silently skipped.
+  if (activeUserId !== userId) {
+    registrationRetryCount = 0;
+    if (registrationRetryTimer) window.clearTimeout(registrationRetryTimer);
+    registrationRetryTimer = null;
+  }
   activeDb = db;
   activeUserId = userId;
   activeDeviceId = getDeviceId();
