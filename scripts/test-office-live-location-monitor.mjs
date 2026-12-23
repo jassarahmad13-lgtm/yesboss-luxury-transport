@@ -17,6 +17,12 @@ assert.match(source, /Date\.now\(\)-15\*60\*1000/, "Only recent location points 
 assert.match(source, /isYesbossOffice\(\)/, "Live location monitor must remain inside the office-only Operations Center.");
 assert.ok(source.includes('"https://www.google.com/maps/search/?api=1&query="'),
   "Office Maps links must use the exact Google Maps search endpoint.");
+assert.ok(source.includes('"https://www.google.com/maps/dir/?api=1&origin="'),
+  "Office must be able to open a Google Maps driving route from the live driver location.");
+assert.match(source, /&waypoints=\"? \+ encodeURIComponent\(booking\.pickup_location\)/,
+  "The route must include the assigned trip pickup as a waypoint before the destination.");
+assert.match(source, /OPEN ROUTE \+ ETA/,
+  "The Office live-location card must label the route/ETA action clearly.");
 assert.match(source, /ybOpsLiveLocations/, "Operations center must render the live location monitor.");
 assert.match(theme, /\.yb-ops-live-locations/, "Office live location monitor must use responsive YESBOSS styles.");
 assert.match(html, /operations\.js/, "Operations module must be loaded by the app.");
