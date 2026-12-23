@@ -28,6 +28,9 @@
   function currentMonth() {
     return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai", year: "numeric", month: "2-digit" }).format(new Date());
   }
+  function nowDubaiLocal() {
+    return new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0,16);
+  }
   function validDate(value) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
     if (!match) return false;
@@ -105,6 +108,7 @@
     panel.querySelector("#fleetOpsMonth").value = currentMonth();
     panel.querySelector("#fuelDate").value = todayDubai();
     panel.querySelector("#maintenanceDate").value = todayDubai();
+    panel.querySelector("#salikDateTime").value = nowDubaiLocal();
     load();
   }
 
@@ -265,7 +269,7 @@
       panel.querySelector("#fleetOpsMessage").textContent = "Select a vehicle, transaction date/time and positive Salik amount.";
       return;
     }
-    const date = new Date(localDateTime);
+    const date = new Date(localDateTime + "+04:00");
     if (!Number.isFinite(date.getTime())) {
       panel.querySelector("#fleetOpsMessage").textContent = "Enter a valid Salik transaction date and time.";
       return;
@@ -279,7 +283,10 @@
       amount, source_file:null, source_row:{}, imported_by:currentUser.id
     };
     const saved = await insertRecord("salik_transactions",payload,"Salik record saved.");
-    if (saved) panel.querySelector("#salikLogForm").reset();
+    if (saved) {
+      panel.querySelector("#salikLogForm").reset();
+      panel.querySelector("#salikDateTime").value = nowDubaiLocal();
+    }
   }
 
   async function insertRecord(table,payload,successMessage) {
