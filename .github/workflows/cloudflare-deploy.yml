@@ -41,6 +41,16 @@ jobs:
             exit 1
           fi
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build native push notification bridge
+        run: |
+          npm install
+          npm run build:push
+
       - name: Deploy production Worker
         uses: cloudflare/wrangler-action@v3
         with:
