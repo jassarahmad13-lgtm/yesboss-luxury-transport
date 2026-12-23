@@ -9,7 +9,9 @@
   let maintenanceRows = [];
   let salikRows = [];
   let dueServiceCount = null;
+  let dueServiceCountCapped = false;
   let busy = false;
+  let saving = false;
 
   const allowed = () => typeof currentProfile !== "undefined" &&
     currentProfile?.is_active === true &&
@@ -38,6 +40,18 @@
     const date = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
     return date.getUTCFullYear() === +match[1] && date.getUTCMonth() === +match[2] - 1 && date.getUTCDate() === +match[3];
   }
+  function countDueServices(rows, today) {
+    const latestByVehicle = new Map();
+    for (const row of rows || []) {
+      if (row?.vehicle_id && !latestByVehicle.has(row.vehicle_id)) {
+        latestByVehicle.set(row.vehicle_id, row);
+      }
+    }
+    return [...latestByVehicle.values()].filter(row =>
+      row.next_service_date && row.next_service_date <= today
+    ).length;
+  }
+
   function vehicleLabel(vehicle) {
     return [vehicle.make_model, vehicle.plate_number].filter(Boolean).join(" · ");
   }
@@ -152,7 +166,7 @@
         db.from("fuel_logs").select("id,fuel_date,vehicle_id,driver_id,quantity_liters,amount,odometer_km,station,payment_method,notes").gte("fuel_date",range.startDate).lte("fuel_date",range.endDate).order("fuel_date",{ascending:false}).limit(500),
         db.from("maintenance_records").select("id,service_date,vehicle_id,service_type,amount,odometer_km,workshop,next_service_date,next_service_odometer_km,notes").gte("service_date",range.startDate).lte("service_date",range.endDate).order("service_date",{ascending:false}).limit(500),
         db.from("salik_transactions").select("id,transaction_at,transaction_reference,plate_number,vehicle_id,driver_id,toll_gate,direction,amount").gte("transaction_at",range.startTs).lte("transaction_at",range.endTs).order("transaction_at",{ascending:false}).limit(500),
-        db.from("maintenance_records").select("id").lte("next_service_date",todayDubai()).not("next_service_date","is",null).limit(500)
+        db.from("maintenance_records").select("id,vehicle_id,service_date,next_service_date,created_at").order("service_date",{ascending:false}).order("created_at",{ascending:false}).limit(1000)
       ]);
       if (vehicleResult.error) throw vehicleResult.error;
       if (driverResult.error) throw driverResult.error;
@@ -164,14 +178,15 @@
       fuelRows = fuelResult.data || [];
       maintenanceRows = maintenanceResult.data || [];
       salikRows = salikResult.data || [];
-      dueServiceCount = dueResult.error ? null : (dueResult.data || []).length;
+      dueServiceCount = dueResult.error ? null : countDueServices(dueResult.data || [], todayDubai());
+      dueServiceCountCapped = !dueResult.error && (dueResult.data || []).length === 1000;
       fillSelects();
       render();
       const capped = [fuelRows,maintenanceRows,salikRows].some(rows => rows.length === 500);
       panel.querySelector("#fleetOpsMessage").textContent =
         fuelRows.length + " fuel logs, " + maintenanceRows.length + " maintenance records and " + salikRows.length + " Salik records loaded." +
         (capped ? " A 500-record display cap was reached for at least one ledger." : "") +
-        (dueResult.error ? " Service due count is unavailable." : "");
+        (dueResult.error ? " Service due count is unavailable." : dueServiceCountCapped ? " Service due count is based on the newest 1,000 maintenance records." : "");
     } catch (error) {
       panel.querySelector("#fleetOpsMessage").textContent = "Fleet operations could not load: " + (error?.message || String(error));
     } finally {
@@ -295,14 +310,32 @@
 
   async function insertRecord(table,payload,successMessage) {
     const message = panel.querySelector("#fleetOpsMessage");
-    const {data,error} = await db.from(table).insert(payload).select("id").maybeSingle();
-    if (error || !data?.id) {
-      if (message) message.textContent = "Could not save " + table + ": " + (error?.message || "Database did not confirm the new record.");
+    if (saving) {
+      if (message) message.textContent = "A fleet cost record is already being saved. Please wait.";
       return false;
     }
-    if (message) message.textContent = successMessage;
-    await load();
-    return true;
+
+    saving = true;
+    const submitButtons = [...panel.querySelectorAll('form button[type="submit"]')];
+    submitButtons.forEach(button => { button.disabled = true; });
+
+    try {
+      const {data,error} = await db.from(table).insert(payload).select("id").maybeSingle();
+      if (error || !data?.id) {
+        if (message) message.textContent = "Could not save " + table + ": " + (error?.message || "Database did not confirm the new record.");
+        return false;
+      }
+
+      await load();
+      if (message) message.textContent = successMessage;
+      return true;
+    } catch (error) {
+      if (message) message.textContent = "Could not save " + table + ": " + (error?.message || String(error));
+      return false;
+    } finally {
+      saving = false;
+      submitButtons.forEach(button => { button.disabled = false; });
+    }
   }
 
   function checkDashboard() {
