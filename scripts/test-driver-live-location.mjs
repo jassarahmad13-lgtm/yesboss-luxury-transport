@@ -24,6 +24,10 @@ assert.match(source, /session !== sharingSession/, "Late GPS writes must not rea
 assert.match(source, /visibilitychange/, "Sharing must stop when the app moves to the background.");
 assert.match(source, /if\(!sharing \|\| session !== sharingSession \|\| sending \|\| !selectedBookingId\) return/, "No location writes may occur before explicit opt-in or after a session is stopped.");
 assert.match(source, /setTimeout|30000/, "Location writes must be throttled.");
+assert.match(source, /navigator\.geolocation\.getCurrentPosition/, "Stationary drivers must still request fresh GPS fixes.");
+assert.match(source, /locationRefreshTimer = window\.setInterval\(\(\) => requestCurrentPosition\(session\), 30000\)/, "Fresh GPS fixes must be requested every 30 seconds while sharing.");
+assert.match(source, /window\.clearInterval\(locationRefreshTimer\)/, "The GPS refresh timer must stop when sharing ends.");
+assert.match(source, /if \(!sharing \|\| session !== sharingSession \|\| refreshingGps\)/, "GPS heartbeat requests must be blocked after stop and while another GPS fix is pending.");
 assert.match(theme, /\.yb-driver-location/, "Live location control must use the YESBOSS theme.");
 assert.match(html, /driver-live-location\.js\?v=20261222-live-location-v1/, "Both app entrypoints must load the location module.");
 console.log("YESBOSS driver live-location checks passed.");
