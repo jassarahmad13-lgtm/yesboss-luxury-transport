@@ -37,8 +37,6 @@ async function saveToken(tokenValue) {
 
 async function installListeners() {
   if (listenersReady) return;
-  listenersReady = true;
-
   await PushNotifications.addListener("registration", ({ value }) => {
     void saveToken(value);
   });
@@ -63,6 +61,7 @@ async function installListeners() {
       window.showYesbossToast(notification?.title || "YESBOSS", notification?.body || "Opening booking update.");
     }
   });
+  listenersReady = true;
 }
 
 export async function initializePushNotifications(db, userId) {
@@ -101,14 +100,18 @@ export async function initializePushNotifications(db, userId) {
 }
 
 export async function deactivatePushNotifications(db, userId) {
-  if (!db || !userId || !activeDeviceId) return;
-  const deviceId = activeDeviceId;
-  activeUserId = null;
+  if (!db || !userId) return;
+  // Session restoration can reload this module. Reuse the persistent install
+  // ID so logout still removes the current device token after a page reload.
+  const deviceId = activeDeviceId || getDeviceId();
+  if (activeUserId === userId) activeUserId = null;
   const { error } = await db.from("push_device_tokens")
     .delete()
     .eq("user_id", userId)
     .eq("device_id", deviceId);
   if (error) console.warn("YESBOSS push token cleanup failed:", error.message);
-  activeDb = null;
-  activeDeviceId = null;
+  if (activeUserId === null) {
+    activeDb = null;
+    activeDeviceId = null;
+  }
 }
