@@ -74,11 +74,19 @@ Deno.serve(async (request: Request) => {
     const row = payload.record || payload;
     const old = payload.old_record || {};
     const event = String(payload.type || "UPDATE").toUpperCase();
+    const isCustomerRequest = payload.table === "customer_booking_requests" || event === "CUSTOMER_REQUEST";
     const assigned = row.assigned_driver;
     const assignedNow = !!assigned && assigned !== old.assigned_driver;
     const statusChanged = !!row.status && row.status !== old.status;
+    const linkedBookingChanged = row.linked_booking_id !== old.linked_booking_id;
 
-    if (!assigned || (!assignedNow && !statusChanged && event !== "INSERT")) {
+    if (isCustomerRequest) {
+      if (!row.customer_user_id || (!statusChanged && !linkedBookingChanged)) {
+        return new Response(JSON.stringify({ ok: true, skipped: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } else if (!assigned || (!assignedNow && !statusChanged && event !== "INSERT")) {
       return new Response(JSON.stringify({ ok: true, skipped: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -86,10 +94,10 @@ Deno.serve(async (request: Request) => {
 
     // Drivers receive assignment and status updates. Office receives new/assigned bookings
     // and only terminal status updates, avoiding noise for routine driver progress.
-    const officeNotify = event === "INSERT" || assignedNow ||
-      ["completed", "cancelled"].includes(String(row.status || "").toLowerCase());
+    const officeNotify = !isCustomerRequest && (event === "INSERT" || assignedNow ||
+      ["completed", "cancelled"].includes(String(row.status || "").toLowerCase()));
 
-    const recipientIds = [assigned];
+    const recipientIds = isCustomerRequest ? [row.customer_user_id] : [assigned];
     if (officeNotify) {
       const profileQuery = new URL("/rest/v1/profiles", supabaseUrl);
       profileQuery.searchParams.set("is_active", "eq.true");
@@ -103,10 +111,9 @@ Deno.serve(async (request: Request) => {
       recipientIds.push(...(staffRows || []).map((item: { id?: string }) => item.id).filter(Boolean));
     }
 
-    // Customer portal accounts are linked through customer_booking_requests,
-    // not bookings.customer_id (which is the CRM customer record). Resolve the
-    // authenticated customer recipient from the linked request when present.
-    if (row.id) {
+    // Booking events resolve portal recipients through linked requests. Customer
+    // request events already carry the authenticated portal account ID.
+    if (!isCustomerRequest && row.id) {
       const customerQuery = new URL("/rest/v1/customer_booking_requests", supabaseUrl);
       customerQuery.searchParams.set("linked_booking_id", "eq." + String(row.id));
       customerQuery.searchParams.set("select", "customer_user_id");
@@ -134,12 +141,17 @@ Deno.serve(async (request: Request) => {
 
     const account = JSON.parse(accountJson);
     const accessToken = await getGoogleAccessToken(account);
-    const title = assignedNow || event === "INSERT" ? "New YESBOSS Booking" : "Booking Update";
-    const body = [
-      row.booking_reference ? "Booking " + row.booking_reference : "Your booking",
-      row.status ? "Status: " + row.status.replaceAll("_", " ") : "has been updated",
-      row.pickup_location ? "Pickup: " + row.pickup_location : "",
-    ].filter(Boolean).join(" • ");
+    const title = isCustomerRequest
+      ? "YESBOSS Ride Request Update"
+      : assignedNow || event === "INSERT" ? "New YESBOSS Booking" : "Booking Update";
+    const body = isCustomerRequest
+      ? "Your ride request status: " + String(row.status || "updated").replaceAll("_", " ") +
+        (row.linked_booking_id ? ". Your request is now linked to a booking." : "")
+      : [
+          row.booking_reference ? "Booking " + row.booking_reference : "Your booking",
+          row.status ? "Status: " + row.status.replaceAll("_", " ") : "has been updated",
+          row.pickup_location ? "Pickup: " + row.pickup_location : "",
+        ].filter(Boolean).join(" • ");
 
     const results = await Promise.all(tokens.map(async (token: string) => {
       const response = await fetch(
@@ -151,7 +163,8 @@ Deno.serve(async (request: Request) => {
             token,
             notification: { title, body },
             data: {
-              booking_id: String(row.id || ""),
+              booking_id: String(isCustomerRequest ? row.linked_booking_id || "" : row.id || ""),
+              request_id: String(isCustomerRequest ? row.id || "" : ""),
               booking_reference: String(row.booking_reference || ""),
               status: String(row.status || ""),
             },
