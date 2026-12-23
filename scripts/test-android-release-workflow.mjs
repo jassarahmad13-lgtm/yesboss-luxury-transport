@@ -13,7 +13,11 @@ assert.equal(capacitor.appId, "com.yesboss.luxurytransport", "Android applicatio
 assert.ok(!workflow.includes("integration/company-pilot-20261222"), "Signed release must not build from the stale company-pilot integration branch.");
 assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_BASE64"), "Release must read the protected keystore secret.");
 assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_PASSWORD"), "Release must read the protected keystore password.");
-assert.ok(workflow.includes('keyAlias "yesboss-upload"'), "Release signing must use the permanent YESBOSS upload alias.");
+assert.ok(workflow.includes("keytool -list -v -keystore android/app/yesboss-upload-key.jks"), "Release must detect the alias from the uploaded original keystore.");
+assert.ok(workflow.includes('export ANDROID_KEY_ALIAS="$KEY_ALIAS"'), "Gradle must use the alias detected from the original key.");
+assert.ok(workflow.includes('keyAlias System.getenv("ANDROID_KEY_ALIAS")'), "Release signing must use the detected alias.");
+assert.ok(workflow.includes('keyPassword System.getenv("ANDROID_KEY_PASSWORD")'), "Release must support a distinct key password.");
+assert.ok(workflow.includes("secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD"), "Key password must fall back to the store password when they are identical.");
 assert.ok(workflow.includes(String.raw`p.write_text(text.rstrip() + "\n\n" + signing + "\n")`),
   "Gradle signing block must use Python newline escapes, not literal backslash-n text.");
 assert.ok(workflow.includes("Set Android app version for update compatibility"), "Release must set Android version metadata explicitly.");
