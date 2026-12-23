@@ -29,5 +29,5 @@ assert.match(source, /locationRefreshTimer = window\.setInterval\(\(\) => reques
 assert.match(source, /window\.clearInterval\(locationRefreshTimer\)/, "The GPS refresh timer must stop when sharing ends.");
 assert.match(source, /if \(!sharing \|\| session !== sharingSession \|\| refreshingGps\)/, "GPS heartbeat requests must be blocked after stop and while another GPS fix is pending.");
 assert.match(theme, /\.yb-driver-location/, "Live location control must use the YESBOSS theme.");
-assert.match(html, /driver-live-location\.js\?v=20261222-live-location-v1/, "Both app entrypoints must load the location module.");
+assert.match(html, /driver-live-location\.js\?v=20261224-live-heartbeat-v1/, "Both app entrypoints must load the refreshed GPS heartbeat module.");
 console.log("YESBOSS driver live-location checks passed.");
