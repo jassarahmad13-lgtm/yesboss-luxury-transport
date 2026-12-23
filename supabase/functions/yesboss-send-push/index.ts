@@ -86,7 +86,11 @@ Deno.serve(async (request: Request) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-    } else if (!assigned || (!assignedNow && !statusChanged && event !== "INSERT")) {
+    } else if (!assigned && event !== "INSERT") {
+      return new Response(JSON.stringify({ ok: true, skipped: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    } else if (assigned && !assignedNow && !statusChanged && event !== "INSERT") {
       return new Response(JSON.stringify({ ok: true, skipped: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -97,7 +101,7 @@ Deno.serve(async (request: Request) => {
     const officeNotify = !isCustomerRequest && (event === "INSERT" || assignedNow ||
       ["completed", "cancelled"].includes(String(row.status || "").toLowerCase()));
 
-    const recipientIds = isCustomerRequest ? [row.customer_user_id] : [assigned];
+    const recipientIds = isCustomerRequest ? [row.customer_user_id] : (assigned ? [assigned] : []);
     if (officeNotify) {
       const profileQuery = new URL("/rest/v1/profiles", supabaseUrl);
       profileQuery.searchParams.set("is_active", "eq.true");
