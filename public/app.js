@@ -856,6 +856,19 @@ Date: 13-DEC-2026"></textarea>
           <label>Pickup Time *</label>
           <input id="pickupTime" type="time" required>
 
+          <label>Vehicle Class *</label>
+          <select id="requiredVehicleType" required>
+            <option value="Sedan">Sedan</option>
+            <option value="SUV">SUV</option>
+            <option value="Van">Van</option>
+          </select>
+
+          <label>Passenger Count *</label>
+          <input id="passengerCount" type="number" min="1" max="20" step="1" value="1" required>
+
+          <label>Special Instructions</label>
+          <textarea id="specialInstructions" rows="2" maxlength="1000" placeholder="Optional passenger or trip notes"></textarea>
+
           <label>Assign Driver</label>
           <select id="assignedDriver">
             <option value="">No Driver Assigned</option>
@@ -1409,6 +1422,9 @@ async function createBooking(event) {
   const bookingDate = document.getElementById("bookingDate").value;
   const pickupTime = document.getElementById("pickupTime").value;
   const driverId = document.getElementById("assignedDriver").value;
+  const requiredVehicleType = document.getElementById("requiredVehicleType").value;
+  const passengerCount = Number(document.getElementById("passengerCount").value);
+  const specialInstructions = document.getElementById("specialInstructions").value.trim();
 
   if (!guestName || !pickup || !dropoff || !bookingDate || !pickupTime) {
     message.textContent = "Please complete all required fields.";
@@ -1417,6 +1433,12 @@ async function createBooking(event) {
 
   if (!["arrival", "departure"].includes(tripType)) {
     message.textContent = "Please select a valid trip type.";
+    return;
+  }
+
+  if (!["Sedan", "SUV", "Van"].includes(requiredVehicleType) ||
+      !Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 20) {
+    message.textContent = "Select a valid vehicle class and passenger count (1–20).";
     return;
   }
 
@@ -1436,8 +1458,9 @@ async function createBooking(event) {
     booking_date: bookingDate,
     pickup_time: pickupTime,
     assigned_driver: driverId || null,
-    passenger_count: 1,
-    required_vehicle_type: "Sedan",
+    passenger_count: passengerCount,
+    required_vehicle_type: requiredVehicleType,
+    special_instructions: specialInstructions || null,
     source_reference: null
   };
 
