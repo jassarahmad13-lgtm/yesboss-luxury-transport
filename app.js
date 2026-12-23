@@ -2478,8 +2478,17 @@ function setStat(elementId, result) {
 
 async function logoutUser() {
   if (window.YesbossPush?.deactivatePushNotifications && currentUser?.id) {
-    try { await window.YesbossPush.deactivatePushNotifications(db, currentUser.id); }
-    catch (pushCleanupError) { console.warn("YESBOSS push cleanup skipped:", pushCleanupError?.message || pushCleanupError); }
+    try {
+      const pushCleanupSucceeded = await window.YesbossPush.deactivatePushNotifications(db, currentUser.id);
+      if (pushCleanupSucceeded === false) {
+        alert("Secure notification cleanup could not finish. Check your internet connection and retry logout before switching accounts.");
+        return;
+      }
+    } catch (pushCleanupError) {
+      console.warn("YESBOSS push cleanup skipped:", pushCleanupError?.message || pushCleanupError);
+      alert("Secure notification cleanup could not finish. Check your internet connection and retry logout before switching accounts.");
+      return;
+    }
   }
   const { error } = await db.auth.signOut();
 
