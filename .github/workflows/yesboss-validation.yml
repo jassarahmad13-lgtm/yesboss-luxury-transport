@@ -69,7 +69,7 @@ jobs:
         run: npm run test:role-security
       - name: Check vehicle deletion booking safety
         run: npm run test:vehicle-safety
-      # Stage 5 finance, CRM and payroll regression coverage; run against the final PR head.
+      # Stage 5 finance, CRM, payroll and invoice-booking regression coverage; run against the final PR head.
       - name: Check payroll calculations and role access
         run: npm run test:payroll-management
       - name: Check invoice VAT and lifecycle workspace
