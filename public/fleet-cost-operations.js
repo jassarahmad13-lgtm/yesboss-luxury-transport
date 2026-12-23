@@ -102,7 +102,6 @@
     panel.querySelector("#fuelLogForm")?.addEventListener("submit", saveFuel);
     panel.querySelector("#maintenanceLogForm")?.addEventListener("submit", saveMaintenance);
     panel.querySelector("#salikLogForm")?.addEventListener("submit", saveSalik);
-    panel.querySelector("#salikVehicle")?.addEventListener("change", fillSalikPlate);
     panel.querySelector("#fleetOpsMonth").value = currentMonth();
     panel.querySelector("#fuelDate").value = todayDubai();
     panel.querySelector("#maintenanceDate").value = todayDubai();
@@ -119,22 +118,16 @@
     ).join("");
   }
 
-  function fillSalikPlate() {
-    const vehicle = vehicles.find(row => row.id === panel.querySelector("#salikVehicle").value);
-    const node = panel.querySelector("#salikReference");
-    if (vehicle && !node.value) node.value = "";
-  }
-
   function monthRange() {
     const month = panel.querySelector("#fleetOpsMonth").value;
     if (!/^\d{4}-\d{2}$/.test(month)) return null;
     const [year, m] = month.split("-").map(Number);
     if (m < 1 || m > 12) return null;
     const startDate = month + "-01";
-    const next = new Date(Date.UTC(year, m, 1));
-    const endDate = new Date(next.getTime() - 86400000).toISOString().slice(0,10);
+    const nextMonth = new Date(Date.UTC(year, m, 1)).toISOString().slice(0,10);
+    const endDate = new Date(Date.UTC(year, m, 1) - 86400000).toISOString().slice(0,10);
     const startTs = new Date(month + "-01T00:00:00+04:00").toISOString();
-    const endTs = new Date(next.getTime() - 1).toISOString();
+    const endTs = new Date(Date.parse(nextMonth + "T00:00:00+04:00") - 1).toISOString();
     return { startDate, endDate, startTs, endTs };
   }
 
@@ -149,7 +142,7 @@
     panel.querySelector("#fleetOpsMessage").textContent = "Loading fleet cost records…";
     try {
       const [vehicleResult, driverResult, fuelResult, maintenanceResult, salikResult] = await Promise.all([
-        db.from("vehicles").select("id,make_model,plate_number,vehicle_type,status").order("plate_number"),
+        db.from("vehicles").select("id,make_model,plate_number,vehicle_type,status,driver_id").order("plate_number"),
         db.from("profiles").select("id,full_name,role").eq("role","driver").order("full_name"),
         db.from("fuel_logs").select("id,fuel_date,vehicle_id,driver_id,quantity_liters,amount,odometer_km,station,payment_method,notes").gte("fuel_date",range.startDate).lte("fuel_date",range.endDate).order("fuel_date",{ascending:false}).limit(500),
         db.from("maintenance_records").select("id,service_date,vehicle_id,service_type,amount,odometer_km,workshop,next_service_date,next_service_odometer_km,notes").gte("service_date",range.startDate).lte("service_date",range.endDate).order("service_date",{ascending:false}).limit(500),
@@ -222,9 +215,11 @@
       notes:panel.querySelector("#fuelNotes").value.trim() || null,
       created_by:currentUser.id
     };
-    await insertRecord("fuel_logs",payload,"Fuel log saved.");
-    panel.querySelector("#fuelLogForm").reset();
-    panel.querySelector("#fuelDate").value = todayDubai();
+    const saved = await insertRecord("fuel_logs",payload,"Fuel log saved.");
+    if (saved) {
+      panel.querySelector("#fuelLogForm").reset();
+      panel.querySelector("#fuelDate").value = todayDubai();
+    }
   }
 
   async function saveMaintenance(event) {
@@ -253,9 +248,11 @@
       notes:panel.querySelector("#maintenanceNotes").value.trim() || null,
       created_by:currentUser.id
     };
-    await insertRecord("maintenance_records",payload,"Maintenance record saved.");
-    panel.querySelector("#maintenanceLogForm").reset();
-    panel.querySelector("#maintenanceDate").value = todayDubai();
+    const saved = await insertRecord("maintenance_records",payload,"Maintenance record saved.");
+    if (saved) {
+      panel.querySelector("#maintenanceLogForm").reset();
+      panel.querySelector("#maintenanceDate").value = todayDubai();
+    }
   }
 
   async function saveSalik(event) {
@@ -277,12 +274,12 @@
       transaction_at:date.toISOString(),
       transaction_reference:panel.querySelector("#salikReference").value.trim() || null,
       plate_number:vehicle.plate_number, vehicle_id:vehicle.id,
-      driver_id:null, toll_gate:panel.querySelector("#salikGate").value.trim() || null,
+      driver_id:vehicle.driver_id || null, toll_gate:panel.querySelector("#salikGate").value.trim() || null,
       direction:panel.querySelector("#salikDirection").value.trim() || null,
       amount, source_file:null, source_row:{}, imported_by:currentUser.id
     };
-    await insertRecord("salik_transactions",payload,"Salik record saved.");
-    panel.querySelector("#salikLogForm").reset();
+    const saved = await insertRecord("salik_transactions",payload,"Salik record saved.");
+    if (saved) panel.querySelector("#salikLogForm").reset();
   }
 
   async function insertRecord(table,payload,successMessage) {
