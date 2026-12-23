@@ -15,9 +15,12 @@ assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_BASE64"), "Release must re
 assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_PASSWORD"), "Release must read the protected keystore password.");
 assert.ok(workflow.includes("keytool -list -v -keystore android/app/yesboss-upload-key.jks"), "Release must detect the alias from the uploaded original keystore.");
 assert.ok(workflow.includes('export ANDROID_KEY_ALIAS="$KEY_ALIAS"'), "Gradle must use the alias detected from the original key.");
-assert.ok(workflow.includes('keyAlias System.getenv("ANDROID_KEY_ALIAS")'), "Release signing must use the detected alias.");
+assert.ok(workflow.includes('alias = os.environ["ANDROID_KEY_ALIAS"]'), "The signing step must read the detected alias.");
+assert.ok(workflow.includes('signing = signing.replace("__ALIAS__", json.dumps(alias))'), "The detected alias must be embedded into Gradle for the later build step.");
+assert.ok(workflow.includes("keyAlias __ALIAS__"), "Gradle must use the detected alias, not a hard-coded alias.");
 assert.ok(workflow.includes('keyPassword System.getenv("ANDROID_KEY_PASSWORD")'), "Release must support a distinct key password.");
 assert.ok(workflow.includes("secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD"), "Key password must fall back to the store password when they are identical.");
+assert.ok(workflow.includes("ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}"), "Gradle build must receive the key password in its own workflow step.");
 assert.ok(workflow.includes(String.raw`p.write_text(text.rstrip() + "\n\n" + signing + "\n")`),
   "Gradle signing block must use Python newline escapes, not literal backslash-n text.");
 assert.ok(workflow.includes("Set Android app version for update compatibility"), "Release must set Android version metadata explicitly.");
