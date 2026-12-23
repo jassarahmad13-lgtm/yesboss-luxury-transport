@@ -27,7 +27,15 @@
   }
 
   function monthBounds(start, end) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(start || "") || !/^\d{4}-\d{2}-\d{2}$/.test(end || "") || start > end) return null;
+    const validDate = value => {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+      if (!match) return false;
+      const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+      return date.getUTCFullYear() === Number(match[1]) &&
+        date.getUTCMonth() === Number(match[2]) - 1 &&
+        date.getUTCDate() === Number(match[3]);
+    };
+    if (!validDate(start) || !validDate(end) || start > end) return null;
     const monthStart = start.slice(0, 7) + "-01";
     const [year, month] = end.slice(0, 7).split("-").map(Number);
     if (!year || month < 1 || month > 12) return null;
@@ -137,7 +145,7 @@
       ["Platform trip settlements", "platform_trip_transactions", "id,transaction_date,net_amount,currency,platform", "transaction_date", start, end, "net_amount"],
       ["Expenses", "expenses", "id,expense_date,amount", "expense_date", start, end, "amount"],
       ["Manual fuel logs", "fuel_logs", "id,fuel_date,amount,quantity_liters", "fuel_date", start, end, "amount"],
-      ["Imported fuel transactions", "fuel_transactions", "id,transaction_at,total_amount,litres", "transaction_at", start + "T00:00:00+04:00", end + "T23:59:59+04:00", "total_amount"],
+      ["Imported fuel transactions", "fuel_transactions", "id,transaction_at,total_amount,litres", "transaction_at", start + "T00:00:00+04:00", end + "T23:59:59.999999+04:00", "total_amount"],
       ["Maintenance", "maintenance_records", "id,service_date,amount", "service_date", start, end, "amount"],
       ["Salik transactions", "salik_transactions", "id,transaction_at,amount", "transaction_at", start + "T00:00:00+04:00", end + "T23:59:59+04:00", "amount"],
       ["Invoices", "invoices", "id,invoice_date,status,total_amount", "invoice_date", start, end, "total_amount"],
