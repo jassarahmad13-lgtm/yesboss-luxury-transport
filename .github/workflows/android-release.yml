@@ -114,16 +114,18 @@ jobs:
           export ANDROID_KEY_ALIAS="$KEY_ALIAS"
           echo "Original YESBOSS upload key alias detected."
           python3 - <<'PY'
+          import json, os
           from pathlib import Path
           p = Path("android/app/build.gradle")
           text = p.read_text()
-          signing = """
+          alias = os.environ["ANDROID_KEY_ALIAS"]
+          signing = f"""
           android {
               signingConfigs {
                   release {
                       storeFile file("yesboss-upload-key.jks")
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyAlias {json.dumps(alias)}
                       keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                   }
               }
@@ -170,6 +172,7 @@ jobs:
       - name: Build signed APK and Play Store AAB
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
           EXPECTED_APP_VERSION: ${{ steps.app-version.outputs.version }}
           EXPECTED_VERSION_CODE: ${{ steps.app-version.outputs.version_code }}
         run: |
