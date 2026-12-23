@@ -51,6 +51,8 @@ jobs:
           node scripts/test-customer-portal-integration.mjs
           node scripts/test-booking-dispatch-contract.mjs
           node scripts/test-manual-booking-dispatch.mjs
+      - name: Check bulk duplicate whitespace migration
+        run: npm run test:bulk-duplicate-whitespace
       - name: Check driver shift management
         run: npm run test:shift-management
       - name: Check passenger RPC patch guard

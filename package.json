@@ -45,7 +45,8 @@
     "test:invoice-management": "node scripts/test-invoice-management.mjs",
     "test:payroll-management": "node scripts/test-payroll-management.mjs",
     "test:push-delivery-retries": "node scripts/test-push-delivery-retries.mjs",
-    "test:fleet-cost-operations": "node scripts/test-fleet-cost-operations.mjs"
+    "test:fleet-cost-operations": "node scripts/test-fleet-cost-operations.mjs",
+    "test:bulk-duplicate-whitespace": "node scripts/test-bulk-duplicate-whitespace-fix.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.6.11",
