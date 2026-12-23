@@ -28,6 +28,10 @@ assert.match(client, /if \(activeUserId !== userId \|\| activeDeviceId !== devic
   "A late token upsert must be cleaned up after account logout or switching.");
 assert.match(app, /initializePushNotifications\(db, user\.id\)/);
 assert.match(app, /deactivatePushNotifications\(db, currentUser\.id\)/);
+assert.match(app, /pushCleanupSucceeded === false[\\s\\S]*?return;[\\s\\S]*?db\.auth\.signOut\(\)/,
+  "The app must not switch accounts if the previous push token could not be cleaned up.");
+assert.match(client, /if \(error\)[\\s\\S]*?return false;[\\s\\S]*?return true;/,
+  "Push logout cleanup must report whether the server-side token deletion succeeded.");
 assert.match(app, /window\.addEventListener\("yesboss:push-open"/);
 assert.match(app, /data-booking-id="\$\{escapeText\(booking\.id\)\}"/);
 assert.match(app, /showBookingDetails\(bookingId\)/);
