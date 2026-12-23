@@ -119,13 +119,13 @@ jobs:
           p = Path("android/app/build.gradle")
           text = p.read_text()
           alias = os.environ["ANDROID_KEY_ALIAS"]
-          signing = f"""
+          signing = """
           android {
               signingConfigs {
                   release {
                       storeFile file("yesboss-upload-key.jks")
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias {json.dumps(alias)}
+                      keyAlias __ALIAS__
                       keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                   }
               }
@@ -137,6 +137,7 @@ jobs:
               }
           }
           """
+          signing = signing.replace("__ALIAS__", json.dumps(alias))
           if "signingConfigs {" in text:
               raise SystemExit("Signing config already exists; refusing to duplicate it.")
           p.write_text(text.rstrip() + "\n\n" + signing + "\n")
