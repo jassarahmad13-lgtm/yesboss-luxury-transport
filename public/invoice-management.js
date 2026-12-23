@@ -7,6 +7,7 @@
   let panel = null;
   let invoices = [];
   let customers = [];
+  let bookings = [];
   let billing = null;
   let busy = false;
 
@@ -88,6 +89,7 @@
           <div><label for="invoiceNumber">Invoice number</label><input id="invoiceNumber" readonly></div>
           <div><label for="invoiceDate">Invoice date *</label><input id="invoiceDate" type="date" required></div>
           <div><label for="invoiceDueDate">Due date</label><input id="invoiceDueDate" type="date"></div>
+          <div><label for="invoiceBooking">Related booking</label><select id="invoiceBooking"><option value="">No linked booking</option></select></div>
           <div><label for="invoiceCustomer">CRM customer</label><select id="invoiceCustomer"><option value="">Walk-in / Other</option></select></div>
           <div><label for="invoiceCustomerName">Customer name *</label><input id="invoiceCustomerName" required maxlength="160"></div>
           <div><label for="invoiceCustomerPhone">Customer phone</label><input id="invoiceCustomerPhone" type="tel" maxlength="40"></div>
@@ -117,6 +119,7 @@
     panel.querySelector("#invoiceForm")?.addEventListener("submit", saveDraft);
     panel.querySelector("#companyBillingForm")?.addEventListener("submit", saveBilling);
     panel.querySelector("#invoiceCustomer")?.addEventListener("change", fillCustomer);
+    panel.querySelector("#invoiceBooking")?.addEventListener("change", fillBooking);
     panel.querySelector("#invoiceSubtotal")?.addEventListener("input", updateTotals);
     panel.querySelector("#invoiceVatRate")?.addEventListener("input", updateTotals);
     panel.querySelector("#invoiceFilterStatus")?.addEventListener("change", render);
@@ -158,14 +161,16 @@
     const rowsNode = panel.querySelector("#invoiceRows");
     if (message) message.textContent = "Loading invoice register…";
     try {
-      const [invoiceResult, customerResult, billingResult] = await Promise.all([
+      const [invoiceResult, customerResult, billingResult, bookingResult] = await Promise.all([
         fetchInvoices(),
         db.from("customers").select("id,full_name,phone,company_name").eq("status", "active").order("full_name").limit(2000),
-        db.from("company_settings").select("id,legal_name,trn,registered_address,phone,email,website,default_vat_rate").eq("id", 1).maybeSingle()
+        db.from("company_settings").select("id,legal_name,trn,registered_address,phone,email,website,default_vat_rate").eq("id", 1).maybeSingle(),
+        db.from("bookings").select("id,booking_reference,booking_date,pickup_time,guest_name,guest_phone,pickup_location,dropoff_location,customer_id").order("booking_date", { ascending: false }).limit(2000)
       ]);
       if (invoiceResult.error) throw invoiceResult.error;
       invoices = invoiceResult.rows || [];
       customers = customerResult.error ? [] : (customerResult.data || []);
+      bookings = bookingResult.error ? [] : (bookingResult.data || []);
       if (billingResult.error) throw billingResult.error;
       billing = billingResult.data || {
         legal_name: "YESBOSS Luxury Transport LLC", trn: null, registered_address: null,
@@ -173,6 +178,7 @@
       };
       fillBilling();
       fillCustomers();
+      fillBookings();
       render();
       updateStats();
       if (message) message.textContent = invoices.length + " invoice record(s) loaded." +
@@ -274,6 +280,31 @@
     if (previous && customers.some(customer => customer.id === previous)) select.value = previous;
   }
 
+  function fillBookings() {
+    if (!panel) return;
+    const select = panel.querySelector("#invoiceBooking");
+    const previous = select.value;
+    select.innerHTML = '<option value="">No linked booking</option>' + bookings.map(booking =>
+      '<option value="' + esc(booking.id) + '">' + esc(booking.booking_reference || booking.id) + ' · ' +
+      esc(booking.booking_date) + ' · ' + esc(booking.guest_name || "Guest") + ' · ' +
+      esc(booking.pickup_location || "") + ' → ' + esc(booking.dropoff_location || "") + '</option>'
+    ).join("");
+    if (previous && bookings.some(booking => booking.id === previous)) select.value = previous;
+  }
+
+  function fillBooking() {
+    const booking = bookings.find(row => row.id === panel.querySelector("#invoiceBooking").value);
+    if (!booking) return;
+    if (booking.customer_id && customers.some(customer => customer.id === booking.customer_id)) {
+      panel.querySelector("#invoiceCustomer").value = booking.customer_id;
+    }
+    panel.querySelector("#invoiceCustomerName").value = booking.guest_name || "";
+    panel.querySelector("#invoiceCustomerPhone").value = booking.guest_phone || "";
+    panel.querySelector("#invoiceDescription").value =
+      "Chauffeur transfer: " + (booking.pickup_location || "Pickup") + " to " +
+      (booking.dropoff_location || "Destination") + " · Booking " + (booking.booking_reference || "");
+  }
+
   function fillCustomer() {
     const id = panel.querySelector("#invoiceCustomer").value;
     const customer = customers.find(row => row.id === id);
@@ -336,6 +367,7 @@
       invoice_number: panel.querySelector("#invoiceNumber").value.trim() || nextInvoiceNumber(),
       invoice_date: invoiceDate, due_date: dueDate,
       customer_id: panel.querySelector("#invoiceCustomer").value || null,
+      booking_id: panel.querySelector("#invoiceBooking").value || null,
       customer_name: customerName,
       customer_phone: panel.querySelector("#invoiceCustomerPhone").value.trim() || null,
       billing_company: panel.querySelector("#invoiceCompany").value.trim() || null,
@@ -404,6 +436,7 @@
       panel.querySelector("#invoiceNumber").value = row.invoice_number;
       panel.querySelector("#invoiceDate").value = row.invoice_date;
       panel.querySelector("#invoiceDueDate").value = row.due_date || "";
+      panel.querySelector("#invoiceBooking").value = row.booking_id || "";
       panel.querySelector("#invoiceCustomer").value = row.customer_id || "";
       panel.querySelector("#invoiceCustomerName").value = row.customer_name || "";
       panel.querySelector("#invoiceCustomerPhone").value = row.customer_phone || "";

@@ -13,6 +13,9 @@ assert.match(source, /row\.status === "sent"/, "Only sent invoices may be marked
 assert.match(source, /invoice_number: panel\.querySelector\("#invoiceNumber"\)\.value\.trim\(\)/, "Saved invoice number must match the number displayed in the form.");
 assert.match(source, /\.eq\("status", row\.status\)\.select\("id,status"\)/, "Status transitions must use a compare-and-set guard.");
 assert.match(source, /invoice_events/, "Invoice audit history must be available.");
+assert.match(source, /db\.from\("bookings"\)/, "Invoice form must load existing bookings.");
+assert.match(source, /booking_id: panel\.querySelector\("#invoiceBooking"\)\.value \|\| null/, "Invoice must preserve the related booking reference.");
+assert.match(source, /function fillBooking\(/, "Selecting a booking must prefill guest details.");
 assert.match(source, /payload\.payment_method = panel\.querySelector\("#invoiceSettlementMethod"\)\.value/);
 assert.match(source, /transition\(row, "paid"\)/, "The paid status transition must be wired to the settlement workflow.");
 assert.match(source, /MAX_INVOICES = 5000/);

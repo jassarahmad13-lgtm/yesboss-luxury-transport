@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v17-payroll-management";
+const CACHE_NAME = "yesboss-shell-v18-invoice-booking-link";
 const APP_SHELL = [
   "/",
   "/index.html",
