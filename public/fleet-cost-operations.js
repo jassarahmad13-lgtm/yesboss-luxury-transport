@@ -10,6 +10,7 @@
   let salikRows = [];
   let dueServiceCount = null;
   let busy = false;
+  let saving = false;
 
   const allowed = () => typeof currentProfile !== "undefined" &&
     currentProfile?.is_active === true &&
@@ -295,14 +296,32 @@
 
   async function insertRecord(table,payload,successMessage) {
     const message = panel.querySelector("#fleetOpsMessage");
-    const {data,error} = await db.from(table).insert(payload).select("id").maybeSingle();
-    if (error || !data?.id) {
-      if (message) message.textContent = "Could not save " + table + ": " + (error?.message || "Database did not confirm the new record.");
+    if (saving) {
+      if (message) message.textContent = "A fleet cost record is already being saved. Please wait.";
       return false;
     }
-    if (message) message.textContent = successMessage;
-    await load();
-    return true;
+
+    saving = true;
+    const submitButtons = [...panel.querySelectorAll('form button[type="submit"]')];
+    submitButtons.forEach(button => { button.disabled = true; });
+
+    try {
+      const {data,error} = await db.from(table).insert(payload).select("id").maybeSingle();
+      if (error || !data?.id) {
+        if (message) message.textContent = "Could not save " + table + ": " + (error?.message || "Database did not confirm the new record.");
+        return false;
+      }
+
+      await load();
+      if (message) message.textContent = successMessage;
+      return true;
+    } catch (error) {
+      if (message) message.textContent = "Could not save " + table + ": " + (error?.message || String(error));
+      return false;
+    } finally {
+      saving = false;
+      submitButtons.forEach(button => { button.disabled = false; });
+    }
   }
 
   function checkDashboard() {
