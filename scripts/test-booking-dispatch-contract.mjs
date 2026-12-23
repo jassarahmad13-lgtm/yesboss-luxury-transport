@@ -48,4 +48,11 @@ assert.match(bulkImport, /\["admin","manager"\]/,
 assert.match(bulkImport, /currentProfile\?\.is_active !== true/,
   "Bulk import must reject inactive office profiles.");
 
+
+const photoUpload = section("async function uploadBookingPhoto(", "async function loadBookingPhotoGallery(");
+assert.match(photoUpload, /\["driver",\s*"admin",\s*"manager"\]/,
+  "Photo upload UI roles must match Storage/RLS: assigned drivers and active Admin/Manager only.");
+assert.doesNotMatch(photoUpload, /\["driver",\s*"admin",\s*"manager",\s*"staff"\]/,
+  "Staff must not be offered photo upload when Storage/RLS denies staff access.");
+
 console.log("YESBOSS booking lifecycle, dispatch and audit UI contract checks passed.");
