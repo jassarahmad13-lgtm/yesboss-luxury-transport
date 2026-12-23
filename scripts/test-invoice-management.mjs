@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(new URL("../public/invoice-management.js", import.meta.url), "utf8");
+assert.match(source, /\["admin", "manager"\]/, "Invoice register must be limited to Admin and Manager.");
+assert.match(source, /isAdmin\(\)/, "Company billing identity must be Admin-editable only.");
+assert.match(source, /supplier_legal_name:/, "Supplier details must be snapshotted onto each invoice.");
+assert.match(source, /vat_amount: totals\.vat, total_amount: totals\.total/);
+assert.match(source, /status: "draft"/, "New invoices must begin as drafts.");
+assert.match(source, /\.eq\("status", "draft"\)/, "Only drafts may be edited.");
+assert.match(source, /Paid or void invoices are locked/, "The database lifecycle guard is relied on for locked states.");
+assert.match(source, /\.eq\("status", row\.status\)\.select\("id,status"\)/, "Status transitions must use a compare-and-set guard.");
+assert.match(source, /invoice_events/, "Invoice audit history must be available.");
+assert.match(source, /payment_method = 'Invoice payment'/, "Paid invoices must be recorded by the database payment trigger.");
+assert.match(source, /MAX_INVOICES = 5000/);
+assert.match(source, /\.range\(MAX_INVOICES, MAX_INVOICES\)/);
+assert.match(source, /function csvCell\(/);
+assert.match(source, /if \(\/\^\[\\s\\u0000-\\u001f\]\*\[=\+@-\]\/\.test\(text\)\)/);
+assert.doesNotMatch(source, /\.delete\(\)/, "Invoices must be voided, never deleted.");
+
+console.log("YESBOSS invoice VAT, lifecycle, payment, audit and CSV safety checks passed.");
