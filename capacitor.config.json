@@ -16,5 +16,8 @@
         "sound"
       ]
     }
+  },
+  "android": {
+    "useLegacyBridge": true
   }
 }
