@@ -121,3 +121,13 @@ tr:hover td { background:rgba(214,181,109,.045); }
 #vehicleImageFile { width:100%; padding:12px; border:1px dashed rgba(214,181,109,.55); border-radius:10px; background:rgba(10,18,25,.45); color:#e8edf0; }
 #vehicleImageFile::file-selector-button { margin-right:12px; padding:9px 12px; border:0; border-radius:7px; background:#d6b56d; color:#17212a; font-weight:800; }
 .vehicle-photo-preview img { max-height:190px; width:100%; object-fit:contain; border-radius:10px; background:#0b141c; }
+
+/* Brief visual focus when a customer opens a ride-request push notification. */
+.customer-journey-card-highlight {
+  outline: 2px solid var(--accent, #4da3ff);
+  outline-offset: 3px;
+  animation: yesboss-request-focus 1.2s ease-in-out 2;
+}
+@keyframes yesboss-request-focus {
+  50% { box-shadow: 0 0 0 5px rgba(77, 163, 255, .16); }
+}
