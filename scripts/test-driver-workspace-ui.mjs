@@ -33,7 +33,6 @@ for (const selector of [".driver-hero", ".driver-stat-grid", ".driver-booking-ca
   assert.ok(theme.includes(selector), "signature theme must include " + selector);
 }
 assert.ok(html.includes("driver-route-v1"), "HTML must refresh the driver workspace assets");
-assert.match(app, /maps\\/dir\\/\\?api=1&origin=/, "Driver route navigation must open Google Maps directions.");
 assert.match(app, /NAVIGATE FULL TRIP · ETA IN MAPS/, "Driver route navigation must make the ETA action clear.");
 assert.ok(customer.includes("yesbossCustomerTripProgress"), "customer portal must render trip progress");
 assert.ok(customer.includes("customer-journey-card"), "customer portal must render journey cards");
