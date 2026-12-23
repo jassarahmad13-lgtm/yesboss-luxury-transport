@@ -63,6 +63,7 @@ jobs:
         run: npm run test:role-security
       - name: Check vehicle deletion booking safety
         run: npm run test:vehicle-safety
+      # Stage 5 finance reconciliation module regression coverage.
       - name: Check finance operations snapshot
         run: npm run test:finance-operations-snapshot
       - name: Check finance expense input validation
