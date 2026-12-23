@@ -1921,8 +1921,8 @@ async function uploadBookingPhoto(bookingId) {
   }
 
   const role = String(currentProfile?.role || "").toLowerCase();
-  if (!["driver", "admin", "manager", "staff"].includes(role)) {
-    if (message) message.textContent = "Only assigned drivers and authorized office staff can upload trip photos.";
+  if (!["driver", "admin", "manager"].includes(role)) {
+    if (message) message.textContent = "Only assigned drivers and active Admin/Manager accounts can upload trip photos.";
     return;
   }
 
