@@ -66,21 +66,21 @@ assert.doesNotMatch(bookingInsertPolicy, /is_staff\(\)/i,
 
 
 const officeUpdate = section("async function updateBooking(", "function setStat(");
-assert.match(officeUpdate, /db\\.rpc\\("yesboss_update_booking_office"/,
+assert.match(officeUpdate, /db\.rpc\("yesboss_update_booking_office"/,
   "Office edits must use the guarded transactional reassignment RPC.");
-assert.doesNotMatch(officeUpdate, /from\\("bookings"\\)\\s*\\.update\\(/,
+assert.doesNotMatch(officeUpdate, /from\("bookings"\)\s*\.update\(/,
   "Office edits must not bypass server-side driver and vehicle validation.");
 
 const officeUpdateMigration = readFileSync(new URL("../supabase/migrations/20261224040000_yesboss_guard_office_booking_reassignment.sql", import.meta.url), "utf8");
 assert.match(officeUpdateMigration, /security invoker/i, "The office update RPC must respect caller RLS policies.");
-assert.match(officeUpdateMigration, /lower\\(p\\.role\\) in \\('admin', 'manager'\\)/i, "Only active Admin and Manager profiles may edit bookings.");
-assert.match(officeUpdateMigration, /pg_advisory_xact_lock\\(hashtext\\('yesboss_bulk_dispatch'\\)\\)/, "Manual assignment must serialize with bulk dispatch.");
+assert.match(officeUpdateMigration, /lower\(p\.role\) in \('admin', 'manager'\)/i, "Only active Admin and Manager profiles may edit bookings.");
+assert.match(officeUpdateMigration, /pg_advisory_xact_lock\(hashtext\('yesboss_bulk_dispatch'\)\)/, "Manual assignment must serialize with bulk dispatch.");
 assert.match(officeUpdateMigration, /for update/i, "Concurrent edits to one booking must lock the booking row.");
-assert.match(officeUpdateMigration, /driver_leave_requests[\\s\\S]*?driver_attendance[\\s\\S]*?driver_shifts/, "Reassignment must respect approved leave, attendance and scheduled shifts.");
-assert.match(officeUpdateMigration, /registration_expiry[\\s\\S]*?insurance_expiry/, "Reassignment must require valid vehicle documents.");
-assert.match(officeUpdateMigration, /abs\\(extract\\(epoch[\\s\\S]*?< 3600/, "Reassignment must enforce the 60-minute driver/vehicle schedule gap.");
-assert.match(officeUpdateMigration, /b\\.id <> v_booking\\.id/, "The current booking must be excluded from its own conflict check.");
-assert.match(officeUpdateMigration, /revoke all on function public\\.yesboss_update_booking_office\\(uuid, jsonb\\) from public, anon/i);
-assert.match(officeUpdateMigration, /grant execute on function public\\.yesboss_update_booking_office\\(uuid, jsonb\\) to authenticated/i);
+assert.match(officeUpdateMigration, /driver_leave_requests[\s\S]*?driver_attendance[\s\S]*?driver_shifts/, "Reassignment must respect approved leave, attendance and scheduled shifts.");
+assert.match(officeUpdateMigration, /registration_expiry[\s\S]*?insurance_expiry/, "Reassignment must require valid vehicle documents.");
+assert.match(officeUpdateMigration, /abs\(extract\(epoch[\s\S]*?< 3600/, "Reassignment must enforce the 60-minute driver/vehicle schedule gap.");
+assert.match(officeUpdateMigration, /b\.id <> v_booking\.id/, "The current booking must be excluded from its own conflict check.");
+assert.match(officeUpdateMigration, /revoke all on function public\.yesboss_update_booking_office\(uuid, jsonb\) from public, anon/i);
+assert.match(officeUpdateMigration, /grant execute on function public\.yesboss_update_booking_office\(uuid, jsonb\) to authenticated/i);
 
 console.log("YESBOSS booking lifecycle, dispatch, audit and booking-create authorization checks passed.");
