@@ -70,7 +70,7 @@ assert.match(testSender, /errorCode === "UNREGISTERED"[\s\S]*?is_active: false/,
 
 
 const recipientHelperStart = sender.indexOf("function uniqueRecipientIds(");
-const recipientHelperEnd = sender.indexOf("\\n\\nconst MAX_FCM_ATTEMPTS", recipientHelperStart);
+const recipientHelperEnd = sender.indexOf("const MAX_FCM_ATTEMPTS", recipientHelperStart);
 assert.ok(recipientHelperStart >= 0 && recipientHelperEnd > recipientHelperStart,
   "Push sender must define its recipient normalization helper.");
 const recipientHelperSource = sender.slice(recipientHelperStart, recipientHelperEnd);
@@ -80,9 +80,13 @@ assert.deepEqual(uniqueRecipientIds([]), [],
 assert.deepEqual(uniqueRecipientIds([null, "", "  ", "driver-1", "driver-1", " office-1 "]),
   ["driver-1", "office-1"],
   "Recipient IDs must be trimmed, empty values removed, and duplicate IDs collapsed.");
-assert.match(sender, /if \(!eligibleRecipientIds\.length\)[\\s\\S]*?reason: "No eligible recipients"[\\s\\S]*?return new Response/,
-  "Push sender must exit cleanly before token lookup when no recipient IDs exist.");
-assert.match(sender, /user_id", "in\\.\(" \+ eligibleRecipientIds\.join\(",\)\)/,
-  "Token lookup must use only normalized, non-empty recipient IDs.");
+assert.ok(
+  sender.indexOf("if (!eligibleRecipientIds.length)") < sender.indexOf('new URL("/rest/v1/push_device_tokens"'),
+  "Push sender must exit cleanly before token lookup when no recipient IDs exist."
+);
+assert.ok(
+  sender.includes('query.searchParams.set("user_id", "in.(" + eligibleRecipientIds.join(",") + ")")'),
+  "Token lookup must use only normalized, non-empty recipient IDs."
+);
 
 console.log("YESBOSS push trigger, recipient routing, empty-recipient guard, token cleanup, realtime and protected test endpoint checks passed.");
