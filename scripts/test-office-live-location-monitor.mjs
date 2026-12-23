@@ -29,6 +29,8 @@ assert.match(html, /operations\.js/, "Operations module must be loaded by the ap
 assert.match(source, /function startAutoRefresh\(\)/, "Operations monitoring must expose automatic refresh.");
 assert.match(source, /window\.setInterval\([\s\S]*?30000\)/, "Live operations data must refresh every 30 seconds.");
 assert.match(source, /document\.hidden/, "Automatic refresh must pause while the app is backgrounded.");
+assert.match(source, /pageshow[\s\S]*?if \(isOpen\(\)\) \{ startAutoRefresh\(\); load\(\); \}/, "Returning from a cached page must restart monitoring when the Operations Center is still open.");
+assert.match(source, /refreshes every 30 seconds while open/, "Office users must be told the live monitor auto-refreshes.");
 assert.match(source, /function stopAutoRefresh\(\)/, "Automatic refresh must be stoppable.");
 assert.match(source, /stopAutoRefresh\(\);[\s\S]*?card\.style\.display = "none"/, "Returning to the dashboard must stop the polling timer.");
 assert.match(source, /if \(loadInProgress\) return/, "Overlapping background refreshes must be prevented.");
