@@ -73,6 +73,7 @@ assert.doesNotMatch(officeUpdate, /from\("bookings"\)\s*\.update\(/,
 
 const officeUpdateMigration = readFileSync(new URL("../supabase/migrations/20261224040000_yesboss_guard_office_booking_reassignment.sql", import.meta.url), "utf8");
 assert.match(officeUpdateMigration, /security invoker/i, "The office update RPC must respect caller RLS policies.");
+assert.match(officeUpdateMigration, /v_trip_type is null or v_trip_type not in/i, "The RPC must reject a missing trip type.");
 assert.match(officeUpdateMigration, /lower\(p\.role\) in \('admin', 'manager'\)/i, "Only active Admin and Manager profiles may edit bookings.");
 assert.match(officeUpdateMigration, /pg_advisory_xact_lock\(hashtext\('yesboss_bulk_dispatch'\)\)/, "Manual assignment must serialize with bulk dispatch.");
 assert.match(officeUpdateMigration, /for update/i, "Concurrent edits to one booking must lock the booking row.");
