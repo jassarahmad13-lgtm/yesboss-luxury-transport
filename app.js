@@ -412,6 +412,13 @@ async function loadUserProfile(user) {
   currentProfile = profile;
 
   const role = String(profile.role || "").toLowerCase();
+  const enablePush = () => {
+    if (window.YesbossPush?.initializePushNotifications) {
+      void window.YesbossPush.initializePushNotifications(db, user.id).catch(error => {
+        console.warn("YESBOSS push initialization skipped:", error?.message || error);
+      });
+    }
+  };
 
   if (role === "driver") {
     const deviceId = getOrCreateDriverDeviceId();
@@ -433,11 +440,13 @@ async function loadUserProfile(user) {
       return;
     }
 
+    enablePush();
     await showDriverDashboard(profile);
     return;
   }
 
   if (role === "customer") {
+    enablePush();
     await showCustomerDashboard(profile);
     return;
   }
@@ -447,6 +456,7 @@ async function loadUserProfile(user) {
     return;
   }
 
+  enablePush();
   await showDashboard(profile);
 }
 
@@ -2467,6 +2477,10 @@ function setStat(elementId, result) {
 }
 
 async function logoutUser() {
+  if (window.YesbossPush?.deactivatePushNotifications && currentUser?.id) {
+    try { await window.YesbossPush.deactivatePushNotifications(db, currentUser.id); }
+    catch (pushCleanupError) { console.warn("YESBOSS push cleanup skipped:", pushCleanupError?.message || pushCleanupError); }
+  }
   const { error } = await db.auth.signOut();
 
   currentUser = null;
