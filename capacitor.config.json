@@ -9,5 +9,12 @@
   "ios": {
     "contentInset": "automatic",
     "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "sound"
+      ]
+    }
   }
 }
