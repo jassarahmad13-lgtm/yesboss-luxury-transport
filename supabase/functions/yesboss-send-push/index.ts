@@ -16,6 +16,13 @@ function encodeJson(value: unknown): string {
   return base64Url(new TextEncoder().encode(JSON.stringify(value)));
 }
 
+function uniqueRecipientIds(values) {
+  return [...new Set(values
+    .filter((value) => typeof value === "string")
+    .map((value) => value.trim())
+    .filter(Boolean))];
+}
+
 const MAX_FCM_ATTEMPTS = 3;
 
 function isRetryableFcmStatus(status: number): boolean {
@@ -179,8 +186,22 @@ Deno.serve(async (request: Request) => {
       recipientIds.push(...(customerRows || []).map((item: { customer_user_id?: string }) => item.customer_user_id).filter(Boolean));
     }
 
+    // Do not send an invalid PostgREST in.() filter when an event has no
+    // eligible user recipients (for example, an unassigned booking with no office users).
+    const eligibleRecipientIds = uniqueRecipientIds(recipientIds);
+    if (!eligibleRecipientIds.length) {
+      return new Response(JSON.stringify({
+        ok: true,
+        skipped: true,
+        sent: 0,
+        reason: "No eligible recipients",
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const query = new URL("/rest/v1/push_device_tokens", supabaseUrl);
-    query.searchParams.set("user_id", "in.(" + [...new Set(recipientIds)].join(",") + ")");
+    query.searchParams.set("user_id", "in.(" + eligibleRecipientIds.join(",") + ")");
     query.searchParams.set("is_active", "eq.true");
     query.searchParams.set("select", "fcm_token");
     const tokenRes = await fetch(query, {
