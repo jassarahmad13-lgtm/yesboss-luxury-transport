@@ -8,10 +8,13 @@ assert.match(source, /supplier_legal_name:/, "Supplier details must be snapshott
 assert.match(source, /vat_amount: totals\.vat, total_amount: totals\.total/);
 assert.match(source, /status: "draft"/, "New invoices must begin as drafts.");
 assert.match(source, /\.eq\("status", "draft"\)/, "Only drafts may be edited.");
-assert.match(source, /Paid or void invoices are locked/, "The database lifecycle guard is relied on for locked states.");
+assert.match(source, /row\.status === "draft"/, "Only draft invoices may be edited or issued.");
+assert.match(source, /row\.status === "sent"/, "Only sent invoices may be marked paid.");
+assert.match(source, /invoice_number: panel\.querySelector\("#invoiceNumber"\)\.value\.trim\(\)/, "Saved invoice number must match the number displayed in the form.");
 assert.match(source, /\.eq\("status", row\.status\)\.select\("id,status"\)/, "Status transitions must use a compare-and-set guard.");
 assert.match(source, /invoice_events/, "Invoice audit history must be available.");
-assert.match(source, /payment_method = 'Invoice payment'/, "Paid invoices must be recorded by the database payment trigger.");
+assert.match(source, /payload\.payment_method = panel\.querySelector\("#invoiceSettlementMethod"\)\.value/);
+assert.match(source, /transition\(row, "paid"\)/, "The paid status transition must be wired to the settlement workflow.");
 assert.match(source, /MAX_INVOICES = 5000/);
 assert.match(source, /\.range\(MAX_INVOICES, MAX_INVOICES\)/);
 assert.match(source, /function csvCell\(/);
