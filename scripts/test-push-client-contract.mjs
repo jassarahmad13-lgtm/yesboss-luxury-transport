@@ -15,7 +15,7 @@ assert.match(client, /push_device_tokens/);
 assert.match(client, /onConflict: "user_id,device_id"/);
 assert.match(client, /pushNotificationActionPerformed/);
 assert.match(client, /deactivatePushNotifications/);
-assert.match(client, /activeDeviceId \|\| getDeviceId\(\)/);
+assert.match(client, /const deviceId = getDeviceId\(\)/, "Logout must use the persistent installation ID.");
 assert.match(client, /listenersReady = true/);
 assert.match(client, /let registrationPromise = null/);
 assert.match(client, /activeDb = db;[\\s\\S]*?activeUserId = userId;[\\s\\S]*?activeDeviceId = getDeviceId\\(\\);[\\s\\S]*?if \\(registrationPromise\\)/,
