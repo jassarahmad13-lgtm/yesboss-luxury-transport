@@ -29,4 +29,21 @@ assert.match(realtime, /\["admin", "manager"\]\.includes\(role\)/, "Realtime upd
 assert.match(realtime, /payload\.new\?\.assigned_driver === currentUser\.id/, "Driver updates must be scoped to the current driver.");
 assert.match(realtime, /showYesbossToast/, "Realtime events must provide visible in-app feedback.");
 
-console.log("YESBOSS push trigger, recipient routing, token cleanup and realtime notification contract checks passed.");
+
+const testSender = readFileSync(new URL("../supabase/functions/yesboss-test-push/index.ts", import.meta.url), "utf8");
+assert.match(testSender, /request\.method !== "POST"[\s\S]*?status: 405/,
+  "Push test endpoint must reject non-POST requests.");
+assert.match(testSender, /x-yesboss-push-secret/,
+  "Push test endpoint must authenticate the server-to-server secret.");
+assert.match(testSender, /payload\.user_id !== DRIVER_ID/,
+  "Push test endpoint must remain restricted to the approved driver account.");
+assert.match(testSender, /SUPABASE_SERVICE_ROLE_KEY/,
+  "Push test token lookup must use the server-side service key.");
+assert.match(testSender, /rest\/v1\/push_device_tokens/,
+  "Push test endpoint must query the protected token table directly with its server key.");
+assert.doesNotMatch(testSender, /rpc\/yesboss_test_driver_push_tokens/,
+  "Push test endpoint must not call an RPC whose authenticated execute permission is revoked.");
+assert.match(testSender, /errorCode === "UNREGISTERED"[\s\S]*?is_active: false/,
+  "Push test endpoint must deactivate unregistered FCM tokens.");
+
+console.log("YESBOSS push trigger, recipient routing, token cleanup, realtime and protected test endpoint checks passed.");
