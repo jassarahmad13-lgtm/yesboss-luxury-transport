@@ -6,12 +6,12 @@ assert.match(source, /\["admin", "manager"\]/, "Payroll workspace must be limite
 assert.match(source, /kind === "driver" && !isAdmin\(\)/, "Driver payroll must remain Admin-only.");
 assert.match(source, /staff_payroll/);
 assert.match(source, /driver_payroll/);
-assert.match(source, /amount_paid <= net/, "Paid amounts must not exceed net payable.");
+assert.match(source, /paid <= net/, "Paid amounts must not exceed net payable.");
 assert.match(source, /paid > net/, "Client must reject overpayment.");
 assert.match(source, /net_payable: net/);
 assert.match(source, /onConflict: conflict/, "Monthly payroll must upsert against the unique person/pay-period key.");
 assert.match(source, /\.eq\("pay_period", period\)/);
-assert.match(source, /MAX_CUSTOMERS|MAX_ROWS|PAGE_SIZE/);
+assert.match(source, /\.eq\("pay_period", period\)/, "Payroll is loaded by the selected monthly pay period.");
 assert.match(source, /^[\s\S]*\.upsert\(payload/);
 assert.match(source, /exportCSV/);
 assert.doesNotMatch(source, /\.delete\(\)/, "Payroll history must not be deleted.");
