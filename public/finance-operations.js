@@ -105,9 +105,10 @@
       ["Driver Payroll Due", stats.driverDue],
       ["Staff Payroll Due", stats.staffDue]
     ];
-    node.innerHTML = entries.map(([label, value]) =>
-      '<div class="stat"><span>' + escape(label) + '</span><strong>' + escape(money(value)) + '</strong></div>'
-    ).join("");
+    node.innerHTML = entries.map(([label, value]) => {
+      const display = value === null ? "Unavailable" : typeof value === "string" ? value : money(value);
+      return '<div class="stat"><span>' + escape(label) + '</span><strong>' + escape(display) + '</strong></div>';
+    }).join("");
   }
 
   async function refresh() {
@@ -157,15 +158,18 @@
       if (sourceRows) sourceRows.innerHTML = rows.join("");
       const ok = table => byName.get(table)?.rows || [];
       const invoices = ok("invoices").filter(row => !["paid", "void", "cancelled", "refunded"].includes(String(row.status || "").toLowerCase()));
+      const failed = table => Boolean(byName.get(table)?.error);
+      const fuelKnown = !failed("fuel_logs") || !failed("fuel_transactions");
+      const fuelTotal = summarize(ok("fuel_logs"), "amount") + summarize(ok("fuel_transactions"), "total_amount");
       const stats = {
-        income: summarize(ok("finance_transactions").filter(row => ["income", "revenue", "payment_received"].includes(String(row.transaction_type || "").toLowerCase())), "amount"),
-        expenses: summarize(ok("expenses"), "amount"),
-        fuel: summarize(ok("fuel_logs"), "amount") + summarize(ok("fuel_transactions"), "total_amount"),
-        maintenance: summarize(ok("maintenance_records"), "amount"),
-        salik: summarize(ok("salik_transactions"), "amount"),
-        receivables: summarize(invoices, "total_amount"),
-        driverDue: ok("driver_payroll").reduce((sum, row) => sum + Math.max(0, amount(row.net_payable) - amount(row.amount_paid)), 0),
-        staffDue: ok("staff_payroll").reduce((sum, row) => sum + Math.max(0, amount(row.net_payable) - amount(row.amount_paid)), 0)
+        income: failed("finance_transactions") ? null : summarize(ok("finance_transactions").filter(row => ["income", "revenue", "payment_received"].includes(String(row.transaction_type || "").toLowerCase())), "amount"),
+        expenses: failed("expenses") ? null : summarize(ok("expenses"), "amount"),
+        fuel: !fuelKnown ? null : (failed("fuel_logs") || failed("fuel_transactions") ? "Partial: " + money(fuelTotal) : fuelTotal),
+        maintenance: failed("maintenance_records") ? null : summarize(ok("maintenance_records"), "amount"),
+        salik: failed("salik_transactions") ? null : summarize(ok("salik_transactions"), "amount"),
+        receivables: failed("invoices") ? null : summarize(invoices, "total_amount"),
+        driverDue: failed("driver_payroll") ? null : ok("driver_payroll").reduce((sum, row) => sum + Math.max(0, amount(row.net_payable) - amount(row.amount_paid)), 0),
+        staffDue: failed("staff_payroll") ? null : ok("staff_payroll").reduce((sum, row) => sum + Math.max(0, amount(row.net_payable) - amount(row.amount_paid)), 0)
       };
       showStatCards(stats);
       const failures = results.filter(result => result.error).length;
