@@ -42,3 +42,6 @@ console.log("YESBOSS office live-location monitor checks passed.");
 assert.match(source, /let loadVersion = 0/, "Operations refreshes must version asynchronous loads.");
 assert.match(source, /requestVersion !== loadVersion/, "Older operations refreshes must not overwrite the newest analysis.");
 assert.ok(!source.includes("if (loading || (typeof isYesbossOffice"), "Office refresh must be able to supersede a slow request.");
+
+assert.match(source, /maps\.google\.com\/maps\?q=/, "Office live location must display an embedded map for each active driver.");
+assert.match(source, /title="Live driver location map"/, "Office embedded map must have an accessible title.");

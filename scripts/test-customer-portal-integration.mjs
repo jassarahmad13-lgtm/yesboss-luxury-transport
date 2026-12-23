@@ -119,3 +119,6 @@ assert.match(customer, /yesbossCRMArchiveInProgress\.has\(id\)/,
 assert.match(customer, /Could not update this customer\. Check your connection and retry\./,
   "CRM archive network failures must show a recoverable message.");
 console.log("YESBOSS CRM archive action safety checks passed.");
+
+assert.match(customer, /maps\.google\.com\/maps\?q=/, "Customer journey must display an embedded map when a fresh driver location is available.");
+assert.match(customer, /title="Your driver live location"/, "Customer live map must have an accessible title.");

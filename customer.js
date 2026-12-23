@@ -245,8 +245,11 @@ async function loadMyCustomerRequests() {
         "&waypoints=" + encodeURIComponent(booking.pickup_location || item.pickup_location) + "&travelmode=driving"
       : "";
     const liveAge = hasFreshDriverLocation ? Math.max(0, Math.round((Date.now() - liveRecordedAt.getTime()) / 60000)) : 0;
+    const liveMapUrl = hasFreshDriverLocation
+      ? "https://maps.google.com/maps?q=" + encodeURIComponent(liveLat + "," + liveLng) + "&z=15&output=embed"
+      : "";
     const liveLocationMarkup = liveRouteUrl
-      ? '<p class="customer-trip-note">Driver location shared · ' + liveAge + ' min ago · <a href="' + escapeText(liveRouteUrl) + '" target="_blank" rel="noopener noreferrer">VIEW DRIVER ROUTE + ETA IN MAPS ↗</a></p>'
+      ? '<div class="customer-trip-note">Driver location shared · ' + liveAge + ' min ago</div><iframe title="Your driver live location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="' + escapeText(liveMapUrl) + '" width="100%" height="220" style="border:0;border-radius:14px;margin:10px 0" allowfullscreen></iframe><p class="customer-trip-note"><a href="' + escapeText(liveRouteUrl) + '" target="_blank" rel="noopener noreferrer">VIEW DRIVER ROUTE + ETA IN MAPS ↗</a></p>'
       : booking && ["accepted","arrived","guest_received"].includes(String(booking.status || "").toLowerCase())
         ? '<p class="customer-trip-note">Driver live location is not currently shared.</p>'
         : '';
