@@ -11,6 +11,11 @@ assert.match(source, /currentProfile\.is_active !== true/, "Inactive profiles mu
 assert.match(source, /source totals are kept separate to avoid double-counting/i);
 assert.match(source, /No records were changed/);
 assert.match(source, /driver_payroll/);
+assert.match(source, /platform_trip_transactions/);
+assert.match(source, /manualFuel/);
+assert.match(source, /importedFuel/);
+assert.match(source, /platformRevenue/);
+assert.doesNotMatch(source, /Fuel is displayed as a combined figure/, "Fuel source totals must not be combined where duplicates may exist.");
 assert.match(source, /staff_payroll/);
 assert.match(source, /salik_transactions/);
 assert.match(source, /invoices/);
