@@ -26,6 +26,24 @@ jobs:
           test -s firebase-config/google-services.json
           cp firebase-config/google-services.json ./google-services.json
 
+      - name: Verify Firebase package matches the Android application ID
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const capacitor = require("./capacitor.config.json");
+          const firebase = require("./google-services.json");
+          const registeredPackages = (firebase.client || [])
+            .map((client) => client.client_info?.android_client_info?.package_name)
+            .filter(Boolean);
+          if (!registeredPackages.includes(capacitor.appId)) {
+            console.error("Firebase Android package mismatch:", {
+              appId: capacitor.appId,
+              registeredPackages,
+            });
+            process.exit(1);
+          }
+          console.log("Firebase Android package matches:", capacitor.appId);
+          NODE
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
