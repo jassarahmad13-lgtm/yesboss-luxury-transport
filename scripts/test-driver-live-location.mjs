@@ -29,6 +29,7 @@ assert.match(source, /nativeWatcherId === null && !nativeWatcherStarting/, "Nati
 assert.match(source, /BackgroundGeolocation|YESBOSSBackgroundGeolocation/, "The native background geolocation bridge must be integrated.");
 assert.equal(packageJson.dependencies["@capacitor-community/background-geolocation"], "1.2.25", "Use the Capacitor 7 compatible background location plugin release.");
 assert.equal(capacitorConfig.android?.useLegacyBridge, true, "Android background tracking must use the documented legacy bridge mode.");
+assert.equal(capacitorConfig.plugins?.CapacitorHttp?.enabled, true, "Native HTTP must keep Supabase fetch requests off the throttled WebView network path.");
 assert.match(nativeBridge, /registerPlugin\("BackgroundGeolocation"\)/, "The native background location plugin must be registered.");
 assert.match(packageJson.scripts["web:check"], /build:background-location/, "Release validation must build the native location bridge.");
 assert.match(source, /backgroundMessage: "Your location is shared with the YESBOSS office for this active trip/, "Native background tracking must show a persistent, purpose-specific notification.");
