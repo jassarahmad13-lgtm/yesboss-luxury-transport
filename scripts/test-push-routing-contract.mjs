@@ -6,6 +6,7 @@ const trigger = readFileSync(new URL("../supabase/migrations/20261221190000_yesb
 const customerTrigger = readFileSync(new URL("../supabase/migrations/20261223072458_yesboss_customer_request_push_notifications.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const customerApp = readFileSync(new URL("../customer.js", import.meta.url), "utf8");
+const pushClient = readFileSync(new URL("../src/push-notifications.js", import.meta.url), "utf8");
 
 assert.match(sender, /request\.method !== "POST"[\s\S]*?status: 405/, "Push sender must reject non-POST requests.");
 assert.match(sender, /x-yesboss-push-secret/);
@@ -40,6 +41,11 @@ assert.match(realtime, /\["admin", "manager"\]\.includes\(role\)/, "Realtime upd
 assert.match(realtime, /payload\.new\?\.assigned_driver === currentUser\.id/, "Driver updates must be scoped to the current driver.");
 assert.match(realtime, /showYesbossToast/, "Realtime events must provide visible in-app feedback.");
 assert.match(customerApp, /yesboss:push-open[\s\S]*?loadMyCustomerRequests\(\)/, "Customer push taps must refresh the customer ride request list.");
+assert.match(pushClient, /requestId: data\.request_id/,
+  "Push tap events must carry the customer request ID.");
+assert.match(customerApp, /data-customer-request-id[\s\S]*?event\.detail\?\.requestId[\s\S]*?customer-journey-card-highlight/,
+  "Customer push taps must scroll to and briefly highlight the exact updated request.");
+
 
 
 const testSender = readFileSync(new URL("../supabase/functions/yesboss-test-push/index.ts", import.meta.url), "utf8");
