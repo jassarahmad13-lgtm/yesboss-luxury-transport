@@ -20,6 +20,10 @@ for (const id of ["driverTodayTrips", "driverActionTrips", "driverCompletedTrips
 assert.ok(app.includes("updateDriverTripSummary(data || [])"), "driver summary must use the signed-in driver's fetched bookings");
 assert.ok(app.includes('href="tel:'), "driver booking cards must provide one-tap guest calling");
 assert.ok(app.includes("renderNavigationLinks(booking.pickup_location)"), "driver must retain pickup navigation");
+assert.match(app, /function renderTripRouteLink\(pickup, dropoff\)/, "Driver bookings must expose a complete pickup-to-dropoff route helper.");
+assert.match(app, /maps\/dir\/\?api=1&origin=/, "Driver route navigation must open Google Maps directions.");
+assert.match(app, /NAVIGATE FULL TRIP · ETA IN MAPS/, "Driver route navigation must make the ETA action clear.");
+assert.match(app, /renderTripRouteLink\(booking\.pickup_location, booking\.dropoff_location\)/, "Driver booking cards must link the complete trip route.");
 assert.ok(app.includes("uploadBookingPhoto"), "driver must retain trip photo evidence");
 assert.ok(app.includes("driverBookingAction"), "driver must retain booking lifecycle actions");
 assert.ok(app.includes("setDriverBookingFilter"), "driver must be able to filter trips");
@@ -28,7 +32,8 @@ assert.ok(app.includes('data-date="${escapeText(booking.booking_date || "")}"'),
 for (const selector of [".driver-hero", ".driver-stat-grid", ".driver-booking-card", ".driver-empty", ".driver-tools"]) {
   assert.ok(theme.includes(selector), "signature theme must include " + selector);
 }
-assert.ok(html.includes("driver-workspace-v2"), "HTML must refresh the driver workspace assets");
+assert.ok(html.includes("driver-route-v1"), "HTML must refresh the driver workspace assets");
+assert.match(app, /NAVIGATE FULL TRIP · ETA IN MAPS/, "Driver route navigation must make the ETA action clear.");
 assert.ok(customer.includes("yesbossCustomerTripProgress"), "customer portal must render trip progress");
 assert.ok(customer.includes("customer-journey-card"), "customer portal must render journey cards");
 assert.ok(customer.includes('autocomplete="tel"'), "customer ride form should reuse the saved profile phone when available");
