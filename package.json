@@ -43,7 +43,8 @@
     "test:finance-operations-snapshot": "node scripts/test-finance-operations-snapshot.mjs",
     "test:customer-crm-workspace": "node scripts/test-customer-crm-workspace.mjs",
     "test:invoice-management": "node scripts/test-invoice-management.mjs",
-    "test:payroll-management": "node scripts/test-payroll-management.mjs"
+    "test:payroll-management": "node scripts/test-payroll-management.mjs",
+    "test:push-delivery-retries": "node scripts/test-push-delivery-retries.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.6.11",
