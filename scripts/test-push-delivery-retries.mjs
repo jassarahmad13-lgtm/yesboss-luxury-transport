@@ -7,7 +7,7 @@ assert.match(source, /if \(!isRetryableFcmStatus\(response\.status\)\)/, "Perman
 assert.match(source, /attempt < MAX_FCM_ATTEMPTS[\s\S]*?fcmRetryDelayMs\(attempt\)/, "Transient errors must use bounded backoff.");
 assert.match(source, /retry_attempts: results\.reduce/, "The sender must report retry attempts.");
 assert.match(source, /UNREGISTERED[\s\S]*?is_active: false/, "Unregistered FCM tokens must still be deactivated.");
-assert.match(source, /MAX_FCM_ATTEMPTS\);/, "Retries must have a finite attempt cap.");
+assert.match(source, /attempt <= MAX_FCM_ATTEMPTS/, "Retries must have a finite attempt cap.");
 
 const start = source.indexOf("function isRetryableFcmStatus(");
 const end = source.indexOf("\n\nasync function sendFcmToken", start);
