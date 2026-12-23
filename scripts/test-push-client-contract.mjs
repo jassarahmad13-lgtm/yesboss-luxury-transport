@@ -18,19 +18,19 @@ assert.match(client, /deactivatePushNotifications/);
 assert.match(client, /const deviceId = getDeviceId\(\)/, "Logout must use the persistent installation ID.");
 assert.match(client, /listenersReady = true/);
 assert.match(client, /let registrationPromise = null/);
-assert.match(client, /activeDb = db;[\s\\S]*?activeUserId = userId;[\s\\S]*?activeDeviceId = getDeviceId\(\);[\s\\S]*?if \(registrationPromise\)/,
+assert.match(client, /activeDb = db;[\s\S]*?activeUserId = userId;[\s\S]*?activeDeviceId = getDeviceId\(\);[\s\S]*?if \(registrationPromise\)/,
   "The new account context must be set before waiting on an in-flight registration.");
 assert.match(client, /if \(activeUserId !== userId\) return false/);
 assert.match(client, /registrationPromise = task/);
-assert.match(client, /if \(activeUserId === userId\) \\{[\s\\S]*?activeUserId = null;[\s\\S]*?activeDb = null;[\s\\S]*?activeDeviceId = null;/,
+assert.match(client, /if \(activeUserId === userId\) \{[\s\S]*?activeUserId = null;[\s\S]*?activeDb = null;[\s\S]*?activeDeviceId = null;/,
   "Logout must synchronously invalidate the previous account before token cleanup.");
-assert.match(client, /if \(activeUserId !== userId \|\| activeDeviceId !== deviceId\)[\s\\S]*?delete\(\)/,
+assert.match(client, /if \(activeUserId !== userId \|\| activeDeviceId !== deviceId\)[\s\S]*?delete\(\)/,
   "A late token upsert must be cleaned up after account logout or switching.");
 assert.match(app, /initializePushNotifications\(db, user\.id\)/);
 assert.match(app, /deactivatePushNotifications\(db, currentUser\.id\)/);
-assert.match(app, /pushCleanupSucceeded === false[\\s\\S]*?return;[\\s\\S]*?db\.auth\.signOut\(\)/,
+assert.match(app, /pushCleanupSucceeded === false[\\s\S]*?return;[\\s\S]*?db\.auth\.signOut\(\)/,
   "The app must not switch accounts if the previous push token could not be cleaned up.");
-assert.match(client, /if \(error\)[\\s\\S]*?return false;[\\s\\S]*?return true;/,
+assert.match(client, /if \(error\)[\\s\S]*?return false;[\\s\S]*?return true;/,
   "Push logout cleanup must report whether the server-side token deletion succeeded.");
 assert.match(app, /window\.addEventListener\("yesboss:push-open"/);
 assert.match(app, /data-booking-id="\$\{escapeText\(booking\.id\)\}"/);
