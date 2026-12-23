@@ -5,7 +5,7 @@ let activeDb = null;
 let activeUserId = null;
 let activeDeviceId = null;
 let listenersReady = false;
-let registrationInProgress = false;
+let registrationPromise = null;
 
 function getDeviceId() {
   const key = "yesboss_push_device_id";
@@ -19,19 +19,38 @@ function getDeviceId() {
 }
 
 async function saveToken(tokenValue) {
-  if (!activeDb || !activeUserId || !activeDeviceId || !tokenValue) return;
+  // The FCM token belongs to the account currently authenticated on this
+  // installation. A single-installation login switch must never retain the
+  // previous account as the active recipient.
+  const db = activeDb;
+  const userId = activeUserId;
+  const deviceId = activeDeviceId;
+  if (!db || !userId || !deviceId || !tokenValue) return;
+
   const now = new Date().toISOString();
-  const { error } = await activeDb.from("push_device_tokens").upsert({
-    user_id: activeUserId,
-    device_id: activeDeviceId,
+  const { error } = await db.from("push_device_tokens").upsert({
+    user_id: userId,
+    device_id: deviceId,
     fcm_token: tokenValue,
     platform: Capacitor.getPlatform() || "android",
     is_active: true,
     updated_at: now,
     last_seen_at: now,
   }, { onConflict: "user_id,device_id" });
+
   if (error) {
     console.error("YESBOSS push token registration failed:", error.message);
+    return;
+  }
+
+  // Logout can happen while the network upsert is in flight. Remove a late
+  // write so an old account cannot silently become a push recipient again.
+  if (activeUserId !== userId || activeDeviceId !== deviceId) {
+    const { error: cleanupError } = await db.from("push_device_tokens")
+      .delete()
+      .eq("user_id", userId)
+      .eq("device_id", deviceId);
+    if (cleanupError) console.warn("YESBOSS stale push token cleanup failed:", cleanupError.message);
   }
 }
 
@@ -64,54 +83,70 @@ async function installListeners() {
   listenersReady = true;
 }
 
+async function registerCurrentInstallation() {
+  await installListeners();
+  if (Capacitor.getPlatform() === "android") {
+    await PushNotifications.createChannel({
+      id: "yesboss-bookings",
+      name: "YESBOSS Bookings",
+      description: "Booking assignments and status updates",
+      importance: 5,
+      vibration: true,
+    }).catch((error) => console.warn("YESBOSS notification channel setup:", error?.message || error));
+  }
+
+  let permission = await PushNotifications.checkPermissions();
+  if (permission.receive === "prompt" || permission.receive === "prompt-with-rationale") {
+    permission = await PushNotifications.requestPermissions();
+  }
+  if (permission.receive !== "granted") return false;
+
+  await PushNotifications.register();
+  return true;
+}
+
 export async function initializePushNotifications(db, userId) {
-  if (!Capacitor.isNativePlatform() || !db || !userId || registrationInProgress) return false;
-  registrationInProgress = true;
+  if (!Capacitor.isNativePlatform() || !db || !userId) return false;
+
+  // Set the current account before checking for an in-flight registration.
+  // If login switches A -> B while A is registering, B waits and then
+  // registers again under B instead of being silently skipped.
   activeDb = db;
   activeUserId = userId;
   activeDeviceId = getDeviceId();
 
+  if (registrationPromise) {
+    try { await registrationPromise; }
+    catch (_) { /* The current account gets its own retry below. */ }
+    if (activeUserId !== userId) return false;
+  }
+
+  const task = registerCurrentInstallation();
+  registrationPromise = task;
   try {
-    await installListeners();
-    if (Capacitor.getPlatform() === "android") {
-      await PushNotifications.createChannel({
-        id: "yesboss-bookings",
-        name: "YESBOSS Bookings",
-        description: "Booking assignments and status updates",
-        importance: 5,
-        vibration: true,
-      }).catch((error) => console.warn("YESBOSS notification channel setup:", error?.message || error));
-    }
-
-    let permission = await PushNotifications.checkPermissions();
-    if (permission.receive === "prompt" || permission.receive === "prompt-with-rationale") {
-      permission = await PushNotifications.requestPermissions();
-    }
-    if (permission.receive !== "granted") return false;
-
-    await PushNotifications.register();
-    return true;
+    return await task;
   } catch (error) {
     console.warn("YESBOSS push setup unavailable:", error?.message || error);
     return false;
   } finally {
-    registrationInProgress = false;
+    if (registrationPromise === task) registrationPromise = null;
   }
 }
 
 export async function deactivatePushNotifications(db, userId) {
   if (!db || !userId) return;
-  // Session restoration can reload this module. Reuse the persistent install
-  // ID so logout still removes the current device token after a page reload.
-  const deviceId = activeDeviceId || getDeviceId();
-  if (activeUserId === userId) activeUserId = null;
+  // Invalidate this account synchronously before awaiting the database delete.
+  // A registration callback or late token upsert must not reactivate it.
+  if (activeUserId === userId) {
+    activeUserId = null;
+    activeDb = null;
+    activeDeviceId = null;
+  }
+
+  const deviceId = getDeviceId();
   const { error } = await db.from("push_device_tokens")
     .delete()
     .eq("user_id", userId)
     .eq("device_id", deviceId);
   if (error) console.warn("YESBOSS push token cleanup failed:", error.message);
-  if (activeUserId === null) {
-    activeDb = null;
-    activeDeviceId = null;
-  }
 }
