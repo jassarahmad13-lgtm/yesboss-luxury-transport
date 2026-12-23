@@ -55,4 +55,13 @@ assert.match(photoUpload, /\["driver",\s*"admin",\s*"manager"\]/,
 assert.doesNotMatch(photoUpload, /\["driver",\s*"admin",\s*"manager",\s*"staff"\]/,
   "Staff must not be offered photo upload when Storage/RLS denies staff access.");
 
-console.log("YESBOSS booking lifecycle, dispatch and audit UI contract checks passed.");
+
+const bookingInsertPolicy = readFileSync(new URL("../supabase/migrations/20261223090000_yesboss_booking_create_admin_manager_only.sql", import.meta.url), "utf8");
+assert.match(bookingInsertPolicy, /create policy bookings_office_create/i,
+  "Booking insert RLS policy must be explicitly defined for office roles.");
+assert.match(bookingInsertPolicy, /p\.role in \('admin',\s*'manager'\)/i,
+  "Booking creation must be restricted to Admin and Manager profiles.");
+assert.doesNotMatch(bookingInsertPolicy, /is_staff\(\)/i,
+  "Broad staff helper must not grant booking creation to non-office roles.");
+
+console.log("YESBOSS booking lifecycle, dispatch, audit and booking-create authorization checks passed.");
