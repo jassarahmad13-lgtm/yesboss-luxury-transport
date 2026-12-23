@@ -7,6 +7,8 @@ assert.ok(workflow.includes("ref: main"), "Signed release must build from the la
 assert.ok(workflow.includes("Verify Firebase package matches the Android application ID"), "Release must verify Firebase package alignment before Gradle.");
 assert.ok(workflow.includes("registeredPackages.includes(capacitor.appId)"), "Release must reject a Firebase/Android package mismatch.");
 const capacitor = JSON.parse(readFileSync(new URL("../capacitor.config.json", import.meta.url), "utf8"));
+const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+assert.equal(packageJson.version, "1.2.2", "The next company release must advance the installed v1.2.1 app.");
 assert.equal(capacitor.appId, "com.yesboss.luxurytransport", "Android application ID must match the registered Firebase Android app.");
 assert.ok(!workflow.includes("integration/company-pilot-20261222"), "Signed release must not build from the stale company-pilot integration branch.");
 assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_BASE64"), "Release must read the protected keystore secret.");
@@ -14,6 +16,11 @@ assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_PASSWORD"), "Release must 
 assert.ok(workflow.includes('keyAlias "yesboss-upload"'), "Release signing must use the permanent YESBOSS upload alias.");
 assert.ok(workflow.includes(String.raw`p.write_text(text.rstrip() + "\n\n" + signing + "\n")`),
   "Gradle signing block must use Python newline escapes, not literal backslash-n text.");
+assert.ok(workflow.includes("Set Android app version for update compatibility"), "Release must set Android version metadata explicitly.");
+assert.ok(workflow.includes("version_code = 2000 + int(os.environ[\"GITHUB_RUN_NUMBER\"])"), "Version code must be greater than the previous workflow's 1829 build.");
+assert.ok(workflow.includes("version_code <= 1829"), "Release must reject a versionCode that could downgrade the installed app.");
+assert.ok(workflow.includes("EXPECTED_VERSION_CODE"), "APK metadata must be checked against the generated version code.");
+assert.ok(workflow.includes("ACTUAL_VERSION_CODE") && workflow.includes("ACTUAL_APP_VERSION"), "APK manifest versionName and versionCode must be verified.");
 assert.ok(workflow.includes("assembleRelease bundleRelease"), "Release workflow must build APK and AAB.");
 assert.ok(workflow.includes("verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk"), "Release workflow must verify the APK signature.");
 assert.ok(workflow.includes("YESBOSS-SIGNED-RELEASE"), "Signed outputs must be uploaded as a release artifact.");
