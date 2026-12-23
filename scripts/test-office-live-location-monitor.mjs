@@ -20,6 +20,15 @@ assert.ok(source.includes('"https://www.google.com/maps/search/?api=1&query="'),
 assert.match(source, /ybOpsLiveLocations/, "Operations center must render the live location monitor.");
 assert.match(theme, /\.yb-ops-live-locations/, "Office live location monitor must use responsive YESBOSS styles.");
 assert.match(html, /operations\.js/, "Operations module must be loaded by the app.");
+assert.match(source, /function startAutoRefresh\\(\\)/, "Operations monitoring must expose automatic refresh.");
+assert.match(source, /window\\.setInterval\\([\\s\\S]*?30000\\)/, "Live operations data must refresh every 30 seconds.");
+assert.match(source, /document\\.hidden/, "Automatic refresh must pause while the app is backgrounded.");
+assert.match(source, /function stopAutoRefresh\\(\\)/, "Automatic refresh must be stoppable.");
+assert.match(source, /stopAutoRefresh\\(\\);[\\s\\S]*?card\\.style\\.display = "none"/, "Returning to the dashboard must stop the polling timer.");
+assert.match(source, /if \\(loadInProgress\\) return/, "Overlapping background refreshes must be prevented.");
+assert.match(source, /visibilitychange[\\s\\S]*?!document\\.hidden && isOpen\\(\\)/, "Monitoring must refresh when the Office user returns to the app.");
+assert.match(html, /operations\\.js\\?v=20261224-live-refresh-v1/, "Both app entrypoints must refresh the cached operations module.");
+
 console.log("YESBOSS office live-location monitor checks passed.");
 
 assert.match(source, /let loadVersion = 0/, "Operations refreshes must version asynchronous loads.");
