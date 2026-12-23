@@ -21,7 +21,7 @@ assert.match(source, /A 500-record display cap was reached/);
 assert.doesNotMatch(source, /\.delete\(\)/, "Fleet cost history must not be deleted from this workspace.");
 
 const start = source.indexOf("  function validDate(value)");
-const end = source.indexOf("\n\n  function vehicleLabel", start);
+const end = source.indexOf("\n  function vehicleLabel", start);
 const helper = new Function(source.slice(start, end) + "; return validDate;")();
 assert.equal(helper("2028-02-29"), true);
 assert.equal(helper("2027-02-29"), false);
