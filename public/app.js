@@ -451,6 +451,12 @@ async function loadUserProfile(user) {
     return;
   }
 
+  if (role === "staff") {
+    enablePush();
+    await showStaffDashboard(profile);
+    return;
+  }
+
   if (!["admin", "manager"].includes(role)) {
     showLogin("Access denied.");
     return;
@@ -552,6 +558,28 @@ async function saveNewPassword() {
   setTimeout(() => {
     showLogin("Please sign in with your new password.");
   }, 1500);
+}
+
+async function showStaffDashboard(profile) {
+  document.body.innerHTML = `
+    ${appHeader()}
+    <div class="container">
+      <div class="card">
+        <div class="topline">
+          <div>
+            <h2>Staff Workspace</h2>
+            <p>Welcome, <strong>${escapeText(profile.full_name || "YESBOSS Staff")}</strong></p>
+            <p class="muted">Role: Staff · WhatsApp message review only</p>
+          </div>
+          <button type="button" onclick="logoutUser()">LOGOUT</button>
+        </div>
+      </div>
+      <section class="card" id="bulkBookingImport">
+        <h3>WhatsApp Message Operations</h3>
+        <p class="muted">Review incoming company WhatsApp messages and update their review status. Booking creation, customer records, finance, fleet and staff administration remain restricted to authorized office roles.</p>
+      </section>
+    </div>
+  `;
 }
 
 async function showDashboard(profile) {
