@@ -36,6 +36,7 @@ jobs:
           node --check public/finance-operations.js
           node --check public/customer-crm.js
           node --check public/invoice-management.js
+          node --check public/payroll-management.js
           node --check operations.js
           node --check public/operations.js
           node --check audit.js
@@ -66,6 +67,8 @@ jobs:
       - name: Check vehicle deletion booking safety
         run: npm run test:vehicle-safety
       # Stage 5 finance and CRM regression coverage; run against the final PR head.
+      - name: Check payroll calculations and role access
+        run: npm run test:payroll-management
       - name: Check invoice VAT and lifecycle workspace
         run: npm run test:invoice-management
       - name: Check customer CRM workspace
