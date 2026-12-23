@@ -21,8 +21,8 @@ assert.match(source, /A 500-record display cap was reached/);
 assert.doesNotMatch(source, /\.delete\(\)/, "Fleet cost history must not be deleted from this workspace.");
 assert.match(source, /if \(saving\)/, "Fleet cost forms must prevent duplicate submits while a save is pending.");
 assert.match(source, /submitButtons\.forEach\(button => \{ button\.disabled = true; \}\)/, "All fleet cost submit buttons must be disabled during a save.");
-assert.match(source, /finally \{[\\s\\S]*?saving = false;[\\s\\S]*?submitButtons\.forEach\(button => \{ button\.disabled = false; \}\)/, "Fleet cost buttons must recover after both success and failure.");
-assert.match(source, /catch \(error\) \{[\\s\\S]*?Could not save /, "Network failures must be shown instead of becoming unhandled rejections.");
+assert.match(source, /finally \{[\s\S]*?saving = false;[\s\S]*?submitButtons\.forEach\(button => \{ button\.disabled = false; \}\)/, "Fleet cost buttons must recover after both success and failure.");
+assert.match(source, /catch \(error\) \{[\s\S]*?Could not save /, "Network failures must be shown instead of becoming unhandled rejections.");
 
 const start = source.indexOf("  function validDate(value)");
 const end = source.indexOf("\n  function vehicleLabel", start);
