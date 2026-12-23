@@ -333,7 +333,7 @@
       return;
     }
     const payload = {
-      invoice_number: id ? panel.querySelector("#invoiceNumber").value : nextInvoiceNumber(),
+      invoice_number: panel.querySelector("#invoiceNumber").value.trim() || nextInvoiceNumber(),
       invoice_date: invoiceDate, due_date: dueDate,
       customer_id: panel.querySelector("#invoiceCustomer").value || null,
       customer_name: customerName,
