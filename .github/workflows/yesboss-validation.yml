@@ -34,6 +34,7 @@ jobs:
           node --check customer.js
           node --check public/customer.js
           node --check public/finance-operations.js
+          node --check public/customer-crm.js
           node --check operations.js
           node --check public/operations.js
           node --check audit.js
@@ -63,7 +64,9 @@ jobs:
         run: npm run test:role-security
       - name: Check vehicle deletion booking safety
         run: npm run test:vehicle-safety
-      # Stage 5 finance reconciliation module regression coverage; run against the final PR head.
+      # Stage 5 finance and CRM regression coverage; run against the final PR head.
+      - name: Check customer CRM workspace
+        run: npm run test:customer-crm-workspace
       - name: Check finance operations snapshot
         run: npm run test:finance-operations-snapshot
       - name: Check finance expense input validation
