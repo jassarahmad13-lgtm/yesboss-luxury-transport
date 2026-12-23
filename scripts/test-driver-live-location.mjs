@@ -7,6 +7,9 @@ const theme = fs.readFileSync(new URL("../brand-theme.css", import.meta.url), "u
 const servedTheme = fs.readFileSync(new URL("../public/brand-theme.css", import.meta.url), "utf8");
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const servedHtml = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const packageJson = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const capacitorConfig = JSON.parse(fs.readFileSync(new URL("../capacitor.config.json", import.meta.url), "utf8"));
+const nativeBridge = fs.readFileSync(new URL("../src/background-location.js", import.meta.url), "utf8");
 
 assert.equal(source, served, "root and served live-location modules must match");
 assert.equal(theme, servedTheme, "root and served styles must match");
@@ -24,6 +27,10 @@ assert.match(source, /session !== sharingSession/, "Late GPS writes must not rea
 assert.match(source, /visibilitychange/, "Sharing must respond to app visibility changes.");
 assert.match(source, /nativeWatcherId === null && !nativeWatcherStarting/, "Native opt-in background tracking must remain active while the app is backgrounded.");
 assert.match(source, /BackgroundGeolocation|YESBOSSBackgroundGeolocation/, "The native background geolocation bridge must be integrated.");
+assert.equal(packageJson.dependencies["@capacitor-community/background-geolocation"], "1.2.25", "Use the Capacitor 7 compatible background location plugin release.");
+assert.equal(capacitorConfig.android?.useLegacyBridge, true, "Android background tracking must use the documented legacy bridge mode.");
+assert.match(nativeBridge, /registerPlugin\("BackgroundGeolocation"\)/, "The native background location plugin must be registered.");
+assert.match(packageJson.scripts["web:check"], /build:background-location/, "Release validation must build the native location bridge.");
 assert.match(source, /backgroundMessage: "Your location is shared with the YESBOSS office for this active trip/, "Native background tracking must show a persistent, purpose-specific notification.");
 assert.match(source, /requestPermissions: true/, "Native location must request the required user permissions.");
 assert.match(source, /removeWatcher\(\{id:watcherId\}\)/, "Stopping sharing must remove the native location watcher.");
