@@ -22,6 +22,14 @@ assert.match(client, /activeDb = db;[\s\S]*?activeUserId = userId;[\s\S]*?active
   "The new account context must be set before waiting on an in-flight registration.");
 assert.match(client, /if \(activeUserId !== userId\) return false/);
 assert.match(client, /registrationPromise = task/);
+assert.match(client, /scheduleRegistrationRetry/);
+assert.match(client, /const delays = \[2000, 10000, 30000\]/,
+  "Push registration recovery must use bounded retries.");
+assert.match(client, /window\.addEventListener\("online"/,
+  "Push registration must retry when the device reconnects.");
+assert.match(client, /if \(activeUserId !== userId\)[\s\S]*?registrationRetryCount = 0/,
+  "A new account must start with a clean retry budget.");
+
 assert.match(client, /if \(activeUserId === userId\) \{[\s\S]*?activeUserId = null;[\s\S]*?activeDb = null;[\s\S]*?activeDeviceId = null;/,
   "Logout must synchronously invalidate the previous account before token cleanup.");
 assert.match(client, /if \(activeUserId !== userId \|\| activeDeviceId !== deviceId\)[\s\S]*?delete\(\)/,
