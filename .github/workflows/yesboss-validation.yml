@@ -64,7 +64,7 @@ jobs:
         run: npm run test:role-security
       - name: Check vehicle deletion booking safety
         run: npm run test:vehicle-safety
-      # Stage 5 finance reconciliation module regression coverage; run against the final PR head.
+      # Stage 5 finance and CRM regression coverage; run against the final PR head.
       - name: Check customer CRM workspace
         run: npm run test:customer-crm-workspace
       - name: Check finance operations snapshot
