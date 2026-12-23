@@ -17,6 +17,10 @@ assert.match(sender, /role[\s\S]*?in\.\(admin,manager,staff\)/, "Office notifica
 assert.match(sender, /customer_booking_requests[\s\S]*?linked_booking_id[\s\S]*?customer_user_id/, "Linked customer portal users must receive their booking updates.");
 assert.match(sender, /isCustomerRequest[\s\S]*?row\.customer_user_id[\s\S]*?YESBOSS Ride Request Update/,
   "Customer request status changes must route a notification directly to the authenticated portal account.");
+assert.match(sender, /else if \(!assigned && event !== "INSERT"\)[\s\S]*?const officeNotify = !isCustomerRequest && \(event === "INSERT"/,
+  "An unassigned new booking must still notify the office before a driver is assigned.");
+assert.match(sender, /recipientIds = isCustomerRequest \? \[row\.customer_user_id\] : \(assigned \? \[assigned\] : \[\]\)/,
+  "Unassigned booking notifications must not create an empty or invalid driver recipient.");
 assert.match(sender, /request_id: String\(isCustomerRequest \? row\.id/,
   "Customer request notifications must include the request ID for deep-link refresh.");
 assert.match(customerTrigger, /after update of status, linked_booking_id on public\.customer_booking_requests/i);
