@@ -1723,7 +1723,7 @@ async function loadDriverBookings() {
         return;
       }
       container.innerHTML = data.map(booking => `
-    <article class="driver-booking-card" data-date="${escapeText(booking.booking_date || "")}" data-status="${escapeText(String(booking.status || "").toLowerCase())}">
+    <article class="driver-booking-card" data-booking-id="${escapeText(booking.id)}" data-date="${escapeText(booking.booking_date || "")}" data-status="${escapeText(String(booking.status || "").toLowerCase())}">
       <div class="driver-booking-topline"><div><p class="eyebrow">TRIP REFERENCE</p><h3>${escapeText(booking.booking_reference || "YESBOSS TRIP")}</h3></div><span class="booking-status-chip status-${escapeText(String(booking.status || "pending").toLowerCase())}">${escapeText(String(booking.status || "pending").replaceAll("_"," "))}</span></div>
 
       <p><strong>Guest:</strong>
@@ -3557,3 +3557,25 @@ async function revokeDriverDevice(userId) {
   alert("Device access revoked.");
   await loadDriverDeviceRequests();
 }
+
+
+// Open the relevant in-app booking when a user taps a native push notification.
+window.addEventListener("yesboss:push-open", async (event) => {
+  const bookingId = String(event?.detail?.bookingId || "").trim();
+  if (!bookingId) return;
+  if (isYesbossOffice()) {
+    await showBookingDetails(bookingId);
+    document.getElementById("bookingDetails")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (String(currentProfile?.role || "").toLowerCase() === "driver") {
+    await loadDriverBookings();
+    const card = Array.from(document.querySelectorAll("[data-booking-id]"))
+      .find((item) => item.dataset.bookingId === bookingId);
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.add("push-booking-highlight");
+      window.setTimeout(() => card.classList.remove("push-booking-highlight"), 2600);
+    }
+  }
+});
