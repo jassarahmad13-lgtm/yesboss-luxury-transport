@@ -605,3 +605,11 @@ function applyCRMCustomerToBooking() {
   if(name) name.value = customer.full_name || "";
   if(phone) phone.value = customer.phone || "";
 }
+
+
+// Refresh the customer journey list when a booking push notification is opened.
+window.addEventListener("yesboss:push-open", async (event) => {
+  if (String(currentProfile?.role || "").toLowerCase() !== "customer") return;
+  await loadMyCustomerRequests();
+  document.getElementById("myCustomerRequests")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
