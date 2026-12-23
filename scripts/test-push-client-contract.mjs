@@ -15,8 +15,14 @@ assert.match(client, /push_device_tokens/);
 assert.match(client, /onConflict: "user_id,device_id"/);
 assert.match(client, /pushNotificationActionPerformed/);
 assert.match(client, /deactivatePushNotifications/);
+assert.match(client, /activeDeviceId \|\| getDeviceId\(\)/);
+assert.match(client, /listenersReady = true/);
 assert.match(app, /initializePushNotifications\(db, user\.id\)/);
 assert.match(app, /deactivatePushNotifications\(db, currentUser\.id\)/);
+assert.match(app, /window\.addEventListener\("yesboss:push-open"/);
+assert.match(app, /data-booking-id="\$\{escapeText\(booking\.id\)\}"/);
+assert.match(app, /showBookingDetails\(bookingId\)/);
+assert.match(app, /loadDriverBookings\(\)/);
 assert.match(html, /push-notifications\.bundle\.js/);
 assert.deepEqual(config.plugins.PushNotifications.presentationOptions, ["sound"]);
 
