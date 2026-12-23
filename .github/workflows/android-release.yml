@@ -101,22 +101,32 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/yesboss-upload-key.jks
           test -s android/app/yesboss-upload-key.jks
+          KEY_ALIAS="$(keytool -list -v -keystore android/app/yesboss-upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" | awk -F': ' '/Alias name:/{print $2; exit}')"
+          if [ -z "$KEY_ALIAS" ]; then
+            echo "No key alias was found in the original YESBOSS keystore."
+            exit 1
+          fi
+          export ANDROID_KEY_ALIAS="$KEY_ALIAS"
+          echo "Original YESBOSS upload key alias detected."
           python3 - <<'PY'
+          import json, os
           from pathlib import Path
           p = Path("android/app/build.gradle")
           text = p.read_text()
+          alias = os.environ["ANDROID_KEY_ALIAS"]
           signing = """
           android {
               signingConfigs {
                   release {
                       storeFile file("yesboss-upload-key.jks")
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias "yesboss-upload"
-                      keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias __ALIAS__
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                   }
               }
               buildTypes {
@@ -127,6 +137,7 @@ jobs:
               }
           }
           """
+          signing = signing.replace("__ALIAS__", json.dumps(alias))
           if "signingConfigs {" in text:
               raise SystemExit("Signing config already exists; refusing to duplicate it.")
           p.write_text(text.rstrip() + "\n\n" + signing + "\n")
@@ -135,9 +146,36 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Set Android app version for update compatibility
+        id: app-version
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          version = json.loads(Path("package.json").read_text())["version"]
+          version_code = 2000 + int(os.environ["GITHUB_RUN_NUMBER"])
+          if version_code <= 1829:
+              raise SystemExit("Android versionCode must be higher than the installed YESBOSS v1.2.1 build (1829).")
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", source, count=1)
+          source, name_count = re.subn(r"""versionName\s+['"][^'"]+['"]""", f'versionName "{version}"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely set Android versionCode/versionName.")
+          gradle.write_text(source)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"version={version}\n")
+              output.write(f"version_code={version_code}\n")
+          print(f"YESBOSS Android update version {version}, versionCode {version_code}")
+          PY
+
       - name: Build signed APK and Play Store AAB
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          EXPECTED_APP_VERSION: ${{ steps.app-version.outputs.version }}
+          EXPECTED_VERSION_CODE: ${{ steps.app-version.outputs.version_code }}
         run: |
           set -euo pipefail
           chmod +x android/gradlew
@@ -145,6 +183,14 @@ jobs:
           ./gradlew assembleRelease bundleRelease
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
           "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk | tee ../release-signature.txt
+          AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt"
+          BADGING="$("$AAPT" dump badging app/build/outputs/apk/release/app-release.apk)"
+          ACTUAL_VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" | head -n 1)"
+          ACTUAL_APP_VERSION="$(printf '%s\n' "$BADGING" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
+          if [ "$ACTUAL_VERSION_CODE" != "$EXPECTED_VERSION_CODE" ] || [ "$ACTUAL_APP_VERSION" != "$EXPECTED_APP_VERSION" ]; then
+            echo "Android package version mismatch. Expected $EXPECTED_APP_VERSION ($EXPECTED_VERSION_CODE), got $ACTUAL_APP_VERSION ($ACTUAL_VERSION_CODE)."
+            exit 1
+          fi
           EXPECTED_CERT_SHA256="36:F9:A5:27:4F:87:9B:35:19:34:56:DB:B8:BC:69:C8:61:BD:60:8E:83:3E:1A:92:75:BD:57:4C:3D:8C:06:BF"
           ACTUAL_CERT_SHA256="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' ../release-signature.txt | head -n 1 | tr '[:lower:]' '[:upper:]')"
           if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
