@@ -15,6 +15,12 @@
       "presentationOptions": [
         "sound"
       ]
+    },
+    "CapacitorHttp": {
+      "enabled": true
     }
+  },
+  "android": {
+    "useLegacyBridge": true
   }
 }
