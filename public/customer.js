@@ -606,6 +606,8 @@ function applyCRMCustomerToBooking() {
   if(phone) phone.value = customer.phone || "";
 }
 
+
+// Refresh the customer journey list when a booking push notification is opened.
 window.addEventListener("yesboss:push-open", async (event) => {
   if (String(currentProfile?.role || "").toLowerCase() !== "customer") return;
   await loadMyCustomerRequests();
