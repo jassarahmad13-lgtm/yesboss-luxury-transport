@@ -67,7 +67,7 @@ begin
   if v_guest_name is null or v_pickup is null or v_dropoff is null or v_date is null or v_time is null then
     raise exception 'Guest, pickup, drop-off, date and pickup time are required';
   end if;
-  if v_trip_type not in ('arrival', 'departure') then
+  if v_trip_type is null or v_trip_type not in ('arrival', 'departure') then
     raise exception 'Trip type must be Arrival or Departure';
   end if;
 
