@@ -2420,8 +2420,8 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus) {
   }
 
   const role = String(currentProfile?.role || "").toLowerCase();
-  if (!["admin", "manager"].includes(role)) {
-    message.textContent = "Only authorized office accounts can edit bookings.";
+  if (!["admin", "manager"].includes(role) || currentProfile?.is_active !== true) {
+    message.textContent = "Only active Admin or Manager accounts can edit bookings.";
     return;
   }
 
@@ -2440,9 +2440,12 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus) {
     return;
   }
 
-  const validDriver = !driverId ||
-    activeDrivers.some(driver => driver.id === driverId);
+  if (!["arrival", "departure"].includes(tripType)) {
+    message.textContent = "Please select a valid trip type.";
+    return;
+  }
 
+  const validDriver = !driverId || activeDrivers.some(driver => driver.id === driverId);
   if (!validDriver) {
     message.textContent = "Please select a valid active driver.";
     return;
@@ -2461,7 +2464,6 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus) {
     guest_name: guestName,
     guest_phone: guestPhone || null,
     trip_type: tripType,
-    booking_type: tripType,
     pickup_location: pickup,
     dropoff_location: dropoff,
     flight_number: flight || null,
@@ -2470,31 +2472,27 @@ async function updateBooking(event, bookingId, oldDriverId, oldStatus) {
     assigned_driver: driverId || null
   };
 
-  if (driverChanged) {
-    updateData.assigned_by = driverId ? currentUser.id : null;
-    updateData.status = driverId ? "assigned" : "pending";
-  }
-
   button.disabled = true;
   button.textContent = "SAVING...";
-  message.textContent = "Updating booking. Please wait...";
+  message.textContent = "Validating driver, vehicle documents, shift and schedule...";
 
   try {
-    const { error } = await db
-      .from("bookings")
-      .update(updateData)
-      .eq("id", bookingId);
+    const { data, error } = await db.rpc("yesboss_update_booking_office", {
+      p_booking_id: bookingId,
+      p_booking: updateData
+    });
 
-    if (error) {
-      message.textContent = "Update Error: " + error.message;
-      return;
+    if (error) throw error;
+    if (!data || data.ok !== true) {
+      throw new Error(data?.message || "The booking update was not confirmed.");
     }
 
+    message.textContent = "Booking updated successfully.";
     await refreshDashboard();
     await showBookingDetails(bookingId);
 
   } catch (error) {
-    message.textContent = "Error: " + error.message;
+    message.textContent = "Update Error: " + (error.message || String(error));
 
   } finally {
     button.disabled = false;
