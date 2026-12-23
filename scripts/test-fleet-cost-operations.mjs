@@ -30,7 +30,7 @@ const dueStart = source.indexOf("  function countDueServices(rows, today)");
 const dueEnd = source.indexOf("\n  function vehicleLabel", dueStart);
 const countDueServices = new Function(source.slice(dueStart, dueEnd) + "; return countDueServices;")();
 assert.equal(countDueServices([
-  {vehicle_id:"A",service_date:"2026-12-01",next_service_date:"2026-12-10"},
+  {vehicle_id:"A",service_date:"2026-12-01",next_service_date:"2026-12-30"},
   {vehicle_id:"A",service_date:"2026-11-01",next_service_date:"2026-11-10"},
   {vehicle_id:"B",service_date:"2026-12-02",next_service_date:"2026-12-20"},
   {vehicle_id:"C",service_date:"2026-12-03",next_service_date:null},
