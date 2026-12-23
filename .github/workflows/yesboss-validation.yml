@@ -58,6 +58,7 @@ jobs:
         run: npm run test:ops-timezone
       - name: Check WhatsApp webhook signature and extraction
         run: npm run test:whatsapp-webhook
+      # Bounded FCM retry regression test.
       - name: Check push delivery retries
         run: npm run test:push-delivery-retries
       - name: Check booking push routing and token cleanup
