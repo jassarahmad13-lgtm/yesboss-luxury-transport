@@ -97,10 +97,26 @@ jobs:
               app.write_text(text)
           PY
 
+      - name: Detect original YESBOSS upload key alias
+        id: release-key
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEY_ALIAS="$(keytool -list -v -keystore android/app/yesboss-upload-key.jks -storepass "$STORE_PASSWORD" | awk -F': ' '/Alias name:/{print $2; exit}')"
+          if [ -z "$KEY_ALIAS" ]; then
+            echo "No key alias was found in the original YESBOSS keystore."
+            exit 1
+          fi
+          echo "alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
+          echo "Original YESBOSS upload key alias detected."
+
       - name: Configure release signing with the permanent YESBOSS key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ steps.release-key.outputs.alias }}
         run: |
           set -euo pipefail
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/yesboss-upload-key.jks
@@ -115,8 +131,8 @@ jobs:
                   release {
                       storeFile file("yesboss-upload-key.jks")
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias "yesboss-upload"
-                      keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                   }
               }
               buildTypes {
