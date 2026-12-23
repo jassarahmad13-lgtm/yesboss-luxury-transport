@@ -206,7 +206,9 @@
       if(message) message.textContent="Choose an active trip first.";
       return;
     }
-    if(!navigator.geolocation) {
+    const isNative = !!window.Capacitor?.isNativePlatform?.();
+    const hasNativeLocation = isNative && !!window.YESBOSSBackgroundGeolocation?.addWatcher;
+    if(!navigator.geolocation && !hasNativeLocation) {
       if(message) message.textContent="This device does not provide location services to the app.";
       return;
     }
@@ -217,8 +219,7 @@
     const state=document.getElementById("ybDriverLocationState");
     if(state){state.textContent="STARTING";state.classList.add("is-sharing");}
     if(message) message.textContent="Waiting for your device GPS permission and first location…";
-    const isNative = !!window.Capacitor?.isNativePlatform?.();
-    if (isNative && window.YESBOSSBackgroundGeolocation?.addWatcher) {
+    if (hasNativeLocation) {
       void startNativeBackgroundWatcher(session);
       return;
     }
