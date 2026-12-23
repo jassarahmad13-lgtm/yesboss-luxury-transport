@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v18-invoice-booking-link";
+const CACHE_NAME = "yesboss-shell-v19-fleet-operations";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -7,6 +7,7 @@ const APP_SHELL = [
   "/customer-crm.js",
   "/invoice-management.js",
   "/payroll-management.js",
+  "/fleet-cost-operations.js",
   "/style.css",
   "/manifest.webmanifest",
   "/yesboss-icon.svg",
