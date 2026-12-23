@@ -24,10 +24,10 @@ assert.match(source, /submitButtons\.forEach\(button => \{ button\.disabled = tr
 assert.match(source, /finally \{[\s\S]*?saving = false;[\s\S]*?submitButtons\.forEach\(button => \{ button\.disabled = false; \}\)/, "Fleet cost buttons must recover after both success and failure.");
 assert.match(source, /catch \(error\) \{[\s\S]*?Could not save /, "Network failures must be shown instead of becoming unhandled rejections.");
 
-assert.match(source, /function countDueServices\\(rows, today\\)/, "Service due count must use the latest maintenance record per vehicle.");
-assert.match(source, /order\\("service_date",\\{ascending:false\\}\\)\\.order\\("created_at",\\{ascending:false\\}\\)/, "Maintenance rows must be newest-first before deduplication.");
+assert.match(source, /function countDueServices\(rows, today\)/, "Service due count must use the latest maintenance record per vehicle.");
+assert.match(source, /order\("service_date",\{ascending:false\}\)\.order\("created_at",\{ascending:false\}\)/, "Maintenance rows must be newest-first before deduplication.");
 const dueStart = source.indexOf("  function countDueServices(rows, today)");
-const dueEnd = source.indexOf("\\n  function vehicleLabel", dueStart);
+const dueEnd = source.indexOf("\n  function vehicleLabel", dueStart);
 const countDueServices = new Function(source.slice(dueStart, dueEnd) + "; return countDueServices;")();
 assert.equal(countDueServices([
   {vehicle_id:"A",service_date:"2026-12-01",next_service_date:"2026-12-10"},
