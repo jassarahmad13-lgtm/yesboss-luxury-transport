@@ -1692,6 +1692,17 @@ function renderNavigationLinks(location) {
     '</div>';
 }
 
+function renderTripRouteLink(pickup, dropoff) {
+  const origin = String(pickup || "").trim();
+  const destination = String(dropoff || "").trim();
+  if (!origin || !destination) return "";
+  const routeUrl = "https://www.google.com/maps/dir/?api=1&origin=" +
+    encodeURIComponent(origin) + "&destination=" + encodeURIComponent(destination) +
+    "&travelmode=driving";
+  return '<div class="booking-navigation-links"><a class="secondary" href="' +
+    escapeText(routeUrl) + '" target="_blank" rel="noopener noreferrer">NAVIGATE FULL TRIP · ETA IN MAPS ↗</a></div>';
+}
+
 async function updateDriverTripSummary(bookings) {
   const rows = Array.isArray(bookings) ? bookings : [];
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -1775,6 +1786,7 @@ async function loadDriverBookings() {
         ${escapeText(booking.dropoff_location || "")}
       </p>
       ${renderNavigationLinks(booking.dropoff_location)}
+      ${renderTripRouteLink(booking.pickup_location, booking.dropoff_location)}
 
       <p><strong>Date:</strong>
         ${escapeText(booking.booking_date || "")}
@@ -2181,6 +2193,7 @@ async function showBookingDetails(bookingId) {
         ${escapeText(booking.dropoff_location || "N/A")}
       </p>
       ${renderNavigationLinks(booking.dropoff_location)}
+      ${renderTripRouteLink(booking.pickup_location, booking.dropoff_location)}
 
       <p><strong>Flight:</strong>
         ${escapeText(booking.flight_number || "N/A")}
