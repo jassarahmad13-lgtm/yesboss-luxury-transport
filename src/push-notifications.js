@@ -95,6 +95,7 @@ async function installListeners() {
     window.dispatchEvent(new CustomEvent("yesboss:push-open", {
       detail: {
         bookingId: data.booking_id || "",
+        requestId: data.request_id || "",
         bookingReference: data.booking_reference || "",
         status: data.status || "",
       },
