@@ -605,3 +605,9 @@ function applyCRMCustomerToBooking() {
   if(name) name.value = customer.full_name || "";
   if(phone) phone.value = customer.phone || "";
 }
+
+window.addEventListener("yesboss:push-open", async (event) => {
+  if (String(currentProfile?.role || "").toLowerCase() !== "customer") return;
+  await loadMyCustomerRequests();
+  document.getElementById("myCustomerRequests")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
