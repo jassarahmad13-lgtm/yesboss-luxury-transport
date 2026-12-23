@@ -28,6 +28,7 @@ const helpers = new Function(source.slice(helpersStart, helpersEnd) + "; return 
 assert.deepEqual(helpers("2028-02-10", "2028-02-28"), {start:"2028-02-01",end:"2028-02-29"});
 assert.deepEqual(helpers("2027-02-10", "2027-02-28"), {start:"2027-02-01",end:"2027-02-28"});
 assert.equal(helpers("2026-13-10", "2026-13-11"), null);
+assert.equal(helpers("2026-02-30", "2026-03-01"), null, "Impossible calendar dates must be rejected.");
 assert.equal(helpers("2026-12-20", "2026-12-19"), null);
 
 console.log("YESBOSS finance operations snapshot contract checks passed.");
