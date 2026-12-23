@@ -247,9 +247,9 @@
     const message = panel.querySelector("#crmMessage");
     const confirmed = window.confirm((next === "archived" ? "Archive " : "Restore ") + row.full_name + "? Booking history will be preserved.");
     if (!confirmed) return;
-    const { error } = await db.from("customers").update({ status: next, updated_at: new Date().toISOString() }).eq("id", row.id);
-    if (error) {
-      if (message) message.textContent = "Could not update customer status: " + error.message;
+    const { data, error } = await db.from("customers").update({ status: next, updated_at: new Date().toISOString() }).eq("id", row.id).select("id").maybeSingle();
+    if (error || !data?.id) {
+      if (message) message.textContent = "Could not confirm customer status update: " + (error?.message || "No matching customer row was updated.");
       return;
     }
     if (message) message.textContent = next === "archived" ? "Customer archived. Booking history preserved." : "Customer restored.";
