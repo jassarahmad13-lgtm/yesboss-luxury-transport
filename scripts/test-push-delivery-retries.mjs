@@ -12,7 +12,10 @@ assert.match(source, /attempt <= MAX_FCM_ATTEMPTS/, "Retries must have a finite 
 const start = source.indexOf("function isRetryableFcmStatus(");
 const end = source.indexOf("\n\nasync function sendFcmToken", start);
 assert.ok(start >= 0 && end > start);
-const helpers = new Function(source.slice(start, end) + "; return { isRetryableFcmStatus, fcmRetryDelayMs };")();
+const helperSource = source.slice(start, end)
+  .replace("status: number): boolean", "status)")
+  .replace("attempt: number): number", "attempt)");
+const helpers = new Function(helperSource + "; return { isRetryableFcmStatus, fcmRetryDelayMs };")();
 assert.equal(helpers.isRetryableFcmStatus(408), true);
 assert.equal(helpers.isRetryableFcmStatus(429), true);
 assert.equal(helpers.isRetryableFcmStatus(500), true);
