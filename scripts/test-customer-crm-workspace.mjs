@@ -12,6 +12,7 @@ assert.match(source, /function csvCell\(/);
 assert.match(source, /if \(\/\^\[\\s\\u0000-\\u001f\]\*\[=\+@-\]\/\.test\(text\)\)/, "CSV export must neutralize formula-leading values.");
 assert.match(source, /insert\(payload\)\.select\("id"\)/, "Create must confirm the inserted customer row.");
 assert.match(source, /update\(payload\)\.eq\("id", id\)\.select\("id"\)/, "Update must confirm the target customer row.");
+assert.match(source, /\.update\(\{ status: next[\s\S]*?\.select\("id"\)\.maybeSingle\(\)/, "Archive and restore must confirm the database update.");
 assert.doesNotMatch(source, /\.delete\(\)/, "CRM must archive records rather than deleting booking-linked customers.");
 
 console.log("YESBOSS customer CRM access, history, paging, archive and CSV safety checks passed.");
