@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 
 const workflow = readFileSync(new URL("../.github/workflows/android-release.yml", import.meta.url), "utf8");
 assert.ok(workflow.includes("workflow_dispatch:"), "Signed release must remain manually triggered.");
-assert.ok(workflow.includes("ref: integration/company-pilot-20261222"), "Release must build from the accepted company-pilot branch.");
+assert.ok(workflow.includes("ref: main"), "Signed release must build from the latest validated main branch.");
+assert.ok(!workflow.includes("integration/company-pilot-20261222"), "Signed release must not build from the stale company-pilot integration branch.");
 assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_BASE64"), "Release must read the protected keystore secret.");
 assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_PASSWORD"), "Release must read the protected keystore password.");
 assert.ok(workflow.includes('keyAlias "yesboss-upload"'), "Release signing must use the permanent YESBOSS upload alias.");
