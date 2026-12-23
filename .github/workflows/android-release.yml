@@ -148,14 +148,14 @@ jobs:
               raise SystemExit("Android versionCode must be higher than the installed YESBOSS v1.2.1 build (1829).")
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
-          source, code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {version_code}", source, count=1)
-          source, name_count = re.subn(r"""versionName\\s+['"][^'"]+['"]""", f'versionName "{version}"', source, count=1)
+          source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", source, count=1)
+          source, name_count = re.subn(r"""versionName\s+['"][^'"]+['"]""", f'versionName "{version}"', source, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not safely set Android versionCode/versionName.")
           gradle.write_text(source)
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"version={version}\\n")
-              output.write(f"version_code={version_code}\\n")
+              output.write(f"version={version}\n")
+              output.write(f"version_code={version_code}\n")
           print(f"YESBOSS Android update version {version}, versionCode {version_code}")
           PY
 
@@ -173,8 +173,8 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk | tee ../release-signature.txt
           AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt"
           BADGING="$("$AAPT" dump badging app/build/outputs/apk/release/app-release.apk)"
-          ACTUAL_VERSION_CODE="$(printf '%s\\n' "$BADGING" | sed -n "s/^package: .*versionCode='\\([0-9]*\\)'.*/\\1/p" | head -n 1)"
-          ACTUAL_APP_VERSION="$(printf '%s\\n' "$BADGING" | sed -n "s/^package: .*versionName='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          ACTUAL_VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" | head -n 1)"
+          ACTUAL_APP_VERSION="$(printf '%s\n' "$BADGING" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
           if [ "$ACTUAL_VERSION_CODE" != "$EXPECTED_VERSION_CODE" ] || [ "$ACTUAL_APP_VERSION" != "$EXPECTED_APP_VERSION" ]; then
             echo "Android package version mismatch. Expected $EXPECTED_APP_VERSION ($EXPECTED_VERSION_CODE), got $ACTUAL_APP_VERSION ($ACTUAL_VERSION_CODE)."
             exit 1
