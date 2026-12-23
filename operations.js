@@ -6,6 +6,8 @@
   const SECTION_IDS = ["officeOverview","accessRequestsCard","addDriverAccountCard","businessReports","customerRequestsCard","financeManagement","financeLedgerCard","vehicleManagement","driverManagement","globalSearchCard","liveLocationMonitor","driverDeviceManagement","bulkBookingImport","bookingFormCard","dailySchedule","recentBookingsCard"];
   let lastSnapshot = null;
   let loadVersion = 0;
+  let loadInProgress = false;
+  let refreshTimer = null;
 
   const esc = (value) => typeof escapeText === "function"
     ? escapeText(String(value ?? ""))
@@ -82,11 +84,38 @@
     }
     document.getElementById("ybOpsRefresh").addEventListener("click", load);
     document.getElementById("ybOpsBack").addEventListener("click", () => {
+      stopAutoRefresh();
       card.style.display = "none";
       if (typeof showOfficeSection === "function") showOfficeSection("officeOverview");
     });
     document.getElementById("ybOpsExport").addEventListener("click", exportCsv);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && isOpen()) load();
+    });
+    window.addEventListener("pagehide", stopAutoRefresh, {once:true});
     return true;
+  }
+
+  function isOpen() {
+    const card = document.getElementById("yesbossOpsCenter");
+    return !!card && card.style.display !== "none";
+  }
+
+  function stopAutoRefresh() {
+    if (refreshTimer !== null) {
+      window.clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+
+  function startAutoRefresh() {
+    if (refreshTimer !== null) return;
+    refreshTimer = window.setInterval(() => {
+      const card = document.getElementById("yesbossOpsCenter");
+      if (!card) { stopAutoRefresh(); return; }
+      if (document.hidden || card.style.display === "none") return;
+      load();
+    }, 30000);
   }
 
   function open() {
@@ -96,6 +125,7 @@
     if (card) card.style.display = "";
     if (typeof toggleOfficeMenu === "function") toggleOfficeMenu(false);
     card?.scrollIntoView({behavior:"smooth",block:"start"});
+    startAutoRefresh();
     load();
   }
 
@@ -118,14 +148,13 @@
 
   async function load() {
     if (typeof isYesbossOffice === "function" && !isYesbossOffice()) return;
+    if (loadInProgress) return;
+    loadInProgress = true;
     const requestVersion = ++loadVersion;
-    if (typeof db === "undefined") {
-      document.getElementById("ybOpsMessage").textContent = "Database connection is not available.";
-      return;
-    }
     const message = document.getElementById("ybOpsMessage");
     if (message) message.textContent = "Analysing live bookings, driver schedules and fleet compliance…";
     try {
+      if (typeof db === "undefined") throw new Error("Database connection is not available.");
       const today = localDate(0);
       const yesterday = localDate(-1);
       const horizon = localDate(30);
@@ -245,6 +274,8 @@
       if (requestVersion !== loadVersion) return;
       if(message) message.textContent="Operations analysis failed: "+(error?.message||"Unknown error");
       console.error("YESBOSS Operations Command Center:",error);
+    } finally {
+      loadInProgress = false;
     }
   }
 
