@@ -16,6 +16,56 @@ function encodeJson(value: unknown): string {
   return base64Url(new TextEncoder().encode(JSON.stringify(value)));
 }
 
+const MAX_FCM_ATTEMPTS = 3;
+
+function isRetryableFcmStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+function fcmRetryDelayMs(attempt: number): number {
+  return 250 * (2 ** Math.max(0, attempt - 1));
+}
+
+async function sendFcmToken(
+  token: string,
+  accessToken: string,
+  projectId: string,
+  message: Record<string, unknown>,
+): Promise<{ token: string; ok: boolean; status: number; errorCode: string; attempts: number }> {
+  let lastStatus = 0;
+  let lastErrorCode = "NETWORK_ERROR";
+  for (let attempt = 1; attempt <= MAX_FCM_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetch(
+        "https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ message }),
+        },
+      );
+      const result = await response.json().catch(() => ({}));
+      const errorCode = String(
+        result?.error?.details?.find((detail: { errorCode?: string }) => detail?.errorCode)?.errorCode ||
+        result?.error?.status || "",
+      );
+      if (response.ok) return { token, ok: true, status: response.status, errorCode: "", attempts: attempt };
+      lastStatus = response.status;
+      lastErrorCode = errorCode;
+      if (!isRetryableFcmStatus(response.status)) {
+        return { token, ok: false, status: response.status, errorCode, attempts: attempt };
+      }
+    } catch (error) {
+      lastStatus = 0;
+      lastErrorCode = error instanceof Error ? error.name || "NETWORK_ERROR" : "NETWORK_ERROR";
+    }
+    if (attempt < MAX_FCM_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, fcmRetryDelayMs(attempt)));
+    }
+  }
+  return { token, ok: false, status: lastStatus, errorCode: lastErrorCode, attempts: MAX_FCM_ATTEMPTS };
+}
+
 async function getGoogleAccessToken(account: Record<string, string>): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const unsigned = encodeJson({ alg: "RS256", typ: "JWT" }) + "." + encodeJson({
@@ -157,31 +207,19 @@ Deno.serve(async (request: Request) => {
           row.pickup_location ? "Pickup: " + row.pickup_location : "",
         ].filter(Boolean).join(" • ");
 
-    const results = await Promise.all(tokens.map(async (token: string) => {
-      const response = await fetch(
-        "https://fcm.googleapis.com/v1/projects/" + account.project_id + "/messages:send",
-        {
-          method: "POST",
-          headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
-          body: JSON.stringify({ message: {
-            token,
-            notification: { title, body },
-            data: {
-              booking_id: String(isCustomerRequest ? row.linked_booking_id || "" : row.id || ""),
-              request_id: String(isCustomerRequest ? row.id || "" : ""),
-              booking_reference: String(row.booking_reference || ""),
-              status: String(row.status || ""),
-            },
-            android: { priority: "HIGH", notification: { channel_id: "yesboss-bookings", sound: "default" } },
-          } }),
+    const results = await Promise.all(tokens.map((token: string) => {
+      const message = {
+        token,
+        notification: { title, body },
+        data: {
+          booking_id: String(isCustomerRequest ? row.linked_booking_id || "" : row.id || ""),
+          request_id: String(isCustomerRequest ? row.id || "" : ""),
+          booking_reference: String(row.booking_reference || ""),
+          status: String(row.status || ""),
         },
-      );
-      const result = await response.json().catch(() => ({}));
-      const errorCode = String(
-        result?.error?.details?.find((detail: { errorCode?: string }) => detail?.errorCode)?.errorCode ||
-        result?.error?.status || "",
-      );
-      return { token, ok: response.ok, status: response.status, errorCode: response.ok ? "" : errorCode };
+        android: { priority: "HIGH", notification: { channel_id: "yesboss-bookings", sound: "default" } },
+      };
+      return sendFcmToken(token, accessToken, account.project_id, message);
     }));
 
     const invalidTokens = results
@@ -214,9 +252,10 @@ Deno.serve(async (request: Request) => {
       ok: true,
       sent: results.filter((item) => item.ok).length,
       failed: results.filter((item) => !item.ok).length,
+      retry_attempts: results.reduce((sum, item) => sum + Math.max(0, item.attempts - 1), 0),
       office_notified: officeNotify,
       deactivated_invalid_tokens: deactivatedInvalidTokens,
-      results: results.map(({ ok, status, errorCode }) => ({ ok, status, errorCode })),
+      results: results.map(({ ok, status, errorCode, attempts }) => ({ ok, status, errorCode, attempts })),
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
