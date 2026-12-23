@@ -96,9 +96,11 @@
     const node = activePanel?.querySelector("#financeOpsStats");
     if (!node) return;
     const entries = [
-      ["Recorded Income", stats.income],
+      ["Manual Income", stats.income],
+      ["Platform Net Revenue", stats.platformRevenue],
       ["Expenses", stats.expenses],
-      ["Fuel", stats.fuel],
+      ["Manual Fuel", stats.manualFuel],
+      ["Imported Fuel", stats.importedFuel],
       ["Maintenance", stats.maintenance],
       ["Salik", stats.salik],
       ["Invoice Receivables", stats.receivables],
@@ -132,6 +134,7 @@
     if (range) range.textContent = "Reporting period: " + start + " to " + end + " · Payroll period: " + bounds.start + " to " + bounds.end;
     const specs = [
       ["Income ledger", "finance_transactions", "id,transaction_date,transaction_type,amount", "transaction_date", start, end, "amount"],
+      ["Platform trip settlements", "platform_trip_transactions", "id,transaction_date,net_amount,currency,platform", "transaction_date", start, end, "net_amount"],
       ["Expenses", "expenses", "id,expense_date,amount", "expense_date", start, end, "amount"],
       ["Manual fuel logs", "fuel_logs", "id,fuel_date,amount,quantity_liters", "fuel_date", start, end, "amount"],
       ["Imported fuel transactions", "fuel_transactions", "id,transaction_at,total_amount,litres", "transaction_at", start + "T00:00:00+04:00", end + "T23:59:59+04:00", "total_amount"],
@@ -159,12 +162,12 @@
       const ok = table => byName.get(table)?.rows || [];
       const invoices = ok("invoices").filter(row => !["paid", "void", "cancelled", "refunded"].includes(String(row.status || "").toLowerCase()));
       const failed = table => Boolean(byName.get(table)?.error);
-      const fuelKnown = !failed("fuel_logs") || !failed("fuel_transactions");
-      const fuelTotal = summarize(ok("fuel_logs"), "amount") + summarize(ok("fuel_transactions"), "total_amount");
       const stats = {
         income: failed("finance_transactions") ? null : summarize(ok("finance_transactions").filter(row => ["income", "revenue", "payment_received"].includes(String(row.transaction_type || "").toLowerCase())), "amount"),
+        platformRevenue: failed("platform_trip_transactions") ? null : summarize(ok("platform_trip_transactions").filter(row => !row.currency || String(row.currency).toUpperCase() === "AED"), "net_amount"),
         expenses: failed("expenses") ? null : summarize(ok("expenses"), "amount"),
-        fuel: !fuelKnown ? null : (failed("fuel_logs") || failed("fuel_transactions") ? "Partial: " + money(fuelTotal) : fuelTotal),
+        manualFuel: failed("fuel_logs") ? null : summarize(ok("fuel_logs"), "amount"),
+        importedFuel: failed("fuel_transactions") ? null : summarize(ok("fuel_transactions"), "total_amount"),
         maintenance: failed("maintenance_records") ? null : summarize(ok("maintenance_records"), "amount"),
         salik: failed("salik_transactions") ? null : summarize(ok("salik_transactions"), "amount"),
         receivables: failed("invoices") ? null : summarize(invoices, "total_amount"),
@@ -178,7 +181,7 @@
         ? failures + " source(s) could not be read. Check the source status table; unavailable sources are not counted as zero."
         : capped
           ? capped + " source(s) reached the " + MAX_ROWS.toLocaleString() + "-row safety cap. Narrow the date range for a complete result."
-          : "All available finance sources loaded. Fuel is displayed as a combined figure in the summary, while its component sources remain separate below.";
+          : "All available finance sources loaded. Fuel, manual income and platform settlements are shown separately; non-AED platform settlements are excluded from AED totals.";
     } catch (error) {
       if (notice) notice.textContent = "Snapshot failed safely: " + (error?.message || String(error));
       if (sourceRows) sourceRows.innerHTML = '<tr><td colspan="4">The snapshot could not be completed. No records were changed.</td></tr>';
