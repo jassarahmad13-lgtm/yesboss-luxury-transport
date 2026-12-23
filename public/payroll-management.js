@@ -213,7 +213,8 @@
     if (driverTarget && isAdmin()) driverTarget.innerHTML = driverRows.length ? driverRows.map(row => {
       const person = drivers.find(item => item.id === row.driver_id);
       const due = Math.max(0, Number(row.net_payable || 0) - Number(row.amount_paid || 0));
-      return '<tr><td>' + esc(person?.full_name || "Unknown driver") + '</td><td>' + money(row.basic_salary) + '</td><td>' + money(row.trip_commission) + '</td><td>' + money(row.bonus) + '</td><td>' + money(row.deductions) + '</td><td>' + money(row.advances) + '</td><td>' + money(row.net_payable) + '</td><td>' + money(row.amount_paid) + '</td><td>' + money(due) + '</td><td><button type="button" class="secondary" data-payroll-edit="' + esc(row.id) + '">EDIT</button></td></tr>';
+      const canEdit = row.created_by === currentUser?.id;
+      return '<tr><td>' + esc(person?.full_name || "Unknown driver") + '</td><td>' + money(row.basic_salary) + '</td><td>' + money(row.trip_commission) + '</td><td>' + money(row.bonus) + '</td><td>' + money(row.deductions) + '</td><td>' + money(row.advances) + '</td><td>' + money(row.net_payable) + '</td><td>' + money(row.amount_paid) + '</td><td>' + money(due) + '</td><td>' + (canEdit ? '<button type="button" class="secondary" data-payroll-edit="' + esc(row.id) + '">EDIT</button>' : '<small>Creator-only edit</small>') + '</td></tr>';
     }).join("") : '<tr><td colspan="10">No driver payroll records for this month.</td></tr>';
     const staffTarget = panel.querySelector("#staffPayrollRows");
     if (staffTarget) staffTarget.innerHTML = staffRows.length ? staffRows.map(row => {
@@ -229,6 +230,10 @@
     const rows = kind === "driver" ? driverRows : staffRows;
     const row = rows.find(item => item.id === button.dataset.payrollEdit);
     if (!row) return;
+    if (kind === "driver" && row.created_by !== currentUser?.id) {
+      panel.querySelector("#payrollMessage").textContent = "This driver payroll record can only be edited by the Admin who created it, as required by its database policy.";
+      return;
+    }
     activeEdit = { kind, id: row.id };
     const values = kind === "driver" ? {
       driverPayrollId: row.id, driverPayrollPerson: row.driver_id, driverBasic: row.basic_salary,
@@ -269,7 +274,13 @@
       net_payable: net, amount_paid: paid,
       notes: panel.querySelector("#staffPayrollNotes").value.trim() || null
     };
-    const existing = (kind === "driver" ? driverRows : staffRows).find(row => row.id === (kind === "driver" ? panel.querySelector("#driverPayrollId").value : panel.querySelector("#staffPayrollId").value));
+    const sourceRows = kind === "driver" ? driverRows : staffRows;
+    const existing = sourceRows.find(row => row.id === (kind === "driver" ? panel.querySelector("#driverPayrollId").value : panel.querySelector("#staffPayrollId").value)) ||
+      sourceRows.find(row => (kind === "driver" ? row.driver_id : row.staff_id) === personId);
+    if (kind === "driver" && existing && existing.created_by !== currentUser.id) {
+      panel.querySelector("#payrollMessage").textContent = "This driver payroll record was created by another Admin and cannot be changed under the current database policy.";
+      return;
+    }
     payload.created_by = existing?.created_by || currentUser.id;
     const button = panel.querySelector("#" + kind + "PayrollSave");
     button.disabled = true;
