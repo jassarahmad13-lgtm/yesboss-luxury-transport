@@ -26,6 +26,11 @@ jobs:
           test -s firebase-config/google-services.json
           cp firebase-config/google-services.json ./google-services.json
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Verify Firebase package matches the Android application ID
         run: |
           node --input-type=commonjs <<'NODE'
@@ -43,11 +48,6 @@ jobs:
           }
           console.log("Firebase Android package matches:", capacitor.appId);
           NODE
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
 
       - name: Set up Java
         uses: actions/setup-java@v4
