@@ -60,6 +60,7 @@ async function showCustomerDashboard(profile) {
   if (timeInput) timeInput.value = "09:00";
   form.addEventListener("submit", submitCustomerRideRequest);
   await loadMyCustomerRequests();
+  startCustomerAutoRefresh();
 }
 
 async function submitCustomerRideRequest(event) {
@@ -155,6 +156,31 @@ function yesbossCustomerTripProgress(status) {
 }
 
 let yesbossCustomerRequestLoadVersion = 0;
+let yesbossCustomerAutoRefreshTimer = null;
+
+function stopCustomerAutoRefresh() {
+  if (yesbossCustomerAutoRefreshTimer !== null) {
+    window.clearInterval(yesbossCustomerAutoRefreshTimer);
+    yesbossCustomerAutoRefreshTimer = null;
+  }
+}
+
+function refreshCustomerIfVisible() {
+  if (document.hidden) return;
+  const target = document.getElementById("myCustomerRequests");
+  if (!target || !currentUser || String(currentProfile?.role || "") !== "customer") {
+    stopCustomerAutoRefresh();
+    return;
+  }
+  void loadMyCustomerRequests();
+}
+
+function startCustomerAutoRefresh() {
+  if (yesbossCustomerAutoRefreshTimer !== null) return;
+  yesbossCustomerAutoRefreshTimer = window.setInterval(refreshCustomerIfVisible, 30000);
+  document.addEventListener("visibilitychange", refreshCustomerIfVisible);
+  window.addEventListener("pagehide", stopCustomerAutoRefresh, {once:true});
+}
 
 async function loadMyCustomerRequests() {
   const loadVersion = ++yesbossCustomerRequestLoadVersion;
@@ -205,13 +231,32 @@ async function loadMyCustomerRequests() {
           '<span></span><small>' + escapeText(stage.label) + '</small></div>'
         ).join("") + '</div>'
       : '<p class="customer-trip-note">' + (trackingError ? 'Live trip updates are temporarily unavailable. Your request is still saved.' : progress.cancelled ? 'This trip request is marked ' + escapeText(tripStatus) + '.' : item.linked_booking_id ? 'Your booking is linked. Trip details are being refreshed.' : 'Your request is with the YESBOSS office. The team will confirm availability and fare.') + '</p>';
+    const liveLat = Number(booking?.live_latitude);
+    const liveLng = Number(booking?.live_longitude);
+    const liveRecordedAt = booking?.live_recorded_at ? new Date(booking.live_recorded_at) : null;
+    const hasFreshDriverLocation = !!booking && liveRecordedAt && Number.isFinite(liveRecordedAt.getTime()) &&
+      Date.now() - liveRecordedAt.getTime() <= 15 * 60 * 1000 &&
+      Number.isFinite(liveLat) && liveLat >= -90 && liveLat <= 90 &&
+      Number.isFinite(liveLng) && liveLng >= -180 && liveLng <= 180 &&
+      ["accepted","arrived","guest_received"].includes(String(booking.status || "").toLowerCase());
+    const liveRouteUrl = hasFreshDriverLocation
+      ? "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(liveLat + "," + liveLng) +
+        "&destination=" + encodeURIComponent(booking.dropoff_location || item.dropoff_location) +
+        "&waypoints=" + encodeURIComponent(booking.pickup_location || item.pickup_location) + "&travelmode=driving"
+      : "";
+    const liveAge = hasFreshDriverLocation ? Math.max(0, Math.round((Date.now() - liveRecordedAt.getTime()) / 60000)) : 0;
+    const liveLocationMarkup = liveRouteUrl
+      ? '<p class="customer-trip-note">Driver location shared · ' + liveAge + ' min ago · <a href="' + escapeText(liveRouteUrl) + '" target="_blank" rel="noopener noreferrer">VIEW DRIVER ROUTE + ETA IN MAPS ↗</a></p>'
+      : booking && ["accepted","arrived","guest_received"].includes(String(booking.status || "").toLowerCase())
+        ? '<p class="customer-trip-note">Driver live location is not currently shared.</p>'
+        : '';
     return '<article class="customer-journey-card" data-customer-request-id="' + escapeText(item.id) + '">' +
       '<div class="customer-journey-head"><div><p class="eyebrow">YOUR JOURNEY</p><strong>' + escapeText(item.booking_date) + ' · ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</strong></div>' +
       '<span class="customer-request-status">' + escapeText(requestStatus) + '</span></div>' +
       '<div class="customer-route"><div><small>PICK-UP</small><strong>' + escapeText(item.pickup_location) + '</strong></div><span aria-hidden="true">→</span><div><small>DROP-OFF</small><strong>' + escapeText(item.dropoff_location) + '</strong></div></div>' +
       '<div class="customer-journey-meta"><span>' + escapeText(item.vehicle_type) + '</span><span>' + Number(item.passenger_count) + ' passenger(s)</span>' +
       (booking?.booking_reference ? '<span>Ref: ' + escapeText(booking.booking_reference) + '</span>' : '') + '</div>' +
-      progressMarkup + '</article>';
+      progressMarkup + liveLocationMarkup + '</article>';
   }).join("");
   target.innerHTML = '<div class="customer-journey-list">' + cards + '</div>';
 }
