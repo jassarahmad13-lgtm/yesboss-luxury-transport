@@ -1,9 +1,10 @@
-const CACHE_NAME = "yesboss-shell-v14-finance-ops";
+const CACHE_NAME = "yesboss-shell-v15-crm-workspace";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/app.js",
   "/finance-operations.js",
+  "/customer-crm.js",
   "/style.css",
   "/manifest.webmanifest",
   "/yesboss-icon.svg",
