@@ -18,13 +18,13 @@ assert.match(client, /deactivatePushNotifications/);
 assert.match(client, /const deviceId = getDeviceId\(\)/, "Logout must use the persistent installation ID.");
 assert.match(client, /listenersReady = true/);
 assert.match(client, /let registrationPromise = null/);
-assert.match(client, /activeDb = db;[\\s\\S]*?activeUserId = userId;[\\s\\S]*?activeDeviceId = getDeviceId\\(\\);[\\s\\S]*?if \\(registrationPromise\\)/,
+assert.match(client, /activeDb = db;[\s\\S]*?activeUserId = userId;[\s\\S]*?activeDeviceId = getDeviceId\(\);[\s\\S]*?if \(registrationPromise\)/,
   "The new account context must be set before waiting on an in-flight registration.");
-assert.match(client, /if \\(activeUserId !== userId\\) return false/);
+assert.match(client, /if \(activeUserId !== userId\) return false/);
 assert.match(client, /registrationPromise = task/);
-assert.match(client, /if \\(activeUserId === userId\\) \\{[\\s\\S]*?activeUserId = null;[\\s\\S]*?activeDb = null;[\\s\\S]*?activeDeviceId = null;/,
+assert.match(client, /if \(activeUserId === userId\) \\{[\s\\S]*?activeUserId = null;[\s\\S]*?activeDb = null;[\s\\S]*?activeDeviceId = null;/,
   "Logout must synchronously invalidate the previous account before token cleanup.");
-assert.match(client, /if \\(activeUserId !== userId \\|\\| activeDeviceId !== deviceId\\)[\\s\\S]*?delete\\(\\)/,
+assert.match(client, /if \(activeUserId !== userId \|\| activeDeviceId !== deviceId\)[\s\\S]*?delete\(\)/,
   "A late token upsert must be cleaned up after account logout or switching.");
 assert.match(app, /initializePushNotifications\(db, user\.id\)/);
 assert.match(app, /deactivatePushNotifications\(db, currentUser\.id\)/);
