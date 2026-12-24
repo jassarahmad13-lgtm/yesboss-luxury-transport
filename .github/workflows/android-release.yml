@@ -191,8 +191,8 @@ jobs:
             echo "Android package version mismatch. Expected $EXPECTED_APP_VERSION ($EXPECTED_VERSION_CODE), got $ACTUAL_APP_VERSION ($ACTUAL_VERSION_CODE)."
             exit 1
           fi
-          EXPECTED_CERT_SHA256="36:F9:A5:27:4F:87:9B:35:19:34:56:DB:B8:BC:69:C8:61:BD:60:8E:83:3E:1A:92:75:BD:57:4C:3D:8C:06:BF"
-          ACTUAL_CERT_SHA256="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' ../release-signature.txt | head -n 1 | tr '[:lower:]' '[:upper:]')"
+          EXPECTED_CERT_SHA256="36F9A5274F879B35193456DBB8BC69C861BD608E833E1A9275BD574C3D8C06BF"
+          ACTUAL_CERT_SHA256="$(sed -n 's/^.*Signer: certificate SHA-256 digest: //p' ../release-signature.txt | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
             echo "Signing certificate mismatch. Refusing to publish an APK that cannot update the installed YESBOSS app."
             echo "Expected installed-app certificate: $EXPECTED_CERT_SHA256"
