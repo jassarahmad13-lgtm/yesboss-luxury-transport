@@ -1856,11 +1856,11 @@ async function showDriverDashboard(profile) {
         <article class="driver-stat"><span>Completed Trips</span><strong id="driverCompletedTrips">—</strong><small>All assigned history</small></article>
         <article class="driver-stat"><span>Total Assigned</span><strong id="driverTotalTrips">—</strong><small>Your trip list</small></article>
       </section>
-      <section class="card driver-tools">
+      <section class="card driver-tools" id="driverToolsSection">
         <div><p class="eyebrow">ON THE ROAD</p><h3>Driver tools</h3><p class="muted">Open your trip list, refresh new assignments or contact a guest directly from a booking.</p></div>
         <button type="button" onclick="loadDriverBookings()">REFRESH MY TRIPS</button>
       </section>
-      <section class="card driver-bookings-section">
+      <section class="card driver-bookings-section" id="driverTripsSection">
         <div class="topline"><div><p class="eyebrow">YOUR SCHEDULE</p><h3>My Assigned Trips</h3></div><span class="driver-live-label"><i></i> LIVE ACCOUNT DATA</span></div>
         <nav class="driver-filter-bar" aria-label="Filter your trips">
           <button type="button" class="driver-filter is-active" data-driver-filter="all" aria-pressed="true" onclick="setDriverBookingFilter('all')">ALL TRIPS</button>
@@ -1873,8 +1873,37 @@ async function showDriverDashboard(profile) {
       <p class="driver-footer">YESBOSS Luxury Transport LLC · Professional service, every journey.</p>
     </main>
   `;
+  buildDriverCategoryTiles();
   setupBookingNotifications();
   await loadDriverBookings();
+}
+
+function buildDriverCategoryTiles() {
+  const main = document.querySelector("main.driver-workspace");
+  const stats = main?.querySelector(".driver-stat-grid");
+  if (!main || !stats || document.getElementById("driverCategoryHub")) return;
+  const hub = document.createElement("section");
+  hub.id = "driverCategoryHub";
+  hub.className = "yb-dashboard-hub";
+  hub.innerHTML = `
+    <div class="yb-hub-heading"><div><p class="yb-hub-eyebrow">YOUR DRIVER WORKSPACE</p><h2>Quick Access</h2><p class="muted">Choose what you need to do.</p></div></div>
+    <div class="yb-category-grid">
+      <button type="button" class="yb-category-tile" data-driver-open="driverTripsSection"><span class="yb-category-icon">▤</span><span class="yb-category-title">My Assigned Trips</span><span class="yb-category-subtitle">View bookings, pickup details and update trip status.</span><span class="yb-category-open">OPEN TRIPS →</span></button>
+      <button type="button" class="yb-category-tile" data-driver-open="driverToolsSection"><span class="yb-category-icon">⌖</span><span class="yb-category-title">Driver Tools</span><span class="yb-category-subtitle">Refresh assignments and access your on-road tools.</span><span class="yb-category-open">OPEN TOOLS →</span></button>
+    </div>`;
+  stats.insertAdjacentElement("afterend", hub);
+  const sections = ["driverTripsSection","driverToolsSection"].map(id=>document.getElementById(id)).filter(Boolean);
+  sections.forEach(section=>section.hidden=true);
+  hub.querySelectorAll("[data-driver-open]").forEach(button=>button.addEventListener("click",()=>{
+    const target=document.getElementById(button.dataset.driverOpen);
+    sections.forEach(section=>section.hidden=section!==target);
+    target?.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  if(!document.getElementById("ybDriverCategoryStyles")){
+    const style=document.createElement("style");style.id="ybDriverCategoryStyles";
+    style.textContent=".yb-dashboard-hub{background:#121e29;border:1px solid #8e7448;border-radius:16px;padding:16px;margin:14px 0 20px}.yb-hub-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.yb-hub-heading h2{margin:4px 0;color:#e4c27b}.yb-hub-eyebrow{margin:0;color:#e4c27b;font-size:11px;letter-spacing:1.5px;font-weight:700}.yb-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.yb-category-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:7px;min-height:140px;padding:14px;background:linear-gradient(145deg,#223342,#17232e);border:1px solid #74613f;border-radius:13px;color:#fff}.yb-category-icon{font-size:24px;color:#e4c27b}.yb-category-title{font-size:15px;font-weight:700;color:#f5dfb1}.yb-category-subtitle{font-size:12px;line-height:1.4;color:#c3cbd1;font-weight:400}.yb-category-open{margin-top:auto;font-size:10px;letter-spacing:.8px;color:#e4c27b}@media(max-width:390px){.yb-category-grid{gap:8px}.yb-category-tile{padding:11px;min-height:136px}.yb-category-title{font-size:13px}.yb-category-subtitle{font-size:11px}}";
+    document.head.appendChild(style);
+  }
 }
 
 function renderNavigationLinks(location) {
