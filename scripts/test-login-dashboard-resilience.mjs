@@ -32,4 +32,15 @@ assert.ok(dashboard.includes("Promise.allSettled("), "Dashboard sections must in
 assert.ok(dashboard.includes("dashboardTasks.map"), "Every dashboard task must be isolated.");
 assert.ok(dashboard.includes("Dashboard opened with some sections unavailable:"), "Partial module failures must be visible without discarding the dashboard.");
 assert.ok(!dashboard.includes("await Promise.all(["), "A single rejected dashboard module must not abort the whole initialization.");
-console.log("YESBOSS login and dashboard resilience checks passed.");
+
+const profileStart = source.indexOf("async function loadUserProfile(user)");
+const profileEnd = source.indexOf("\nfunction showForgotForm", profileStart);
+assert.ok(profileStart >= 0 && profileEnd > profileStart, "Authenticated profile role router must exist.");
+const profileRouter = source.slice(profileStart, profileEnd);
+assert.match(profileRouter, /if \(role === "driver"\)[\s\S]*?showDriverDashboard\(profile\)/, "Driver profiles must route only through the approved-device driver workspace.");
+assert.match(profileRouter, /if \(role === "customer"\)[\s\S]*?showCustomerDashboard\(profile\)/, "Customer profiles must route to the customer workspace.");
+assert.match(profileRouter, /if \(role === "staff"\)[\s\S]*?showStaffDashboard\(profile\)/, "Staff profiles must route to the restricted staff workspace.");
+assert.match(profileRouter, /!\["admin", "manager"\]\.includes\(role\)[\s\S]*?showLogin\("Access denied\."\)/, "Only Admin and Manager profiles may enter the Office Dashboard; unknown roles must be denied.");
+assert.match(profileRouter, /await showDashboard\(profile\)/, "Admin and Manager profiles must open the Office Dashboard.");
+
+console.log("YESBOSS login, dashboard resilience, and role-routing checks passed.");
