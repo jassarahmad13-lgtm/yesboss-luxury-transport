@@ -58,6 +58,7 @@ const requestWithChunks = (chunks) => new Request("https://example.test/webhook"
       controller.close();
     },
   }),
+  duplex: "half",
 });
 assert.equal(await readBoundedBody(requestWithChunks(["hello"]), 5), "hello");
 await assert.rejects(() => readBoundedBody(requestWithChunks(["hello", "world"]), 8), /exceeds the allowed size/);
