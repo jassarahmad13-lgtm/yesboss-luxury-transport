@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const sender = readFileSync(new URL("../supabase/functions/yesboss-send-push/index.ts", import.meta.url), "utf8");
 const trigger = readFileSync(new URL("../supabase/migrations/20261221190000_yesboss_booking_push_routing_hardening.sql", import.meta.url), "utf8");
+const officeUnassignedTrigger = readFileSync(new URL("../supabase/migrations/20261224080000_yesboss_notify_office_for_unassigned_bookings.sql", import.meta.url), "utf8");
 const customerTrigger = readFileSync(new URL("../supabase/migrations/20261223072458_yesboss_customer_request_push_notifications.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const customerApp = readFileSync(new URL("../customer.js", import.meta.url), "utf8");
