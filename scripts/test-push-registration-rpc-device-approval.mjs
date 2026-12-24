@@ -41,9 +41,13 @@ assert.ok(migration.includes("where user_id = v_uid") &&
   "Replacing a revoked or pending device must deactivate tokens from the previous installation.");
 assert.ok(migration.includes("create or replace function public.yesboss_revoke_driver_device(p_driver_user_id uuid)"),
   "The admin device revocation RPC must be updated.");
-assert.ok(migration.includes("t.device_id = d.device_id") &&
-  migration.includes("t.user_id = d.user_id"),
-  "Revocation must deactivate tokens belonging to the exact device row.");
+assert.ok(migration.includes("update public.push_device_tokens t") &&
+  migration.includes("d.device_id = t.device_id") &&
+  migration.includes("d.status = 'approved'"),
+  "The migration must deactivate legacy driver tokens not backed by the currently approved device.");
+assert.ok(migration.includes("where user_id = p_driver_user_id") &&
+  migration.includes("and is_active = true"),
+  "Revocation must deactivate every active token owned by the driver.");
 assert.ok(migration.includes("create or replace function public.yesboss_set_driver_active_status(p_driver_user_id uuid, p_is_active boolean)"),
   "The driver active-status RPC must be updated.");
 assert.ok(migration.includes("where user_id = p_driver_user_id") &&
