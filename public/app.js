@@ -1169,11 +1169,17 @@ function buildDashboardCategoryTiles() {
   if (!container || !firstSection || document.getElementById("dashboardCategoryHub")) return;
 
   const groups = [
-    { id: "bookings", title: "Booking Management", subtitle: "Create, import, schedule and review bookings", icon: "▤", sections: ["bulkBookingImport", "createBookingSection", "dailySchedule", "recentBookingsSection", "bookingDetails"] },
-    { id: "drivers", title: "Driver Management", subtitle: "Drivers, shifts, staff access and phone approvals", icon: "♙", sections: ["driverManagement", "driverShiftManagement", "staffRoleManagement", "driverDeviceManagement"] },
-    { id: "vehicles", title: "Vehicle Management", subtitle: "Fleet, vehicle details and driver assignments", icon: "▰", sections: ["vehicleManagement"] },
+    { id: "create-booking", title: "Create New Booking", subtitle: "Enter passenger, route, flight and driver details", icon: "✚", sections: ["createBookingSection"] },
+    { id: "bulk-import", title: "Bulk Booking Import", subtitle: "Import WhatsApp or CSV bookings and dispatch", icon: "▤", sections: ["bulkBookingImport"] },
+    { id: "schedule", title: "Daily Booking Schedule", subtitle: "Open the day plan, filter dates and export", icon: "▦", sections: ["dailySchedule"] },
+    { id: "recent-bookings", title: "Recent Bookings", subtitle: "Search bookings and open full details", icon: "◷", sections: ["recentBookingsSection", "bookingDetails"] },
+    { id: "drivers", title: "Driver Management", subtitle: "View and manage driver accounts", icon: "♙", sections: ["driverManagement"] },
+    { id: "shifts", title: "Driver Shift Management", subtitle: "Schedule driver availability and shifts", icon: "◷", sections: ["driverShiftManagement"] },
+    { id: "staff-access", title: "Manager Access", subtitle: "Manage staff and manager permissions", icon: "♧", sections: ["staffRoleManagement"] },
+    { id: "device-approval", title: "Driver Device Approval", subtitle: "Approve or revoke a driver's registered phone", icon: "▣", sections: ["driverDeviceManagement"] },
+    { id: "vehicles", title: "Vehicle Management", subtitle: "Manage fleet, details and driver assignments", icon: "▰", sections: ["vehicleManagement"] },
     { id: "finance", title: "Finance & Expenses", subtitle: "Record expenses, filter and export", icon: "◫", sections: ["financeManagement"] },
-    { id: "reports", title: "Business Reports", subtitle: "Booking status, workload and performance", icon: "▥", sections: ["businessReports"] }
+    { id: "reports", title: "Business Reports", subtitle: "Booking status, driver workload and performance", icon: "▥", sections: ["businessReports"] }
   ];
 
   const hub = document.createElement("section");
