@@ -69,3 +69,25 @@ assert.ok(source.includes('return response({ error: "Webhook processing failed" 
 assert.ok(!source.includes("request.text()"), "Webhook must not read an unbounded request body.");
 
 console.log("YESBOSS WhatsApp bounded payload and schema validation tests passed.");
+
+
+const validationStart = source.indexOf("function validateWhatsAppWebhookPayload(");
+const validationEnd = source.indexOf("\n}\n", validationStart) + 2;
+assert.ok(validationStart >= 0 && validationEnd > validationStart, "Nested WhatsApp payload validator must exist.");
+const validationSource = source.slice(validationStart, validationEnd)
+  .replace("function validateWhatsAppWebhookPayload(payload: any): string | null", "function validateWhatsAppWebhookPayload(payload)");
+const validatePayload = new Function("return (" + validationSource + ");")();
+const validPayload = {object:"whatsapp_business_account",entry:[{changes:[{value:{metadata:{phone_number_id:"123"},contacts:[{wa_id:"15550001",profile:{name:"Guest"}}],messages:[{id:"wamid.1",from:"15550001",type:"text",text:{body:"Hello"}}]}}]}]};
+assert.equal(validatePayload(validPayload), null);
+assert.equal(validatePayload(null), "Invalid WhatsApp webhook payload");
+assert.equal(validatePayload({object:"other",entry:[]}), "Invalid WhatsApp webhook payload");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[null]}), "Invalid WhatsApp webhook entry");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[null]}]}), "Invalid WhatsApp webhook change");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[{value:[]}]}]}), "Invalid WhatsApp webhook change");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[{value:{messages:{}}}]}]}), "Invalid WhatsApp webhook change");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[{value:{contacts:[null]}}]}]}), "Invalid WhatsApp webhook contact");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[{value:{messages:[null]}}]}]}), "Invalid WhatsApp webhook message");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[{value:{messages:[{id:"",from:"15550001"}]}}]}]}), "Invalid WhatsApp webhook message");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[{value:{messages:[{id:"wamid.1",from:"15550001",type:3}]}}]}]}), "Invalid WhatsApp webhook message");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[{value:{metadata:[]}}]}]}), "Invalid WhatsApp webhook change");
+assert.equal(validatePayload({object:"whatsapp_business_account",entry:[{changes:[{value:{statuses:{}}}]}]}), "Invalid WhatsApp webhook change");

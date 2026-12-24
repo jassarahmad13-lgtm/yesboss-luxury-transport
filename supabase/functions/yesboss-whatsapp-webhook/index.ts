@@ -8,6 +8,46 @@ function response(body: unknown, status = 200) {
 
 const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
 
+function validateWhatsAppWebhookPayload(payload: any): string | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+      payload.object !== "whatsapp_business_account" || !Array.isArray(payload.entry)) {
+    return "Invalid WhatsApp webhook payload";
+  }
+  for (const entry of payload.entry) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) || !Array.isArray(entry.changes)) {
+      return "Invalid WhatsApp webhook entry";
+    }
+    for (const change of entry.changes) {
+      if (!change || typeof change !== "object" || Array.isArray(change)) {
+        return "Invalid WhatsApp webhook change";
+      }
+      const value = change.value;
+      if (!value || typeof value !== "object" || Array.isArray(value) ||
+          (value.messages !== undefined && !Array.isArray(value.messages)) ||
+          (value.contacts !== undefined && !Array.isArray(value.contacts)) ||
+          (value.statuses !== undefined && !Array.isArray(value.statuses)) ||
+          (value.metadata !== undefined && (!value.metadata || typeof value.metadata !== "object" || Array.isArray(value.metadata)))) {
+        return "Invalid WhatsApp webhook change";
+      }
+      for (const contact of value.contacts || []) {
+        if (!contact || typeof contact !== "object" || Array.isArray(contact) ||
+            (contact.profile !== undefined && (!contact.profile || typeof contact.profile !== "object" || Array.isArray(contact.profile)))) {
+          return "Invalid WhatsApp webhook contact";
+        }
+      }
+      for (const message of value.messages || []) {
+        if (!message || typeof message !== "object" || Array.isArray(message) ||
+            typeof message.id !== "string" || !message.id.trim() ||
+            typeof message.from !== "string" || !message.from.trim() ||
+            (message.type !== undefined && typeof message.type !== "string")) {
+          return "Invalid WhatsApp webhook message";
+        }
+      }
+    }
+  }
+  return null;
+}
+
 async function readRequestBody(request: Request, maxBytes = MAX_WEBHOOK_BODY_BYTES): Promise<string> {
   const reader = request.body?.getReader();
   if (!reader) return "";
@@ -101,21 +141,12 @@ Deno.serve(async (request: Request) => {
     }
 
     const payload = JSON.parse(raw);
-    if (!payload || payload.object !== "whatsapp_business_account" || !Array.isArray(payload.entry)) {
-      return response({ error: "Invalid WhatsApp webhook payload" }, 400);
-    }
+    const validationError = validateWhatsAppWebhookPayload(payload);
+    if (validationError) return response({ error: validationError }, 400);
     const rows: Record<string, unknown>[] = [];
     for (const entry of payload.entry) {
-      if (!entry || !Array.isArray(entry.changes)) {
-        return response({ error: "Invalid WhatsApp webhook entry" }, 400);
-      }
       for (const change of entry.changes) {
-        const value = change?.value;
-        if (!value || typeof value !== "object" ||
-            (value.messages !== undefined && !Array.isArray(value.messages)) ||
-            (value.contacts !== undefined && !Array.isArray(value.contacts))) {
-          return response({ error: "Invalid WhatsApp webhook change" }, 400);
-        }
+        const value = change.value;
         const phoneNumberId = value.metadata?.phone_number_id || null;
         const contacts = new Map<string, string>();
         for (const contact of value.contacts || []) {
