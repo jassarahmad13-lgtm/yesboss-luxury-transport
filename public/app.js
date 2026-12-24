@@ -1181,6 +1181,10 @@ function buildDashboardCategoryTiles() {
     { id: "finance", title: "Finance & Expenses", subtitle: "Record expenses, filter and export", icon: "◫", sections: ["financeManagement"] },
     { id: "reports", title: "Business Reports", subtitle: "Booking status, driver workload and performance", icon: "▥", sections: ["businessReports"] }
   ];
+  const isAdminWorkspace = String(currentProfile?.role || "").toLowerCase() === "admin";
+  const visibleGroups = groups.filter(group =>
+    isAdminWorkspace || !["drivers", "shifts", "staff-access", "device-approval"].includes(group.id)
+  );
 
   const hub = document.createElement("section");
   hub.id = "dashboardCategoryHub";
@@ -1193,7 +1197,7 @@ function buildDashboardCategoryTiles() {
     <label class="yb-hub-search-label" for="ybDashboardSearch">Search dashboard categories</label>
     <input id="ybDashboardSearch" type="search" placeholder="Search bookings, drivers, vehicles..." autocomplete="off">
     <div class="yb-category-grid" id="ybCategoryGrid">
-      ${groups.map(group => `
+      ${visibleGroups.map(group => `
         <button type="button" class="yb-category-tile" data-category="${group.id}" aria-controls="ybCategoryPanel">
           <span class="yb-category-icon" aria-hidden="true">${group.icon}</span>
           <span class="yb-category-title">${group.title}</span>
@@ -1208,7 +1212,7 @@ function buildDashboardCategoryTiles() {
   `;
 
   firstSection.parentNode.insertBefore(hub, firstSection);
-  const allSections = [...new Set(groups.flatMap(group => group.sections))]
+  const allSections = [...new Set(visibleGroups.flatMap(group => group.sections))]
     .map(id => document.getElementById(id)).filter(Boolean);
   allSections.forEach(section => { section.hidden = true; section.classList.add("yb-dashboard-module"); });
   const panel = hub.querySelector("#ybCategoryPanel");
@@ -1234,7 +1238,7 @@ function buildDashboardCategoryTiles() {
   }
   hub.querySelectorAll("[data-category]").forEach(button => {
     button.addEventListener("click", () => {
-      const group = groups.find(item => item.id === button.dataset.category);
+      const group = visibleGroups.find(item => item.id === button.dataset.category);
       if (group) openCategory(group);
     });
   });
