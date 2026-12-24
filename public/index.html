@@ -12,7 +12,7 @@
   <link rel="icon" href="/yesboss-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/yesboss-icon.svg">
   <title>YESBOSS Luxury Transport LLC</title>
-  <link rel="stylesheet" href="/style.css?v=20261212-emerald-theme-v3">
+  <link rel="stylesheet" href="/style.css?v=20261224-premium-category-v4">
   <style>
     .yb-splash{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 18px;background:radial-gradient(ellipse at 50% 12%,#1b2c3c 0%,#0c1724 52%,#060b12 100%);text-align:center;opacity:1;transition:opacity .42s ease,transform .42s ease}
     .yb-splash.yb-splash-exit{opacity:0;transform:scale(1.015);pointer-events:none}
@@ -31,11 +31,11 @@
     @keyframes yb-spin{to{transform:rotate(360deg)}}
     @media(prefers-reduced-motion:reduce){.yb-splash-loader{animation:none}}
   </style>
-  <link rel="stylesheet" href="/brand-theme.css?v=20261222-driver-location-v1">
+  <link rel="stylesheet" href="/brand-theme.css?v=20261224-cinematic-welcome-v2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" crossorigin="anonymous"></script>
   <script src="/push-notifications.bundle.js?v=20261223-push-v1" defer></script>
   <script src="/background-location.bundle.js?v=20261224-native-gps-v1" defer></script>
-  <script src="/app.js?v=20261224-driver-route-v1-premium-workspaces-category-dashboard-phone-login-v3-v1" defer></script>
+  <script src="/app.js?v=20261224-cinematic-welcome-dashboard-v2&driver-route-v1=20261224&customer-live-location-v1=20261224" defer></script>
   <script src="/workspace-shell.js?v=20261224-v1" defer></script>
   <script src="/customer.js?v=20261224-customer-live-location-v1-category-portal-v1" defer></script>
   <script src="/operations.js?v=20261224-live-refresh-v1" defer></script>
@@ -48,6 +48,11 @@
   <script src="/invoice-management.js?v=20261224-invoice-v2" defer></script>
   <script src="/payroll-management.js?v=20261224-payroll-v1" defer></script>
   <script src="/fleet-cost-operations.js?v=20261224-fleet-v1" defer></script>
+<style>
+    .yb-splash-car{animation:yb-car-arrive 1.1s cubic-bezier(.2,.8,.2,1) both,yb-splash-cinema 8s ease-in-out 1.1s infinite alternate!important;will-change:transform}
+    @keyframes yb-splash-cinema{from{transform:scale(1) translateX(-.5%)}to{transform:scale(1.075) translateX(.8%)}}
+    @media(prefers-reduced-motion:reduce){.yb-splash-car{animation:none!important}}
+  </style>
 </head>
 <body>
   <main class="yb-splash" aria-label="YESBOSS application loading">
