@@ -39,3 +39,33 @@ assert.match(source, /if \(!message\.id \|\| !message\.from\) continue/,
   "Malformed provider events without a stable message ID or sender must be ignored.");
 
 console.log("YESBOSS WhatsApp duplicate-delivery idempotency checks passed.");
+
+const boundedStart = source.indexOf("async function readRequestBody(");
+const boundedEnd = source.indexOf("\n}\n", boundedStart) + 2;
+assert.ok(boundedStart >= 0 && boundedEnd > boundedStart, "Bounded webhook body reader must exist.");
+const boundedSource = source.slice(boundedStart, boundedEnd)
+  .replace("request: Request", "request")
+  .replace("chunks: Uint8Array[]", "chunks")
+  .replace("maxBytes = MAX_WEBHOOK_BODY_BYTES", "maxBytes = 1024 * 1024")
+  .replace(": Promise<string>", "");
+const readBoundedBody = new Function("return (" + boundedSource + ");")();
+const encoder = new TextEncoder();
+const requestWithChunks = (chunks) => new Request("https://example.test/webhook", {
+  method: "POST",
+  body: new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+      controller.close();
+    },
+  }),
+  duplex: "half",
+});
+assert.equal(await readBoundedBody(requestWithChunks(["hello"]), 5), "hello");
+await assert.rejects(() => readBoundedBody(requestWithChunks(["hello", "world"]), 8), /exceeds the allowed size/);
+assert.ok(source.includes("MAX_WEBHOOK_BODY_BYTES = 1024 * 1024"), "Webhook body must have a one-megabyte hard limit.");
+assert.ok(source.includes('return response({ error: "Webhook payload is too large" }, 413)'), "Oversize streaming payloads must receive HTTP 413.");
+assert.ok(source.includes('payload.object !== "whatsapp_business_account"'), "Only WhatsApp Business webhook payloads should be processed.");
+assert.ok(source.includes('return response({ error: "Webhook processing failed" }, 500)'), "Internal error details must not be returned to webhook callers.");
+assert.ok(!source.includes("request.text()"), "Webhook must not read an unbounded request body.");
+
+console.log("YESBOSS WhatsApp bounded payload and schema validation tests passed.");
