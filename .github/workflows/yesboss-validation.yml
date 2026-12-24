@@ -152,7 +152,7 @@ jobs:
       - name: Validate vehicle photo rollback
         run: npm run test:vehicle-photo-rollback
       - name: Validate login and dashboard resilience
-        run: npm run test:login-resilience
+        run: npm run test:login-resilience && npm run test:category-login-dashboard
       - name: Validate driver and customer experience
         run: npm run test:driver-workspace
       - name: Validate office live location monitor
