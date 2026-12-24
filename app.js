@@ -634,6 +634,11 @@ async function showDashboard(profile) {
           <span>Pending Bookings</span>
           <strong id="pendingBookings">...</strong>
         </div>
+
+        <div class="stat">
+          <span>Active Bookings Missing Vehicle</span>
+          <strong id="missingVehicleBookings">...</strong>
+        </div>
       </div>
 
 
@@ -984,13 +989,14 @@ Date: 13-DEC-2026"></textarea>
                 <th>Trip</th>
                 <th>Pickup</th>
                 <th>Date</th>
+                <th>Vehicle</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
 
             <tbody id="recentBookings">
-              <tr><td colspan="7">Loading...</td></tr>
+              <tr><td colspan="8">Loading...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1569,7 +1575,8 @@ async function refreshDashboard() {
     todayResult,
     driverResult,
     pendingResult,
-    recentResult
+    recentResult,
+    missingVehicleResult
   ] = await Promise.all([
 
     db.from("bookings")
@@ -1591,13 +1598,20 @@ async function refreshDashboard() {
     db.from("bookings")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(50)
+      .limit(50),
+
+    db.from("bookings")
+      .select("id", { count: "exact", head: true })
+      .not("assigned_driver", "is", null)
+      .is("assigned_vehicle_id", null)
+      .not("status", "in", '("completed","cancelled","rejected")')
   ]);
 
   setStat("totalBookings", totalResult);
   setStat("todayBookings", todayResult);
   setStat("activeDrivers", driverResult);
   setStat("pendingBookings", pendingResult);
+  setStat("missingVehicleBookings", missingVehicleResult);
 
   const tbody = document.getElementById("recentBookings");
 
@@ -1606,7 +1620,7 @@ async function refreshDashboard() {
   if (recentResult.error) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7">${escapeText(recentResult.error.message)}</td>
+        <td colspan="8">${escapeText(recentResult.error.message)}</td>
       </tr>
     `;
 
@@ -1628,12 +1642,14 @@ function renderRecentBookings() {
   const bookings = yesbossRecentBookingCache.filter(booking => {
     const status = String(booking.status || "").toLowerCase();
     const matchesStatus = filter === "all" || status === filter;
-    const searchable = [booking.booking_reference, booking.guest_name, booking.customer_name, booking.pickup_location, booking.dropoff_location, booking.flight_number]
+    const vehicleWarning = booking.assigned_driver && !booking.assigned_vehicle_id &&
+      !["completed", "cancelled", "rejected"].includes(status) ? "missing vehicle vehicle not assigned" : "";
+    const searchable = [booking.booking_reference, booking.guest_name, booking.customer_name, booking.pickup_location, booking.dropoff_location, booking.flight_number, vehicleWarning]
       .filter(Boolean).join(" ").toLowerCase();
     return matchesStatus && (!search || searchable.includes(search));
   });
   if (!bookings.length) {
-    tbody.innerHTML = '<tr><td colspan="7">No bookings match this filter.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8">No bookings match this filter.</td></tr>';
     if (message) message.textContent = "0 bookings match your search.";
     return;
   }
@@ -1647,11 +1663,21 @@ function renderRecentBookings() {
       '<td>' + escapeText(booking.trip_type || "N/A") + '</td>' +
       '<td>' + escapeText(booking.pickup_location || "N/A") + '</td>' +
       '<td>' + escapeText(booking.booking_date || "N/A") + '</td>' +
-      '<td><span class="booking-status-chip status-' + escapeText(status.replace(/[^a-z_]/g, "")) + '">' + escapeText(label) + '</span></td>' +
+      '<td>' + (booking.assigned_driver && !booking.assigned_vehicle_id && !["completed", "cancelled", "rejected"].includes(status)
+        ? '<span class="booking-status-chip status-pending" title="Assigned driver has no linked vehicle">MISSING VEHICLE</span>'
+        : escapeText(booking.assigned_vehicle_id ? "Vehicle linked" : booking.assigned_driver ? "—" : "Not assigned")) + '</td>' +
+      '<td><span class="booking-status-chip status-' + escapeText(status.replace(/[^a-z_]/g, "")) + '">' + escapeText(label) + '</span></td>'
       '<td><button type="button" onclick="showBookingDetails(\'' + escapeText(booking.id) + '\')">VIEW DETAILS</button></td>' +
       '</tr>';
   }).join("");
-  if (message) message.textContent = "Showing " + bookings.length + " of " + yesbossRecentBookingCache.length + " recent bookings.";
+  if (message) {
+    const missing = yesbossRecentBookingCache.filter(booking =>
+      booking.assigned_driver && !booking.assigned_vehicle_id &&
+      !["completed", "cancelled", "rejected"].includes(String(booking.status || "").toLowerCase())
+    ).length;
+    message.textContent = "Showing " + bookings.length + " of " + yesbossRecentBookingCache.length +
+      " recent bookings." + (missing ? " " + missing + " active booking(s) need vehicle reconciliation." : "");
+  }
 }
 
 async function showDriverDashboard(profile) {
