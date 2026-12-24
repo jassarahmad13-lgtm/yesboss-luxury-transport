@@ -120,6 +120,44 @@ jobs:
           manifest.write_text(source)
           PY
 
+      - name: Generate visible YESBOSS launcher PNG icons for all Android densities
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          from pathlib import Path
+
+          font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          source_size = 512
+          base = Image.new("RGBA", (source_size, source_size), (8, 19, 31, 255))
+          draw = ImageDraw.Draw(base)
+          draw.rounded_rectangle((18, 18, 494, 494), radius=112, outline=(201, 164, 92, 255), width=12)
+          draw.rounded_rectangle((34, 34, 478, 478), radius=94, outline=(229, 194, 123, 90), width=3)
+          font = ImageFont.truetype(font_path, 184)
+          text = "YB"
+          bounds = draw.textbbox((0, 0), text, font=font, stroke_width=0)
+          x = (source_size - (bounds[2] - bounds[0])) / 2 - bounds[0]
+          y = (source_size - (bounds[3] - bounds[1])) / 2 - bounds[1] - 4
+          draw.text((x, y), text, font=font, fill=(240, 209, 138, 255), stroke_width=1, stroke_fill=(128, 91, 37, 255))
+
+          densities = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          root = Path("android/app/src/main/res")
+          for folder, size in densities.items():
+              target = root / folder
+              target.mkdir(parents=True, exist_ok=True)
+              icon = base.resize((size, size), Image.Resampling.LANCZOS)
+              icon.save(target / "ic_launcher.png", optimize=True)
+              icon.save(target / "ic_launcher_round.png", optimize=True)
+          print("Created official dark-navy and champagne-gold YESBOSS YB launcher icons at all Android densities.")
+          PY
+
       - name: Configure Firebase Android plugin
         run: |
           mkdir -p android/app
