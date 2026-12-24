@@ -152,6 +152,9 @@ Deno.serve(async (request: Request) => {
     if (!insert.ok) throw new Error("Inbox save failed: " + await insert.text());
     return response({ ok: true, received: rows.length });
   } catch (error) {
+    if (error instanceof Error && error.message === "Webhook payload exceeds the allowed size.") {
+      return response({ error: "Webhook payload is too large" }, 413);
+    }
     console.error("YESBOSS WhatsApp webhook processing failed:", error);
     return response({ error: "Webhook processing failed" }, 500);
   }
