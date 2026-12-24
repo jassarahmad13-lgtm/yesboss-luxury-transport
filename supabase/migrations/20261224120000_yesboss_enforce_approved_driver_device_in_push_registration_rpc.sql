@@ -72,3 +72,156 @@ $$;
 
 revoke all on function public.yesboss_register_push_device_token(text, text, text) from public, anon;
 grant execute on function public.yesboss_register_push_device_token(text, text, text) to authenticated;
+
+
+-- A device replacement must not leave the previous installation eligible for pushes.
+create or replace function public.yesboss_request_driver_device(p_device_id text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_existing public.driver_device_access%rowtype;
+begin
+  if v_uid is null then raise exception 'Authentication required'; end if;
+  if p_device_id is null or length(trim(p_device_id)) < 16 then raise exception 'Invalid device identifier'; end if;
+  select lower(role) into v_role from public.profiles where id = v_uid and is_active = true;
+  if v_role is distinct from 'driver' then raise exception 'Only active drivers can register a device'; end if;
+  select * into v_existing from public.driver_device_access where user_id = v_uid for update;
+  if not found then
+    insert into public.driver_device_access(user_id, device_id, status) values (v_uid, p_device_id, 'pending');
+    return 'pending';
+  end if;
+  if v_existing.device_id = p_device_id and v_existing.status = 'approved' then return 'approved'; end if;
+  if v_existing.device_id = p_device_id and v_existing.status = 'pending' then return 'pending'; end if;
+  if v_existing.status = 'approved' and v_existing.device_id <> p_device_id then return 'blocked'; end if;
+
+  update public.push_device_tokens
+  set is_active = false, updated_at = now()
+  where user_id = v_uid
+    and device_id = v_existing.device_id
+    and is_active = true;
+
+  update public.driver_device_access
+  set device_id = p_device_id, status = 'pending', requested_at = now(), approved_at = null, approved_by = null
+  where user_id = v_uid;
+  return 'pending';
+end;
+$$;
+
+-- Revoking a device immediately removes its FCM tokens from the delivery pool.
+create or replace function public.yesboss_revoke_driver_device(p_driver_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1
+    from public.profiles p
+    where p.id = (select auth.uid())
+      and lower(p.role) = 'admin'
+      and p.is_active = true
+  ) then
+    raise exception 'Admin access required';
+  end if;
+
+  if not exists (
+    select 1
+    from public.profiles p
+    where p.id = p_driver_user_id
+      and lower(p.role) = 'driver'
+  ) then
+    raise exception 'Driver account not found';
+  end if;
+
+  update public.push_device_tokens t
+  set is_active = false, updated_at = now()
+  from public.driver_device_access d
+  where d.user_id = p_driver_user_id
+    and t.user_id = d.user_id
+    and t.device_id = d.device_id
+    and t.is_active = true;
+
+  update public.driver_device_access
+  set status = 'revoked',
+      approved_at = null,
+      approved_by = (select auth.uid())
+  where user_id = p_driver_user_id;
+
+  if not found then
+    raise exception 'Device record not found';
+  end if;
+end;
+$$;
+
+-- Disabling a driver account also deactivates every registered push token.
+create or replace function public.yesboss_set_driver_active_status(p_driver_user_id uuid, p_is_active boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_admin_ok boolean;
+  v_driver_role text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select (lower(p.role) = 'admin' and p.is_active = true)
+    into v_admin_ok
+  from public.profiles p
+  where p.id = auth.uid();
+
+  if coalesce(v_admin_ok, false) is not true then
+    raise exception 'Admin access required';
+  end if;
+
+  if p_driver_user_id is null or p_is_active is null then
+    raise exception 'A driver and valid active status are required';
+  end if;
+
+  select lower(p.role)
+    into v_driver_role
+  from public.profiles p
+  where p.id = p_driver_user_id
+  for update;
+
+  if v_driver_role is distinct from 'driver' then
+    raise exception 'Driver account not found';
+  end if;
+
+  if p_is_active = false then
+    if exists (
+      select 1
+      from public.bookings b
+      where b.assigned_driver = p_driver_user_id
+        and lower(coalesce(b.status, '')) not in ('completed', 'cancelled')
+    ) then
+      raise exception 'Driver has active bookings. Reassign or complete them first.';
+    end if;
+
+    update public.vehicles
+    set driver_id = null
+    where driver_id = p_driver_user_id;
+  end if;
+
+  update public.profiles
+  set is_active = p_is_active
+  where id = p_driver_user_id
+    and lower(role) = 'driver';
+
+  if p_is_active = false then
+    update public.push_device_tokens
+    set is_active = false, updated_at = now()
+    where user_id = p_driver_user_id
+      and is_active = true;
+  end if;
+end;
+$$;
