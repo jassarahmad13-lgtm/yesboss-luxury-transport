@@ -12,7 +12,7 @@ async function showCustomerDashboard(profile) {
       <section class="card customer-portal-hero">
         <div class="topline"><div><p class="eyebrow">YESBOSS CUSTOMER PORTAL</p><h2>Welcome, ${escapeText(profile.full_name || "Customer")}</h2><p class="muted">Request a private chauffeur transfer and follow its progress.</p></div><button class="secondary" onclick="logoutUser()">LOG OUT</button></div>
       </section>
-      <section class="card customer-form-card">
+      <section class="card customer-form-card" id="customerRideSection">
         <h3>Request a Ride</h3>
         <form id="customerRideForm">
           <label>Your Name *</label><input id="customerRideName" required maxlength="100" autocomplete="name" value="${escapeText(profile.full_name || "")}">
@@ -44,7 +44,7 @@ async function showCustomerDashboard(profile) {
           <p class="message" id="customerRideMessage"></p>
         </form>
       </section>
-      <section class="card">
+      <section class="card" id="customerRequestsSection">
         <div class="topline"><h3>My Ride Requests</h3><button class="secondary" onclick="loadMyCustomerRequests()">REFRESH</button></div>
         <div id="myCustomerRequests">Loading...</div>
       </section>
@@ -59,8 +59,36 @@ async function showCustomerDashboard(profile) {
   const timeInput = document.getElementById("customerRideTime");
   if (timeInput) timeInput.value = "09:00";
   form.addEventListener("submit", submitCustomerRideRequest);
+  buildCustomerCategoryTiles();
   await loadMyCustomerRequests();
   startCustomerAutoRefresh();
+}
+
+function buildCustomerCategoryTiles() {
+  const main=document.querySelector("main.container");
+  const hero=main?.querySelector(".customer-portal-hero");
+  if(!main||!hero||document.getElementById("customerCategoryHub"))return;
+  const hub=document.createElement("section");
+  hub.id="customerCategoryHub";hub.className="yb-dashboard-hub";
+  hub.innerHTML=`
+    <div class="yb-hub-heading"><div><p class="yb-hub-eyebrow">YESBOSS CUSTOMER PORTAL</p><h2>My Dashboard</h2><p class="muted">Choose a service to continue.</p></div></div>
+    <div class="yb-category-grid">
+      <button type="button" class="yb-category-tile" data-customer-open="customerRideSection"><span class="yb-category-icon">✦</span><span class="yb-category-title">Request a Ride</span><span class="yb-category-subtitle">Book a chauffeur, select vehicle class and share trip details.</span><span class="yb-category-open">CREATE REQUEST →</span></button>
+      <button type="button" class="yb-category-tile" data-customer-open="customerRequestsSection"><span class="yb-category-icon">▤</span><span class="yb-category-title">My Ride Requests</span><span class="yb-category-subtitle">Follow confirmations, driver progress and journey updates.</span><span class="yb-category-open">VIEW REQUESTS →</span></button>
+    </div>`;
+  hero.insertAdjacentElement("afterend",hub);
+  const sections=["customerRideSection","customerRequestsSection"].map(id=>document.getElementById(id)).filter(Boolean);
+  sections.forEach(section=>section.hidden=true);
+  hub.querySelectorAll("[data-customer-open]").forEach(button=>button.addEventListener("click",()=>{
+    const target=document.getElementById(button.dataset.customerOpen);
+    sections.forEach(section=>section.hidden=section!==target);
+    target?.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  if(!document.getElementById("ybCustomerCategoryStyles")){
+    const style=document.createElement("style");style.id="ybCustomerCategoryStyles";
+    style.textContent=".yb-dashboard-hub{background:#121e29;border:1px solid #8e7448;border-radius:16px;padding:16px;margin:14px 0 20px}.yb-hub-heading h2{margin:4px 0;color:#e4c27b}.yb-hub-eyebrow{margin:0;color:#e4c27b;font-size:11px;letter-spacing:1.5px;font-weight:700}.yb-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.yb-category-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:7px;min-height:140px;padding:14px;background:linear-gradient(145deg,#223342,#17232e);border:1px solid #74613f;border-radius:13px;color:#fff}.yb-category-icon{font-size:24px;color:#e4c27b}.yb-category-title{font-size:15px;font-weight:700;color:#f5dfb1}.yb-category-subtitle{font-size:12px;line-height:1.4;color:#c3cbd1;font-weight:400}.yb-category-open{margin-top:auto;font-size:10px;letter-spacing:.8px;color:#e4c27b}@media(max-width:390px){.yb-category-grid{gap:8px}.yb-category-tile{padding:11px;min-height:136px}.yb-category-title{font-size:13px}.yb-category-subtitle{font-size:11px}}";
+    document.head.appendChild(style);
+  }
 }
 
 async function submitCustomerRideRequest(event) {
