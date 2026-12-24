@@ -37,7 +37,8 @@ assert.ok(officeUnassignedTrigger.includes("if tg_op = 'UPDATE' and new.assigned
   "Only UPDATEs that clear an assignment should be skipped; INSERTs without a driver must still reach office routing.");
 assert.ok(!officeUnassignedTrigger.includes("if new.assigned_driver is null then"),
   "The trigger must not suppress INSERT notifications for unassigned bookings.");
-assert.match(officeUnassignedTrigger, /create or replace function public\\.yesboss_notify_driver_booking_push\\(\\)[\\s\\S]*?net\\.http_post[\\s\\S]*?yesboss-send-push/i,
+assert.ok(officeUnassignedTrigger.includes("create or replace function public.yesboss_notify_driver_booking_push()") &&
+  officeUnassignedTrigger.includes("net.http_post") && officeUnassignedTrigger.includes("yesboss-send-push"),
   "The corrected trigger must continue sending authenticated webhook events to the push sender.");
 assert.match(trigger, /vault\.decrypted_secrets[\s\S]*?yesboss_push_webhook_secret/, "Trigger must retrieve the push secret from Vault.");
 assert.match(trigger, /net\.http_post[\s\S]*?yesboss-send-push/, "Booking trigger must call the push Edge Function.");
