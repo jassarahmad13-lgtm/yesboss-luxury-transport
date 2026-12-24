@@ -31,7 +31,9 @@ assert.ok(workflow.includes("ACTUAL_VERSION_CODE") && workflow.includes("ACTUAL_
 assert.ok(workflow.includes("assembleRelease bundleRelease"), "Release workflow must build APK and AAB.");
 assert.ok(workflow.includes("verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk"), "Release workflow must verify the APK signature.");
 assert.ok(workflow.includes("YESBOSS-SIGNED-RELEASE"), "Signed outputs must be uploaded as a release artifact.");
-assert.ok(workflow.includes('EXPECTED_CERT_SHA256="36:F9:A5:27:4F:87:9B:35:19:34:56:DB:B8:BC:69:C8:61:BD:60:8E:83:3E:1A:92:75:BD:57:4C:3D:8C:06:BF"'), "Release must match the certificate of the currently installed YESBOSS app.");
+assert.ok(workflow.includes('EXPECTED_CERT_SHA256="36F9A5274F879B35193456DBB8BC69C861BD608E833E1A9275BD574C3D8C06BF"'), "Release must match the certificate of the currently installed YESBOSS app.");
+assert.ok(workflow.includes("Signer: certificate SHA-256 digest:"), "Release must parse the certificate fingerprint from apksigner output.");
+assert.ok(workflow.includes("tr -d ':' | tr '[:lower:]' '[:upper:]'"), "Release must normalize the actual certificate fingerprint before comparison.");
 assert.ok(workflow.includes('if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then'), "Release must stop when the signing certificate does not match the installed app.");
 assert.ok(workflow.includes("Refusing to publish an APK that cannot update the installed YESBOSS app."), "A mismatched signing key must never be published as an update.");
 assert.ok(workflow.includes('echo "$KEYSTORE_BASE64" | base64 --decode > android/app/yesboss-upload-key.jks'),
