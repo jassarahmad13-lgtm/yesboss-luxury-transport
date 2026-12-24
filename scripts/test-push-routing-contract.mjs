@@ -33,7 +33,12 @@ assert.match(sender, /channel_id: "yesboss-bookings", sound: "default"/, "Androi
 assert.match(sender, /priority: "HIGH"/, "Android push must request high priority.");
 
 assert.match(trigger, /old\.assigned_driver is not distinct from new\.assigned_driver[\s\S]*?old\.status is not distinct from new\.status[\s\S]*?return new/, "Unrelated booking updates must not trigger a push.");
-assert.match(trigger, /if new\.assigned_driver is null then[\s\S]*?return new/, "Unassigned bookings must not send driver pushes.");
+assert.match(officeUnassignedTrigger, /if tg_op = 'UPDATE' and new\\.assigned_driver is null then[\\s\\S]*?return new/i,
+  "Only UPDATEs that clear an assignment should be skipped; INSERTs without a driver must still reach office routing.");
+assert.doesNotMatch(officeUnassignedTrigger, /if new\\.assigned_driver is null then[\\s\\S]*?return new/i,
+  "The trigger must not suppress INSERT notifications for unassigned bookings.");
+assert.match(officeUnassignedTrigger, /create or replace function public\\.yesboss_notify_driver_booking_push\\(\\)[\\s\\S]*?net\\.http_post[\\s\\S]*?yesboss-send-push/i,
+  "The corrected trigger must continue sending authenticated webhook events to the push sender.");
 assert.match(trigger, /vault\.decrypted_secrets[\s\S]*?yesboss_push_webhook_secret/, "Trigger must retrieve the push secret from Vault.");
 assert.match(trigger, /net\.http_post[\s\S]*?yesboss-send-push/, "Booking trigger must call the push Edge Function.");
 
