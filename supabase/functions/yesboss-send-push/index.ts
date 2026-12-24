@@ -24,6 +24,7 @@ function uniqueRecipientIds(values) {
 }
 
 const MAX_FCM_ATTEMPTS = 3;
+const FCM_REQUEST_TIMEOUT_MS = 10000;
 
 function isRetryableFcmStatus(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
@@ -42,6 +43,8 @@ async function sendFcmToken(
   let lastStatus = 0;
   let lastErrorCode = "NETWORK_ERROR";
   for (let attempt = 1; attempt <= MAX_FCM_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), FCM_REQUEST_TIMEOUT_MS);
     try {
       const response = await fetch(
         "https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send",
@@ -49,6 +52,7 @@ async function sendFcmToken(
           method: "POST",
           headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
           body: JSON.stringify({ message }),
+          signal: controller.signal,
         },
       );
       const result = await response.json().catch(() => ({}));
@@ -65,6 +69,8 @@ async function sendFcmToken(
     } catch (error) {
       lastStatus = 0;
       lastErrorCode = error instanceof Error ? error.name || "NETWORK_ERROR" : "NETWORK_ERROR";
+    } finally {
+      clearTimeout(timeoutId);
     }
     if (attempt < MAX_FCM_ATTEMPTS) {
       await new Promise((resolve) => setTimeout(resolve, fcmRetryDelayMs(attempt)));
