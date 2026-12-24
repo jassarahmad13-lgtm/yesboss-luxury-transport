@@ -8,6 +8,8 @@ const migration = readFileSync(
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const client = readFileSync(new URL("../src/push-notifications.js", import.meta.url), "utf8");
 
+assert.match(migration, /create policy "Drivers view their own device approval"[\\s\\S]*?user_id = \\(select auth\\.uid\\(\\)\\)[\\s\\S]*?lower\\(p\\.role\\) = 'driver'/i,
+  "Drivers must be able to read only their own active device approval row so the token policy can evaluate it.");
 assert.match(migration, /drop policy if exists "Users manage their own push tokens"/i,
   "The permissive all-operations token policy must be replaced.");
 assert.match(migration, /for select[\s\S]*?using \(user_id = \(select auth\.uid\(\)\)\)/i,
