@@ -1,3 +1,18 @@
+-- Remove any legacy driver token that is not backed by the currently approved device.
+update public.push_device_tokens t
+set is_active = false, updated_at = now()
+from public.profiles p
+where p.id = t.user_id
+  and lower(p.role) = 'driver'
+  and t.is_active = true
+  and not exists (
+    select 1
+    from public.driver_device_access d
+    where d.user_id = p.id
+      and d.device_id = t.device_id
+      and d.status = 'approved'
+  );
+
 -- SECURITY DEFINER bypasses push_device_tokens RLS, so enforce the driver's
 -- approved single-device gate inside the registration RPC itself.
 create or replace function public.yesboss_register_push_device_token(
@@ -139,13 +154,10 @@ begin
     raise exception 'Driver account not found';
   end if;
 
-  update public.push_device_tokens t
+  update public.push_device_tokens
   set is_active = false, updated_at = now()
-  from public.driver_device_access d
-  where d.user_id = p_driver_user_id
-    and t.user_id = d.user_id
-    and t.device_id = d.device_id
-    and t.is_active = true;
+  where user_id = p_driver_user_id
+    and is_active = true;
 
   update public.driver_device_access
   set status = 'revoked',
