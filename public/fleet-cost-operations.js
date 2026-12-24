@@ -40,6 +40,18 @@
     const date = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
     return date.getUTCFullYear() === +match[1] && date.getUTCMonth() === +match[2] - 1 && date.getUTCDate() === +match[3];
   }
+  function validDecimal(value, scale, max, allowZero) {
+    const raw = String(value ?? "").trim();
+    if (!/^(?:\d+|\d*\.\d+)$/.test(raw)) return false;
+    const decimals = (raw.split(".")[1] || "").length;
+    const number = Number(raw);
+    return Number.isFinite(number) && decimals <= scale && number <= max &&
+      (allowZero ? number >= 0 : number > 0);
+  }
+  function validDateTime(value) {
+    const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(value || "");
+    return Boolean(match && validDate(match[1]) && Number(match[2]) <= 23 && Number(match[3]) <= 59);
+  }
   function countDueServices(rows, today) {
     const latestByVehicle = new Map();
     for (const row of rows || []) {
@@ -81,8 +93,8 @@
           <label for="fuelVehicle">Vehicle *</label><select id="fuelVehicle" required><option value="">Select vehicle</option></select>
           <label for="fuelDriver">Driver</label><select id="fuelDriver"><option value="">Not specified</option></select>
           <label for="fuelDate">Fuel date *</label><input id="fuelDate" type="date" required>
-          <div class="form-grid"><div><label for="fuelAmount">Amount (AED) *</label><input id="fuelAmount" type="number" min="0.01" step="0.01" required></div><div><label for="fuelLitres">Litres</label><input id="fuelLitres" type="number" min="0" step="0.001"></div></div>
-          <div class="form-grid"><div><label for="fuelOdometer">Odometer (km)</label><input id="fuelOdometer" type="number" min="0" step="1"></div><div><label for="fuelPayment">Payment method</label><select id="fuelPayment"><option>Card</option><option>Cash</option><option>Fuel Card</option><option>Other</option></select></div></div>
+          <div class="form-grid"><div><label for="fuelAmount">Amount (AED) *</label><input id="fuelAmount" type="number" min="0.01" step="0.01" required></div><div><label for="fuelLitres">Litres</label><input id="fuelLitres" type="number" min="0" max="99999999.99" step="0.01"></div></div>
+          <div class="form-grid"><div><label for="fuelOdometer">Odometer (km)</label><input id="fuelOdometer" type="number" min="0" max="99999999999.9" step="0.1"></div><div><label for="fuelPayment">Payment method</label><select id="fuelPayment"><option>Card</option><option>Cash</option><option>Fuel Card</option><option>Other</option></select></div></div>
           <label for="fuelStation">Station</label><input id="fuelStation" maxlength="160">
           <label for="fuelNotes">Notes</label><textarea id="fuelNotes" rows="2" maxlength="1000"></textarea>
           <button type="submit" id="fuelSave">SAVE FUEL LOG</button>
@@ -92,9 +104,9 @@
           <label for="maintenanceVehicle">Vehicle *</label><select id="maintenanceVehicle" required><option value="">Select vehicle</option></select>
           <label for="maintenanceDate">Service date *</label><input id="maintenanceDate" type="date" required>
           <label for="maintenanceType">Service type *</label><select id="maintenanceType"><option>Scheduled Service</option><option>Oil & Filter</option><option>Tyres</option><option>Brakes</option><option>Battery</option><option>Repair</option><option>Inspection</option><option>Other</option></select>
-          <div class="form-grid"><div><label for="maintenanceAmount">Amount (AED)</label><input id="maintenanceAmount" type="number" min="0" step="0.01" value="0" required></div><div><label for="maintenanceOdometer">Odometer (km)</label><input id="maintenanceOdometer" type="number" min="0" step="1"></div></div>
+          <div class="form-grid"><div><label for="maintenanceAmount">Amount (AED)</label><input id="maintenanceAmount" type="number" min="0" max="9999999999.99" step="0.01" value="0" required></div><div><label for="maintenanceOdometer">Odometer (km)</label><input id="maintenanceOdometer" type="number" min="0" max="99999999999.9" step="0.1"></div></div>
           <label for="maintenanceWorkshop">Workshop / Supplier</label><input id="maintenanceWorkshop" maxlength="160">
-          <div class="form-grid"><div><label for="maintenanceNextDate">Next service date</label><input id="maintenanceNextDate" type="date"></div><div><label for="maintenanceNextOdometer">Next service km</label><input id="maintenanceNextOdometer" type="number" min="0" step="1"></div></div>
+          <div class="form-grid"><div><label for="maintenanceNextDate">Next service date</label><input id="maintenanceNextDate" type="date"></div><div><label for="maintenanceNextOdometer">Next service km</label><input id="maintenanceNextOdometer" type="number" min="0" max="99999999999.9" step="0.1"></div></div>
           <label for="maintenanceNotes">Notes</label><textarea id="maintenanceNotes" rows="2" maxlength="1000"></textarea>
           <button type="submit" id="maintenanceSave">SAVE MAINTENANCE</button>
         </form>
@@ -219,12 +231,13 @@
     if (!allowed() || !currentUser) return;
     const vehicleId = panel.querySelector("#fuelVehicle").value;
     const fuelDate = panel.querySelector("#fuelDate").value;
-    const amount = Number(panel.querySelector("#fuelAmount").value);
+    const amountRaw = panel.querySelector("#fuelAmount").value;
+    const amount = Number(amountRaw);
     const litresRaw = panel.querySelector("#fuelLitres").value;
     const odometerRaw = panel.querySelector("#fuelOdometer").value;
-    if (!vehicleId || !validDate(fuelDate) || !Number.isFinite(amount) || amount <= 0 ||
-        (litresRaw && (!Number.isFinite(Number(litresRaw)) || Number(litresRaw) <= 0)) ||
-        (odometerRaw && (!Number.isFinite(Number(odometerRaw)) || Number(odometerRaw) < 0))) {
+    if (!vehicleId || !validDate(fuelDate) || !validDecimal(amountRaw,2,9999999999.99,false) ||
+        (litresRaw && !validDecimal(litresRaw,2,99999999.99,false)) ||
+        (odometerRaw && !validDecimal(odometerRaw,1,99999999999.9,true))) {
       panel.querySelector("#fleetOpsMessage").textContent = "Enter a vehicle, valid date, positive amount and valid optional litres/odometer.";
       return;
     }
@@ -250,14 +263,15 @@
     if (!allowed() || !currentUser) return;
     const vehicleId = panel.querySelector("#maintenanceVehicle").value;
     const serviceDate = panel.querySelector("#maintenanceDate").value;
-    const amount = Number(panel.querySelector("#maintenanceAmount").value);
+    const amountRaw = panel.querySelector("#maintenanceAmount").value;
+    const amount = Number(amountRaw);
     const nextDate = panel.querySelector("#maintenanceNextDate").value || null;
     const odometerRaw = panel.querySelector("#maintenanceOdometer").value;
     const nextOdoRaw = panel.querySelector("#maintenanceNextOdometer").value;
-    if (!vehicleId || !validDate(serviceDate) || !Number.isFinite(amount) || amount < 0 ||
+    if (!vehicleId || !validDate(serviceDate) || !validDecimal(amountRaw,2,9999999999.99,true) ||
         (nextDate && (!validDate(nextDate) || nextDate < serviceDate)) ||
-        (odometerRaw && (!Number.isFinite(Number(odometerRaw)) || Number(odometerRaw) < 0)) ||
-        (nextOdoRaw && (!Number.isFinite(Number(nextOdoRaw)) || Number(nextOdoRaw) < 0))) {
+        (odometerRaw && !validDecimal(odometerRaw,1,99999999999.9,true)) ||
+        (nextOdoRaw && !validDecimal(nextOdoRaw,1,99999999999.9,true))) {
       panel.querySelector("#fleetOpsMessage").textContent = "Enter a vehicle, valid service date and non-negative costs/odometer values. Next service cannot be earlier than this service.";
       return;
     }
@@ -283,8 +297,9 @@
     if (!allowed() || !currentUser) return;
     const vehicle = vehicles.find(row => row.id === panel.querySelector("#salikVehicle").value);
     const localDateTime = panel.querySelector("#salikDateTime").value;
-    const amount = Number(panel.querySelector("#salikAmount").value);
-    if (!vehicle || !localDateTime || !Number.isFinite(amount) || amount <= 0) {
+    const amountRaw = panel.querySelector("#salikAmount").value;
+    const amount = Number(amountRaw);
+    if (!vehicle || !validDateTime(localDateTime) || !validDecimal(amountRaw,2,9999999999.99,false)) {
       panel.querySelector("#fleetOpsMessage").textContent = "Select a vehicle, transaction date/time and positive Salik amount.";
       return;
     }
