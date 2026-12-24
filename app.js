@@ -403,9 +403,23 @@ async function loadUserProfile(user) {
     .eq("id", user.id)
     .single();
 
-  if (error || !profile || !profile.is_active) {
-    showLogin("Profile Error: " +
-      (error?.message || "Profile missing or inactive"));
+  if (error) {
+    showLogin("Profile Error: " + error.message);
+    return;
+  }
+
+  if (!profile || !profile.is_active) {
+    currentUser = null;
+    currentProfile = null;
+    try {
+      const { error: signOutError } = await db.auth.signOut();
+      if (signOutError) {
+        console.warn("YESBOSS inactive-profile sign-out warning:", signOutError.message);
+      }
+    } catch (signOutError) {
+      console.warn("YESBOSS inactive-profile sign-out failed:", signOutError?.message || signOutError);
+    }
+    showLogin("This account is inactive or its profile is unavailable. Please contact the administrator.");
     return;
   }
 
