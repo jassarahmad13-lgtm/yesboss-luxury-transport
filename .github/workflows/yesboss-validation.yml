@@ -90,6 +90,8 @@ jobs:
         run: npm run test:invoice-management
       - name: Check customer CRM workspace
         run: npm run test:customer-crm-workspace
+      - name: Check customer request insert authorization
+        run: npm run test:customer-request-insert-guard
       - name: Check finance operations snapshot
         run: npm run test:finance-operations-snapshot
       - name: Check finance expense input validation
