@@ -352,8 +352,11 @@ function showLogin(message = "") {
         </div>
         <p class="muted" id="selectedRoleHint">Customer account access</p>
         <form id="loginForm">
-          <label for="loginIdentifier">Email Address or Phone Number</label>
-          <input id="loginIdentifier" type="text" inputmode="email" autocomplete="username" required placeholder="name@example.com or +9715XXXXXXXX">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com">
+          <p class="muted" style="text-align:center;margin:2px 0 8px">OR SIGN IN WITH PHONE</p>
+          <label for="phone">Phone Number</label>
+          <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+971 5X XXX XXXX">
           <label for="password">Password</label>
           <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
           <button class="full" type="submit">SIGN IN</button>
@@ -394,18 +397,24 @@ async function loginUser(event) {
   const message = document.getElementById("message");
   message.textContent = "Signing in...";
 
-  const identifier = document.getElementById("loginIdentifier").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const phoneInput = document.getElementById("phone").value.trim();
   const password = document.getElementById("password").value;
-  const isEmail = identifier.includes("@");
-  const normalizedPhone = identifier.replace(/[\s()-]/g, "");
-  if (!isEmail && !/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
-    message.textContent = "Enter a valid email address or phone number in international format, e.g. +9715XXXXXXXX.";
+  if (Boolean(email) === Boolean(phoneInput)) {
+    message.textContent = "Enter either your email address or your phone number, not both.";
+    return;
+  }
+  let normalizedPhone = phoneInput.replace(/[\\s()-]/g, "");
+  if (/^0[0-9]{9}$/.test(normalizedPhone)) normalizedPhone = "+971" + normalizedPhone.slice(1);
+  else if (/^971[0-9]{9}$/.test(normalizedPhone)) normalizedPhone = "+" + normalizedPhone;
+  if (phoneInput && !/^\\+[1-9]\\d{7,14}$/.test(normalizedPhone)) {
+    message.textContent = "Enter a valid UAE mobile number (05X...) or international number (+971...).";
     return;
   }
 
   try {
-    const credentials = isEmail
-      ? { email: identifier, password }
+    const credentials = email
+      ? { email, password }
       : { phone: normalizedPhone, password };
     const { data, error } = await db.auth.signInWithPassword(credentials);
 
