@@ -19,6 +19,6 @@ assert.match(app, /buildDashboardCategoryTiles\(\)/, "Office dashboard must init
 assert.match(app, /buildDriverCategoryTiles\(\)/, "Driver dashboard must initialize its category hub.");
 assert.match(customer, /buildCustomerCategoryTiles\(\)/, "Customer dashboard must initialize its category hub.");
 assert.match(customer, /Request a Ride[\s\S]*My Ride Requests/, "Customer dashboard must separate ride requests and tracking.");
-assert.match(app, /sections\.forEach\(section => \{ section\.hidden = true; \}\)/, "Office categories must stay collapsed until selected.");
+assert.match(app, /allSections\.forEach\(section => \{ section\.hidden = true; \}\)/, "Office categories must stay collapsed until selected.");
 
 console.log("YESBOSS email/phone login and role-based category dashboard checks passed.");
