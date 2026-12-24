@@ -70,6 +70,8 @@ jobs:
         run: npm run test:push-routing
       - name: Check native push client registration and lifecycle
         run: npm run test:push-client
+      - name: Check approved driver device push-token RLS
+        run: npm run test:push-device-approval
       - name: Check profile role authorization and audit guards
         run: npm run test:role-security
       - name: Check vehicle deletion booking safety
