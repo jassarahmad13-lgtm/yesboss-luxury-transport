@@ -3,6 +3,19 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../supabase/functions/yesboss-send-push/index.ts", import.meta.url), "utf8");
 assert.match(source, /const MAX_FCM_ATTEMPTS = 3/);
+const oauthStart = source.indexOf("async function getGoogleAccessToken(");
+const oauthEnd = source.indexOf("\n}\n\nDeno.serve", oauthStart);
+assert.ok(oauthStart >= 0 && oauthEnd > oauthStart, "Firebase OAuth token helper must exist.");
+const oauthSource = source.slice(oauthStart, oauthEnd);
+assert.match(oauthSource, /new AbortController\(\)/,
+  "Firebase OAuth token exchange must use an abort controller.");
+assert.match(oauthSource, /setTimeout\(\(\) => controller\.abort\(\), FCM_REQUEST_TIMEOUT_MS\)/,
+  "Firebase OAuth token exchange must have the same bounded request timeout.");
+assert.match(oauthSource, /signal: controller\.signal/,
+  "Firebase OAuth timeout must be attached to the token request.");
+assert.match(oauthSource, /finally \{[\s\S]*?clearTimeout\(timeoutId\)/,
+  "Firebase OAuth timeout must be cleared after the request.");
+
 assert.match(source, /const FCM_REQUEST_TIMEOUT_MS = 10000/,
   "Each FCM request must have a bounded timeout so a stalled network call cannot hold the sender indefinitely.");
 assert.match(source, /new AbortController\(\)/,
