@@ -42,7 +42,7 @@ assert.ok(migration.includes("where user_id = v_uid") &&
 assert.ok(migration.includes("create or replace function public.yesboss_revoke_driver_device(p_driver_user_id uuid)"),
   "The admin device revocation RPC must be updated.");
 assert.ok(migration.includes("update public.push_device_tokens t") &&
-  migration.includes("p.is_active = true") &&
+  migration.includes("p.is_active = false or not exists") &&
   migration.includes("d.device_id = t.device_id") &&
   migration.includes("d.status = 'approved'"),
   "The migration must deactivate legacy driver tokens not backed by the currently approved device.");
