@@ -44,3 +44,13 @@ This note tracks historical SQL source files recorded in the linked YESBOSS Supa
 - `customer_live_location_in_own_booking_progress`
 
 The remaining source must be recovered from the original migration execution records or reconstructed only after a full, non-destructive live-schema comparison. The current production database is not to be changed merely to make this historical file list complete.
+
+
+## Additional historical source recovery — PR #4 branch
+
+A recursive tree comparison found 10 exact SQL files present on historical branch feature/bulk-booking-dispatch (commit 3433ef8b5fdb03579523f030fec4dc175bf57477) but absent from main. Their exact contents are now preserved under supabase/recovery_sources/, outside the active migration directory.
+
+- These are archived copies only; none was replayed against production.
+- The 10 files are not yet counted as resolved registry matches because several filenames differ from the live registry names and may have been superseded.
+- In particular, 20261221170000_register_push_token_account_switch_rpc.sql is the historical pre-hardening version of the push-token registration RPC. The current secure implementation is the later migration 20261224120000_yesboss_enforce_approved_driver_device_in_push_registration_rpc.sql; never restore or execute the archived version over it.
+- The original 23 unmatched registry names remain listed above until each is mapped to an exact source and verified against production history.
