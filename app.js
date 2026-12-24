@@ -1666,7 +1666,7 @@ function renderRecentBookings() {
       '<td>' + (booking.assigned_driver && !booking.assigned_vehicle_id && !["completed", "cancelled", "rejected"].includes(status)
         ? '<span class="booking-status-chip status-pending" title="Assigned driver has no linked vehicle">MISSING VEHICLE</span>'
         : escapeText(booking.assigned_vehicle_id ? "Vehicle linked" : booking.assigned_driver ? "—" : "Not assigned")) + '</td>' +
-      '<td><span class="booking-status-chip status-' + escapeText(status.replace(/[^a-z_]/g, "")) + '">' + escapeText(label) + '</span></td>'
+      '<td><span class="booking-status-chip status-' + escapeText(status.replace(/[^a-z_]/g, "")) + '">' + escapeText(label) + '</span></td>' +
       '<td><button type="button" onclick="showBookingDetails(\'' + escapeText(booking.id) + '\')">VIEW DETAILS</button></td>' +
       '</tr>';
   }).join("");
