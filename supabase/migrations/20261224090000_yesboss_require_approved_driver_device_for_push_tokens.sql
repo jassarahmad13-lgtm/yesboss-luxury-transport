@@ -1,3 +1,21 @@
+-- Drivers may read only their own device approval row. The push-token RLS
+-- predicate below relies on this policy to verify the matching approved device.
+drop policy if exists "Drivers view their own device approval" on public.driver_device_access;
+create policy "Drivers view their own device approval"
+on public.driver_device_access
+for select
+to authenticated
+using (
+  user_id = (select auth.uid())
+  and exists (
+    select 1
+    from public.profiles p
+    where p.id = (select auth.uid())
+      and lower(p.role) = 'driver'
+      and p.is_active = true
+  )
+);
+
 -- Driver push tokens must obey the same single-device approval gate as the driver workspace.
 -- A modified client must not register a second, unapproved phone as a notification recipient.
 drop policy if exists "Users manage their own push tokens" on public.push_device_tokens;
