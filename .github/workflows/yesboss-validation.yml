@@ -72,6 +72,8 @@ jobs:
         run: npm run test:push-client
       - name: Check approved driver device push-token RLS
         run: npm run test:push-device-approval
+      - name: Check SECURITY DEFINER push registration device approval
+        run: npm run test:push-registration-rpc-approval
       - name: Check profile role authorization and audit guards
         run: npm run test:role-security
       - name: Check vehicle deletion booking safety
