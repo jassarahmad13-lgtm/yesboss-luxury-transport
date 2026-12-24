@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check app.js
           node --check public/app.js
+          node --check public/workspace-shell.js
           node --check app.js
           node scripts/test-bulk-import-batching.mjs
           node --check public/service-worker.js
