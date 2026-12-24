@@ -4,15 +4,14 @@ set is_active = false, updated_at = now()
 from public.profiles p
 where p.id = t.user_id
   and lower(p.role) = 'driver'
-  and p.is_active = true
   and t.is_active = true
-  and not exists (
+  and (p.is_active = false or not exists (
     select 1
     from public.driver_device_access d
     where d.user_id = p.id
       and d.device_id = t.device_id
       and d.status = 'approved'
-  );
+  ));
 
 -- SECURITY DEFINER bypasses push_device_tokens RLS, so enforce the driver's
 -- approved single-device gate inside the registration RPC itself.
