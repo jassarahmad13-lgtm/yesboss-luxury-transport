@@ -6,6 +6,32 @@ function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: jsonHeaders });
 }
 
+const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
+
+async function readRequestBody(request: Request, maxBytes = MAX_WEBHOOK_BODY_BYTES): Promise<string> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const item = await reader.read();
+      if (item.done) break;
+      total += item.value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("Webhook payload exceeds the allowed size.");
+      }
+      chunks.push(item.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
 function hex(bytes: ArrayBuffer): string {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -65,16 +91,31 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const raw = await request.text();
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_WEBHOOK_BODY_BYTES) {
+      return response({ error: "Webhook payload is too large" }, 413);
+    }
+    const raw = await readRequestBody(request);
     if (!await verifySignature(raw, request.headers.get("x-hub-signature-256"), appSecret)) {
       return response({ error: "Invalid webhook signature" }, 401);
     }
 
     const payload = JSON.parse(raw);
+    if (!payload || payload.object !== "whatsapp_business_account" || !Array.isArray(payload.entry)) {
+      return response({ error: "Invalid WhatsApp webhook payload" }, 400);
+    }
     const rows: Record<string, unknown>[] = [];
-    for (const entry of payload.entry || []) {
-      for (const change of entry.changes || []) {
-        const value = change.value || {};
+    for (const entry of payload.entry) {
+      if (!entry || !Array.isArray(entry.changes)) {
+        return response({ error: "Invalid WhatsApp webhook entry" }, 400);
+      }
+      for (const change of entry.changes) {
+        const value = change?.value;
+        if (!value || typeof value !== "object" ||
+            (value.messages !== undefined && !Array.isArray(value.messages)) ||
+            (value.contacts !== undefined && !Array.isArray(value.contacts))) {
+          return response({ error: "Invalid WhatsApp webhook change" }, 400);
+        }
         const phoneNumberId = value.metadata?.phone_number_id || null;
         const contacts = new Map<string, string>();
         for (const contact of value.contacts || []) {
@@ -111,7 +152,7 @@ Deno.serve(async (request: Request) => {
     if (!insert.ok) throw new Error("Inbox save failed: " + await insert.text());
     return response({ ok: true, received: rows.length });
   } catch (error) {
-    console.error("YESBOSS WhatsApp webhook error:", error);
-    return response({ error: error instanceof Error ? error.message : "Webhook processing failed" }, 500);
+    console.error("YESBOSS WhatsApp webhook processing failed:", error);
+    return response({ error: "Webhook processing failed" }, 500);
   }
 });
