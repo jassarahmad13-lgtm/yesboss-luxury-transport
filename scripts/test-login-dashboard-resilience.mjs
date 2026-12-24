@@ -37,6 +37,10 @@ const profileStart = source.indexOf("async function loadUserProfile(user)");
 const profileEnd = source.indexOf("\nfunction showForgotForm", profileStart);
 assert.ok(profileStart >= 0 && profileEnd > profileStart, "Authenticated profile role router must exist.");
 const profileRouter = source.slice(profileStart, profileEnd);
+assert.match(profileRouter, /if \(error\) \{[\s\S]*?Profile Error:/,
+  "Transient profile-query errors must remain visible and retryable.");
+assert.match(profileRouter, /if \(!profile \|\| !profile\.is_active\)[\s\S]*?currentUser = null;[\s\S]*?currentProfile = null;[\s\S]*?db\.auth\.signOut\(\)[\s\S]*?This account is inactive/,
+  "Missing or inactive profiles must clear in-memory identity and sign out instead of retaining a stale authenticated session.");
 assert.match(profileRouter, /if \(role === "driver"\)[\s\S]*?showDriverDashboard\(profile\)/, "Driver profiles must route only through the approved-device driver workspace.");
 assert.match(profileRouter, /if \(role === "customer"\)[\s\S]*?showCustomerDashboard\(profile\)/, "Customer profiles must route to the customer workspace.");
 assert.match(profileRouter, /if \(role === "staff"\)[\s\S]*?showStaffDashboard\(profile\)/, "Staff profiles must route to the restricted staff workspace.");
