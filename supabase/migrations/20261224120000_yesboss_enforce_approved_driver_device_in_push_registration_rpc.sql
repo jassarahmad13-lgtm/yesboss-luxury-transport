@@ -4,6 +4,7 @@ set is_active = false, updated_at = now()
 from public.profiles p
 where p.id = t.user_id
   and lower(p.role) = 'driver'
+  and p.is_active = true
   and t.is_active = true
   and not exists (
     select 1
