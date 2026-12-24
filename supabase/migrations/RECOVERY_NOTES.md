@@ -54,3 +54,10 @@ A recursive tree comparison found 10 exact SQL files present on historical branc
 - The 10 files are not yet counted as resolved registry matches because several filenames differ from the live registry names and may have been superseded.
 - In particular, 20261221170000_register_push_token_account_switch_rpc.sql is the historical pre-hardening version of the push-token registration RPC. The current secure implementation is the later migration 20261224120000_yesboss_enforce_approved_driver_device_in_push_registration_rpc.sql; never restore or execute the archived version over it.
 - The original 23 unmatched registry names remain listed above until each is mapped to an exact source and verified against production history.
+
+
+## Exhaustive repository branch search — 24 December 2026
+
+After the PR #4 archive was merged, the repository branch list was enumerated and all **55 listed branches including `main`** were recursively checked for SQL files under `supabase/migrations/`. None of the 23 unmatched registry names listed above had an exact filename match in any branch. The 10 PR #4 historical files already archived under `supabase/recovery_sources/` remain preserved as candidate historical sources, but are deliberately not counted as resolved because the registry-name-to-source mapping and historical execution equivalence have not been proven.
+
+The production migration registry stores migration versions and names, not the SQL source text. The live database confirms the effects of applied migrations, but its current schema cannot safely recreate the exact historical migration scripts or their original ordering. Therefore the 23 unmatched names remain an audit/recovery limitation, not pending migrations: do not replay, rename, synthesize, or bulk-repair them against production. Continue only if an original source bundle or a verifiable execution record becomes available.
