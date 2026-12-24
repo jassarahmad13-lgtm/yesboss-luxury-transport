@@ -353,7 +353,10 @@ function showLogin(message = "") {
         <p class="muted" id="selectedRoleHint">Customer account access</p>
         <form id="loginForm">
           <label for="email">Email Address</label>
-          <input id="email" type="email" autocomplete="username" required placeholder="Enter your email">
+          <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com">
+          <p class="muted" style="text-align:center;margin:2px 0 8px">OR SIGN IN WITH PHONE</p>
+          <label for="phone">Phone Number</label>
+          <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+971 5X XXX XXXX">
           <label for="password">Password</label>
           <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
           <button class="full" type="submit">SIGN IN</button>
@@ -395,13 +398,25 @@ async function loginUser(event) {
   message.textContent = "Signing in...";
 
   const email = document.getElementById("email").value.trim();
+  const phoneInput = document.getElementById("phone").value.trim();
   const password = document.getElementById("password").value;
+  if (Boolean(email) === Boolean(phoneInput)) {
+    message.textContent = "Enter either your email address or your phone number, not both.";
+    return;
+  }
+  let normalizedPhone = phoneInput.replace(/[\s()-]/g, "");
+  if (/^0[0-9]{9}$/.test(normalizedPhone)) normalizedPhone = "+971" + normalizedPhone.slice(1);
+  else if (/^971[0-9]{9}$/.test(normalizedPhone)) normalizedPhone = "+" + normalizedPhone;
+  if (phoneInput && !/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
+    message.textContent = "Enter a valid UAE mobile number (05X...) or international number (+971...).";
+    return;
+  }
 
   try {
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
+    const credentials = email
+      ? { email, password }
+      : { phone: normalizedPhone, password };
+    const { data, error } = await db.auth.signInWithPassword(credentials);
 
     if (error) {
       message.textContent = error.message;
@@ -929,7 +944,7 @@ Date: 13-DEC-2026"></textarea>
         <p class="message" id="bulkBookingMessage"></p>
       </div>
 
-      <div class="card">
+      <div class="card" id="createBookingSection">
         <h3>Create New Booking</h3>
         <p class="muted">Enter passenger and trip information.</p>
 
@@ -1007,7 +1022,7 @@ Date: 13-DEC-2026"></textarea>
 
       <div id="bookingDetails"></div>
 
-      <div class="card">
+      <div class="card" id="recentBookingsSection">
         <div class="topline">
           <h3>Recent Bookings</h3>
           <button class="secondary" onclick="refreshDashboard()">REFRESH</button>
@@ -1116,6 +1131,7 @@ Date: 13-DEC-2026"></textarea>
   if (reportEnd) reportEnd.value = todayForReport.toLocaleDateString("en-CA");
 
   setupBookingNotifications();
+  buildDashboardCategoryTiles();
 
   const dashboardTasks = [
     ["booking dashboard", refreshDashboard],
@@ -1147,6 +1163,118 @@ Date: 13-DEC-2026"></textarea>
       "Dashboard opened with some sections unavailable: " + failedTasks.join(" | ");
   }
       }
+function buildDashboardCategoryTiles() {
+  const container = document.querySelector(".container");
+  const firstSection = document.getElementById("businessReports");
+  if (!container || !firstSection || document.getElementById("dashboardCategoryHub")) return;
+
+  const groups = [
+    { id: "create-booking", title: "Create New Booking", subtitle: "Enter passenger, route, flight and driver details", icon: "✚", sections: ["createBookingSection"] },
+    { id: "bulk-import", title: "Bulk Booking Import", subtitle: "Import WhatsApp or CSV bookings and dispatch", icon: "▤", sections: ["bulkBookingImport"] },
+    { id: "schedule", title: "Daily Booking Schedule", subtitle: "Open the day plan, filter dates and export", icon: "▦", sections: ["dailySchedule"] },
+    { id: "recent-bookings", title: "Recent Bookings", subtitle: "Search bookings and open full details", icon: "◷", sections: ["recentBookingsSection", "bookingDetails"] },
+    { id: "drivers", title: "Driver Management", subtitle: "View and manage driver accounts", icon: "♙", sections: ["driverManagement"] },
+    { id: "shifts", title: "Driver Shift Management", subtitle: "Schedule driver availability and shifts", icon: "◷", sections: ["driverShiftManagement"] },
+    { id: "staff-access", title: "Manager Access", subtitle: "Manage staff and manager permissions", icon: "♧", sections: ["staffRoleManagement"] },
+    { id: "device-approval", title: "Driver Device Approval", subtitle: "Approve or revoke a driver's registered phone", icon: "▣", sections: ["driverDeviceManagement"] },
+    { id: "vehicles", title: "Vehicle Management", subtitle: "Manage fleet, details and driver assignments", icon: "▰", sections: ["vehicleManagement"] },
+    { id: "finance", title: "Finance & Expenses", subtitle: "Record expenses, filter and export", icon: "◫", sections: ["financeManagement"] },
+    { id: "reports", title: "Business Reports", subtitle: "Booking status, driver workload and performance", icon: "▥", sections: ["businessReports"] }
+  ];
+  const isAdminWorkspace = String(currentProfile?.role || "").toLowerCase() === "admin";
+  const visibleGroups = groups.filter(group =>
+    isAdminWorkspace || !["drivers", "shifts", "staff-access", "device-approval"].includes(group.id)
+  );
+
+  const hub = document.createElement("section");
+  hub.id = "dashboardCategoryHub";
+  hub.className = "yb-dashboard-hub";
+  hub.innerHTML = `
+    <div class="yb-hub-heading">
+      <div><p class="yb-hub-eyebrow">YESBOSS CONTROL CENTRE</p><h2>Dashboard</h2><p class="muted">Choose a category to open its tools.</p></div>
+      <button type="button" class="secondary" id="ybOverviewButton">OVERVIEW</button>
+    </div>
+    <label class="yb-hub-search-label" for="ybDashboardSearch">Search dashboard categories</label>
+    <input id="ybDashboardSearch" type="search" placeholder="Search bookings, drivers, vehicles..." autocomplete="off">
+    <div class="yb-category-grid" id="ybCategoryGrid">
+      ${visibleGroups.map(group => `
+        <button type="button" class="yb-category-tile" data-category="${group.id}" aria-controls="ybCategoryPanel">
+          <span class="yb-category-icon" aria-hidden="true">${group.icon}</span>
+          <span class="yb-category-title">${group.title}</span>
+          <span class="yb-category-subtitle">${group.subtitle}</span>
+          <span class="yb-category-open">OPEN CATEGORY →</span>
+        </button>
+      `).join("")}
+    </div>
+    <div id="ybCategoryPanel" class="yb-category-panel" hidden>
+      <div class="yb-panel-heading"><h2 id="ybPanelTitle"></h2><button type="button" class="secondary" id="ybBackToCategories">BACK TO CATEGORIES</button></div>
+    </div>
+  `;
+
+  firstSection.parentNode.insertBefore(hub, firstSection);
+  const allSections = [...new Set(visibleGroups.flatMap(group => group.sections))]
+    .map(id => document.getElementById(id)).filter(Boolean);
+  allSections.forEach(section => { section.hidden = true; section.classList.add("yb-dashboard-module"); });
+  const panel = hub.querySelector("#ybCategoryPanel");
+  const grid = hub.querySelector("#ybCategoryGrid");
+  const title = hub.querySelector("#ybPanelTitle");
+
+  function showOverview() {
+    panel.hidden = true;
+    grid.hidden = false;
+    hub.querySelector(".yb-hub-search-label").hidden = false;
+    hub.querySelector("#ybDashboardSearch").hidden = false;
+    allSections.forEach(section => { section.hidden = true; });
+    hub.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function openCategory(group) {
+    grid.hidden = true;
+    hub.querySelector(".yb-hub-search-label").hidden = true;
+    hub.querySelector("#ybDashboardSearch").hidden = true;
+    title.textContent = group.title;
+    panel.hidden = false;
+    allSections.forEach(section => { section.hidden = !group.sections.includes(section.id); });
+    hub.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  hub.querySelectorAll("[data-category]").forEach(button => {
+    button.addEventListener("click", () => {
+      const group = visibleGroups.find(item => item.id === button.dataset.category);
+      if (group) openCategory(group);
+    });
+  });
+  hub.querySelector("#ybOverviewButton").addEventListener("click", showOverview);
+  hub.querySelector("#ybBackToCategories").addEventListener("click", showOverview);
+  hub.querySelector("#ybDashboardSearch").addEventListener("input", event => {
+    const query = event.target.value.trim().toLowerCase();
+    hub.querySelectorAll("[data-category]").forEach(button => {
+      button.hidden = query.length > 0 && !button.textContent.toLowerCase().includes(query);
+    });
+  });
+
+  if (!document.getElementById("ybDashboardCategoryStyles")) {
+    const style = document.createElement("style");
+    style.id = "ybDashboardCategoryStyles";
+    style.textContent = `
+      .yb-dashboard-hub{background:#121e29;border:1px solid #8e7448;border-radius:16px;padding:16px;margin:14px 0 20px}
+      .yb-hub-heading,.yb-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      .yb-hub-heading h2,.yb-panel-heading h2{margin:4px 0;color:#e4c27b}
+      .yb-hub-eyebrow{margin:0;color:#e4c27b;font-size:11px;letter-spacing:1.5px;font-weight:700}
+      .yb-hub-search-label{margin-top:14px}
+      .yb-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+      .yb-category-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:7px;min-height:148px;padding:15px;background:linear-gradient(145deg,#223342,#17232e);border:1px solid #74613f;border-radius:13px;color:#fff;cursor:pointer}
+      .yb-category-tile:active{transform:scale(.985)}
+      .yb-category-icon{font-size:24px;color:#e4c27b}
+      .yb-category-title{font-size:15px;font-weight:700;color:#f5dfb1}
+      .yb-category-subtitle{font-size:12px;line-height:1.4;color:#c3cbd1;font-weight:400}
+      .yb-category-open{margin-top:auto;font-size:10px;letter-spacing:.8px;color:#e4c27b}
+      .yb-category-panel{margin-top:14px}
+      .yb-dashboard-module[hidden]{display:none!important}
+      @media(max-width:390px){.yb-category-grid{gap:8px}.yb-category-tile{padding:11px;min-height:142px}.yb-category-title{font-size:13px}.yb-category-subtitle{font-size:11px}}
+    `;
+    document.head.appendChild(style);
+  }
+}
+
 async function loadActiveDrivers() {
   const select = document.getElementById("assignedDriver");
   const message = document.getElementById("driverMessage");
@@ -1747,11 +1875,11 @@ async function showDriverDashboard(profile) {
         <article class="driver-stat"><span>Completed Trips</span><strong id="driverCompletedTrips">—</strong><small>All assigned history</small></article>
         <article class="driver-stat"><span>Total Assigned</span><strong id="driverTotalTrips">—</strong><small>Your trip list</small></article>
       </section>
-      <section class="card driver-tools">
+      <section class="card driver-tools" id="driverToolsSection">
         <div><p class="eyebrow">ON THE ROAD</p><h3>Driver tools</h3><p class="muted">Open your trip list, refresh new assignments or contact a guest directly from a booking.</p></div>
         <button type="button" onclick="loadDriverBookings()">REFRESH MY TRIPS</button>
       </section>
-      <section class="card driver-bookings-section">
+      <section class="card driver-bookings-section" id="driverTripsSection">
         <div class="topline"><div><p class="eyebrow">YOUR SCHEDULE</p><h3>My Assigned Trips</h3></div><span class="driver-live-label"><i></i> LIVE ACCOUNT DATA</span></div>
         <nav class="driver-filter-bar" aria-label="Filter your trips">
           <button type="button" class="driver-filter is-active" data-driver-filter="all" aria-pressed="true" onclick="setDriverBookingFilter('all')">ALL TRIPS</button>
@@ -1764,8 +1892,37 @@ async function showDriverDashboard(profile) {
       <p class="driver-footer">YESBOSS Luxury Transport LLC · Professional service, every journey.</p>
     </main>
   `;
+  buildDriverCategoryTiles();
   setupBookingNotifications();
   await loadDriverBookings();
+}
+
+function buildDriverCategoryTiles() {
+  const main = document.querySelector("main.driver-workspace");
+  const stats = main?.querySelector(".driver-stat-grid");
+  if (!main || !stats || document.getElementById("driverCategoryHub")) return;
+  const hub = document.createElement("section");
+  hub.id = "driverCategoryHub";
+  hub.className = "yb-dashboard-hub";
+  hub.innerHTML = `
+    <div class="yb-hub-heading"><div><p class="yb-hub-eyebrow">YOUR DRIVER WORKSPACE</p><h2>Quick Access</h2><p class="muted">Choose what you need to do.</p></div></div>
+    <div class="yb-category-grid">
+      <button type="button" class="yb-category-tile" data-driver-open="driverTripsSection"><span class="yb-category-icon">▤</span><span class="yb-category-title">My Assigned Trips</span><span class="yb-category-subtitle">View bookings, pickup details and update trip status.</span><span class="yb-category-open">OPEN TRIPS →</span></button>
+      <button type="button" class="yb-category-tile" data-driver-open="driverToolsSection"><span class="yb-category-icon">⌖</span><span class="yb-category-title">Driver Tools</span><span class="yb-category-subtitle">Refresh assignments and access your on-road tools.</span><span class="yb-category-open">OPEN TOOLS →</span></button>
+    </div>`;
+  stats.insertAdjacentElement("afterend", hub);
+  const sections = ["driverTripsSection","driverToolsSection"].map(id=>document.getElementById(id)).filter(Boolean);
+  sections.forEach(section=>section.hidden=true);
+  hub.querySelectorAll("[data-driver-open]").forEach(button=>button.addEventListener("click",()=>{
+    const target=document.getElementById(button.dataset.driverOpen);
+    sections.forEach(section=>section.hidden=section!==target);
+    target?.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  if(!document.getElementById("ybDriverCategoryStyles")){
+    const style=document.createElement("style");style.id="ybDriverCategoryStyles";
+    style.textContent=".yb-dashboard-hub{background:#121e29;border:1px solid #8e7448;border-radius:16px;padding:16px;margin:14px 0 20px}.yb-hub-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.yb-hub-heading h2{margin:4px 0;color:#e4c27b}.yb-hub-eyebrow{margin:0;color:#e4c27b;font-size:11px;letter-spacing:1.5px;font-weight:700}.yb-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.yb-category-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:7px;min-height:140px;padding:14px;background:linear-gradient(145deg,#223342,#17232e);border:1px solid #74613f;border-radius:13px;color:#fff}.yb-category-icon{font-size:24px;color:#e4c27b}.yb-category-title{font-size:15px;font-weight:700;color:#f5dfb1}.yb-category-subtitle{font-size:12px;line-height:1.4;color:#c3cbd1;font-weight:400}.yb-category-open{margin-top:auto;font-size:10px;letter-spacing:.8px;color:#e4c27b}#driverToolsSection[hidden],#driverTripsSection[hidden]{display:none!important}@media(max-width:390px){.yb-category-grid{gap:8px}.yb-category-tile{padding:11px;min-height:136px}.yb-category-title{font-size:13px}.yb-category-subtitle{font-size:11px}}";
+    document.head.appendChild(style);
+  }
 }
 
 function renderNavigationLinks(location) {
