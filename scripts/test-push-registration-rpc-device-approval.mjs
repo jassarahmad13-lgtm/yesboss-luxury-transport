@@ -32,4 +32,22 @@ assert.ok(migration.includes("on conflict (fcm_token) do update") &&
   migration.includes("device_id = excluded.device_id"),
   "Shared-device account switching must remain supported after the approval check.");
 
-console.log("YESBOSS SECURITY DEFINER push registration approval checks passed.");
+
+assert.ok(migration.includes("create or replace function public.yesboss_request_driver_device(p_device_id text)"),
+  "The device replacement RPC must be updated.");
+assert.ok(migration.includes("where user_id = v_uid") &&
+  migration.includes("device_id = v_existing.device_id") &&
+  migration.includes("set is_active = false, updated_at = now()"),
+  "Replacing a revoked or pending device must deactivate tokens from the previous installation.");
+assert.ok(migration.includes("create or replace function public.yesboss_revoke_driver_device(p_driver_user_id uuid)"),
+  "The admin device revocation RPC must be updated.");
+assert.ok(migration.includes("t.device_id = d.device_id") &&
+  migration.includes("t.user_id = d.user_id"),
+  "Revocation must deactivate tokens belonging to the exact device row.");
+assert.ok(migration.includes("create or replace function public.yesboss_set_driver_active_status(p_driver_user_id uuid, p_is_active boolean)"),
+  "The driver active-status RPC must be updated.");
+assert.ok(migration.includes("where user_id = p_driver_user_id") &&
+  migration.includes("and is_active = true"),
+  "Driver account deactivation must disable all of the driver's active push tokens.");
+
+console.log("YESBOSS SECURITY DEFINER push registration and token lifecycle checks passed.");
