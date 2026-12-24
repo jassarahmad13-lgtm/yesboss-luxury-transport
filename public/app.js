@@ -397,8 +397,8 @@ async function loginUser(event) {
   const identifier = document.getElementById("loginIdentifier").value.trim();
   const password = document.getElementById("password").value;
   const isEmail = identifier.includes("@");
-  const normalizedPhone = identifier.replace(/[\\s()-]/g, "");
-  if (!isEmail && !/^\\+[1-9]\\d{7,14}$/.test(normalizedPhone)) {
+  const normalizedPhone = identifier.replace(/[\s()-]/g, "");
+  if (!isEmail && !/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
     message.textContent = "Enter a valid email address or phone number in international format, e.g. +9715XXXXXXXX.";
     return;
   }
