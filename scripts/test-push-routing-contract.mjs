@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const sender = readFileSync(new URL("../supabase/functions/yesboss-send-push/index.ts", import.meta.url), "utf8");
 const trigger = readFileSync(new URL("../supabase/migrations/20261221190000_yesboss_booking_push_routing_hardening.sql", import.meta.url), "utf8");
+const officeUnassignedTrigger = readFileSync(new URL("../supabase/migrations/20261224080000_yesboss_notify_office_for_unassigned_bookings.sql", import.meta.url), "utf8");
 const customerTrigger = readFileSync(new URL("../supabase/migrations/20261223072458_yesboss_customer_request_push_notifications.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const customerApp = readFileSync(new URL("../customer.js", import.meta.url), "utf8");
@@ -32,7 +33,13 @@ assert.match(sender, /channel_id: "yesboss-bookings", sound: "default"/, "Androi
 assert.match(sender, /priority: "HIGH"/, "Android push must request high priority.");
 
 assert.match(trigger, /old\.assigned_driver is not distinct from new\.assigned_driver[\s\S]*?old\.status is not distinct from new\.status[\s\S]*?return new/, "Unrelated booking updates must not trigger a push.");
-assert.match(trigger, /if new\.assigned_driver is null then[\s\S]*?return new/, "Unassigned bookings must not send driver pushes.");
+assert.ok(officeUnassignedTrigger.includes("if tg_op = 'UPDATE' and new.assigned_driver is null then"),
+  "Only UPDATEs that clear an assignment should be skipped; INSERTs without a driver must still reach office routing.");
+assert.ok(!officeUnassignedTrigger.includes("if new.assigned_driver is null then"),
+  "The trigger must not suppress INSERT notifications for unassigned bookings.");
+assert.ok(officeUnassignedTrigger.includes("create or replace function public.yesboss_notify_driver_booking_push()") &&
+  officeUnassignedTrigger.includes("net.http_post") && officeUnassignedTrigger.includes("yesboss-send-push"),
+  "The corrected trigger must continue sending authenticated webhook events to the push sender.");
 assert.match(trigger, /vault\.decrypted_secrets[\s\S]*?yesboss_push_webhook_secret/, "Trigger must retrieve the push secret from Vault.");
 assert.match(trigger, /net\.http_post[\s\S]*?yesboss-send-push/, "Booking trigger must call the push Edge Function.");
 
