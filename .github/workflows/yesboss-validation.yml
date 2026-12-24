@@ -82,6 +82,8 @@ jobs:
         run: npm run test:fleet-cost-operations
       - name: Check payroll calculations and role access
         run: npm run test:payroll-management
+      - name: Check database payroll arithmetic integrity
+        run: npm run test:payroll-db-integrity
       - name: Check invoice VAT and lifecycle workspace
         run: npm run test:invoice-management
       - name: Check customer CRM workspace
