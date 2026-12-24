@@ -68,4 +68,25 @@ assert.doesNotMatch(testSender, /rpc\/yesboss_test_driver_push_tokens/,
 assert.match(testSender, /errorCode === "UNREGISTERED"[\s\S]*?is_active: false/,
   "Push test endpoint must deactivate unregistered FCM tokens.");
 
-console.log("YESBOSS push trigger, recipient routing, token cleanup, realtime and protected test endpoint checks passed.");
+
+const recipientHelperStart = sender.indexOf("function uniqueRecipientIds(");
+const recipientHelperEnd = sender.indexOf("const MAX_FCM_ATTEMPTS", recipientHelperStart);
+assert.ok(recipientHelperStart >= 0 && recipientHelperEnd > recipientHelperStart,
+  "Push sender must define its recipient normalization helper.");
+const recipientHelperSource = sender.slice(recipientHelperStart, recipientHelperEnd);
+const uniqueRecipientIds = new Function(recipientHelperSource + "; return uniqueRecipientIds;")();
+assert.deepEqual(uniqueRecipientIds([]), [],
+  "No eligible recipients must produce an empty list without a PostgREST filter.");
+assert.deepEqual(uniqueRecipientIds([null, "", "  ", "driver-1", "driver-1", " office-1 "]),
+  ["driver-1", "office-1"],
+  "Recipient IDs must be trimmed, empty values removed, and duplicate IDs collapsed.");
+assert.ok(
+  sender.indexOf("if (!eligibleRecipientIds.length)") < sender.indexOf('new URL("/rest/v1/push_device_tokens"'),
+  "Push sender must exit cleanly before token lookup when no recipient IDs exist."
+);
+assert.ok(
+  sender.includes('query.searchParams.set("user_id", "in.(" + eligibleRecipientIds.join(",") + ")")'),
+  "Token lookup must use only normalized, non-empty recipient IDs."
+);
+
+console.log("YESBOSS push trigger, recipient routing, empty-recipient guard, token cleanup, realtime and protected test endpoint checks passed.");
