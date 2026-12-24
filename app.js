@@ -352,8 +352,8 @@ function showLogin(message = "") {
         </div>
         <p class="muted" id="selectedRoleHint">Customer account access</p>
         <form id="loginForm">
-          <label for="email">Email Address</label>
-          <input id="email" type="email" autocomplete="username" required placeholder="Enter your email">
+          <label for="loginIdentifier">Email Address or Phone Number</label>
+          <input id="loginIdentifier" type="text" inputmode="email" autocomplete="username" required placeholder="name@example.com or +9715XXXXXXXX">
           <label for="password">Password</label>
           <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
           <button class="full" type="submit">SIGN IN</button>
@@ -394,14 +394,20 @@ async function loginUser(event) {
   const message = document.getElementById("message");
   message.textContent = "Signing in...";
 
-  const email = document.getElementById("email").value.trim();
+  const identifier = document.getElementById("loginIdentifier").value.trim();
   const password = document.getElementById("password").value;
+  const isEmail = identifier.includes("@");
+  const normalizedPhone = identifier.replace(/[\\s()-]/g, "");
+  if (!isEmail && !/^\\+[1-9]\\d{7,14}$/.test(normalizedPhone)) {
+    message.textContent = "Enter a valid email address or phone number in international format, e.g. +9715XXXXXXXX.";
+    return;
+  }
 
   try {
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
+    const credentials = isEmail
+      ? { email: identifier, password }
+      : { phone: normalizedPhone, password };
+    const { data, error } = await db.auth.signInWithPassword(credentials);
 
     if (error) {
       message.textContent = error.message;
@@ -929,7 +935,7 @@ Date: 13-DEC-2026"></textarea>
         <p class="message" id="bulkBookingMessage"></p>
       </div>
 
-      <div class="card">
+      <div class="card" id="createBookingSection">
         <h3>Create New Booking</h3>
         <p class="muted">Enter passenger and trip information.</p>
 
@@ -1007,7 +1013,7 @@ Date: 13-DEC-2026"></textarea>
 
       <div id="bookingDetails"></div>
 
-      <div class="card">
+      <div class="card" id="recentBookingsSection">
         <div class="topline">
           <h3>Recent Bookings</h3>
           <button class="secondary" onclick="refreshDashboard()">REFRESH</button>
@@ -1116,6 +1122,7 @@ Date: 13-DEC-2026"></textarea>
   if (reportEnd) reportEnd.value = todayForReport.toLocaleDateString("en-CA");
 
   setupBookingNotifications();
+  buildDashboardCategoryTiles();
 
   const dashboardTasks = [
     ["booking dashboard", refreshDashboard],
@@ -1147,6 +1154,108 @@ Date: 13-DEC-2026"></textarea>
       "Dashboard opened with some sections unavailable: " + failedTasks.join(" | ");
   }
       }
+function buildDashboardCategoryTiles() {
+  const container = document.querySelector(".container");
+  const firstSection = document.getElementById("businessReports");
+  if (!container || !firstSection || document.getElementById("dashboardCategoryHub")) return;
+
+  const groups = [
+    { id: "bookings", title: "Booking Management", subtitle: "Create, import, schedule and review bookings", icon: "▤", sections: ["bulkBookingImport", "createBookingSection", "dailySchedule", "recentBookingsSection", "bookingDetails"] },
+    { id: "drivers", title: "Driver Management", subtitle: "Drivers, shifts, staff access and phone approvals", icon: "♙", sections: ["driverManagement", "driverShiftManagement", "staffRoleManagement", "driverDeviceManagement"] },
+    { id: "vehicles", title: "Vehicle Management", subtitle: "Fleet, vehicle details and driver assignments", icon: "▰", sections: ["vehicleManagement"] },
+    { id: "finance", title: "Finance & Expenses", subtitle: "Record expenses, filter and export", icon: "◫", sections: ["financeManagement"] },
+    { id: "reports", title: "Business Reports", subtitle: "Booking status, workload and performance", icon: "▥", sections: ["businessReports"] }
+  ];
+
+  const hub = document.createElement("section");
+  hub.id = "dashboardCategoryHub";
+  hub.className = "yb-dashboard-hub";
+  hub.innerHTML = `
+    <div class="yb-hub-heading">
+      <div><p class="yb-hub-eyebrow">YESBOSS CONTROL CENTRE</p><h2>Dashboard</h2><p class="muted">Choose a category to open its tools.</p></div>
+      <button type="button" class="secondary" id="ybOverviewButton">OVERVIEW</button>
+    </div>
+    <label class="yb-hub-search-label" for="ybDashboardSearch">Search dashboard categories</label>
+    <input id="ybDashboardSearch" type="search" placeholder="Search bookings, drivers, vehicles..." autocomplete="off">
+    <div class="yb-category-grid" id="ybCategoryGrid">
+      ${groups.map(group => `
+        <button type="button" class="yb-category-tile" data-category="${group.id}" aria-controls="ybCategoryPanel">
+          <span class="yb-category-icon" aria-hidden="true">${group.icon}</span>
+          <span class="yb-category-title">${group.title}</span>
+          <span class="yb-category-subtitle">${group.subtitle}</span>
+          <span class="yb-category-open">OPEN CATEGORY →</span>
+        </button>
+      `).join("")}
+    </div>
+    <div id="ybCategoryPanel" class="yb-category-panel" hidden>
+      <div class="yb-panel-heading"><h2 id="ybPanelTitle"></h2><button type="button" class="secondary" id="ybBackToCategories">BACK TO CATEGORIES</button></div>
+    </div>
+  `;
+
+  firstSection.parentNode.insertBefore(hub, firstSection);
+  const allSections = [...new Set(groups.flatMap(group => group.sections))]
+    .map(id => document.getElementById(id)).filter(Boolean);
+  allSections.forEach(section => { section.hidden = true; section.classList.add("yb-dashboard-module"); });
+  const panel = hub.querySelector("#ybCategoryPanel");
+  const grid = hub.querySelector("#ybCategoryGrid");
+  const title = hub.querySelector("#ybPanelTitle");
+
+  function showOverview() {
+    panel.hidden = true;
+    grid.hidden = false;
+    hub.querySelector(".yb-hub-search-label").hidden = false;
+    hub.querySelector("#ybDashboardSearch").hidden = false;
+    allSections.forEach(section => { section.hidden = true; });
+    hub.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function openCategory(group) {
+    grid.hidden = true;
+    hub.querySelector(".yb-hub-search-label").hidden = true;
+    hub.querySelector("#ybDashboardSearch").hidden = true;
+    title.textContent = group.title;
+    panel.hidden = false;
+    allSections.forEach(section => { section.hidden = !group.sections.includes(section.id); });
+    hub.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  hub.querySelectorAll("[data-category]").forEach(button => {
+    button.addEventListener("click", () => {
+      const group = groups.find(item => item.id === button.dataset.category);
+      if (group) openCategory(group);
+    });
+  });
+  hub.querySelector("#ybOverviewButton").addEventListener("click", showOverview);
+  hub.querySelector("#ybBackToCategories").addEventListener("click", showOverview);
+  hub.querySelector("#ybDashboardSearch").addEventListener("input", event => {
+    const query = event.target.value.trim().toLowerCase();
+    hub.querySelectorAll("[data-category]").forEach(button => {
+      button.hidden = query.length > 0 && !button.textContent.toLowerCase().includes(query);
+    });
+  });
+
+  if (!document.getElementById("ybDashboardCategoryStyles")) {
+    const style = document.createElement("style");
+    style.id = "ybDashboardCategoryStyles";
+    style.textContent = `
+      .yb-dashboard-hub{background:#121e29;border:1px solid #8e7448;border-radius:16px;padding:16px;margin:14px 0 20px}
+      .yb-hub-heading,.yb-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      .yb-hub-heading h2,.yb-panel-heading h2{margin:4px 0;color:#e4c27b}
+      .yb-hub-eyebrow{margin:0;color:#e4c27b;font-size:11px;letter-spacing:1.5px;font-weight:700}
+      .yb-hub-search-label{margin-top:14px}
+      .yb-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+      .yb-category-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:7px;min-height:148px;padding:15px;background:linear-gradient(145deg,#223342,#17232e);border:1px solid #74613f;border-radius:13px;color:#fff;cursor:pointer}
+      .yb-category-tile:active{transform:scale(.985)}
+      .yb-category-icon{font-size:24px;color:#e4c27b}
+      .yb-category-title{font-size:15px;font-weight:700;color:#f5dfb1}
+      .yb-category-subtitle{font-size:12px;line-height:1.4;color:#c3cbd1;font-weight:400}
+      .yb-category-open{margin-top:auto;font-size:10px;letter-spacing:.8px;color:#e4c27b}
+      .yb-category-panel{margin-top:14px}
+      .yb-dashboard-module[hidden]{display:none!important}
+      @media(max-width:390px){.yb-category-grid{gap:8px}.yb-category-tile{padding:11px;min-height:142px}.yb-category-title{font-size:13px}.yb-category-subtitle{font-size:11px}}
+    `;
+    document.head.appendChild(style);
+  }
+}
+
 async function loadActiveDrivers() {
   const select = document.getElementById("assignedDriver");
   const message = document.getElementById("driverMessage");
