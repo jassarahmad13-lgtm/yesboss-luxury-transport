@@ -14,6 +14,7 @@ let currentProfile = null;
 let activeDrivers = [];
 let bulkParsedBookings = [];
 let isPasswordRecovery = false;
+let selectedLoginRole = 'customer';
 
 const recoveryHashParams = new URLSearchParams(
   window.location.hash.replace(/^#/, "")
@@ -333,29 +334,57 @@ function escapeText(value) {
 function showLogin(message = "") {
   document.body.innerHTML = `
     ${appHeader()}
-    <div class="container">
-      <div class="card">
-        <h2>Office Login</h2>
-        <p class="muted">Sign in to your YESBOSS account</p>
-
+    <main class="container yb-login-layout">
+      <section class="yb-login-hero">
+        <p class="eyebrow">YESBOSS LUXURY TRANSPORT</p>
+        <h2>Every journey, professionally managed.</h2>
+        <p class="muted">Choose your workspace to continue.</p>
+        <img class="yb-login-car" src="/yesboss-splash-car.svg" alt="YESBOSS executive vehicle">
+      </section>
+      <section class="card yb-login-card">
+        <h2>Choose Your Login</h2>
+        <div class="yb-role-grid" role="group" aria-label="Choose account type">
+          <button type="button" class="yb-role-choice" data-login-role="customer" aria-pressed="true" onclick="selectLoginRole('customer')"><span>◈</span>Customer</button>
+          <button type="button" class="yb-role-choice" data-login-role="office" aria-pressed="false" onclick="selectLoginRole('office')"><span>▦</span>Office</button>
+          <button type="button" class="yb-role-choice" data-login-role="driver" aria-pressed="false" onclick="selectLoginRole('driver')"><span>▣</span>Driver</button>
+          <button type="button" class="yb-role-choice" data-login-role="admin" aria-pressed="false" onclick="selectLoginRole('admin')"><span>◆</span>Admin</button>
+        </div>
+        <p class="muted" id="selectedRoleHint">Customer account access</p>
         <form id="loginForm">
-          <label>Email Address</label>
-          <input id="email" type="email" required placeholder="Enter your email">
-
-          <label>Password</label>
-          <input id="password" type="password" required placeholder="Enter your password">
-
-          <button class="full" type="submit">LOGIN</button>
+          <label for="email">Email Address</label>
+          <input id="email" type="email" autocomplete="username" required placeholder="Enter your email">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+          <button class="full" type="submit">SIGN IN</button>
         </form>
-
         <p class="message" id="message">${escapeText(message)}</p>
-        <button class="secondary full" onclick="showForgotForm()">Forgot Password?</button>
-      </div>
-    </div>
+        <button class="secondary full" type="button" onclick="showForgotForm()">Forgot Password?</button>
+      </section>
+    </main>
   `;
+  document.getElementById("loginForm").addEventListener("submit", loginUser);
+}
 
-  document.getElementById("loginForm")
-    .addEventListener("submit", loginUser);
+function selectLoginRole(role) {
+  if (!["customer","office","driver","admin"].includes(role)) return;
+  selectedLoginRole = role;
+  document.querySelectorAll("[data-login-role]").forEach(button => {
+    const active = button.dataset.loginRole === role;
+    button.setAttribute("aria-pressed", String(active));
+  });
+  const hint = document.getElementById("selectedRoleHint");
+  if (hint) hint.textContent = ({customer:"Customer account access",office:"Office operations workspace",driver:"Driver trips and schedule",admin:"Administrator control centre"})[role];
+}
+
+function showPostLoginWelcome(profile) {
+  return new Promise(resolve => {
+    const layer = document.createElement("div");
+    layer.className = "yb-post-login";
+    layer.setAttribute("role","status");
+    layer.innerHTML = '<div class="yb-post-login-content"><img src="/yesboss-icon.svg" alt="" class="yb-post-login-logo"><p class="eyebrow">YESBOSS LUXURY TRANSPORT</p><h1>Welcome to<br>YESBOSS Luxury Transport</h1><p>' + escapeText(profile.full_name || "Welcome") + '</p></div>';
+    document.body.appendChild(layer);
+    window.setTimeout(() => { layer.classList.add("is-leaving"); window.setTimeout(() => { layer.remove(); resolve(); }, 350); }, 4500);
+  });
 }
 
 async function loginUser(event) {
@@ -426,6 +455,19 @@ async function loadUserProfile(user) {
   currentProfile = profile;
 
   const role = String(profile.role || "").toLowerCase();
+  const allowedForSelection = {
+    customer: ["customer"],
+    driver: ["driver"],
+    office: ["staff","manager","admin"],
+    admin: ["admin"]
+  };
+  if (!(allowedForSelection[selectedLoginRole] || []).includes(role)) {
+    await db.auth.signOut();
+    currentUser = null;
+    currentProfile = null;
+    showLogin("This account does not have permission for the selected " + selectedLoginRole.toUpperCase() + " workspace.");
+    return;
+  }
   const enablePush = () => {
     if (window.YesbossPush?.initializePushNotifications) {
       void window.YesbossPush.initializePushNotifications(db, user.id).catch(error => {
@@ -454,18 +496,21 @@ async function loadUserProfile(user) {
       return;
     }
 
+    await showPostLoginWelcome(profile);
     enablePush();
     await showDriverDashboard(profile);
     return;
   }
 
   if (role === "customer") {
+    await showPostLoginWelcome(profile);
     enablePush();
     await showCustomerDashboard(profile);
     return;
   }
 
   if (role === "staff") {
+    await showPostLoginWelcome(profile);
     enablePush();
     await showStaffDashboard(profile);
     return;
@@ -476,6 +521,7 @@ async function loadUserProfile(user) {
     return;
   }
 
+  await showPostLoginWelcome(profile);
   enablePush();
   await showDashboard(profile);
 }
