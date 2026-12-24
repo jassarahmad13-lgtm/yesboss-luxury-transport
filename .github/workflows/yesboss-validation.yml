@@ -92,6 +92,8 @@ jobs:
         run: npm run test:customer-crm-workspace
       - name: Check customer request insert authorization
         run: npm run test:customer-request-insert-guard
+      - name: Check office access request insert authorization
+        run: npm run test:office-access-request-insert-guard
       - name: Check finance operations snapshot
         run: npm run test:finance-operations-snapshot
       - name: Check finance expense input validation
