@@ -51,6 +51,8 @@ jobs:
           node scripts/test-customer-portal-integration.mjs
           node scripts/test-booking-dispatch-contract.mjs
           node scripts/test-manual-booking-dispatch.mjs
+      - name: Check booking event audit write protection
+        run: npm run test:booking-event-audit-writes
       - name: Check bulk duplicate whitespace migration
         run: npm run test:bulk-duplicate-whitespace
       - name: Check driver shift management
