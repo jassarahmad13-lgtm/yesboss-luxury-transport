@@ -14,6 +14,7 @@ assert.match(app, /signInWithPassword\(credentials\)/, "Login must pass the sele
 assert.match(app, /phone: normalizedPhone/, "Phone login must use Supabase phone authentication.");
 assert.ok(app.includes('normalizedPhone = "+971" + normalizedPhone.slice(1)'), "UAE local mobile numbers must normalize to international format.");
 assert.match(app, /Create New Booking[\s\S]*Bulk Booking Import[\s\S]*Driver Management[\s\S]*Vehicle Management[\s\S]*Finance & Expenses[\s\S]*Business Reports/, "Office dashboard must provide individual feature tiles.");
+assert.match(app, /visibleGroups = groups\.filter[\s\S]*staff-access[\s\S]*device-approval/, "Manager dashboard must not expose admin-only management cards.");
 assert.match(app, /buildDashboardCategoryTiles\(\)/, "Office dashboard must initialize its category hub.");
 assert.match(app, /buildDriverCategoryTiles\(\)/, "Driver dashboard must initialize its category hub.");
 assert.match(customer, /buildCustomerCategoryTiles\(\)/, "Customer dashboard must initialize its category hub.");
