@@ -3,6 +3,16 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../supabase/functions/yesboss-send-push/index.ts", import.meta.url), "utf8");
 assert.match(source, /const MAX_FCM_ATTEMPTS = 3/);
+assert.match(source, /const FCM_REQUEST_TIMEOUT_MS = 10000/,
+  "Each FCM request must have a bounded timeout so a stalled network call cannot hold the sender indefinitely.");
+assert.match(source, /new AbortController\(\)/,
+  "FCM sends must use an abort controller for the per-request timeout.");
+assert.match(source, /setTimeout\(\(\) => controller\.abort\(\), FCM_REQUEST_TIMEOUT_MS\)/,
+  "FCM requests must be aborted when the timeout elapses.");
+assert.match(source, /signal: controller\.signal/,
+  "The timeout signal must be attached to the actual FCM request.");
+assert.match(source, /finally \{[\s\S]*?clearTimeout\(timeoutId\)/,
+  "The timeout must be cleared after each attempt.");
 assert.match(source, /if \(!isRetryableFcmStatus\(response\.status\)\)/, "Permanent FCM errors must not be retried.");
 assert.match(source, /attempt < MAX_FCM_ATTEMPTS[\s\S]*?fcmRetryDelayMs\(attempt\)/, "Transient errors must use bounded backoff.");
 assert.match(source, /retry_attempts: results\.reduce/, "The sender must report retry attempts.");
