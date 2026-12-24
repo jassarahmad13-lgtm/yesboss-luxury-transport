@@ -22,7 +22,7 @@ assert.equal((migration.match(/d\.status = 'approved'/g) || []).length, 2,
   "Both inserts and updates must require an approved driver device.");
 assert.equal((migration.match(/d\.device_id = public\.push_device_tokens\.device_id/g) || []).length, 2,
   "Driver approval must match the exact device ID being registered.");
-assert.equal((migration.match(/p\.is_active = true/g) || []).length, 2,
+assert.equal((migration.match(/p\.is_active = true/g) || []).length, 3,
   "Only active profiles may register or update push tokens.");
 assert.match(migration, /for delete[\s\S]*?using \(user_id = \(select auth\.uid\(\)\)\)/i,
   "Users must still be able to remove their own tokens after device revocation.");
