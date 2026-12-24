@@ -404,10 +404,10 @@ async function loginUser(event) {
     message.textContent = "Enter either your email address or your phone number, not both.";
     return;
   }
-  let normalizedPhone = phoneInput.replace(/[\\s()-]/g, "");
+  let normalizedPhone = phoneInput.replace(/[\s()-]/g, "");
   if (/^0[0-9]{9}$/.test(normalizedPhone)) normalizedPhone = "+971" + normalizedPhone.slice(1);
   else if (/^971[0-9]{9}$/.test(normalizedPhone)) normalizedPhone = "+" + normalizedPhone;
-  if (phoneInput && !/^\\+[1-9]\\d{7,14}$/.test(normalizedPhone)) {
+  if (phoneInput && !/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
     message.textContent = "Enter a valid UAE mobile number (05X...) or international number (+971...).";
     return;
   }
