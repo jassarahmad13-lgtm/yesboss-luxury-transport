@@ -8,7 +8,8 @@ const servedCustomer = fs.readFileSync("public/customer.js", "utf8");
 
 assert.equal(servedApp, app, "Root and served app bundles must match.");
 assert.equal(servedCustomer, customer, "Root and served customer bundles must match.");
-assert.match(app, /Email Address or Phone Number/, "Login must visibly accept either email or phone.");
+assert.match(app, /label for="email">Email Address/, "Login must show a separate email field.");
+assert.match(app, /label for="phone">Phone Number/, "Login must show a separate phone field.");
 assert.match(app, /signInWithPassword\(credentials\)/, "Login must pass the selected email/phone credential to Supabase Auth.");
 assert.match(app, /phone: normalizedPhone/, "Phone login must use Supabase phone authentication.");
 assert.match(app, /\^\\\+\[1-9\]\\d\{7,14\}\$/, "Phone numbers must be validated in international format.");
