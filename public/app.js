@@ -14,7 +14,7 @@ let currentProfile = null;
 let activeDrivers = [];
 let bulkParsedBookings = [];
 let isPasswordRecovery = false;
-let selectedLoginRole = 'customer';
+let selectedLoginRole = null;
 
 const recoveryHashParams = new URLSearchParams(
   window.location.hash.replace(/^#/, "")
@@ -332,6 +332,7 @@ function escapeText(value) {
 }
 
 function showLogin(message = "") {
+  if (!selectedLoginRole) selectedLoginRole = "customer";
   document.body.innerHTML = `
     ${appHeader()}
     <main class="container yb-login-layout">
@@ -461,13 +462,14 @@ async function loadUserProfile(user) {
     office: ["staff","manager","admin"],
     admin: ["admin"]
   };
-  if (!(allowedForSelection[selectedLoginRole] || []).includes(role)) {
+  if (selectedLoginRole && !(allowedForSelection[selectedLoginRole] || []).includes(role)) {
     await db.auth.signOut();
     currentUser = null;
     currentProfile = null;
     showLogin("This account does not have permission for the selected " + selectedLoginRole.toUpperCase() + " workspace.");
     return;
   }
+  selectedLoginRole = null;
   const enablePush = () => {
     if (window.YesbossPush?.initializePushNotifications) {
       void window.YesbossPush.initializePushNotifications(db, user.id).catch(error => {
@@ -3713,3 +3715,5 @@ window.addEventListener("yesboss:push-open", async (event) => {
     }
   }
 });
+
+window.YESBOSSGetAccount = function () { return { user: currentUser, profile: currentProfile }; };
