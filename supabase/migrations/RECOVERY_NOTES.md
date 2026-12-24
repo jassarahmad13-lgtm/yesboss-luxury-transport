@@ -1,20 +1,21 @@
 # Supabase migration source recovery
 
-This branch restores historical SQL source files that are recorded in the linked YESBOSS Supabase project's `supabase_migrations.schema_migrations` history but were absent from the current `main` tree.
+This note tracks historical SQL source files recorded in the linked YESBOSS Supabase project's `supabase_migrations.schema_migrations` history and their availability in the repository.
 
 ## Safety rules
 
-- This is a source-history recovery only. **No SQL from these restored files was executed by this branch.**
+- Source-history recovery is documentation and source restoration only. Restored historical SQL must **not** be executed again against the existing production project.
 - The linked production project already contains the applied effects of these historical migrations. Do not replay restored files against production.
 - The Supabase migration history was created through the connected migration workflow, so several recorded migration names/versions do not exactly match the original filename prefixes. Do not run `supabase db push` or bulk migration repair until the version/name mapping has been reconciled.
 - Any future schema repair must be additive, checked against the live schema, and must not drop or reset existing production data.
 
 ## Audit snapshot — 24 December 2026
 
-- Live Supabase migration history: 83 entries.
-- Migration SQL files on `main` before this recovery: 31.
-- SQL files in this recovery branch after restoring available historical sources: 67.
-- 23 distinct live migration names still have no matching SQL source in the accessible repository branches. They are listed below and have deliberately **not** been recreated from guesses.
+- Live Supabase migration history: **87 entries**.
+- SQL migration files currently on `main`: **72 files**.
+- **23 distinct live migration names** still have no matching SQL source in the accessible repository branches. They are listed below and have deliberately **not** been recreated from guesses.
+- Three registry names are stored with timestamp-prefixed filenames and do have matching source files: `20261213100000_customer_request_booking_conversion`, `20261213101500_booking_passenger_and_special_instructions`, and `20261224060000_yesboss_lock_booking_event_audit_writes`. These are not missing sources.
+- The registry contains `link_customer_request_bookings_to_crm` twice under two different versions; the repository has one matching source file. This duplicate registry entry does not create a second missing source.
 
 ## Unrecovered migration sources
 
