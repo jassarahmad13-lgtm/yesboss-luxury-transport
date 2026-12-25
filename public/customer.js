@@ -155,7 +155,8 @@ function buildCustomerCategoryTiles() {
       button.classList.toggle("is-active", active);
       if (button.closest(".yb-customer-bottom-nav")) button.setAttribute("aria-current", active ? "page" : "false");
     });
-    if (view === "airport") { const airportService = document.getElementById("customerRideService"); if (airportService) { airportService.value = "airport_transfer"; airportService.dispatchEvent(new Event("change")); } document.getElementById("customerRideSection")?.scrollIntoView({behavior:"smooth",block:"start"}); }\n    else if (view === "packages") document.querySelector(".yb-ride-package-picker")?.scrollIntoView({behavior:"smooth",block:"start"});
+    if (view === "airport") { const airportService = document.getElementById("customerRideService"); if (airportService) { airportService.value = "airport_transfer"; airportService.dispatchEvent(new Event("change")); } document.getElementById("customerRideSection")?.scrollIntoView({behavior:"smooth",block:"start"}); }
+    else if (view === "packages") document.querySelector(".yb-ride-package-picker")?.scrollIntoView({behavior:"smooth",block:"start"});
     else if (view === "saved") document.querySelector(".yb-customer-saved-places")?.scrollIntoView({behavior:"smooth",block:"start"});
     else if (view === "preferences") document.querySelector(".yb-customer-preferences")?.scrollIntoView({behavior:"smooth",block:"start"});
     else if (view !== "home" && views[view]) views[view].scrollIntoView({behavior:"smooth",block:"start"});
