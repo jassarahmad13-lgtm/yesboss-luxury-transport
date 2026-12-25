@@ -55,6 +55,7 @@ async function showCustomerDashboard(profile) {
           </section>
           <fieldset class="yb-ride-extras"><legend>Optional extras</legend><div id="ybCustomerExtraOptions"><p class="muted">Loading available extras...</p></div></fieldset>
           <section class="yb-customer-price-summary" aria-live="polite"><h3>Estimated Price</h3><div id="ybCustomerPriceSummary">Prices are loading...</div><p class="muted">This is an estimate from company-set catalogue prices. Any quote-only item requires an office quotation; final fare is confirmed by YESBOSS.</p></section>
+          <section class="yb-customer-promo-box"><p class="yb-customer-eyebrow">SPECIAL OFFER</p><label for="customerRidePromoCode">Promo code</label><div class="yb-promo-entry"><input id="customerRidePromoCode" maxlength="32" autocomplete="off" placeholder="ENTER PROMO CODE"><button type="button" class="secondary" id="customerRidePromoApply">CHECK CODE</button></div><p class="message" id="customerRidePromoMessage" role="status">Check your code here. YESBOSS office approval is required before any discount is applied to the final fare.</p></section>
           <p class="muted">Your preferred model is subject to fleet availability. The YESBOSS office will confirm the vehicle and final fare.</p>
           <label>Additional Details</label><textarea id="customerRideNotes" maxlength="1000" placeholder="Flight number, luggage or special requests"></textarea>
           <button type="submit" id="customerRideSubmit">SEND RIDE REQUEST</button>
@@ -89,6 +90,8 @@ async function showCustomerDashboard(profile) {
   dateInput?.addEventListener("change", updateServiceFields);
   updateServiceFields();
   await loadYesbossCustomerServiceCatalog();
+  document.getElementById("customerRidePromoApply")?.addEventListener("click", validateCustomerPromoCode);
+  document.getElementById("customerRidePromoCode")?.addEventListener("input", () => { window.yesbossValidatedCustomerPromo = null; const note=document.getElementById("customerRidePromoMessage"); if(note) note.textContent="Check the code again after making changes."; });
   form.addEventListener("submit", submitCustomerRideRequest);
   buildCustomerCategoryTiles();
   await loadMyCustomerRequests();
@@ -563,6 +566,35 @@ async function saveYesbossCatalogItem(event) {
   finally{button.disabled=false;}
 }
 
+
+async function validateCustomerPromoCode() {
+  if (!currentUser || String(currentProfile?.role || "") !== "customer") return false;
+  const input = document.getElementById("customerRidePromoCode");
+  const message = document.getElementById("customerRidePromoMessage");
+  const button = document.getElementById("customerRidePromoApply");
+  const code = String(input?.value || "").trim().toUpperCase();
+  if (!code) { if(message) message.textContent="Enter a promo code first."; return false; }
+  if(button) button.disabled = true;
+  if(message) message.textContent="Checking promo code…";
+  try {
+    const {data,error} = await db.rpc("yesboss_validate_customer_promo_code",{p_code:code});
+    if(error) throw error;
+    const promo = Array.isArray(data) ? data[0] : data;
+    if(!promo?.code) throw new Error("The promo code could not be verified.");
+    window.yesbossValidatedCustomerPromo = promo;
+    if(message) message.textContent = "Code accepted for review: " + promo.code + " · " +
+      (promo.discount_type === "percentage" ? Number(promo.discount_value) + "% off" : "AED " + Number(promo.discount_value).toFixed(2) + " off") +
+      ". The YESBOSS office will verify it and apply any approved discount to the final confirmed fare.";
+    return true;
+  } catch(error) {
+    window.yesbossValidatedCustomerPromo = null;
+    if(message) message.textContent = error?.message || "This promo code could not be checked. Please try again.";
+    return false;
+  } finally {
+    if(button) button.disabled = false;
+  }
+}
+
 async function submitCustomerRideRequest(event) {
   event.preventDefault();
   const button = document.getElementById("customerRideSubmit");
@@ -581,6 +613,8 @@ async function submitCustomerRideRequest(event) {
   const flightNumber = document.getElementById("customerRideFlight")?.value.trim() || "";
   const stops = document.getElementById("customerRideStops")?.value.trim() || "";
   const additionalNotes = document.getElementById("customerRideNotes").value.trim();
+  const promoCode = String(document.getElementById("customerRidePromoCode")?.value || "").trim().toUpperCase();
+  if (promoCode && window.yesbossValidatedCustomerPromo?.code !== promoCode && !(await validateCustomerPromoCode())) return;
   const combinedNotes = [
     "Service type: " + serviceType,
     serviceTypeRow ? "Service price: " + (serviceTypeRow.price_mode === "fixed" && serviceTypeRow.price_amount !== null ? serviceTypeRow.price_currency + " " + Number(serviceTypeRow.price_amount).toFixed(2) : "Quote required") : "",
@@ -594,6 +628,7 @@ async function submitCustomerRideRequest(event) {
     selectedExtras.length ? "Requested extras: " + selectedExtras.map(id => (window.yesbossCustomerCatalog || []).find(row => row.id === id)?.name || "Extra").join(", ") : "",
     selectedExtras.length ? "Extra pricing: " + selectedExtras.map(id => { const row=(window.yesbossCustomerCatalog||[]).find(item=>item.id===id); return row ? row.name + " — " + (row.price_mode==="fixed" && row.price_amount!==null ? row.price_currency+" "+Number(row.price_amount).toFixed(2) : "quote required") : ""; }).join("; ") : "",
     preferredVehicle ? "Preferred vehicle: " + preferredVehicle : "",
+    promoCode ? "Promo code requested: " + promoCode : "",
     additionalNotes
   ].filter(Boolean).join("\n");
   const payload = {
@@ -659,8 +694,12 @@ async function submitCustomerRideRequest(event) {
   message.textContent = "Sending your request securely to YESBOSS...";
   let error = null;
   try {
-    const result = await db.from("customer_booking_requests").insert(payload);
+    const result = await db.from("customer_booking_requests").insert(payload).select("id").single();
     error = result.error || null;
+    if (!error && promoCode && result.data?.id) {
+      const promoResult = await db.rpc("yesboss_apply_customer_promo_code",{p_request_id:result.data.id,p_code:promoCode});
+      if (promoResult.error) throw new Error("Ride request was saved, but the promo code could not be attached: " + promoResult.error.message);
+    }
   } catch (requestError) {
     console.error("YESBOSS customer ride request failed:", requestError);
     message.textContent = "Connection problem. Your request was not confirmed. Please retry when online.";
@@ -675,7 +714,7 @@ async function submitCustomerRideRequest(event) {
       : "Could not send request: " + error.message;
     return;
   }
-  message.textContent = "Your ride request was sent to YESBOSS. The office will contact you.";
+  message.textContent = promoCode ? "Your ride request and promo code were sent. YESBOSS office approval is required before the discount is applied." : "Your ride request was sent to YESBOSS. The office will contact you.";
   document.getElementById("customerRideForm").reset();
   document.getElementById("customerRideName").value = currentProfile?.full_name || payload.customer_name;
   document.getElementById("customerRideDate").min = yesbossCustomerDubaiToday();
