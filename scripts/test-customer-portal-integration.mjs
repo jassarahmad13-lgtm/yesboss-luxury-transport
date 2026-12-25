@@ -339,5 +339,7 @@ const lostFoundTheme = readFileSync(new URL("../public/brand-theme.css", import.
 assert.ok(lostFoundTheme.includes('data-category-art="lostfound"'), "Lost & Found category must have its own artwork.");
 assert.ok(lostFoundTheme.includes('data-customer-view-panel="lostfound"'), "Lost & Found screen must have its own theme.");
 console.log("YESBOSS customer Lost & Found workflow checks passed.");
+const lostFoundInvokerMigration = readFileSync(new URL("../supabase/migrations/20261225252000_customer_lost_found_invoker_rpcs.sql", import.meta.url), "utf8");
+assert.ok(lostFoundInvokerMigration.includes("security invoker"), "Lost & Found office RPCs must execute under caller permissions and RLS.");
 
 
