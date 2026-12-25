@@ -33,3 +33,10 @@ assert.match(source,/promoPreviewKey !== expectedPromoKey/,"Invoice must re-veri
 assert.match(source,/invoiceDiscountAmount/,"Invoice totals must show the promo discount separately.");
 assert.match(source,/gross_subtotal,discount_code,discount_amount/,"Invoice register must load promo discount fields.");
 console.log("YESBOSS invoice promo discount checks passed.");
+
+assert.match(source,/yesboss_preview_customer_promo_discount/,"Invoice form must verify an approved promo against its linked booking.");
+assert.match(source,/gross_subtotal: totals\.grossSubtotal/,"Invoice must preserve gross fare separately from the discounted subtotal.");
+assert.match(source,/discount_code: panel\.querySelector\("#invoicePromoCode"\)/,"Invoice must store the approved promo code.");
+assert.match(source,/promoPreviewKey !== expectedPromoKey/,"Invoice must re-verify promo after fare or booking edits.");
+assert.match(source,/invoices_link_customer_promo_application/,"Invoice workflow must link an approved promo application to its invoice.");
+console.log("YESBOSS approved invoice promo workflow checks passed.");
