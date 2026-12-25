@@ -294,3 +294,26 @@ const promoRedemptionSafety = readFileSync(new URL("../supabase/migrations/20261
 assert.ok(promoRedemptionSafety.includes("new.status='void'"), "Voiding an invoice must release its approved promo application.");
 assert.ok(promoRedemptionSafety.includes("A different promo code is already attached to this invoice"), "An approved promo cannot be switched between codes on the same invoice.");
 console.log("YESBOSS promo redemption lifecycle safety checks passed.");
+
+const loyaltyMigration = readFileSync(new URL("../supabase/migrations/20261225240000_customer_loyalty_rewards.sql", import.meta.url), "utf8");
+for (const table of ["customer_loyalty_settings","customer_loyalty_ledger","customer_loyalty_redemption_requests"]) {
+  assert.ok(loyaltyMigration.includes("create table if not exists public." + table), table + " must exist.");
+  assert.ok(loyaltyMigration.includes("alter table public." + table + " enable row level security"), table + " must have RLS enabled.");
+}
+assert.ok(loyaltyMigration.includes("yesboss_process_customer_loyalty_invoice"), "Paid invoices must create loyalty points through a server-side trigger.");
+assert.ok(loyaltyMigration.includes("new.status='void'"), "Voided invoices must reverse earned loyalty points.");
+assert.ok(loyaltyMigration.includes("yesboss_customer_loyalty_wallet"), "Customers must have a guarded loyalty wallet RPC.");
+assert.ok(loyaltyMigration.includes("yesboss_customer_request_loyalty_redemption"), "Customers must request redemption through a guarded RPC.");
+assert.ok(loyaltyMigration.includes("yesboss_review_customer_loyalty_redemption"), "Office staff must approve or decline redemption requests through a guarded RPC.");
+assert.ok(loyaltyMigration.includes("on public.customer_loyalty_ledger(source_invoice_id,event_type)"), "Invoice point accrual must be idempotent.");
+assert.ok(customer.includes('data-customer-view="rewards"'), "Customer dashboard must expose a dedicated loyalty category.");
+assert.ok(customer.includes('id="ybCustomerRewards"'), "Customer rewards must have a dedicated panel.");
+assert.ok(customer.includes("function loadCustomerRewards()"), "Customer wallet and history must load.");
+assert.ok(customer.includes("function ensureYesbossLoyaltyManager()"), "Office must have loyalty programme controls.");
+assert.ok(customer.includes("yesboss_review_customer_loyalty_redemption"), "Office must review customer redemptions.");
+assert.ok(customer.includes("Points are deducted only if the office approves it"), "Points must not be debited before approval.");
+const loyaltyTheme = readFileSync(new URL("../public/brand-theme.css", import.meta.url), "utf8");
+assert.ok(loyaltyTheme.includes('data-category-art="rewards"'), "Rewards category must have dedicated artwork.");
+assert.ok(loyaltyTheme.includes('data-customer-view-panel="rewards"'), "Rewards panel must have a distinct visual theme.");
+console.log("YESBOSS customer loyalty wallet and redemption checks passed.");
+
