@@ -828,7 +828,7 @@ async function loadMyCustomerRequests() {
 }
 
 function yesbossRenderCustomerRequestServiceSummary(notes) {
-  const lines=String(notes||"").split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+  const lines=String(notes||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const labels=[
     ["Service type:","Booking service"],["Service price:","Service price"],
     ["YESBOSS service package:","Selected package"],["Package price:","Package price"],
