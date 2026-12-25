@@ -101,8 +101,7 @@ returns table(
 language plpgsql
 security definer
 set search_path=''
-stable
-as $$
+as $
 begin
   if auth.uid() is null then
     raise exception 'Sign in to access YESBOSS chat.';
