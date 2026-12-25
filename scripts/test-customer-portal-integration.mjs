@@ -110,7 +110,29 @@ assert.match(customer, /\.order\("created_at", \{ ascending: false \}\)\.limit\(
 assert.match(customer, /loadVersion === yesbossCustomerRequestLoadVersion && target\.isConnected/, "Stale failures must not replace the latest customer history state.");
 
 const rootCustomer = readFileSync(new URL("../customer.js", import.meta.url), "utf8");
+
 assert.equal(rootCustomer, customer, "Root and served customer modules must stay in sync.");
+assert.equal(readFileSync(new URL("../brand-theme.css", import.meta.url), "utf8"),
+  readFileSync(new URL("../public/brand-theme.css", import.meta.url), "utf8"),
+  "Root and served customer styles must stay in sync.");
+assert.match(customer, /data-customer-view="reviews"/, "Customer dashboard must expose Reviews & Ratings.");
+assert.match(customer, /data-customer-view="packages"/, "Customer dashboard must expose the dedicated packages category.");
+assert.match(customer, /data-customer-view="saved"/, "Customer dashboard must expose Saved Places as a category.");
+assert.match(customer, /data-customer-view="preferences"/, "Customer dashboard must expose Ride Preferences as a category.");
+assert.match(customer, /async function loadCustomerReviews\(\)/, "Customer must be able to load completed journeys for review.");
+assert.match(customer, /yesboss_customer_reviewable_trips/, "Reviews must be loaded through the ownership-checked RPC.");
+assert.match(customer, /yesboss_submit_customer_review/, "Customer rating must be submitted through the guarded RPC.");
+assert.match(customer, /data-review-rating=/, "Customer review form must offer a star rating.");
+assert.match(customer, /data-review-text=/, "Customer review form must support optional written feedback.");
+assert.match(customer, /data-customer-view-panel/, "Opening a category must activate its dedicated visual panel.");
+const reviewsMigration = readFileSync(new URL("../supabase/migrations/20261225213000_customer_booking_reviews_and_ratings.sql", import.meta.url), "utf8");
+assert.match(reviewsMigration, /unique \(booking_id\)/i, "A completed booking may only receive one customer review.");
+assert.match(reviewsMigration, /b\.status = 'completed'/i, "Only completed bookings may be reviewed.");
+assert.match(reviewsMigration, /cbr\.customer_user_id = v_user_id/i, "Review RPC must verify that the booking belongs to the customer.");
+assert.match(reviewsMigration, /p\.role = 'customer'[\s\S]*?p\.is_active is true/i, "Only active customer accounts may submit reviews.");
+assert.match(reviewsMigration, /REVOKE ALL ON FUNCTION public\.yesboss_submit_customer_review[\s\S]*?FROM public, anon/i, "Anonymous and public roles must not submit customer reviews.");
+assert.match(reviewsMigration, /GRANT EXECUTE ON FUNCTION public\.yesboss_submit_customer_review[\s\S]*?TO authenticated/i, "Only authenticated users may invoke the review RPC.");
+
 assert.match(customer, /let yesbossOfficeCustomerRequestLoadVersion = 0/,
   "Office customer-request refreshes must use a monotonic request version.");
 assert.match(customer, /requestVersion !== yesbossOfficeCustomerRequestLoadVersion/,
