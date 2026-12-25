@@ -48,6 +48,23 @@ async function showCustomerDashboard(profile) {
             <option value="GMC">GMC · Luxury SUV</option>
             <option value="Viano">Mercedes Viano · Family Van</option>
           </select>
+          <section class="yb-ride-package-picker" aria-labelledby="ybRidePackageTitle">
+            <div class="yb-package-heading"><p class="yb-customer-eyebrow">CHOOSE YOUR EXPERIENCE</p><h3 id="ybRidePackageTitle">YESBOSS Service Packages</h3><p>Choose the comfort and service level that suits your journey. Final vehicle and fare are confirmed by our office.</p></div>
+            <div class="yb-package-grid">
+              <label class="yb-package-option"><input type="radio" name="customerRidePackage" value="essential" checked><span class="yb-package-card"><strong>Essential</strong><small class="yb-package-tag">Everyday premium</small><span class="yb-package-price">Comfort &amp; reliability</span><span class="yb-package-feature">Professional chauffeur</span><span class="yb-package-feature">Clean, air-conditioned vehicle</span><span class="yb-package-feature">Standard luggage assistance</span><span class="yb-package-feature">Sedan / SUV / Van by selection</span></span></label>
+              <label class="yb-package-option"><input type="radio" name="customerRidePackage" value="business"><span class="yb-package-card"><strong>Business</strong><small class="yb-package-tag">Work-ready journey</small><span class="yb-package-price">Extra convenience</span><span class="yb-package-feature">Business-class vehicle preference</span><span class="yb-package-feature">Charging support where equipped</span><span class="yb-package-feature">Quiet, professional ride preference</span><span class="yb-package-feature">Airport Meet &amp; Greet request</span></span></label>
+              <label class="yb-package-option"><input type="radio" name="customerRidePackage" value="first_class"><span class="yb-package-card"><strong>First Class</strong><small class="yb-package-tag">Signature YESBOSS</small><span class="yb-package-price">Elevated experience</span><span class="yb-package-feature">Flagship vehicle preference</span><span class="yb-package-feature">Personalized Meet &amp; Greet request</span><span class="yb-package-feature">Premium refreshment request</span><span class="yb-package-feature">Wi-Fi / comfort extras if available</span></span></label>
+            </div>
+            <p class="yb-package-disclaimer">Amenities and vehicle models depend on the selected fleet and location. Requested extras are not guaranteed until YESBOSS confirms them. No package price is invented in the app; the office will confirm the final fare before accepting the booking.</p>
+          </section>
+          <fieldset class="yb-ride-extras"><legend>Personalize your ride (optional)</legend>
+            <label><input type="checkbox" name="customerRideExtra" value="meet_greet"> Airport Meet &amp; Greet with name board</label>
+            <label><input type="checkbox" name="customerRideExtra" value="child_seat"> Child / infant seat</label>
+            <label><input type="checkbox" name="customerRideExtra" value="female_chauffeur"> Female chauffeur (subject to availability)</label>
+            <label><input type="checkbox" name="customerRideExtra" value="extra_luggage"> Extra luggage assistance / capacity</label>
+            <label><input type="checkbox" name="customerRideExtra" value="quiet_ride"> Quiet ride preference</label>
+            <label><input type="checkbox" name="customerRideExtra" value="wifi"> Wi-Fi request (where equipped)</label>
+          </fieldset>
           <p class="muted">Your preferred model is subject to fleet availability. The YESBOSS office will confirm the vehicle and final fare.</p>
           <label>Additional Details</label><textarea id="customerRideNotes" maxlength="1000" placeholder="Flight number, luggage or special requests"></textarea>
           <button type="submit" id="customerRideSubmit">SEND RIDE REQUEST</button>
@@ -395,6 +412,10 @@ async function submitCustomerRideRequest(event) {
   const message = document.getElementById("customerRideMessage");
   if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
   const preferredVehicle = document.getElementById("customerRidePreferredVehicle")?.value || "";
+  const selectedPackage = document.querySelector('input[name="customerRidePackage"]:checked')?.value || "essential";
+  const allowedPackages = ["essential","business","first_class"];
+  const selectedExtras = Array.from(document.querySelectorAll('input[name="customerRideExtra"]:checked')).map(input => input.value);
+  const allowedExtras = ["meet_greet","child_seat","female_chauffeur","extra_luggage","quiet_ride","wifi"];
   const serviceType = document.getElementById("customerRideService")?.value || "Point-to-point";
   const returnDate = document.getElementById("customerRideReturnDate")?.value || "";
   const returnTime = document.getElementById("customerRideReturnTime")?.value || "";
@@ -408,6 +429,8 @@ async function submitCustomerRideRequest(event) {
     returnTime ? "Return pickup time: " + returnTime : "",
     flightNumber ? "Flight number: " + flightNumber : "",
     stops ? "Additional stops:\n" + stops : "",
+    "YESBOSS service package: " + selectedPackage,
+    selectedExtras.length ? "Requested extras: " + selectedExtras.join(", ") : "",
     preferredVehicle ? "Preferred vehicle: " + preferredVehicle : "",
     additionalNotes
   ].filter(Boolean).join("\n");
@@ -457,6 +480,10 @@ async function submitCustomerRideRequest(event) {
   }
   if (!["Sedan","SUV","Van"].includes(payload.vehicle_type)) {
     message.textContent = "Choose a valid vehicle class.";
+    return;
+  }
+  if (!allowedPackages.includes(selectedPackage) || selectedExtras.some(extra => !allowedExtras.includes(extra))) {
+    message.textContent = "Please choose a valid YESBOSS service package and ride extras.";
     return;
   }
   const dubaiToday = yesbossCustomerDubaiToday();
