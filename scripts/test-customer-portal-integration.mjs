@@ -56,7 +56,7 @@ assert.ok(customer.includes("YESBOSS Service Packages") && customer.includes('id
 assert.ok(customer.includes('item_type === "package"') && customer.includes("yesboss_service_catalog"), "Customer booking must load company-managed packages from the catalogue.");
 assert.ok(customer.includes("YESBOSS service package:") && customer.includes("selectedPackageRow?.name"),"Selected service package must be included in the office-visible ride request notes.");
 assert.ok(customer.includes('input[name="customerRideExtra"]:checked') && customer.includes('"Requested extras: "'),"Selected ride extras must be included in the office-visible ride request notes.");
-assert.match(customer,/Amenities and vehicle models depend on the selected fleet/,"The customer UI must not promise unverified fleet amenities.");
+assert.match(customer,/preferred model is subject to fleet availability[\s\S]*?confirm the vehicle and final fare/,"The customer UI must keep vehicle selection subject to fleet availability and office confirmation.");
 assert.match(customer,/yesboss_service_catalog/,"Customer package selection must load the company-managed service catalogue.");
 assert.match(customer,/loadYesbossCustomerServiceCatalog/,"Customer booking must render company-managed packages and extras.");
 assert.match(customer,/Price on request/,"Packages without a company-set price must be clearly quote-only.");
