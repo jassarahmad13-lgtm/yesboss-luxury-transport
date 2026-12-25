@@ -520,3 +520,17 @@ td { color:#e0eeeb !important; }
 .yb-customer-price-summary h3{margin-top:0}
 .yb-customer-price-summary>div>strong{font-size:22px;letter-spacing:.02em}
 @media(max-width:620px){.yb-request-service-summary{min-width:190px}.yb-request-detail{grid-template-columns:1fr;gap:2px}}
+
+/* Customer booking cancellation / reschedule request workflow */
+.customer-change-toggle{margin-top:14px;width:100%}
+.customer-change-form{display:grid;gap:10px;margin-top:12px;padding:14px;border:1px solid rgba(190,164,105,.28);border-radius:14px;background:rgba(13,24,42,.42)}
+.customer-change-form[hidden],.customer-change-datetime[hidden]{display:none}
+.customer-change-form label{display:grid;gap:6px;font-size:.88rem}
+.customer-change-form input,.customer-change-form select,.customer-change-form textarea{width:100%;min-width:0}
+.customer-change-datetime{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.customer-change-status{display:grid;gap:5px;margin-top:14px;padding:12px 14px;border:1px solid rgba(190,164,105,.3);border-radius:12px}
+.customer-change-status span{font-weight:700;color:#c9ae72}
+.customer-change-status small{opacity:.8}
+#yesbossCustomerChangeRequests{margin-top:18px}
+#yesbossCustomerChangeRequests textarea{min-width:150px;min-height:64px}
+@media(max-width:620px){.customer-change-datetime{grid-template-columns:1fr}.customer-change-form{padding:11px}}
