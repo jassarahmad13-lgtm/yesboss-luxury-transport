@@ -970,6 +970,7 @@ async function loadCustomerBookingRequests() {
   const message = document.getElementById("customerRequestMessage");
   ensureYesbossServiceCatalogManager();
   ensureYesbossChangeRequestManager();
+  ensureYesbossOfficeReviewsManager();
   if (!target || !message) return;
   message.textContent = "Loading customer requests...";
   target.innerHTML = '<tr><td colspan="8">Loading requests...</td></tr>';
@@ -1506,3 +1507,48 @@ async function handleCustomerReviewAction(event) {
   }
 }
 
+
+
+/* Office review inbox: office-only RPC returns feedback without exposing review rows to other roles. */
+function ensureYesbossOfficeReviewsManager() {
+  if (typeof isYesbossOffice !== "function" || !isYesbossOffice()) return;
+  if (document.getElementById("yesbossOfficeCustomerReviews")) return;
+  const existingManager = document.getElementById("yesbossCustomerChangeRequests");
+  const requestRows = document.getElementById("customerRequestRows");
+  const host = existingManager || requestRows?.closest(".card");
+  if (!host?.parentElement) return;
+  const panel = document.createElement("section");
+  panel.className = "card yb-office-reviews-panel";
+  panel.id = "yesbossOfficeCustomerReviews";
+  panel.innerHTML = '<div class="topline"><div><p class="eyebrow">CUSTOMER EXPERIENCE</p><h3>Customer Reviews & Ratings</h3><p class="muted">Feedback submitted after completed journeys.</p></div><button type="button" class="secondary" id="ybOfficeReviewsRefresh">REFRESH</button></div><p class="message" id="ybOfficeReviewsMessage">Loading reviews…</p><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Booking</th><th>Route</th><th>Rating</th><th>Customer feedback</th><th>Received</th></tr></thead><tbody id="ybOfficeReviewsRows"><tr><td colspan="6">Loading reviews…</td></tr></tbody></table></div>';
+  host.insertAdjacentElement("afterend", panel);
+  panel.querySelector("#ybOfficeReviewsRefresh")?.addEventListener("click", loadYesbossOfficeCustomerReviews);
+  void loadYesbossOfficeCustomerReviews();
+}
+async function loadYesbossOfficeCustomerReviews() {
+  if (typeof isYesbossOffice !== "function" || !isYesbossOffice()) return;
+  const target = document.getElementById("ybOfficeReviewsRows");
+  const message = document.getElementById("ybOfficeReviewsMessage");
+  if (!target || !message) return;
+  target.innerHTML = '<tr><td colspan="6">Loading reviews…</td></tr>';
+  try {
+    const {data,error} = await db.rpc("yesboss_office_customer_reviews");
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : [];
+    if (!rows.length) {
+      target.innerHTML = '<tr><td colspan="6">No customer reviews have been submitted yet.</td></tr>';
+      message.textContent = "No reviews yet.";
+      return;
+    }
+    target.innerHTML = rows.map(row => {
+      const stars = "★".repeat(Number(row.rating || 0)) + "☆".repeat(5 - Number(row.rating || 0));
+      const route = yesbossCustomerEscape(row.pickup_location || "Pickup") + " → " + yesbossCustomerEscape(row.dropoff_location || "Drop-off");
+      const date = row.reviewed_at ? yesbossCustomerEscape(new Date(row.reviewed_at).toLocaleString()) : "—";
+      return '<tr><td>' + yesbossCustomerEscape(row.customer_name) + '</td><td>' + yesbossCustomerEscape(row.booking_reference) + '<br><small>' + yesbossCustomerEscape(row.booking_date) + '</small></td><td>' + route + '</td><td><span class="yb-office-review-stars">' + stars + '</span><br><strong>' + Number(row.rating) + '/5</strong></td><td>' + yesbossCustomerEscape(row.review_text || "No written comment.") + '</td><td>' + date + '</td></tr>';
+    }).join("");
+    message.textContent = rows.length + " customer review(s).";
+  } catch (error) {
+    target.innerHTML = '<tr><td colspan="6">Customer reviews could not be loaded. Please refresh.</td></tr>';
+    message.textContent = error?.message || "Could not load customer reviews.";
+  }
+}
