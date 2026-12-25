@@ -315,9 +315,17 @@ async function loadMyCustomerRequests() {
   if (loadVersion !== yesbossCustomerRequestLoadVersion || !target.isConnected) return;
   const { data: linkedBookings, error: trackingError } = trackingResult;
   const bookingById = new Map((linkedBookings || []).map(booking => [booking.booking_id, booking]));
-  const cards = data.map(item => {
+  const today = yesbossCustomerDubaiToday();
+  const activeTripStatuses = new Set(["accepted","arrived","guest_received"]);
+  const terminalTripStatuses = new Set(["completed","cancelled","declined","no_show"]);
+  const categorized = data.map(item => {
     const booking = item.linked_booking_id ? bookingById.get(item.linked_booking_id) : null;
     const tripStatus = trackingError ? "unavailable" : booking ? String(booking.status || "assigned").toLowerCase() : item.linked_booking_id ? "unavailable" : "not_booked";
+    const requestStatusValue = String(item.status || "pending").toLowerCase();
+    const tripDate = String(item.booking_date || "");
+    const category = activeTripStatuses.has(tripStatus) ? "active" :
+      terminalTripStatuses.has(tripStatus) || ["declined","cancelled"].includes(requestStatusValue) || (tripDate && tripDate < today) ? "past" :
+      tripDate >= today ? "upcoming" : "past";
     const requestStatus = String(item.status || "pending").replaceAll("_"," ").toUpperCase();
     const progress = yesbossCustomerTripProgress(tripStatus);
     const currentIndex = progress.activeIndex;
@@ -349,15 +357,44 @@ async function loadMyCustomerRequests() {
       : booking && ["accepted","arrived","guest_received"].includes(String(booking.status || "").toLowerCase())
         ? '<p class="customer-trip-note">Driver live location is not currently shared.</p>'
         : '';
-    return '<article class="customer-journey-card" data-customer-request-id="' + escapeText(item.id) + '">' +
+    return { category, html: '<article class="customer-journey-card" data-trip-category="' + category + '" data-customer-request-id="' + escapeText(item.id) + '">' +
       '<div class="customer-journey-head"><div><p class="eyebrow">YOUR JOURNEY</p><strong>' + escapeText(item.booking_date) + ' · ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</strong></div>' +
       '<span class="customer-request-status">' + escapeText(requestStatus) + '</span></div>' +
       '<div class="customer-route"><div><small>PICK-UP</small><strong>' + escapeText(item.pickup_location) + '</strong></div><span aria-hidden="true">→</span><div><small>DROP-OFF</small><strong>' + escapeText(item.dropoff_location) + '</strong></div></div>' +
       '<div class="customer-journey-meta"><span>' + escapeText(item.vehicle_type) + '</span><span>' + Number(item.passenger_count) + ' passenger(s)</span>' +
       (booking?.booking_reference ? '<span>Ref: ' + escapeText(booking.booking_reference) + '</span>' : '') + '</div>' +
-      progressMarkup + liveLocationMarkup + '</article>';
-  }).join("");
-  target.innerHTML = '<div class="customer-journey-list">' + cards + '</div>';
+      progressMarkup + liveLocationMarkup + '</article>' };
+  });
+  const counts = {
+    all: categorized.length,
+    upcoming: categorized.filter(item => item.category === "upcoming").length,
+    active: categorized.filter(item => item.category === "active").length,
+    past: categorized.filter(item => item.category === "past").length
+  };
+  const cards = categorized.map(item => item.html).join("");
+  target.innerHTML = '<div class="customer-trip-filters" role="group" aria-label="Filter your journeys">' +
+    '<button type="button" class="is-active" data-trip-filter="all" aria-pressed="true">All <span>' + counts.all + '</span></button>' +
+    '<button type="button" data-trip-filter="upcoming" aria-pressed="false">Upcoming <span>' + counts.upcoming + '</span></button>' +
+    '<button type="button" data-trip-filter="active" aria-pressed="false">Active <span>' + counts.active + '</span></button>' +
+    '<button type="button" data-trip-filter="past" aria-pressed="false">Past <span>' + counts.past + '</span></button></div>' +
+    '<div class="customer-journey-list">' + cards + '</div>' +
+    '<p class="customer-trip-filter-empty" hidden>No journeys in this category yet.</p>';
+  target.querySelectorAll("[data-trip-filter]").forEach(button => button.addEventListener("click", () => {
+    const filter = button.dataset.tripFilter;
+    target.querySelectorAll("[data-trip-filter]").forEach(option => {
+      const selected = option === button;
+      option.classList.toggle("is-active", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+    let visibleCount = 0;
+    target.querySelectorAll("[data-customer-request-id]").forEach(card => {
+      const visible = filter === "all" || card.dataset.tripCategory === filter;
+      card.hidden = !visible;
+      if (visible) visibleCount++;
+    });
+    const empty = target.querySelector(".customer-trip-filter-empty");
+    if (empty) empty.hidden = visibleCount > 0;
+  }));
 }
 
 function yesbossCustomerRequestStatusOptions(item) {
