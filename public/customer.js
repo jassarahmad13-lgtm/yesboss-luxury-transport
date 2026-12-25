@@ -17,7 +17,7 @@ async function showCustomerDashboard(profile) {
         <form id="customerRideForm">
           <label>Your Name *</label><input id="customerRideName" required maxlength="100" autocomplete="name" value="${escapeText(profile.full_name || "")}">
           <label>Mobile / WhatsApp *</label><input id="customerRidePhone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${escapeText(profile.mobile || profile.phone || profile.phone_number || "")}" placeholder="+971 5X XXX XXXX">
-          <label>Service Type *</label><select id="customerRideService"><option value="Point-to-point">Point-to-point transfer</option><option value="Airport Transfer">Airport transfer</option><option value="Hourly Chauffeur">Hourly chauffeur</option><option value="City Tour">City tour</option><option value="Multi-stop Journey">Multi-stop journey</option></select>
+          <label>Service Type *</label><select id="customerRideService"><option value="">Loading services...</option></select>
           <label>Pickup Location *</label><input id="customerRidePickup" required maxlength="300" autocomplete="street-address" placeholder="Hotel, airport or address">
           <label>Drop-off Location *</label><input id="customerRideDropoff" required maxlength="300" placeholder="Destination">
           <div class="form-grid">
@@ -79,8 +79,8 @@ async function showCustomerDashboard(profile) {
     const service = serviceInput?.value || "Point-to-point";
     const hourly = document.getElementById("customerHourlyFields");
     const returning = document.getElementById("customerReturnFields");
-    if (hourly) hourly.hidden = service !== "Hourly Chauffeur";
-    if (returning) returning.hidden = !["Airport Transfer","Point-to-point"].includes(service);
+    if (hourly) hourly.hidden = service !== "hourly_chauffeur";
+    if (returning) returning.hidden = !["airport_transfer","point_to_point"].includes(service);
     const returnDate = document.getElementById("customerRideReturnDate");
     if (returnDate) returnDate.min = dateInput?.value || yesbossCustomerDubaiToday();
   };
@@ -414,8 +414,14 @@ async function loadYesbossCustomerServiceCatalog() {
       .eq("active", true).order("display_order", { ascending: true }).order("name", { ascending: true });
     if (error) throw error;
     window.yesbossCustomerCatalog = Array.isArray(data) ? data : [];
+    const serviceRows = window.yesbossCustomerCatalog.filter(row => row.item_type === "service");
     const packageRows = window.yesbossCustomerCatalog.filter(row => row.item_type === "package");
     const extraRows = window.yesbossCustomerCatalog.filter(row => row.item_type === "extra");
+    const serviceSelect = document.getElementById("customerRideService");
+    if (serviceSelect) {
+      serviceSelect.innerHTML = serviceRows.length ? serviceRows.map(row => '<option value="' + escapeText(row.code) + '">' + escapeText(row.name) + ' — ' + escapeText(yesbossFormatCatalogPrice(row)) + '</option>').join("") : '<option value="">No booking services available</option>';
+      serviceSelect.dispatchEvent(new Event("change"));
+    }
     packages.innerHTML = packageRows.length ? packageRows.map((row,index) =>
       '<label class="yb-package-option"><input type="radio" name="customerRidePackage" value="' + escapeText(row.id) + '"' + (index===0?' checked':'') + '><span class="yb-package-card"><strong>' + escapeText(row.name) + '</strong><small class="yb-package-tag">' + escapeText(row.description || "YESBOSS service package") + '</small><span class="yb-package-price">' + escapeText(yesbossFormatCatalogPrice(row)) + '</span>' +
       (Array.isArray(row.features)?row.features:[]).map(feature=>'<span class="yb-package-feature">' + escapeText(feature) + '</span>').join("") + '</span></label>'
@@ -440,7 +446,7 @@ function ensureYesbossServiceCatalogManager() {
   panel.className = "card";
   panel.id = "yesbossServiceCatalogManager";
   panel.innerHTML = '<div class="topline"><div><p class="eyebrow">COMPANY BOOKING SETTINGS</p><h3>Service Packages & Pricing</h3><p class="muted">Add, edit, price, hide or restore customer-facing packages and extras.</p></div><button type="button" class="secondary" id="ybCatalogRefresh">REFRESH</button></div>' +
-    '<form id="ybCatalogForm"><input type="hidden" id="ybCatalogId"><div class="form-grid"><div><label>Option type</label><select id="ybCatalogKind"><option value="package">Booking package</option><option value="extra">Optional extra</option></select></div><div><label>Display name *</label><input id="ybCatalogName" required maxlength="80"></div></div>' +
+    '<form id="ybCatalogForm"><input type="hidden" id="ybCatalogId"><div class="form-grid"><div><label>Option type</label><select id="ybCatalogKind"><option value="service">Booking service type</option><option value="package">Booking package</option><option value="extra">Optional extra</option></select></div><div><label>Display name *</label><input id="ybCatalogName" required maxlength="80"></div></div>' +
     '<label>Description</label><input id="ybCatalogDescription" maxlength="180" placeholder="Short customer-facing description">' +
     '<label>Included features (one per line)</label><textarea id="ybCatalogFeatures" maxlength="1200" rows="3" placeholder="Professional chauffeur&#10;Premium vehicle"></textarea>' +
     '<div class="form-grid"><div><label>Pricing</label><select id="ybCatalogPriceMode"><option value="quote">Price on request (no amount shown)</option><option value="fixed">Set fixed price</option></select></div><div id="ybCatalogAmountWrap"><label>Price (AED)</label><input id="ybCatalogAmount" type="number" min="0" max="1000000" step="0.01" placeholder="e.g. 250.00"></div></div>' +
@@ -497,7 +503,7 @@ async function saveYesbossCatalogItem(event) {
   const mode=document.getElementById("ybCatalogPriceMode").value;
   const amountText=document.getElementById("ybCatalogAmount").value.trim();
   const amount=mode==="fixed"&&amountText!==""?Number(amountText):null;
-  if(name.length<2||!["package","extra"].includes(kind)||!["quote","fixed"].includes(mode)||(mode==="fixed"&&(!Number.isFinite(amount)||amount<0||amount>1000000))){
+  if(name.length<2||!["service","package","extra"].includes(kind)||!["quote","fixed"].includes(mode)||(mode==="fixed"&&(!Number.isFinite(amount)||amount<0||amount>1000000))){
     if(message)message.textContent="Enter a valid name and price, or choose Price on request.";return;
   }
   const payload={item_type:kind,name,description:document.getElementById("ybCatalogDescription").value.trim()||null,
@@ -523,7 +529,9 @@ async function submitCustomerRideRequest(event) {
   const selectedPackageRow = (window.yesbossCustomerCatalog || []).find(row => row.id === selectedPackage && row.item_type === "package");
   const selectedExtras = Array.from(document.querySelectorAll('input[name="customerRideExtra"]:checked')).map(input => input.value);
   const allowedExtras = (window.yesbossCustomerCatalog || []).filter(row => row.item_type === "extra" && row.active).map(row => row.id);
-  const serviceType = document.getElementById("customerRideService")?.value || "Point-to-point";
+  const serviceCode = document.getElementById("customerRideService")?.value || "";
+  const serviceTypeRow = (window.yesbossCustomerCatalog || []).find(row => row.item_type === "service" && row.code === serviceCode);
+  const serviceType = serviceTypeRow?.name || "";
   const returnDate = document.getElementById("customerRideReturnDate")?.value || "";
   const returnTime = document.getElementById("customerRideReturnTime")?.value || "";
   const flightNumber = document.getElementById("customerRideFlight")?.value.trim() || "";
@@ -531,7 +539,8 @@ async function submitCustomerRideRequest(event) {
   const additionalNotes = document.getElementById("customerRideNotes").value.trim();
   const combinedNotes = [
     "Service type: " + serviceType,
-    serviceType === "Hourly Chauffeur" ? "Requested chauffeur duration: " + document.getElementById("customerRideHours").value + " hours" : "",
+    serviceTypeRow ? "Service price: " + (serviceTypeRow.price_mode === "fixed" && serviceTypeRow.price_amount !== null ? serviceTypeRow.price_currency + " " + Number(serviceTypeRow.price_amount).toFixed(2) : "Quote required") : "",
+    serviceCode === "hourly_chauffeur" ? "Requested chauffeur duration: " + document.getElementById("customerRideHours").value + " hours" : "",
     returnDate ? "Return date: " + returnDate : "",
     returnTime ? "Return pickup time: " + returnTime : "",
     flightNumber ? "Flight number: " + flightNumber : "",
@@ -575,12 +584,12 @@ async function submitCustomerRideRequest(event) {
     message.textContent = "Return time must be later than the first pickup time.";
     return;
   }
-  if (serviceType === "Hourly Chauffeur" && ![2,3,4,5,6,8,10,12].includes(Number(document.getElementById("customerRideHours").value))) {
-    message.textContent = "Choose a valid chauffeur duration.";
+  if (!serviceTypeRow) {
+    message.textContent = "Choose a booking service currently offered by YESBOSS.";
     return;
   }
-  if (!["Point-to-point","Airport Transfer","Hourly Chauffeur","City Tour","Multi-stop Journey"].includes(serviceType)) {
-    message.textContent = "Choose a valid service type.";
+  if (serviceCode === "hourly_chauffeur" && ![2,3,4,5,6,8,10,12].includes(Number(document.getElementById("customerRideHours").value))) {
+    message.textContent = "Choose a valid chauffeur duration.";
     return;
   }
   if (!Number.isInteger(payload.passenger_count) || payload.passenger_count < 1 || payload.passenger_count > 20) {
