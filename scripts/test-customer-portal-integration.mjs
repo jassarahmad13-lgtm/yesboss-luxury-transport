@@ -207,7 +207,7 @@ assert.ok(customerChangeMigration.includes("r.linked_booking_id = booking_id"), 
 assert.ok(customerChangeMigration.includes("create unique index if not exists customer_booking_change_requests_one_pending_per_booking"), "Only one pending change request may exist per booking.");
 assert.ok(customerChangeMigration.includes("yesboss_review_customer_booking_change_request"), "Office review must use a guarded server-side RPC.");
 assert.ok(customerChangeMigration.includes("update public.bookings set status = 'cancelled'"), "Approved cancellation must update the operational booking.");
-assert.ok(customerChangeMigration.includes("requested_booking_date = v_request.requested_booking_date"), "Approved reschedule must update the operational pickup date.");
+assert.ok(customerChangeMigration.includes("booking_date = v_request.requested_booking_date"), "Approved reschedule must update the operational pickup date.");
 assert.ok(customerChangeMigration.includes("requested_pickup_time = v_request.requested_pickup_time"), "Approved reschedule must update the operational pickup time.");
 assert.ok(customerChangeMigration.includes("public.is_staff()"), "Only staff may approve or decline booking change requests.");
 assert.match(customer, /customer_booking_change_requests/, "Customer portal must load booking change request history.");
