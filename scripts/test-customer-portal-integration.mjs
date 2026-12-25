@@ -249,3 +249,13 @@ assert.match(customer, /Customer Reviews & Ratings/, "Office users must be able 
 const officeReviewsMigration = readFileSync(new URL("../supabase/migrations/20261225220000_office_customer_review_inbox.sql", import.meta.url), "utf8");
 assert.match(officeReviewsMigration, /p\.role in \('admin','manager','office'\)[\s\S]*?p\.is_active is true/i, "Only active office roles may read customer reviews.");
 assert.match(officeReviewsMigration, /REVOKE ALL ON FUNCTION public\.yesboss_office_customer_reviews\(\) FROM public, anon/i, "Public and anonymous users must not execute the office review RPC.");
+
+assert.ok(customer.includes('data-customer-rebook='), "Completed customer journeys must expose a rebook action.");
+assert.ok(customer.includes("function handleCustomerRebook(requestId)"), "Rebooking must prefill a new request from a completed journey.");
+assert.ok(customer.includes("window.yesbossCustomerRebookSource = new Map"), "Rebooking must use ownership-filtered customer request history.");
+assert.ok(customer.includes("Please choose your new date and time"), "Rebooking must require customer review before a new request.");
+assert.ok(customer.includes('data-category-art="plane"'), "Customer category cards must include image artwork.");
+assert.ok(customer.includes('data-category-art="billing"'), "Customer categories must have distinct artwork.");
+assert.ok(customer.includes('data-customer-view-panel="trips"'), "Category panels must carry their own visual theme.");
+assert.ok(css.includes('data-category-art="plane":after'), "Airport category must use dedicated imagery.");
+assert.ok(css.includes('data-customer-view-panel="billing"'), "Billing panel must have a distinct palette.");
