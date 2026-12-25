@@ -366,3 +366,6 @@ assert.ok(driverChatActiveRls.includes("p.is_active is true") && driverChatActiv
 
 const customerChatMount = readFileSync(new URL("../customer.js", import.meta.url), "utf8");
 assert.ok(customerChatMount.includes('if (typeof yesbossInstallCustomerChatUI === "function") yesbossInstallCustomerChatUI();'), "Customer chat must initialize after the customer category hub is rendered.");
+
+assert.ok(lostFoundTheme.includes('data-category-art="chat"]:after{background-image'), "Customer chat category must have dedicated communication artwork.");
+assert.ok(lostFoundTheme.includes('yb-category-tile[data-category-art="chat"]{background-image'), "Driver chat category must have dedicated communication artwork.");
