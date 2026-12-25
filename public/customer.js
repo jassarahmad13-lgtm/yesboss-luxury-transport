@@ -827,6 +827,26 @@ async function loadMyCustomerRequests() {
   }));
 }
 
+function yesbossRenderCustomerRequestServiceSummary(notes) {
+  const lines=String(notes||"").split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+  const labels=[
+    ["Service type:","Booking service"],["Service price:","Service price"],
+    ["YESBOSS service package:","Selected package"],["Package price:","Package price"],
+    ["Requested extras:","Optional extras"],["Extra pricing:","Extras price"],
+    ["Requested chauffeur duration:","Chauffeur duration"],["Flight number:","Flight number"],
+    ["Return date:","Return date"],["Return pickup time:","Return time"],
+    ["Preferred vehicle:","Vehicle preference"]
+  ];
+  const details=[];
+  for(const line of lines){
+    const match=labels.find(([prefix])=>line.startsWith(prefix));
+    if(match)details.push('<div class="yb-request-detail"><span>'+escapeText(match[1])+'</span><strong>'+escapeText(line.slice(match[0].length).trim())+'</strong></div>');
+    else if(line.startsWith("Additional stops:"))details.push('<div class="yb-request-detail"><span>Additional stops</span><strong>'+escapeText(line.slice("Additional stops:".length).trim())+'</strong></div>');
+    else if(line && !labels.some(([prefix])=>line.startsWith(prefix)))details.push('<div class="yb-request-detail"><span>Customer note</span><strong>'+escapeText(line)+'</strong></div>');
+  }
+  return details.length?'<div class="yb-request-service-summary">'+details.join("")+'</div>':'<span class="muted">No package details supplied.</span>';
+}
+
 function yesbossCustomerRequestStatusOptions(item) {
   const transitions = {
     pending: ["pending","contacted","confirmed","declined","cancelled"],
@@ -868,7 +888,7 @@ async function loadCustomerBookingRequests() {
       '<td>' + escapeText(item.booking_date) + ' ' + escapeText(String(item.pickup_time || "").slice(0,5)) + '</td>' +
       '<td>' + escapeText(item.pickup_location) + ' → ' + escapeText(item.dropoff_location) + '</td>' +
       '<td>' + escapeText(item.vehicle_type) + ' / ' + Number(item.passenger_count) + '</td>' +
-      '<td>' + escapeText(item.notes || "—") + '</td><td><select data-customer-request-status="' + escapeText(item.id) + '">' +
+      '<td>' + yesbossRenderCustomerRequestServiceSummary(item.notes) + '</td><td><select data-customer-request-status="' + escapeText(item.id) + '">' +
       yesbossCustomerRequestStatusOptions(item) +
       '</select></td><td><button type="button" data-customer-call="' + escapeText(item.customer_phone) + '">CALL</button></td><td>' +
       (item.linked_booking_id ? '<span class="status">BOOKING CREATED</span>' : '<button type="button" data-customer-convert="' + escapeText(item.id) + '"' + (["declined","cancelled"].includes(item.status) ? ' disabled' : '') + '>CREATE BOOKING</button>') +
