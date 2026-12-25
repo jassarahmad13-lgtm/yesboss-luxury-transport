@@ -340,7 +340,7 @@
       if (row.status === "sent") actions.push('<button type="button" class="secondary" data-invoice-action="paid" data-id="' + esc(row.id) + '">MARK PAID</button>');
       if (["draft","sent"].includes(row.status)) actions.push('<button type="button" class="secondary" data-invoice-action="void" data-id="' + esc(row.id) + '">VOID</button>');
       actions.push('<button type="button" class="secondary" data-invoice-action="history" data-id="' + esc(row.id) + '">HISTORY</button>');
-      return '<tr><td><strong>' + esc(row.invoice_number) + '</strong></td><td>' + esc(row.customer_name) + '<br><small>' + esc(row.customer_phone || "") + '</small></td><td>' + esc(row.invoice_date) + '<br><small>Due: ' + esc(row.due_date || "—") + '</small></td><td>' + money(row.total_amount) + '</td><td>' + esc(row.status) + '</td><td>' + actions.join(" ") + '</td></tr>';
+      return '<tr><td><strong>' + esc(row.invoice_number) + '</strong></td><td>' + esc(row.customer_name) + '<br><small>' + esc(row.customer_phone || "") + '</small></td><td>' + esc(row.invoice_date) + '<br><small>Due: ' + esc(row.due_date || "—") + '</small></td><td>' + money(row.total_amount) + (Number(row.discount_amount||0)>0?'<br><small>'+esc(row.discount_code||"PROMO")+' · −'+money(row.discount_amount)+'</small>':"") + '</td><td>' + esc(row.status) + '</td><td>' + actions.join(" ") + '</td></tr>';
     }).join("") : '<tr><td colspan="6">No invoices match this filter.</td></tr>';
     updateStats();
   }
@@ -546,9 +546,9 @@
       if (message) message.textContent = "No invoice records are loaded for export.";
       return;
     }
-    const headers = ["Invoice Number","Invoice Date","Due Date","Customer","Phone","Company","Subtotal","VAT Rate","VAT Amount","Total","Currency","Status","Payment Method","Payment Reference"];
+    const headers = ["Invoice Number","Invoice Date","Due Date","Customer","Phone","Company","Gross Subtotal","Promo Code","Discount","Net Subtotal","VAT Rate","VAT Amount","Total","Currency","Status","Payment Method","Payment Reference"];
     const lines = [headers.map(csvCell).join(",")].concat(invoices.map(row =>
-      [row.invoice_number,row.invoice_date,row.due_date,row.customer_name,row.customer_phone,row.billing_company,row.subtotal,row.vat_rate,row.vat_amount,row.total_amount,row.currency,row.status,row.payment_method,row.payment_reference]
+      [row.invoice_number,row.invoice_date,row.due_date,row.customer_name,row.customer_phone,row.billing_company,row.gross_subtotal??row.subtotal,row.discount_code,row.discount_amount,row.subtotal,row.vat_rate,row.vat_amount,row.total_amount,row.currency,row.status,row.payment_method,row.payment_reference]
         .map(csvCell).join(",")
     ));
     const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
