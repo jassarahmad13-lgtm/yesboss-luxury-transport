@@ -49,22 +49,11 @@ async function showCustomerDashboard(profile) {
             <option value="Viano">Mercedes Viano · Family Van</option>
           </select>
           <section class="yb-ride-package-picker" aria-labelledby="ybRidePackageTitle">
-            <div class="yb-package-heading"><p class="yb-customer-eyebrow">CHOOSE YOUR EXPERIENCE</p><h3 id="ybRidePackageTitle">YESBOSS Service Packages</h3><p>Choose the comfort and service level that suits your journey. Final vehicle and fare are confirmed by our office.</p></div>
-            <div class="yb-package-grid">
-              <label class="yb-package-option"><input type="radio" name="customerRidePackage" value="essential" checked><span class="yb-package-card"><strong>Essential</strong><small class="yb-package-tag">Everyday premium</small><span class="yb-package-price">Comfort &amp; reliability</span><span class="yb-package-feature">Professional chauffeur</span><span class="yb-package-feature">Clean, air-conditioned vehicle</span><span class="yb-package-feature">Standard luggage assistance</span><span class="yb-package-feature">Sedan / SUV / Van by selection</span></span></label>
-              <label class="yb-package-option"><input type="radio" name="customerRidePackage" value="business"><span class="yb-package-card"><strong>Business</strong><small class="yb-package-tag">Work-ready journey</small><span class="yb-package-price">Extra convenience</span><span class="yb-package-feature">Business-class vehicle preference</span><span class="yb-package-feature">Charging support where equipped</span><span class="yb-package-feature">Quiet, professional ride preference</span><span class="yb-package-feature">Airport Meet &amp; Greet request</span></span></label>
-              <label class="yb-package-option"><input type="radio" name="customerRidePackage" value="first_class"><span class="yb-package-card"><strong>First Class</strong><small class="yb-package-tag">Signature YESBOSS</small><span class="yb-package-price">Elevated experience</span><span class="yb-package-feature">Flagship vehicle preference</span><span class="yb-package-feature">Personalized Meet &amp; Greet request</span><span class="yb-package-feature">Premium refreshment request</span><span class="yb-package-feature">Wi-Fi / comfort extras if available</span></span></label>
-            </div>
-            <p class="yb-package-disclaimer">Amenities and vehicle models depend on the selected fleet and location. Requested extras are not guaranteed until YESBOSS confirms them. No package price is invented in the app; the office will confirm the final fare before accepting the booking.</p>
+            <div class="yb-package-heading"><p class="yb-customer-eyebrow">CHOOSE YOUR EXPERIENCE</p><h3 id="ybRidePackageTitle">YESBOSS Service Packages</h3><p>Packages, inclusions and prices are managed by YESBOSS.</p></div>
+            <div class="yb-package-grid" id="ybCustomerPackageOptions"><p class="muted">Loading available packages...</p></div>
+            <p class="yb-package-disclaimer">A displayed price is the company-set package price only. Extras, route surcharges, waiting time and final fare are confirmed by YESBOSS before booking acceptance. If no price is set, the option is quote-only.</p>
           </section>
-          <fieldset class="yb-ride-extras"><legend>Personalize your ride (optional)</legend>
-            <label><input type="checkbox" name="customerRideExtra" value="meet_greet"> Airport Meet &amp; Greet with name board</label>
-            <label><input type="checkbox" name="customerRideExtra" value="child_seat"> Child / infant seat</label>
-            <label><input type="checkbox" name="customerRideExtra" value="female_chauffeur"> Female chauffeur (subject to availability)</label>
-            <label><input type="checkbox" name="customerRideExtra" value="extra_luggage"> Extra luggage assistance / capacity</label>
-            <label><input type="checkbox" name="customerRideExtra" value="quiet_ride"> Quiet ride preference</label>
-            <label><input type="checkbox" name="customerRideExtra" value="wifi"> Wi-Fi request (where equipped)</label>
-          </fieldset>
+          <fieldset class="yb-ride-extras"><legend>Optional extras</legend><div id="ybCustomerExtraOptions"><p class="muted">Loading available extras...</p></div></fieldset>
           <p class="muted">Your preferred model is subject to fleet availability. The YESBOSS office will confirm the vehicle and final fare.</p>
           <label>Additional Details</label><textarea id="customerRideNotes" maxlength="1000" placeholder="Flight number, luggage or special requests"></textarea>
           <button type="submit" id="customerRideSubmit">SEND RIDE REQUEST</button>
@@ -98,6 +87,7 @@ async function showCustomerDashboard(profile) {
   serviceInput?.addEventListener("change", updateServiceFields);
   dateInput?.addEventListener("change", updateServiceFields);
   updateServiceFields();
+  await loadYesbossCustomerServiceCatalog();
   form.addEventListener("submit", submitCustomerRideRequest);
   buildCustomerCategoryTiles();
   await loadMyCustomerRequests();
@@ -406,16 +396,133 @@ async function loadCustomerSupport() {
   }catch(error){if(version!==yesbossCustomerSupportLoadVersion||!target.isConnected)return;console.error("YESBOSS customer support:",error);target.innerHTML='<div class="yb-customer-empty-state"><strong>Contact details are temporarily unavailable</strong><p>Please refresh when your connection is available.</p></div>';if(message)message.textContent="Could not load YESBOSS contact details.";}
 }
 
+window.yesbossCustomerCatalog = [];
+
+function yesbossFormatCatalogPrice(row) {
+  return row.price_mode === "fixed" && row.price_amount !== null
+    ? String(row.price_currency || "AED") + " " + Number(row.price_amount).toFixed(2)
+    : "Price on request";
+}
+
+async function loadYesbossCustomerServiceCatalog() {
+  const packages = document.getElementById("ybCustomerPackageOptions");
+  const extras = document.getElementById("ybCustomerExtraOptions");
+  if (!packages || !extras) return;
+  try {
+    const { data, error } = await db.from("yesboss_service_catalog")
+      .select("id,item_type,code,name,description,features,price_amount,price_currency,price_mode,active,display_order")
+      .eq("active", true).order("display_order", { ascending: true }).order("name", { ascending: true });
+    if (error) throw error;
+    window.yesbossCustomerCatalog = Array.isArray(data) ? data : [];
+    const packageRows = window.yesbossCustomerCatalog.filter(row => row.item_type === "package");
+    const extraRows = window.yesbossCustomerCatalog.filter(row => row.item_type === "extra");
+    packages.innerHTML = packageRows.length ? packageRows.map((row,index) =>
+      '<label class="yb-package-option"><input type="radio" name="customerRidePackage" value="' + escapeText(row.id) + '"' + (index===0?' checked':'') + '><span class="yb-package-card"><strong>' + escapeText(row.name) + '</strong><small class="yb-package-tag">' + escapeText(row.description || "YESBOSS service package") + '</small><span class="yb-package-price">' + escapeText(yesbossFormatCatalogPrice(row)) + '</span>' +
+      (Array.isArray(row.features)?row.features:[]).map(feature=>'<span class="yb-package-feature">' + escapeText(feature) + '</span>').join("") + '</span></label>'
+    ).join("") : '<p class="muted">No service packages are currently available. Please contact YESBOSS.</p>';
+    extras.innerHTML = extraRows.length ? extraRows.map(row =>
+      '<label><input type="checkbox" name="customerRideExtra" value="' + escapeText(row.id) + '"> ' + escapeText(row.name) + ' — ' + escapeText(yesbossFormatCatalogPrice(row)) + (row.description?' <small>('+escapeText(row.description)+')</small>':'') + '</label>'
+    ).join("") : '<p class="muted">No optional extras are currently offered.</p>';
+  } catch (error) {
+    console.error("YESBOSS service catalogue:", error);
+    window.yesbossCustomerCatalog = [];
+    packages.innerHTML = '<p class="muted">Service packages could not be loaded. Please refresh or contact YESBOSS.</p>';
+    extras.innerHTML = '<p class="muted">Optional extras are temporarily unavailable.</p>';
+  }
+}
+
+function ensureYesbossServiceCatalogManager() {
+  if (typeof isYesbossOffice !== "function" || !isYesbossOffice()) return;
+  const requestRows = document.getElementById("customerRequestRows");
+  const host = requestRows?.closest(".card");
+  if (!host || document.getElementById("yesbossServiceCatalogManager")) return;
+  const panel = document.createElement("section");
+  panel.className = "card";
+  panel.id = "yesbossServiceCatalogManager";
+  panel.innerHTML = '<div class="topline"><div><p class="eyebrow">COMPANY BOOKING SETTINGS</p><h3>Service Packages & Pricing</h3><p class="muted">Add, edit, price, hide or restore customer-facing packages and extras.</p></div><button type="button" class="secondary" id="ybCatalogRefresh">REFRESH</button></div>' +
+    '<form id="ybCatalogForm"><input type="hidden" id="ybCatalogId"><div class="form-grid"><div><label>Option type</label><select id="ybCatalogKind"><option value="package">Booking package</option><option value="extra">Optional extra</option></select></div><div><label>Display name *</label><input id="ybCatalogName" required maxlength="80"></div></div>' +
+    '<label>Description</label><input id="ybCatalogDescription" maxlength="180" placeholder="Short customer-facing description">' +
+    '<label>Included features (one per line)</label><textarea id="ybCatalogFeatures" maxlength="1200" rows="3" placeholder="Professional chauffeur&#10;Premium vehicle"></textarea>' +
+    '<div class="form-grid"><div><label>Pricing</label><select id="ybCatalogPriceMode"><option value="quote">Price on request (no amount shown)</option><option value="fixed">Set fixed price</option></select></div><div id="ybCatalogAmountWrap"><label>Price (AED)</label><input id="ybCatalogAmount" type="number" min="0" max="1000000" step="0.01" placeholder="e.g. 250.00"></div></div>' +
+    '<label><input id="ybCatalogActive" type="checkbox" checked> Show to customers</label><button type="submit" id="ybCatalogSave">SAVE OPTION</button> <button type="button" class="secondary" id="ybCatalogReset">CLEAR</button><p class="message" id="ybCatalogMessage" role="status"></p></form><div id="ybCatalogRows" class="table-wrap"></div>';
+  host.insertAdjacentElement("afterend", panel);
+  const mode = panel.querySelector("#ybCatalogPriceMode");
+  const amountWrap = panel.querySelector("#ybCatalogAmountWrap");
+  mode.addEventListener("change",()=>{amountWrap.hidden=mode.value!=="fixed";});
+  mode.dispatchEvent(new Event("change"));
+  panel.querySelector("#ybCatalogReset").addEventListener("click",()=>resetYesbossCatalogForm());
+  panel.querySelector("#ybCatalogRefresh").addEventListener("click",()=>loadYesbossServiceCatalogManager());
+  panel.querySelector("#ybCatalogForm").addEventListener("submit",saveYesbossCatalogItem);
+  loadYesbossServiceCatalogManager();
+}
+
+function resetYesbossCatalogForm() {
+  const form=document.getElementById("ybCatalogForm"); if(form)form.reset();
+  const id=document.getElementById("ybCatalogId"); if(id)id.value="";
+  const save=document.getElementById("ybCatalogSave"); if(save)save.textContent="SAVE OPTION";
+  const mode=document.getElementById("ybCatalogPriceMode"); if(mode){mode.value="quote";mode.dispatchEvent(new Event("change"));}
+  const active=document.getElementById("ybCatalogActive"); if(active)active.checked=true;
+}
+
+async function loadYesbossServiceCatalogManager() {
+  if(typeof isYesbossOffice!=="function"||!isYesbossOffice())return;
+  const rows=document.getElementById("ybCatalogRows"),message=document.getElementById("ybCatalogMessage");
+  if(!rows)return;
+  rows.textContent="Loading service options...";
+  try{
+    const {data,error}=await db.from("yesboss_service_catalog").select("*").order("item_type").order("display_order").order("name");
+    if(error)throw error;
+    rows.innerHTML='<table><thead><tr><th>Type / Name</th><th>Features</th><th>Price</th><th>Status</th><th>Action</th></tr></thead><tbody>'+(data||[]).map(row=>'<tr><td>'+escapeText(String(row.item_type).toUpperCase())+'<br><strong>'+escapeText(row.name)+'</strong><br><small>'+escapeText(row.description||"")+'</small></td><td>'+escapeText((row.features||[]).join(" · ")||"—")+'</td><td>'+escapeText(yesbossFormatCatalogPrice(row))+'</td><td>'+ (row.active?"ACTIVE":"HIDDEN")+'</td><td><button type="button" class="secondary" data-yb-catalog-edit="'+escapeText(row.id)+'">EDIT</button></td></tr>').join("")+'</tbody></table>';
+    rows.querySelectorAll("[data-yb-catalog-edit]").forEach(button=>button.addEventListener("click",()=>{
+      const row=(data||[]).find(item=>item.id===button.dataset.ybCatalogEdit);if(!row)return;
+      document.getElementById("ybCatalogId").value=row.id;document.getElementById("ybCatalogKind").value=row.item_type;
+      document.getElementById("ybCatalogName").value=row.name;document.getElementById("ybCatalogDescription").value=row.description||"";
+      document.getElementById("ybCatalogFeatures").value=(row.features||[]).join("\n");
+      document.getElementById("ybCatalogPriceMode").value=row.price_mode;document.getElementById("ybCatalogPriceMode").dispatchEvent(new Event("change"));
+      document.getElementById("ybCatalogAmount").value=row.price_amount??"";document.getElementById("ybCatalogActive").checked=!!row.active;
+      document.getElementById("ybCatalogSave").textContent="UPDATE OPTION";
+      document.getElementById("ybCatalogForm").scrollIntoView({behavior:"smooth",block:"start"});
+    }));
+    if(message)message.textContent=(data||[]).length+" catalogue option(s).";
+  }catch(error){console.error("YESBOSS service catalogue manager:",error);rows.textContent="Could not load service options. Check permissions or migration status.";}
+}
+
+async function saveYesbossCatalogItem(event) {
+  event.preventDefault();
+  if(typeof isYesbossOffice!=="function"||!isYesbossOffice()||!currentUser)return;
+  const message=document.getElementById("ybCatalogMessage"),button=document.getElementById("ybCatalogSave");
+  const id=document.getElementById("ybCatalogId").value||null;
+  const name=document.getElementById("ybCatalogName").value.trim();
+  const kind=document.getElementById("ybCatalogKind").value;
+  const mode=document.getElementById("ybCatalogPriceMode").value;
+  const amountText=document.getElementById("ybCatalogAmount").value.trim();
+  const amount=mode==="fixed"&&amountText!==""?Number(amountText):null;
+  if(name.length<2||!["package","extra"].includes(kind)||!["quote","fixed"].includes(mode)||(mode==="fixed"&&(!Number.isFinite(amount)||amount<0||amount>1000000))){
+    if(message)message.textContent="Enter a valid name and price, or choose Price on request.";return;
+  }
+  const payload={item_type:kind,name,description:document.getElementById("ybCatalogDescription").value.trim()||null,
+    features:document.getElementById("ybCatalogFeatures").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,12),
+    price_mode:mode,price_amount:mode==="fixed"?amount:null,price_currency:"AED",active:document.getElementById("ybCatalogActive").checked,updated_at:new Date().toISOString()};
+  button.disabled=true;
+  try{
+    const result=id?await db.from("yesboss_service_catalog").update(payload).eq("id",id):await db.from("yesboss_service_catalog").insert({...payload,code:"custom-"+crypto.randomUUID()});
+    if(result.error)throw result.error;
+    if(message)message.textContent="Service option saved.";
+    resetYesbossCatalogForm();await loadYesbossServiceCatalogManager();
+  }catch(error){console.error("YESBOSS service catalogue save:",error);if(message)message.textContent="Could not save option: "+(error.message||"check company permissions and retry.");}
+  finally{button.disabled=false;}
+}
+
 async function submitCustomerRideRequest(event) {
   event.preventDefault();
   const button = document.getElementById("customerRideSubmit");
   const message = document.getElementById("customerRideMessage");
   if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
   const preferredVehicle = document.getElementById("customerRidePreferredVehicle")?.value || "";
-  const selectedPackage = document.querySelector('input[name="customerRidePackage"]:checked')?.value || "essential";
-  const allowedPackages = ["essential","business","first_class"];
+  const selectedPackage = document.querySelector('input[name="customerRidePackage"]:checked')?.value || "";
+  const selectedPackageRow = (window.yesbossCustomerCatalog || []).find(row => row.id === selectedPackage && row.item_type === "package");
   const selectedExtras = Array.from(document.querySelectorAll('input[name="customerRideExtra"]:checked')).map(input => input.value);
-  const allowedExtras = ["meet_greet","child_seat","female_chauffeur","extra_luggage","quiet_ride","wifi"];
+  const allowedExtras = (window.yesbossCustomerCatalog || []).filter(row => row.item_type === "extra" && row.active).map(row => row.id);
   const serviceType = document.getElementById("customerRideService")?.value || "Point-to-point";
   const returnDate = document.getElementById("customerRideReturnDate")?.value || "";
   const returnTime = document.getElementById("customerRideReturnTime")?.value || "";
@@ -429,8 +536,10 @@ async function submitCustomerRideRequest(event) {
     returnTime ? "Return pickup time: " + returnTime : "",
     flightNumber ? "Flight number: " + flightNumber : "",
     stops ? "Additional stops:\n" + stops : "",
-    "YESBOSS service package: " + selectedPackage,
-    selectedExtras.length ? "Requested extras: " + selectedExtras.join(", ") : "",
+    "YESBOSS service package: " + (selectedPackageRow?.name || "Not selected"),
+    selectedPackageRow ? "Package price: " + (selectedPackageRow.price_mode === "fixed" && selectedPackageRow.price_amount !== null ? selectedPackageRow.price_currency + " " + Number(selectedPackageRow.price_amount).toFixed(2) : "Quote required") : "",
+    selectedExtras.length ? "Requested extras: " + selectedExtras.map(id => (window.yesbossCustomerCatalog || []).find(row => row.id === id)?.name || "Extra").join(", ") : "",
+    selectedExtras.length ? "Extra pricing: " + selectedExtras.map(id => { const row=(window.yesbossCustomerCatalog||[]).find(item=>item.id===id); return row ? row.name + " — " + (row.price_mode==="fixed" && row.price_amount!==null ? row.price_currency+" "+Number(row.price_amount).toFixed(2) : "quote required") : ""; }).join("; ") : "",
     preferredVehicle ? "Preferred vehicle: " + preferredVehicle : "",
     additionalNotes
   ].filter(Boolean).join("\n");
@@ -482,7 +591,7 @@ async function submitCustomerRideRequest(event) {
     message.textContent = "Choose a valid vehicle class.";
     return;
   }
-  if (!allowedPackages.includes(selectedPackage) || selectedExtras.some(extra => !allowedExtras.includes(extra))) {
+  if (!selectedPackageRow || selectedExtras.some(extra => !allowedExtras.includes(extra))) {
     message.textContent = "Please choose a valid YESBOSS service package and ride extras.";
     return;
   }
@@ -707,6 +816,7 @@ async function loadCustomerBookingRequests() {
   const requestVersion = ++yesbossOfficeCustomerRequestLoadVersion;
   const target = document.getElementById("customerRequestRows");
   const message = document.getElementById("customerRequestMessage");
+  ensureYesbossServiceCatalogManager();
   if (!target || !message) return;
   message.textContent = "Loading customer requests...";
   target.innerHTML = '<tr><td colspan="8">Loading requests...</td></tr>';
