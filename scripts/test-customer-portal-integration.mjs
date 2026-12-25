@@ -289,3 +289,8 @@ assert.ok(promoReceiptMigration.includes("gross_subtotal numeric") && promoRecei
 assert.match(customer,/Fare before discount/,"Customer receipts must show the fare before promo discount.");
 assert.match(customer,/Promo discount · /,"Customer receipts must show the promo discount separately.");
 console.log("YESBOSS promo-to-invoice and customer receipt integration checks passed.");
+
+const promoRedemptionSafety = readFileSync(new URL("../supabase/migrations/20261225233000_promo_invoice_redeem_safety.sql", import.meta.url), "utf8");
+assert.ok(promoRedemptionSafety.includes("new.status='void'"), "Voiding an invoice must release its approved promo application.");
+assert.ok(promoRedemptionSafety.includes("A different promo code is already attached to this invoice"), "An approved promo cannot be switched between codes on the same invoice.");
+console.log("YESBOSS promo redemption lifecycle safety checks passed.");
