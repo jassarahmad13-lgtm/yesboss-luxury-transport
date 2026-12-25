@@ -99,15 +99,15 @@ jobs:
           x = (size - (bounds[2] - bounds[0])) / 2 - bounds[0]
           y = (size - (bounds[3] - bounds[1])) / 2 - bounds[1] - 4
           draw.text((x, y), text, font=font, fill=(240, 209, 138, 255))
-          foreground.save("android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png", optimize=True)
+          foreground.save("android/app/src/main/res/drawable-nodpi/yesboss_launcher_foreground.png", optimize=True)
           PY
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          cat > android/app/src/main/res/mipmap-anydpi-v26/yesboss_launcher.xml <<'XML'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/yesboss_icon_background"/>
-            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+            <foreground android:drawable="@drawable/yesboss_launcher_foreground"/>
           </adaptive-icon>
           XML
-          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          cp android/app/src/main/res/mipmap-anydpi-v26/yesboss_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/yesboss_launcher_round.xml
           mkdir -p android/app/src/main/res/values
           cat > android/app/src/main/res/values/yesboss_icon_colors.xml <<'XML'
           <resources><color name="yesboss_icon_background">#08131F</color></resources>
@@ -118,13 +118,13 @@ jobs:
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text()
           if re.search(r'android:icon="[^"]+"', source):
-              source = re.sub(r'android:icon="[^"]+"', 'android:icon="@mipmap/ic_launcher"', source, count=1)
+              source = re.sub(r'android:icon="[^"]+"', 'android:icon="@mipmap/yesboss_launcher"', source, count=1)
           else:
-              source = source.replace("<application", '<application android:icon="@mipmap/ic_launcher"', 1)
+              source = source.replace("<application", '<application android:icon="@mipmap/yesboss_launcher"', 1)
           if re.search(r'android:roundIcon="[^"]+"', source):
-              source = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/ic_launcher_round"', source, count=1)
+              source = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/yesboss_launcher_round"', source, count=1)
           else:
-              source = source.replace("<application", '<application android:roundIcon="@mipmap/ic_launcher_round"', 1)
+              source = source.replace("<application", '<application android:roundIcon="@mipmap/yesboss_launcher_round"', 1)
           manifest.write_text(source)
           PY
 
@@ -161,9 +161,13 @@ jobs:
               target = root / folder
               target.mkdir(parents=True, exist_ok=True)
               icon = base.resize((size, size), Image.Resampling.LANCZOS)
-              icon.save(target / "ic_launcher.png", optimize=True)
-              icon.save(target / "ic_launcher_round.png", optimize=True)
+              icon.save(target / "yesboss_launcher.png", optimize=True)
+              icon.save(target / "yesboss_launcher_round.png", optimize=True)
           print("Created official dark-navy and champagne-gold YESBOSS YB launcher icons at all Android densities.")
+          assert (root / "drawable-nodpi/yesboss_launcher_foreground.png").is_file()
+          for folder in densities:
+              assert (root / folder / "yesboss_launcher.png").is_file()
+              assert (root / folder / "yesboss_launcher_round.png").is_file()
           PY
 
       - name: Configure Firebase Android plugin
