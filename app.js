@@ -333,24 +333,31 @@ function escapeText(value) {
 
 function showLogin(message = "") {
   if (!selectedLoginRole) selectedLoginRole = "customer";
+  const staffExpanded = selectedLoginRole !== "customer";
   document.body.innerHTML = `
     ${appHeader()}
     <main class="container yb-login-layout">
       <section class="yb-login-hero">
         <p class="eyebrow">YESBOSS LUXURY TRANSPORT</p>
         <h2>Every journey, professionally managed.</h2>
-        <p class="muted">Choose your workspace to continue.</p>
+        <p class="muted">Premium chauffeur service, made simple.</p>
         <img class="yb-login-car" src="/yesboss-splash-car.svg" alt="YESBOSS executive vehicle">
       </section>
       <section class="card yb-login-card">
-        <h2>Choose Your Login</h2>
-        <div class="yb-role-grid" role="group" aria-label="Choose account type">
-          <button type="button" class="yb-role-choice" data-login-role="customer" aria-pressed="true" onclick="selectLoginRole('customer')"><span>◈</span>Customer</button>
-          <button type="button" class="yb-role-choice" data-login-role="office" aria-pressed="false" onclick="selectLoginRole('office')"><span>▦</span>Office</button>
-          <button type="button" class="yb-role-choice" data-login-role="driver" aria-pressed="false" onclick="selectLoginRole('driver')"><span>▣</span>Driver</button>
-          <button type="button" class="yb-role-choice" data-login-role="admin" aria-pressed="false" onclick="selectLoginRole('admin')"><span>◆</span>Admin</button>
+        <h2 id="ybLoginTitle">Customer Login</h2>
+        <div class="yb-role-grid yb-customer-login-choice" role="group" aria-label="Customer account">
+          <button type="button" class="yb-role-choice is-active" data-login-role="customer" aria-pressed="true" onclick="selectLoginRole('customer')"><span>◈</span>Customer Account</button>
         </div>
-        <p class="muted" id="selectedRoleHint">Customer account access</p>
+        <button type="button" class="yb-staff-access-toggle secondary full" id="ybStaffAccessToggle" aria-expanded="${staffExpanded}" aria-controls="ybStaffAccess" onclick="toggleStaffLogin()">Staff &amp; Driver Login</button>
+        <div id="ybStaffAccess" class="yb-staff-access" ${staffExpanded ? "" : "hidden"}>
+          <p class="muted">Authorized company personnel only.</p>
+          <div class="yb-role-grid" role="group" aria-label="Staff workspace">
+            <button type="button" class="yb-role-choice" data-login-role="office" aria-pressed="${selectedLoginRole === "office"}" onclick="selectLoginRole('office')"><span>▦</span>Office</button>
+            <button type="button" class="yb-role-choice" data-login-role="driver" aria-pressed="${selectedLoginRole === "driver"}" onclick="selectLoginRole('driver')"><span>▣</span>Driver</button>
+            <button type="button" class="yb-role-choice" data-login-role="admin" aria-pressed="${selectedLoginRole === "admin"}" onclick="selectLoginRole('admin')"><span>◆</span>Admin</button>
+          </div>
+        </div>
+        <p class="muted" id="selectedRoleHint">${staffExpanded ? "Authorized staff workspace access" : "Sign in to manage your YESBOSS journeys."}</p>
         <form id="loginForm">
           <label for="email">Email Address</label>
           <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com">
@@ -369,15 +376,33 @@ function showLogin(message = "") {
   document.getElementById("loginForm").addEventListener("submit", loginUser);
 }
 
+function toggleStaffLogin() {
+  const panel = document.getElementById("ybStaffAccess");
+  const toggle = document.getElementById("ybStaffAccessToggle");
+  if (!panel || !toggle) return;
+  const willOpen = panel.hidden;
+  panel.hidden = !willOpen;
+  toggle.setAttribute("aria-expanded", String(willOpen));
+  if (!willOpen && selectedLoginRole !== "customer") selectLoginRole("customer");
+}
+
 function selectLoginRole(role) {
   if (!["customer","office","driver","admin"].includes(role)) return;
   selectedLoginRole = role;
+  const staffPanel = document.getElementById("ybStaffAccess");
+  const staffToggle = document.getElementById("ybStaffAccessToggle");
+  const staffExpanded = role !== "customer";
+  if (staffPanel) staffPanel.hidden = !staffExpanded;
+  if (staffToggle) staffToggle.setAttribute("aria-expanded", String(staffExpanded));
   document.querySelectorAll("[data-login-role]").forEach(button => {
     const active = button.dataset.loginRole === role;
     button.setAttribute("aria-pressed", String(active));
+    button.classList.toggle("is-active", active);
   });
+  const title = document.getElementById("ybLoginTitle");
+  if (title) title.textContent = role === "customer" ? "Customer Login" : ({office:"Office Login",driver:"Driver Login",admin:"Admin Login"})[role];
   const hint = document.getElementById("selectedRoleHint");
-  if (hint) hint.textContent = ({customer:"Customer account access",office:"Office operations workspace",driver:"Driver trips and schedule",admin:"Administrator control centre"})[role];
+  if (hint) hint.textContent = ({customer:"Sign in to manage your YESBOSS journeys.",office:"Office operations workspace",driver:"Driver trips and schedule",admin:"Administrator control centre"})[role];
 }
 
 function showPostLoginWelcome(profile) {
