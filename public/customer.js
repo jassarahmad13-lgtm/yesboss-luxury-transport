@@ -105,27 +105,34 @@ function buildCustomerCategoryTiles() {
   const fullName = String(currentProfile?.full_name || "Customer").trim();
   const firstName = fullName.split(/\s+/)[0] || "Customer";
   const phone = currentProfile?.mobile || currentProfile?.phone || currentProfile?.phone_number || "Not provided";
-  hub.innerHTML = '<div class="yb-customer-welcome"><div class="yb-customer-welcome-copy"><p class="yb-customer-eyebrow">THE YESBOSS EXPERIENCE</p><h2>Welcome back, ' + escapeText(firstName) + '</h2><p>Your journey, elevated.</p></div><div class="yb-customer-monogram" aria-label="YESBOSS">YB</div></div>' +
-    '<button type="button" class="yb-customer-book-cta" data-customer-view="book"><span class="yb-customer-cta-icon" aria-hidden="true">✦</span><span><strong>Book your next ride</strong><small>Arrange a premium chauffeur journey</small></span><span class="yb-customer-cta-arrow" aria-hidden="true">→</span></button>' +
-    '<div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR SERVICES</p><h3>Everything in one place</h3></div></div>' +
-    '<div class="yb-customer-service-grid"><button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">↗</span><strong>Airport Transfer</strong><small>Arrivals and departures</small></button>' +
-    '<button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">◷</span><strong>City &amp; Hourly Ride</strong><small>Chauffeur at your service</small></button>' +
-    '<button type="button" class="yb-customer-service-card" data-customer-view="trips"><span class="yb-customer-service-icon">▤</span><strong>My Journeys</strong><small>Requests and trip progress</small></button>' +
-    '<button type="button" class="yb-customer-service-card" data-customer-view="billing"><span class="yb-customer-service-icon">▧</span><strong>Billing &amp; Receipts</strong><small>Issued invoices and paid receipts</small></button>' +
-    '<button type="button" class="yb-customer-service-card" data-customer-view="support"><span class="yb-customer-service-icon">✉</span><strong>Contact YESBOSS</strong><small>Official office contact details</small></button>' +
-    '<button type="button" class="yb-customer-service-card" data-customer-view="profile"><span class="yb-customer-service-icon">♙</span><strong>My Profile</strong><small>Your registered details</small></button>' +
-    '<button type="button" class="yb-customer-service-card" data-customer-view="corporate"><span class="yb-customer-service-icon">▣</span><strong>Corporate Account</strong><small>Apply for business travel</small></button></div>' +
-    '<section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>' +
-    '<div class="yb-customer-profile-row"><span>Full name</span><strong>' + escapeText(fullName) + '</strong></div>' +
-    '<div class="yb-customer-profile-row"><span>Mobile</span><strong>' + escapeText(phone) + '</strong></div>' +
-    '<div class="yb-customer-profile-row"><span>Email</span><strong>' + escapeText(currentUser?.email || "Not provided") + '</strong></div><p class="yb-customer-profile-note">For changes to your registered name or mobile number, please contact the YESBOSS office.</p>' +
-    '<div class="yb-customer-preferences"><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR EXPERIENCE</p><h3>Ride preferences</h3></div></div><form id="ybCustomerPreferencesForm"><label for="ybCustomerLanguage">Preferred language</label><select id="ybCustomerLanguage"><option value="English">English</option><option value="Arabic">Arabic</option></select><label for="ybCustomerVehicle">Default vehicle class</label><select id="ybCustomerVehicle"><option value="Any">Any available</option><option value="Sedan">Premium Sedan</option><option value="SUV">Luxury SUV</option><option value="Van">Family Van</option></select><label for="ybCustomerPassengers">Default passengers</label><input id="ybCustomerPassengers" type="number" min="1" max="20" value="1"><label for="ybCustomerTravelNotes">Travel notes (optional)</label><textarea id="ybCustomerTravelNotes" maxlength="1000" placeholder="Luggage, accessibility or other preferences"></textarea><button type="submit" id="ybCustomerPreferencesSave">SAVE PREFERENCES</button><p class="message" id="ybCustomerPreferencesMessage" role="status"></p></form></div>' +
-    '<div class="yb-customer-saved-places"><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">QUICK BOOKING</p><h3>Saved places</h3></div></div><form id="ybCustomerPlaceForm"><label for="ybCustomerPlaceLabel">Place name</label><input id="ybCustomerPlaceLabel" required maxlength="40" placeholder="Home, Office, Hotel"><label for="ybCustomerPlaceAddress">Full address</label><textarea id="ybCustomerPlaceAddress" required maxlength="300" placeholder="Building, street, area, Dubai"></textarea><button type="submit" id="ybCustomerPlaceSave">ADD SAVED PLACE</button><p class="message" id="ybCustomerPlacesMessage" role="status"></p></form><div id="ybCustomerSavedPlacesRows"><p class="muted">Your saved places will appear here.</p></div></div></section>' +
-    '<section class="yb-customer-account-panel" id="ybCustomerBilling" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Billing &amp; Receipts</h3></div><button type="button" class="secondary" id="ybCustomerBillingRefresh">REFRESH</button></div><p class="muted">Only invoices linked to your verified customer account are shown. Paid invoices can be printed or saved as PDF receipts.</p><div id="ybCustomerBillingRows"><p class="muted">Open this section to load your invoices.</p></div><p class="message" id="ybCustomerBillingMessage" role="status"></p></section>' +
-    '<section class="yb-customer-account-panel" id="ybCustomerSupport" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">PERSONAL ASSISTANCE</p><h3>Contact YESBOSS</h3></div><button type="button" class="secondary" id="ybCustomerSupportRefresh">REFRESH</button></div><div id="ybCustomerSupportDetails"><p class="muted">Open this section to load office contact details.</p></div><p class="message" id="ybCustomerSupportMessage" role="status"></p></section>' +
-    '<section class="yb-customer-account-panel" id="ybCustomerCorporate" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL SOLUTIONS</p><h3>Corporate Account Application</h3></div><button type="button" class="secondary" id="ybCustomerCorporateRefresh">REFRESH</button></div><p class="muted">Request a business account for staff transport, airport transfers and recurring chauffeur bookings. Submission is a request only; credit terms and account activation require YESBOSS office approval.</p><form id="ybCustomerCorporateForm"><label for="ybCorporateCompany">Company legal name *</label><input id="ybCorporateCompany" required minlength="2" maxlength="160" autocomplete="organization"><label for="ybCorporateContact">Contact person *</label><input id="ybCorporateContact" required minlength="2" maxlength="120"><label for="ybCorporateEmail">Business email *</label><input id="ybCorporateEmail" required type="email" maxlength="254" autocomplete="email"><label for="ybCorporatePhone">Business phone *</label><input id="ybCorporatePhone" required type="tel" maxlength="40" autocomplete="tel"><label for="ybCorporateLicense">Trade licence number (optional)</label><input id="ybCorporateLicense" maxlength="80"><label for="ybCorporateRides">Estimated monthly rides</label><input id="ybCorporateRides" type="number" min="1" max="5000" value="10"><label for="ybCorporateAddress">Billing address (optional)</label><textarea id="ybCorporateAddress" maxlength="500"></textarea><label for="ybCorporateNotes">Additional requirements</label><textarea id="ybCorporateNotes" maxlength="1500" placeholder="Staff transport, monthly airport trips, invoicing requirements…"></textarea><button type="submit" id="ybCustomerCorporateSubmit">SUBMIT CORPORATE REQUEST</button><p class="message" id="ybCustomerCorporateMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">APPLICATION HISTORY</p><h3>Your requests</h3></div></div><div id="ybCustomerCorporateRows"><p class="muted">Open this section to load your application history.</p></div></section>' +
-    '<div class="yb-customer-assurance"><span>✧</span><div><strong>Premium travel. Personal service.</strong><small>Your ride requests and journey updates are available securely in your account.</small></div></div>' +
-    '<nav class="yb-customer-bottom-nav" aria-label="Customer navigation"><button type="button" class="is-active" data-customer-view="home"><span>⌂</span><small>Home</small></button><button type="button" data-customer-view="book"><span>＋</span><small>Book</small></button><button type="button" data-customer-view="trips"><span>▤</span><small>Trips</small></button><button type="button" data-customer-view="billing"><span>▧</span><small>Billing</small></button><button type="button" data-customer-view="support"><span>✉</span><small>Help</small></button><button type="button" data-customer-view="profile"><span>♙</span><small>Profile</small></button></nav>';
+  hub.innerHTML = `
+    <div class="yb-customer-welcome"><div class="yb-customer-welcome-copy"><p class="yb-customer-eyebrow">THE YESBOSS EXPERIENCE</p><h2>Welcome back, ${escapeText(firstName)}</h2><p>Your journey, elevated.</p></div><div class="yb-customer-monogram" aria-label="YESBOSS">YB</div></div>
+    <button type="button" class="yb-customer-book-cta" data-customer-view="book"><span class="yb-customer-cta-icon" aria-hidden="true">✦</span><span><strong>Book your next ride</strong><small>Arrange a premium chauffeur journey</small></span><span class="yb-customer-cta-arrow" aria-hidden="true">→</span></button>
+    <div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR SERVICES</p><h3>Explore YESBOSS services</h3><p class="yb-customer-section-note">Choose a category to open its dedicated services and tools.</p></div></div>
+    <div class="yb-customer-service-grid">
+      <button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">✦</span><strong>Book a Ride</strong><small>Private chauffeur journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">✈</span><strong>Airport Transfer</strong><small>Airport pickups and drop-offs</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="packages"><span class="yb-customer-service-icon">◇</span><strong>Packages &amp; Extras</strong><small>Choose your travel experience</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="trips"><span class="yb-customer-service-icon">⌖</span><strong>My Journeys &amp; Tracking</strong><small>Trip status and shared location</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="billing"><span class="yb-customer-service-icon">▤</span><strong>Billing &amp; Receipts</strong><small>Invoices and paid receipts</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="corporate"><span class="yb-customer-service-icon">▦</span><strong>Corporate Travel</strong><small>Business rides and account request</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="saved"><span class="yb-customer-service-icon">⌂</span><strong>Saved Places</strong><small>Home, office and favourite locations</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="preferences"><span class="yb-customer-service-icon">⚙</span><strong>Ride Preferences</strong><small>Your language and ride settings</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="support"><span class="yb-customer-service-icon">✉</span><strong>Help &amp; Support</strong><small>Contact the YESBOSS office</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="reviews"><span class="yb-customer-service-icon">★</span><strong>Reviews &amp; Ratings</strong><small>Rate your completed journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
+    </div>
+    <section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>
+    <div class="yb-customer-profile-row"><span>Full name</span><strong>${escapeText(fullName)}</strong></div>
+    <div class="yb-customer-profile-row"><span>Mobile</span><strong>${escapeText(phone)}</strong></div>
+    <div class="yb-customer-profile-row"><span>Email</span><strong>${escapeText(currentUser?.email || "Not provided")}</strong></div><p class="yb-customer-profile-note">For changes to your registered name or mobile number, please contact the YESBOSS office.</p>
+    <div class="yb-customer-preferences"><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR EXPERIENCE</p><h3>Ride preferences</h3></div></div><form id="ybCustomerPreferencesForm"><label for="ybCustomerLanguage">Preferred language</label><select id="ybCustomerLanguage"><option value="English">English</option><option value="Arabic">Arabic</option></select><label for="ybCustomerVehicle">Default vehicle class</label><select id="ybCustomerVehicle"><option value="Any">Any available</option><option value="Sedan">Premium Sedan</option><option value="SUV">Luxury SUV</option><option value="Van">Family Van</option></select><label for="ybCustomerPassengers">Default passengers</label><input id="ybCustomerPassengers" type="number" min="1" max="20" value="1"><label for="ybCustomerTravelNotes">Travel notes (optional)</label><textarea id="ybCustomerTravelNotes" maxlength="1000" placeholder="Luggage, accessibility or other preferences"></textarea><button type="submit" id="ybCustomerPreferencesSave">SAVE PREFERENCES</button><p class="message" id="ybCustomerPreferencesMessage" role="status"></p></form></div>
+    <div class="yb-customer-saved-places"><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">QUICK BOOKING</p><h3>Saved places</h3></div></div><form id="ybCustomerPlaceForm"><label for="ybCustomerPlaceLabel">Place name</label><input id="ybCustomerPlaceLabel" required maxlength="40" placeholder="Home, Office, Hotel"><label for="ybCustomerPlaceAddress">Full address</label><textarea id="ybCustomerPlaceAddress" required maxlength="300" placeholder="Building, street, area, Dubai"></textarea><button type="submit" id="ybCustomerPlaceSave">ADD SAVED PLACE</button><p class="message" id="ybCustomerPlacesMessage" role="status"></p></form><div id="ybCustomerSavedPlacesRows"><p class="muted">Your saved places will appear here.</p></div></div></section>
+    <section class="yb-customer-account-panel" id="ybCustomerBilling" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Billing &amp; Receipts</h3></div><button type="button" class="secondary" id="ybCustomerBillingRefresh">REFRESH</button></div><p class="muted">Only invoices linked to your verified customer account are shown. Paid invoices can be printed or saved as PDF receipts.</p><div id="ybCustomerBillingRows"><p class="muted">Open this section to load your invoices.</p></div><p class="message" id="ybCustomerBillingMessage" role="status"></p></section>
+    <section class="yb-customer-account-panel" id="ybCustomerSupport" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">PERSONAL ASSISTANCE</p><h3>Contact YESBOSS</h3></div><button type="button" class="secondary" id="ybCustomerSupportRefresh">REFRESH</button></div><div id="ybCustomerSupportDetails"><p class="muted">Open this section to load office contact details.</p></div><p class="message" id="ybCustomerSupportMessage" role="status"></p></section>
+    <section class="yb-customer-account-panel" id="ybCustomerCorporate" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL SOLUTIONS</p><h3>Corporate Account Application</h3></div><button type="button" class="secondary" id="ybCustomerCorporateRefresh">REFRESH</button></div><p class="muted">Request a business account for staff transport, airport transfers and recurring chauffeur bookings. Submission is a request only; credit terms and account activation require YESBOSS office approval.</p><form id="ybCustomerCorporateForm"><label for="ybCorporateCompany">Company legal name *</label><input id="ybCorporateCompany" required minlength="2" maxlength="160" autocomplete="organization"><label for="ybCorporateContact">Contact person *</label><input id="ybCorporateContact" required minlength="2" maxlength="120"><label for="ybCorporateEmail">Business email *</label><input id="ybCorporateEmail" required type="email" maxlength="254" autocomplete="email"><label for="ybCorporatePhone">Business phone *</label><input id="ybCorporatePhone" required type="tel" maxlength="40" autocomplete="tel"><label for="ybCorporateLicense">Trade licence number (optional)</label><input id="ybCorporateLicense" maxlength="80"><label for="ybCorporateRides">Estimated monthly rides</label><input id="ybCorporateRides" type="number" min="1" max="5000" value="10"><label for="ybCorporateAddress">Billing address (optional)</label><textarea id="ybCorporateAddress" maxlength="500"></textarea><label for="ybCorporateNotes">Additional requirements</label><textarea id="ybCorporateNotes" maxlength="1500" placeholder="Staff transport, monthly airport trips, invoicing requirements…"></textarea><button type="submit" id="ybCustomerCorporateSubmit">SUBMIT CORPORATE REQUEST</button><p class="message" id="ybCustomerCorporateMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">APPLICATION HISTORY</p><h3>Your requests</h3></div></div><div id="ybCustomerCorporateRows"><p class="muted">Open this section to load your application history.</p></div></section>
+    <section class="yb-customer-account-panel yb-customer-reviews-panel" id="ybCustomerReviews" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR FEEDBACK</p><h3>Reviews &amp; Ratings</h3></div><button type="button" class="secondary" id="ybCustomerReviewsRefresh">REFRESH</button></div><p class="muted">You can rate a journey after YESBOSS marks it completed. One review is allowed per completed booking.</p><div id="ybCustomerReviewRows"><p class="muted">Open this section to load your completed journeys.</p></div><p class="message" id="ybCustomerReviewsMessage" role="status"></p></section>
+    <div class="yb-customer-assurance"><span>✧</span><div><strong>Premium travel. Personal service.</strong><small>Your ride requests and journey updates are available securely in your account.</small></div></div>
+    <nav class="yb-customer-bottom-nav" aria-label="Customer navigation"><button type="button" class="is-active" data-customer-view="home"><span>⌂</span><small>Home</small></button><button type="button" data-customer-view="book"><span>＋</span><small>Book</small></button><button type="button" data-customer-view="trips"><span>▤</span><small>Trips</small></button><button type="button" data-customer-view="billing"><span>▧</span><small>Billing</small></button><button type="button" data-customer-view="support"><span>✉</span><small>Help</small></button><button type="button" data-customer-view="profile"><span>♙</span><small>Profile</small></button></nav>`;
   hero.insertAdjacentElement("afterend", hub);
   const ride = document.getElementById("customerRideSection");
   const trips = document.getElementById("customerRequestsSection");
@@ -133,21 +140,31 @@ function buildCustomerCategoryTiles() {
   const billingPanel = document.getElementById("ybCustomerBilling");
   const supportPanel = document.getElementById("ybCustomerSupport");
   const corporatePanel = document.getElementById("ybCustomerCorporate");
-  [ride, trips, profile, billingPanel, supportPanel, corporatePanel].filter(Boolean).forEach(section => section.hidden = true);
-  const views = {home:null, book:ride, trips, profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel};
+  const reviewsPanel = document.getElementById("ybCustomerReviews");
+  [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel].filter(Boolean).forEach(section => section.hidden = true);
+  const views = {home:null, book:ride, packages:ride, trips, profile, saved:profile, preferences:profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel, reviews:reviewsPanel};
   const showView = view => {
-    [ride, trips, profile, billingPanel, supportPanel, corporatePanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
+    [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
+    const selectedPanel = views[view];
+    if (selectedPanel) {
+      selectedPanel.classList.add("yb-customer-view-panel");
+      selectedPanel.dataset.customerViewPanel = view;
+    }
     hub.querySelectorAll("[data-customer-view]").forEach(button => {
       const active = button.dataset.customerView === view;
       button.classList.toggle("is-active", active);
       if (button.closest(".yb-customer-bottom-nav")) button.setAttribute("aria-current", active ? "page" : "false");
     });
-    if (view !== "home" && views[view]) views[view].scrollIntoView({behavior:"smooth",block:"start"});
+    if (view === "packages") document.querySelector(".yb-ride-package-picker")?.scrollIntoView({behavior:"smooth",block:"start"});
+    else if (view === "saved") document.querySelector(".yb-customer-saved-places")?.scrollIntoView({behavior:"smooth",block:"start"});
+    else if (view === "preferences") document.querySelector(".yb-customer-preferences")?.scrollIntoView({behavior:"smooth",block:"start"});
+    else if (view !== "home" && views[view]) views[view].scrollIntoView({behavior:"smooth",block:"start"});
     else hub.scrollIntoView({behavior:"smooth",block:"start"});
     if (view === "profile") void loadCustomerProfileTools();
     if (view === "billing") void loadCustomerBilling();
     if (view === "support") void loadCustomerSupport();
     if (view === "corporate") void loadCustomerCorporateRequests();
+    if (view === "reviews") void loadCustomerReviews();
   };
   hub.querySelector("#ybCustomerPreferencesForm")?.addEventListener("submit", saveCustomerPreferences);
   hub.querySelector("#ybCustomerPlaceForm")?.addEventListener("submit", saveCustomerSavedPlace);
@@ -156,6 +173,8 @@ function buildCustomerCategoryTiles() {
   hub.querySelector("#ybCustomerSupportRefresh")?.addEventListener("click", () => void loadCustomerSupport());
   hub.querySelector("#ybCustomerCorporateForm")?.addEventListener("submit", submitCustomerCorporateRequest);
   hub.querySelector("#ybCustomerCorporateRefresh")?.addEventListener("click", () => void loadCustomerCorporateRequests());
+  hub.querySelector("#ybCustomerReviewsRefresh")?.addEventListener("click", () => void loadCustomerReviews());
+  hub.querySelector("#ybCustomerReviews")?.addEventListener("click", handleCustomerReviewAction);
   hub.querySelector("#ybCustomerBilling")?.addEventListener("click", printCustomerInvoiceFromEvent);
   hub.querySelectorAll("[data-customer-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.customerView)));
 }
@@ -1419,3 +1438,70 @@ window.addEventListener("yesboss:push-open", async (event) => {
     window.setTimeout(() => requestCard.classList.remove("customer-journey-card-highlight"), 5000);
   }
 });
+
+
+/* Customer reviews: the database RPC only returns a customer's own completed trips. */
+let yesbossCustomerReviewsLoading = false;
+async function loadCustomerReviews() {
+  const target = document.getElementById("ybCustomerReviewRows");
+  const message = document.getElementById("ybCustomerReviewsMessage");
+  if (!target || !currentUser || String(currentProfile?.role || "") !== "customer" || yesbossCustomerReviewsLoading) return;
+  yesbossCustomerReviewsLoading = true;
+  target.innerHTML = '<p class="muted">Loading your completed journeys…</p>';
+  try {
+    const {data,error} = await db.rpc("yesboss_customer_reviewable_trips");
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : [];
+    if (!rows.length) {
+      target.innerHTML = '<div class="yb-customer-empty-state"><strong>No completed journeys to review yet</strong><p>After a trip is completed by YESBOSS, it will appear here so you can share your feedback.</p></div>';
+      if (message) message.textContent = "";
+      return;
+    }
+    target.innerHTML = '<div class="yb-customer-review-list">' + rows.map(row => {
+      const reviewed = Boolean(row.review_id);
+      const route = yesbossCustomerEscape(row.pickup_location || "Pickup") + ' <span aria-hidden="true">→</span> ' + yesbossCustomerEscape(row.dropoff_location || "Drop-off");
+      const date = row.booking_date ? yesbossCustomerEscape(new Date(row.booking_date + "T12:00:00").toLocaleDateString()) : "Date unavailable";
+      const stars = reviewed ? "★".repeat(Number(row.rating || 0)) + "☆".repeat(5 - Number(row.rating || 0)) : "";
+      return '<article class="yb-customer-review-card"><div class="yb-customer-review-top"><div><strong>' + yesbossCustomerEscape(row.booking_reference || "Completed journey") + '</strong><small>' + date + '</small></div><span class="yb-customer-review-state">' + (reviewed ? "REVIEW SUBMITTED" : "AWAITING YOUR RATING") + '</span></div><p class="yb-customer-review-route">' + route + '</p>' +
+        (reviewed ? '<div class="yb-customer-review-stars" aria-label="' + Number(row.rating) + ' out of 5 stars">' + stars + '</div><p class="yb-customer-review-text">' + yesbossCustomerEscape(row.review_text || "No written comment added.") + '</p>' :
+        '<div class="yb-customer-review-form"><label>How was your journey?</label><select data-review-rating="' + yesbossCustomerEscape(row.booking_id) + '"><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Very good</option><option value="3">★★★☆☆ — Good</option><option value="2">★★☆☆☆ — Fair</option><option value="1">★☆☆☆☆ — Poor</option></select><label>Tell us more (optional)</label><textarea data-review-text="' + yesbossCustomerEscape(row.booking_id) + '" maxlength="1000" rows="3" placeholder="Share feedback about your chauffeur and journey"></textarea><button type="button" data-review-submit="' + yesbossCustomerEscape(row.booking_id) + '">SUBMIT REVIEW</button></div>') +
+      '</article>';
+    }).join("") + '</div>';
+    if (message) message.textContent = "";
+  } catch (error) {
+    target.innerHTML = '<div class="yb-customer-empty-state"><strong>Reviews could not be loaded</strong><p>' + yesbossCustomerEscape(error?.message || "Please try again.") + '</p></div>';
+  } finally {
+    yesbossCustomerReviewsLoading = false;
+  }
+}
+async function handleCustomerReviewAction(event) {
+  const button = event.target.closest("[data-review-submit]");
+  if (!button || button.disabled) return;
+  const bookingId = button.dataset.reviewSubmit;
+  const ratingInput = document.querySelector('[data-review-rating="' + CSS.escape(bookingId) + '"]');
+  const textInput = document.querySelector('[data-review-text="' + CSS.escape(bookingId) + '"]');
+  const rating = Number(ratingInput?.value || 0);
+  const reviewText = String(textInput?.value || "").trim();
+  const message = document.getElementById("ybCustomerReviewsMessage");
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    if (message) message.textContent = "Please choose a rating from 1 to 5 stars.";
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "SUBMITTING…";
+  try {
+    const {error} = await db.rpc("yesboss_submit_customer_review", {
+      p_booking_id: bookingId,
+      p_rating: rating,
+      p_review_text: reviewText
+    });
+    if (error) throw error;
+    if (message) message.textContent = "Thank you. Your review has been submitted.";
+    await loadCustomerReviews();
+  } catch (error) {
+    if (message) message.textContent = error?.message || "Your review could not be submitted.";
+    button.disabled = false;
+    button.textContent = "SUBMIT REVIEW";
+  }
+}
+
