@@ -9,6 +9,11 @@ const servedCustomer = fs.readFileSync("public/customer.js", "utf8");
 assert.equal(servedApp, app, "Root and served app bundles must match.");
 assert.equal(servedCustomer, customer, "Root and served customer bundles must match.");
 assert.match(app, /label for="email">Email Address/, "Login must show a separate email field.");
+assert.ok(app.includes('id="ybStaffAccess" class="yb-staff-access"'), "Staff role choices must be hidden inside a separate access panel by default.");
+assert.ok(app.includes('onclick="toggleStaffLogin()"'), "Customer login must expose a deliberate staff-access entry.");
+assert.match(app, /function toggleStaffLogin\(\)[\s\S]*panel\.hidden = !willOpen/, "Staff access toggle must open and close its own panel.");
+assert.match(app, /function selectLoginRole\(role\)[\s\S]*const staffExpanded = role !== "customer"/, "Selecting customer must return to the customer-only login view.");
+
 assert.match(app, /label for="phone">Phone Number/, "Login must show a separate phone field.");
 assert.match(app, /signInWithPassword\(credentials\)/, "Login must pass the selected email/phone credential to Supabase Auth.");
 assert.match(app, /phone: normalizedPhone/, "Phone login must use Supabase phone authentication.");
