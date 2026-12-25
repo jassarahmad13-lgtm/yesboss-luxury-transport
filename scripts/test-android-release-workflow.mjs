@@ -34,7 +34,8 @@ assert.ok(workflow.includes("YESBOSS-SIGNED-RELEASE"), "Signed outputs must be u
 assert.ok(workflow.includes("drawable-nodpi/yesboss_launcher_foreground.png"), "Android 8+ adaptive icons must use the unique transparent YESBOSS foreground artwork.");
 assert.ok(workflow.includes('("YESBOSS", wordmark_font, 92)'), "Adaptive launcher foreground must include the preferred YESBOSS wordmark concept.");
 assert.ok(workflow.includes('android:drawable="@drawable/yesboss_launcher_foreground"'), "Adaptive icon XML must point to the unique YESBOSS foreground PNG.");
-assert.ok(workflow.includes('DejaVuSerif-Bold.ttf'), "YESBOSS icon must use the refined serif wordmark font.");
+assert.ok(workflow.includes('Cinzel%5Bwght%5D.ttf'), "YESBOSS icon must use the selected Cinzel luxury serif font.");
+assert.ok(workflow.includes("font.set_variation_by_axes([weight])"), "YESBOSS icon must apply the intended variable font weights.");
 assert.ok(!workflow.includes("ic_launcher_foreground.xml"), "Do not use the ambiguous custom vector glyph for the launcher foreground.");
 assert.ok(workflow.includes('EXPECTED_CERT_SHA256="36F9A5274F879B35193456DBB8BC69C861BD608E833E1A9275BD574C3D8C06BF"'), "Release must match the certificate of the currently installed YESBOSS app.");
 assert.ok(workflow.includes("Signer: certificate SHA-256 digest:"), "Release must parse the certificate fingerprint from apksigner output.");
