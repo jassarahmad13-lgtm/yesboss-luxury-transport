@@ -745,6 +745,17 @@ async function loadMyCustomerRequests() {
   if (loadVersion !== yesbossCustomerRequestLoadVersion || !target.isConnected) return;
   const { data: linkedBookings, error: trackingError } = trackingResult;
   const bookingById = new Map((linkedBookings || []).map(booking => [booking.booking_id, booking]));
+  let changeRequests = [];
+  try {
+    const changeResult = await db.from("customer_booking_change_requests")
+      .select("id,booking_id,request_type,requested_booking_date,requested_pickup_time,reason,status,review_notes,created_at")
+      .eq("customer_user_id", currentUser.id).order("created_at", { ascending: false }).limit(100);
+    if (!changeResult.error) changeRequests = changeResult.data || [];
+  } catch (changeLoadError) {
+    console.warn("YESBOSS change request history unavailable:", changeLoadError);
+  }
+  const changeByBooking = new Map();
+  for (const change of changeRequests) if (!changeByBooking.has(change.booking_id)) changeByBooking.set(change.booking_id, change);
   const today = yesbossCustomerDubaiToday();
   const activeTripStatuses = new Set(["accepted","arrived","guest_received"]);
   const terminalTripStatuses = new Set(["completed","cancelled","declined","no_show"]);
@@ -759,6 +770,23 @@ async function loadMyCustomerRequests() {
     const requestStatus = String(item.status || "pending").replaceAll("_"," ").toUpperCase();
     const progress = yesbossCustomerTripProgress(tripStatus);
     const currentIndex = progress.activeIndex;
+    const latestChange = item.linked_booking_id ? changeByBooking.get(item.linked_booking_id) : null;
+    const showLatestChange = latestChange && latestChange.status !== "declined";
+    const canRequestChange = !!booking && ["pending","assigned"].includes(String(booking.status || "").toLowerCase()) &&
+      tripDate >= today && (!latestChange || latestChange.status === "declined") &&
+      !["cancelled","completed","rejected"].includes(String(booking.status || "").toLowerCase());
+    const changePanel = showLatestChange
+      ? '<div class="customer-change-status"><strong>Change request: ' + escapeText(String(latestChange.request_type || "").replaceAll("_"," ").toUpperCase()) + '</strong><span>' + escapeText(String(latestChange.status || "pending").toUpperCase()) + '</span>' +
+        (latestChange.requested_booking_date ? '<small>Requested new pickup: ' + escapeText(latestChange.requested_booking_date) + ' · ' + escapeText(String(latestChange.requested_pickup_time || "").slice(0,5)) + '</small>' : '') +
+        (latestChange.review_notes ? '<small>Office note: ' + escapeText(latestChange.review_notes) + '</small>' : '') + '</div>'
+      : canRequestChange
+        ? '<button type="button" class="secondary customer-change-toggle" data-customer-change-toggle="' + escapeText(item.linked_booking_id) + '">REQUEST CANCELLATION / RESCHEDULE</button>' +
+          '<form class="customer-change-form" data-customer-change-form="' + escapeText(item.linked_booking_id) + '" hidden>' +
+          '<label>Request type<select name="request_type"><option value="reschedule">Reschedule trip</option><option value="cancellation">Cancel trip</option></select></label>' +
+          '<div class="customer-change-datetime"><label>New pickup date<input type="date" name="requested_booking_date" min="' + escapeText(today) + '"></label><label>New pickup time<input type="time" name="requested_pickup_time"></label></div>' +
+          '<label>Reason<textarea name="reason" minlength="3" maxlength="1000" required placeholder="Please tell us why you need this change"></textarea></label>' +
+          '<button type="submit">SEND TO YESBOSS OFFICE</button><p class="message" data-customer-change-message></p></form>'
+        : "";
     const progressMarkup = booking && !progress.cancelled
       ? '<div class="customer-progress" aria-label="Trip progress">' + progress.stages.map((stage,index) =>
           '<div class="customer-progress-step ' + (index < currentIndex || progress.completed ? 'is-done' : index === currentIndex ? 'is-current' : '') + '">' +
@@ -793,7 +821,7 @@ async function loadMyCustomerRequests() {
       '<div class="customer-route"><div><small>PICK-UP</small><strong>' + escapeText(item.pickup_location) + '</strong></div><span aria-hidden="true">→</span><div><small>DROP-OFF</small><strong>' + escapeText(item.dropoff_location) + '</strong></div></div>' +
       '<div class="customer-journey-meta"><span>' + escapeText(item.vehicle_type) + '</span><span>' + Number(item.passenger_count) + ' passenger(s)</span>' +
       (booking?.booking_reference ? '<span>Ref: ' + escapeText(booking.booking_reference) + '</span>' : '') + '</div>' +
-      progressMarkup + liveLocationMarkup + '</article>' };
+      progressMarkup + liveLocationMarkup + changePanel + '</article>' };
   });
   const counts = {
     all: categorized.length,
@@ -809,6 +837,57 @@ async function loadMyCustomerRequests() {
     '<button type="button" data-trip-filter="past" aria-pressed="false">Past <span>' + counts.past + '</span></button></div>' +
     '<div class="customer-journey-list">' + cards + '</div>' +
     '<p class="customer-trip-filter-empty" hidden>No journeys in this category yet.</p>';
+  target.querySelectorAll("[data-customer-change-toggle]").forEach(button => button.addEventListener("click", () => {
+    const form = Array.from(target.querySelectorAll("[data-customer-change-form]"))
+      .find(candidate => candidate.dataset.customerChangeForm === button.dataset.customerChangeToggle);
+    if (form) form.hidden = !form.hidden;
+  }));
+  target.querySelectorAll("[data-customer-change-form]").forEach(form => {
+    const type = form.querySelector('[name="request_type"]');
+    const dateFields = form.querySelector(".customer-change-datetime");
+    const dateInput = form.querySelector('[name="requested_booking_date"]');
+    const timeInput = form.querySelector('[name="requested_pickup_time"]');
+    const syncType = () => {
+      const reschedule = type?.value === "reschedule";
+      if (dateFields) dateFields.hidden = !reschedule;
+      if (dateInput) dateInput.required = reschedule;
+      if (timeInput) timeInput.required = reschedule;
+    };
+    type?.addEventListener("change", syncType);
+    syncType();
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
+      const submit = form.querySelector('button[type="submit"]');
+      const message = form.querySelector("[data-customer-change-message]");
+      const formData = new FormData(form);
+      const requestType = String(formData.get("request_type") || "");
+      const reason = String(formData.get("reason") || "").trim();
+      if (reason.length < 3) { message.textContent = "Please provide a short reason."; return; }
+      const payload = {
+        booking_id: form.dataset.customerChangeForm,
+        customer_user_id: currentUser.id,
+        request_type: requestType,
+        requested_booking_date: requestType === "reschedule" ? formData.get("requested_booking_date") : null,
+        requested_pickup_time: requestType === "reschedule" ? formData.get("requested_pickup_time") : null,
+        reason,
+        status: "pending"
+      };
+      submit.disabled = true;
+      message.textContent = "Sending your request securely...";
+      try {
+        const { error } = await db.from("customer_booking_change_requests").insert(payload);
+        if (error) throw error;
+        message.textContent = "Your request has been sent. The YESBOSS office must approve it before the booking changes.";
+        await loadMyCustomerRequests();
+      } catch (requestError) {
+        message.textContent = requestError.code === "23505"
+          ? "A change request is already awaiting office review for this trip."
+          : "Could not send request: " + (requestError.message || "Please retry.");
+        submit.disabled = false;
+      }
+    });
+  });
   target.querySelectorAll("[data-trip-filter]").forEach(button => button.addEventListener("click", () => {
     const filter = button.dataset.tripFilter;
     target.querySelectorAll("[data-trip-filter]").forEach(option => {
@@ -870,6 +949,7 @@ async function loadCustomerBookingRequests() {
   const target = document.getElementById("customerRequestRows");
   const message = document.getElementById("customerRequestMessage");
   ensureYesbossServiceCatalogManager();
+  ensureYesbossChangeRequestManager();
   if (!target || !message) return;
   message.textContent = "Loading customer requests...";
   target.innerHTML = '<tr><td colspan="8">Loading requests...</td></tr>';
@@ -936,11 +1016,96 @@ async function loadCustomerBookingRequests() {
     }));
     target.querySelectorAll("[data-customer-call]").forEach(button => button.addEventListener("click", () => { location.href = "tel:" + button.dataset.customerCall; }));
     message.textContent = data.length + " customer request(s).";
+    await loadCustomerBookingChangeRequests();
   } catch (loadError) {
     if (requestVersion !== yesbossOfficeCustomerRequestLoadVersion || !target.isConnected || !message.isConnected) return;
     console.error("YESBOSS office customer requests:", loadError);
     target.innerHTML = '<tr><td colspan="8">Customer requests could not be loaded. Refresh when your connection is available.</td></tr>';
     message.textContent = "Could not load customer requests. Please retry.";
+  }
+}
+
+function ensureYesbossChangeRequestManager() {
+  if (typeof isYesbossOffice !== "function" || !isYesbossOffice()) return;
+  if (document.getElementById("yesbossCustomerChangeRequests")) return;
+  const requestRows = document.getElementById("customerRequestRows");
+  const host = requestRows?.closest(".card");
+  if (!host?.parentElement) return;
+  const panel = document.createElement("section");
+  panel.className = "card";
+  panel.id = "yesbossCustomerChangeRequests";
+  panel.innerHTML = '<div class="topline"><div><p class="eyebrow">OFFICE APPROVAL</p><h3>Cancellation & Reschedule Requests</h3><p class="muted">Approve or decline customer requests. Approval updates the operational booking.</p></div><button type="button" class="secondary" id="refreshCustomerChangeRequests">REFRESH</button></div><p id="customerChangeRequestMessage" class="message">Loading...</p><div class="table-wrap"><table><thead><tr><th>Customer / Booking</th><th>Request</th><th>Current trip</th><th>Reason</th><th>Review notes</th><th>Decision</th></tr></thead><tbody id="customerChangeRequestRows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>';
+  host.parentElement.insertBefore(panel, host.nextSibling);
+  document.getElementById("refreshCustomerChangeRequests")?.addEventListener("click", loadCustomerBookingChangeRequests);
+  loadCustomerBookingChangeRequests();
+}
+
+async function loadCustomerBookingChangeRequests() {
+  if (!isYesbossOffice()) return;
+  const rows = document.getElementById("customerChangeRequestRows");
+  const message = document.getElementById("customerChangeRequestMessage");
+  if (!rows || !message) return;
+  rows.innerHTML = '<tr><td colspan="6">Loading requests...</td></tr>';
+  try {
+    const { data, error } = await db.from("customer_booking_change_requests")
+      .select("id,booking_id,customer_user_id,request_type,requested_booking_date,requested_pickup_time,reason,status,review_notes,created_at,reviewed_at")
+      .order("created_at", { ascending: false }).limit(200);
+    if (error) throw error;
+    if (!data?.length) {
+      rows.innerHTML = '<tr><td colspan="6">No cancellation or reschedule requests.</td></tr>';
+      message.textContent = "No change requests.";
+      return;
+    }
+    const bookingIds = [...new Set(data.map(item => item.booking_id))];
+    const [bookingResult, customerResult] = await Promise.all([
+      db.from("bookings").select("id,booking_reference,booking_date,pickup_time,status,pickup_location,dropoff_location").in("id", bookingIds),
+      db.from("customer_booking_requests").select("linked_booking_id,customer_name,customer_phone").in("linked_booking_id", bookingIds)
+    ]);
+    if (bookingResult.error) throw bookingResult.error;
+    if (customerResult.error) throw customerResult.error;
+    const bookings = new Map((bookingResult.data || []).map(item => [item.id, item]));
+    const customers = new Map((customerResult.data || []).map(item => [item.linked_booking_id, item]));
+    rows.innerHTML = data.map(item => {
+      const booking = bookings.get(item.booking_id);
+      const customer = customers.get(item.booking_id);
+      const pending = item.status === "pending";
+      const trip = booking
+        ? escapeText(booking.booking_reference || "YESBOSS") + '<br>' + escapeText(booking.booking_date) + ' ' + escapeText(String(booking.pickup_time || "").slice(0,5)) + '<br><small>' + escapeText(booking.status) + '</small>'
+        : '<span class="muted">Booking unavailable</span>';
+      const requested = item.request_type === "reschedule"
+        ? '<strong>RESCHEDULE</strong><br>New pickup: ' + escapeText(item.requested_booking_date) + ' ' + escapeText(String(item.requested_pickup_time || "").slice(0,5))
+        : '<strong>CANCELLATION</strong>';
+      return '<tr><td><strong>' + escapeText(customer?.customer_name || item.customer_user_id) + '</strong><br><small>' + escapeText(customer?.customer_phone || "") + '</small></td>' +
+        '<td>' + requested + '<br><span class="status">' + escapeText(item.status.toUpperCase()) + '</span></td>' +
+        '<td>' + trip + '</td><td>' + escapeText(item.reason) + '</td>' +
+        '<td><textarea data-change-review-note="' + escapeText(item.id) + '" maxlength="1000" placeholder="Optional office note"' + (pending ? '' : ' disabled') + '>' + escapeText(item.review_notes || "") + '</textarea></td>' +
+        '<td>' + (pending ? '<button type="button" data-change-review="' + escapeText(item.id) + '" data-decision="approved">APPROVE</button> <button type="button" class="secondary" data-change-review="' + escapeText(item.id) + '" data-decision="declined">DECLINE</button>' : '<span class="muted">' + escapeText(item.status.toUpperCase()) + '</span>') + '</td></tr>';
+    }).join("");
+    rows.querySelectorAll("[data-change-review]").forEach(button => button.addEventListener("click", async () => {
+      if (!isYesbossOffice() || !currentUser) return;
+      const requestId = button.dataset.changeReview;
+      const decision = button.dataset.decision;
+      const note = rows.querySelector('[data-change-review-note="' + requestId + '"]')?.value || "";
+      if (!confirm((decision === "approved" ? "Approve" : "Decline") + " this customer change request?")) return;
+      button.disabled = true;
+      try {
+        const { data: result, error: reviewError } = await db.rpc("yesboss_review_customer_booking_change_request", {
+          p_request_id: requestId, p_decision: decision, p_review_notes: note
+        });
+        if (reviewError) throw reviewError;
+        const saved = Array.isArray(result) ? result[0] : result;
+        message.textContent = "Request " + String(saved?.status || decision).toUpperCase() + ". Operational booking status: " + String(saved?.booking_status || "unchanged").toUpperCase() + ".";
+        await Promise.all([loadCustomerBookingChangeRequests(), loadCustomerBookingRequests(), refreshDashboard()]);
+      } catch (reviewError) {
+        alert("Could not review request: " + (reviewError.message || "Please retry."));
+        if (button.isConnected) button.disabled = false;
+      }
+    }));
+    message.textContent = data.filter(item => item.status === "pending").length + " request(s) awaiting office review.";
+  } catch (error) {
+    console.error("YESBOSS change request inbox:", error);
+    rows.innerHTML = '<tr><td colspan="6">Could not load change requests. Refresh and retry.</td></tr>';
+    message.textContent = "Change request inbox unavailable: " + (error.message || "connection issue");
   }
 }
 
