@@ -12,7 +12,7 @@
 
   const roleAllowed = () => typeof currentProfile !== "undefined" &&
     currentProfile?.is_active === true &&
-    ["admin", "manager", "staff"].includes(String(currentProfile.role || "").toLowerCase());
+    ["admin", "manager"].includes(String(currentProfile.role || "").toLowerCase());
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
