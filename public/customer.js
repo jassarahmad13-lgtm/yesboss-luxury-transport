@@ -111,7 +111,7 @@ function buildCustomerCategoryTiles() {
     <div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR SERVICES</p><h3>Explore YESBOSS services</h3><p class="yb-customer-section-note">Choose a category to open its dedicated services and tools.</p></div></div>
     <div class="yb-customer-service-grid">
       <button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">✦</span><strong>Book a Ride</strong><small>Private chauffeur journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">✈</span><strong>Airport Transfer</strong><small>Airport pickups and drop-offs</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="airport"><span class="yb-customer-service-icon">✈</span><strong>Airport Transfer</strong><small>Airport pickups and drop-offs</small><span class="yb-card-open">EXPLORE ↗</span></button>
       <button type="button" class="yb-customer-service-card" data-customer-view="packages"><span class="yb-customer-service-icon">◇</span><strong>Packages &amp; Extras</strong><small>Choose your travel experience</small><span class="yb-card-open">EXPLORE ↗</span></button>
       <button type="button" class="yb-customer-service-card" data-customer-view="trips"><span class="yb-customer-service-icon">⌖</span><strong>My Journeys &amp; Tracking</strong><small>Trip status and shared location</small><span class="yb-card-open">EXPLORE ↗</span></button>
       <button type="button" class="yb-customer-service-card" data-customer-view="billing"><span class="yb-customer-service-icon">▤</span><strong>Billing &amp; Receipts</strong><small>Invoices and paid receipts</small><span class="yb-card-open">EXPLORE ↗</span></button>
@@ -142,7 +142,7 @@ function buildCustomerCategoryTiles() {
   const corporatePanel = document.getElementById("ybCustomerCorporate");
   const reviewsPanel = document.getElementById("ybCustomerReviews");
   [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel].filter(Boolean).forEach(section => section.hidden = true);
-  const views = {home:null, book:ride, packages:ride, trips, profile, saved:profile, preferences:profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel, reviews:reviewsPanel};
+  const views = {home:null, book:ride, airport:ride, packages:ride, trips, profile, saved:profile, preferences:profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel, reviews:reviewsPanel};
   const showView = view => {
     [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
     const selectedPanel = views[view];
@@ -155,7 +155,7 @@ function buildCustomerCategoryTiles() {
       button.classList.toggle("is-active", active);
       if (button.closest(".yb-customer-bottom-nav")) button.setAttribute("aria-current", active ? "page" : "false");
     });
-    if (view === "packages") document.querySelector(".yb-ride-package-picker")?.scrollIntoView({behavior:"smooth",block:"start"});
+    if (view === "airport") { const airportService = document.getElementById("customerRideService"); if (airportService) { airportService.value = "airport_transfer"; airportService.dispatchEvent(new Event("change")); } document.getElementById("customerRideSection")?.scrollIntoView({behavior:"smooth",block:"start"}); }\n    else if (view === "packages") document.querySelector(".yb-ride-package-picker")?.scrollIntoView({behavior:"smooth",block:"start"});
     else if (view === "saved") document.querySelector(".yb-customer-saved-places")?.scrollIntoView({behavior:"smooth",block:"start"});
     else if (view === "preferences") document.querySelector(".yb-customer-preferences")?.scrollIntoView({behavior:"smooth",block:"start"});
     else if (view !== "home" && views[view]) views[view].scrollIntoView({behavior:"smooth",block:"start"});
