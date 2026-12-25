@@ -32,6 +32,7 @@ async function showCustomerDashboard(profile) {
             <div><label>Chauffeur Hours</label><select id="customerRideHours"><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="5">5 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="10">10 hours</option><option value="12">12 hours</option></select></div>
           </div>
           <div class="form-grid" id="customerReturnFields" hidden>
+            <div><label>Return Date (optional)</label><input id="customerRideReturnDate" type="date"></div>
             <div><label>Return Pickup Time</label><input id="customerRideReturnTime" type="time"></div>
             <div><label>Flight Number (if airport)</label><input id="customerRideFlight" maxlength="30" placeholder="e.g. EK 502"></div>
           </div>
