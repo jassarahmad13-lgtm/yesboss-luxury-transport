@@ -146,7 +146,7 @@ $ybchat$;
 revoke all on function public.yesboss_my_customer_driver_chats() from public,anon;
 grant execute on function public.yesboss_my_customer_driver_chats() to authenticated;
 
-do $$
+do $ybdo$
 begin
   if not exists (
     select 1 from pg_publication_tables
@@ -157,4 +157,4 @@ begin
     alter publication supabase_realtime add table public.customer_driver_chat_messages;
   end if;
 end;
-$ybchat$;
+$ybdo$;
