@@ -240,3 +240,4 @@ assert.match(customer, /The YESBOSS office must approve it before the booking ch
 assert.match(customer, /loadCustomerBookingChangeRequests/, "Office must have a booking change request inbox.");
 assert.match(customer, /yesboss_review_customer_booking_change_request/, "Office approval must call the secure review RPC.");
 console.log("YESBOSS customer cancellation and reschedule workflow checks passed.");
+\nassert.match(customer, /data-customer-view="airport"/, "Airport Transfer category must open the booking form with the airport service selected.");\n
