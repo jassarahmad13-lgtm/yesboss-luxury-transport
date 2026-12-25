@@ -511,3 +511,12 @@ td { color:#e0eeeb !important; }
 .yb-package-disclaimer{margin:12px 0 0}.yb-ride-extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0;padding:13px;border:1px solid rgba(231,201,135,.17);border-radius:13px}
 .yb-ride-extras legend{padding:0 7px;color:#e7c987;font-size:12px;font-weight:700}.yb-ride-extras label{display:flex;align-items:flex-start;gap:7px;color:#c4ced6;font-size:11px;line-height:1.4}.yb-ride-extras input{accent-color:#d8b875;margin:1px 0 0}
 @media(max-width:520px){.yb-package-grid{grid-template-columns:1fr}.yb-package-card{min-height:0}.yb-ride-extras{grid-template-columns:1fr}}
+
+.yb-request-service-summary{display:grid;gap:6px;min-width:220px;max-width:420px}
+.yb-request-detail{display:grid;grid-template-columns:minmax(92px,.8fr) minmax(110px,1.2fr);gap:8px;padding:5px 7px;border:1px solid rgba(190,160,105,.18);border-radius:7px;background:rgba(10,20,34,.42);font-size:12px}
+.yb-request-detail span{color:var(--muted,#9aa7b8)}
+.yb-request-detail strong{font-weight:600;overflow-wrap:anywhere}
+.yb-customer-price-summary{margin-top:14px;padding:14px;border:1px solid rgba(190,160,105,.28);border-radius:12px;background:rgba(10,20,34,.55)}
+.yb-customer-price-summary h3{margin-top:0}
+.yb-customer-price-summary>div>strong{font-size:22px;letter-spacing:.02em}
+@media(max-width:620px){.yb-request-service-summary{min-width:190px}.yb-request-detail{grid-template-columns:1fr;gap:2px}}
