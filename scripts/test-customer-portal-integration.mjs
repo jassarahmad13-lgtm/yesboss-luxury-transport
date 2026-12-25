@@ -164,3 +164,17 @@ assert.match(customer, /data-customer-place-use="pickup"/, "Saved places must be
 assert.match(customer, /data-customer-place-use="dropoff"/, "Saved places must be reusable as drop-off locations.");
 assert.ok(customer.includes("if(bookingPassengers) bookingPassengers.value=String(data?.default_passengers || 1);"), "Saved passenger preference must prefill future ride requests.");
 console.log("YESBOSS customer preferences and saved places checks passed.");
+
+
+const corporateMigration = readFileSync(new URL("../supabase/migrations/20261225173000_customer_corporate_account_requests.sql", import.meta.url), "utf8");
+assert.ok(corporateMigration.includes("create table if not exists public.customer_corporate_account_requests"), "Corporate application table must be created.");
+assert.ok(corporateMigration.includes("enable row level security"), "Corporate applications must have RLS enabled.");
+assert.ok(corporateMigration.includes("customer_user_id=(select auth.uid())"), "Customer can submit only for their own account.");
+assert.ok(corporateMigration.includes("status='pending' and reviewed_by is null and reviewed_at is null"), "Customer submissions must start pending and cannot self-approve.");
+assert.ok(corporateMigration.includes("public.is_staff()"), "Only staff may review corporate applications.");
+assert.ok(corporateMigration.includes("revoke all on public.customer_corporate_account_requests from public, anon"), "Anonymous access must be revoked.");
+assert.match(customer, /customer_corporate_account_requests/, "Customer portal must load and submit corporate applications.");
+assert.match(customer, /submitCustomerCorporateRequest/, "Corporate application form must be wired.");
+assert.match(customer, /loadCustomerCorporateRequests/, "Corporate application history must be shown.");
+assert.match(customer, /office approval is required before account activation/i, "Customer must be told that submission is not account activation.");
+console.log("YESBOSS customer corporate account checks passed.");
