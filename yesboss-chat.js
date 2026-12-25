@@ -135,7 +135,7 @@ function yesbossInstallCustomerChatUI() {
   document.getElementById("ybCustomerChatRefresh")?.addEventListener("click",()=>void yesbossChatLoadThreads("customer"));
   document.getElementById("ybCustomerChatHome")?.addEventListener("click",()=>{
     if(yesbossChatChannel){void db.removeChannel(yesbossChatChannel);yesbossChatChannel=null;}
-    yesbossChatActiveThread=null;panel.hidden=true;grid.hidden=false;hub.scrollIntoView({behavior:"smooth",block:"start"});
+    yesbossChatActiveThread=null;document.getElementById("ybCustomerChatConversation").hidden=true;document.getElementById("ybCustomerChatThreads")?.removeAttribute("hidden");panel.hidden=true;grid.hidden=false;hub.scrollIntoView({behavior:"smooth",block:"start"});
   });
 }
 
@@ -162,7 +162,7 @@ function yesbossInstallDriverChatUI() {
   document.getElementById("ybDriverChatRefresh")?.addEventListener("click",()=>void yesbossChatLoadThreads("driver"));
   document.getElementById("ybDriverChatHome")?.addEventListener("click",()=>{
     if(yesbossChatChannel){void db.removeChannel(yesbossChatChannel);yesbossChatChannel=null;}
-    yesbossChatActiveThread=null;panel.hidden=true;hub.scrollIntoView({behavior:"smooth",block:"start"});
+    yesbossChatActiveThread=null;document.getElementById("ybDriverChatConversation").hidden=true;document.getElementById("ybDriverChatThreads")?.removeAttribute("hidden");panel.hidden=true;hub.scrollIntoView({behavior:"smooth",block:"start"});
   });
 }
 
