@@ -2071,6 +2071,8 @@ async function loadDriverBookings() {
       <p><strong>Flight:</strong>
         ${escapeText(booking.flight_number || "N/A")}
       </p>
+      ${renderYesbossBookingServiceDetails(booking.special_instructions)}
+
 
       <p><strong>Status:</strong>
         <span class="status">${escapeText(booking.status || "")}</span>
@@ -2409,6 +2411,26 @@ async function driverBookingAction(bookingId, action) {
   }
 }
 
+function renderYesbossBookingServiceDetails(instructions) {
+  const lines=String(instructions||"").split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+  const labels=[
+    ["Service type:","Booking service"],["Service price:","Service price"],
+    ["YESBOSS service package:","Selected package"],["Package price:","Package price"],
+    ["Requested extras:","Optional extras"],["Extra pricing:","Extras price"],
+    ["Requested chauffeur duration:","Chauffeur duration"],["Flight number:","Flight number"],
+    ["Return date:","Return date"],["Return pickup time:","Return time"],
+    ["Preferred vehicle:","Vehicle preference"]
+  ];
+  const rows=[];
+  for(const line of lines){
+    const match=labels.find(([prefix])=>line.startsWith(prefix));
+    if(match)rows.push('<div class="yb-booking-service-line"><span>'+escapeText(match[1])+'</span><strong>'+escapeText(line.slice(match[0].length).trim())+'</strong></div>');
+    else if(line.startsWith("Additional stops:"))rows.push('<div class="yb-booking-service-line"><span>Additional stops</span><strong>'+escapeText(line.slice(17).trim())+'</strong></div>');
+    else if(line)rows.push('<div class="yb-booking-service-line"><span>Instructions</span><strong>'+escapeText(line)+'</strong></div>');
+  }
+  return rows.length?'<section class="yb-booking-service-details"><h4>Service & Package Details</h4>'+rows.join("")+'</section>':'<p class="muted">No additional service details.</p>';
+}
+
 async function showBookingDetails(bookingId) {
   const container = document.getElementById("bookingDetails");
 
@@ -2482,6 +2504,8 @@ async function showBookingDetails(bookingId) {
       <p><strong>Status:</strong>
         ${escapeText(booking.status || "N/A")}
       </p>
+      ${renderYesbossBookingServiceDetails(booking.special_instructions)}
+
 
       <div id="officeBookingPhotos" class="card">
         <h3>Booking Photo Evidence</h3>
