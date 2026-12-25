@@ -13,7 +13,7 @@ as $$
 declare v_phone text; v_customer_id uuid; v_matches integer;
 begin
  if auth.uid() is null then raise exception 'Sign in with a customer account to view invoices.'; end if;
- select coalesce(nullif(to_jsonb(p)->>'phone',''),nullif(to_jsonb(p)->>'phone_number',''))
+ select coalesce(nullif(to_jsonb(p)->>'mobile',''),nullif(to_jsonb(p)->>'phone',''),nullif(to_jsonb(p)->>'phone_number',''))
  into v_phone from public.profiles p
  where p.id=auth.uid() and p.role='customer' and p.is_active=true;
  if v_phone is null or length(regexp_replace(v_phone,'[^0-9]','','g'))<5 then return; end if;
