@@ -38,5 +38,6 @@ assert.match(source,/yesboss_preview_customer_promo_discount/,"Invoice form must
 assert.match(source,/gross_subtotal: totals\.grossSubtotal/,"Invoice must preserve gross fare separately from the discounted subtotal.");
 assert.match(source,/discount_code: panel\.querySelector\("#invoicePromoCode"\)/,"Invoice must store the approved promo code.");
 assert.match(source,/promoPreviewKey !== expectedPromoKey/,"Invoice must re-verify promo after fare or booking edits.");
-assert.match(source,/invoices_link_customer_promo_application/,"Invoice workflow must link an approved promo application to its invoice.");
+const promoLinkMigration = readFileSync(new URL("../supabase/migrations/20261225232000_customer_promo_invoice_trigger_fix.sql", import.meta.url), "utf8");
+assert.ok(promoLinkMigration.includes("create trigger invoices_link_customer_promo_application"), "Database must link approved promo application to its invoice.");
 console.log("YESBOSS approved invoice promo workflow checks passed.");
