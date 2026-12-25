@@ -31,6 +31,10 @@ assert.ok(workflow.includes("ACTUAL_VERSION_CODE") && workflow.includes("ACTUAL_
 assert.ok(workflow.includes("assembleRelease bundleRelease"), "Release workflow must build APK and AAB.");
 assert.ok(workflow.includes("verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk"), "Release workflow must verify the APK signature.");
 assert.ok(workflow.includes("YESBOSS-SIGNED-RELEASE"), "Signed outputs must be uploaded as a release artifact.");
+assert.ok(workflow.includes("drawable-nodpi/ic_launcher_foreground.png"), "Android 8+ adaptive icons must use the explicit transparent YESBOSS YB PNG artwork.");
+assert.ok(workflow.includes('draw.text((x, y), text, font=font, fill=(240, 209, 138, 255))'), "Adaptive launcher foreground must visibly render the gold YB monogram.");
+assert.ok(workflow.includes('android:drawable="@drawable/ic_launcher_foreground"'), "Adaptive icon XML must point to the verified YB foreground PNG.");
+assert.ok(!workflow.includes("ic_launcher_foreground.xml"), "Do not use the ambiguous custom vector glyph for the launcher foreground.");
 assert.ok(workflow.includes('EXPECTED_CERT_SHA256="36F9A5274F879B35193456DBB8BC69C861BD608E833E1A9275BD574C3D8C06BF"'), "Release must match the certificate of the currently installed YESBOSS app.");
 assert.ok(workflow.includes("Signer: certificate SHA-256 digest:"), "Release must parse the certificate fingerprint from apksigner output.");
 assert.ok(workflow.includes("tr -d ':' | tr '[:lower:]' '[:upper:]'"), "Release must normalize the actual certificate fingerprint before comparison.");
