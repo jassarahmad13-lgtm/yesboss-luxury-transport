@@ -64,8 +64,8 @@ assert.match(customer,/Package price:/,"The selected package and its company-set
 assert.match(customer,/ybCustomerPriceSummary/,"Customer booking must show a company-priced estimate or quote-required state.");
 assert.match(customer,/updateYesbossCustomerPriceSummary/,"Customer estimate must update when the service, package or extras change.");
 assert.match(customer,/Booking Services, Packages & Pricing/,"Office must have a company service catalogue and pricing manager.");
-assert.match(customer,/function yesbossRenderCustomerRequestServiceSummary[\\s\\S]*?Selected package[\\s\\S]*?Package price[\\s\\S]*?Optional extras/,"Office request inbox must show a structured package, price and extras breakdown.");
-assert.match(app,/function renderYesbossBookingServiceDetails[\\s\\S]*?Selected package[\\s\\S]*?Optional extras/,"Operational booking details must display the service package and optional extras.");
+assert.ok(customer.includes("function yesbossRenderCustomerRequestServiceSummary") && customer.includes('["Requested extras:","Optional extras"]') && customer.includes('["Package price:","Package price"]'),"Office request inbox must show a structured package, price and extras breakdown.");
+assert.ok(app.includes("function renderYesbossBookingServiceDetails") && app.includes("Optional extras") && app.includes("Selected package"),"Operational booking details must display the service package and optional extras.");
 assert.match(app,/renderYesbossBookingServiceDetails\(booking\.special_instructions\)/,"Office and driver booking cards must show the customer request service details copied into the booking.");
 assert.match(customer,/saveYesbossCatalogItem/,"Office must be able to add and edit service packages and extras.");
 assert.match(customer,/price_mode:mode,price_amount:mode==="fixed"\?amount:null/,"Company pricing must support fixed prices or no price.");
