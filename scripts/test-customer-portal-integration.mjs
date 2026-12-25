@@ -326,6 +326,8 @@ assert.ok(lostFoundMigration.includes("customer_user_id=(select auth.uid())"), "
 assert.ok(lostFoundMigration.includes("public.is_staff()"), "Only active staff may review Lost & Found cases.");
 assert.ok(lostFoundMigration.includes("public=false"), "Lost & Found evidence must stay in a private Storage bucket.");
 assert.ok(lostFoundMigration.includes("customer_lost_found_storage_upload_own"), "Customers may upload evidence only into their own folder.");
+const lostFoundCleanup = readFileSync(new URL("../supabase/migrations/20261225251000_customer_lost_found_photo_cleanup.sql", import.meta.url), "utf8");
+assert.ok(lostFoundCleanup.includes("customer_lost_found_storage_delete_own"), "Customers may clean up their own orphaned evidence uploads.");
 assert.ok(lostFoundMigration.includes("yesboss_office_customer_lost_found_reports"), "Office must have a guarded Lost & Found inbox.");
 assert.ok(lostFoundMigration.includes("yesboss_review_customer_lost_found"), "Office status and notes must use a guarded RPC.");
 assert.ok(customer.includes('data-customer-view="lostfound"'), "Customer dashboard must expose Lost & Found as a category.");
