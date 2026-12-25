@@ -445,7 +445,7 @@ function ensureYesbossServiceCatalogManager() {
   const panel = document.createElement("section");
   panel.className = "card";
   panel.id = "yesbossServiceCatalogManager";
-  panel.innerHTML = '<div class="topline"><div><p class="eyebrow">COMPANY BOOKING SETTINGS</p><h3>Service Packages & Pricing</h3><p class="muted">Add, edit, price, hide or restore customer-facing packages and extras.</p></div><button type="button" class="secondary" id="ybCatalogRefresh">REFRESH</button></div>' +
+  panel.innerHTML = '<div class="topline"><div><p class="eyebrow">COMPANY BOOKING SETTINGS</p><h3>Booking Services, Packages & Pricing</h3><p class="muted">Add, edit, price, hide or restore service types, packages and extras.</p></div><button type="button" class="secondary" id="ybCatalogRefresh">REFRESH</button></div>' +
     '<form id="ybCatalogForm"><input type="hidden" id="ybCatalogId"><div class="form-grid"><div><label>Option type</label><select id="ybCatalogKind"><option value="service">Booking service type</option><option value="package">Booking package</option><option value="extra">Optional extra</option></select></div><div><label>Display name *</label><input id="ybCatalogName" required maxlength="80"></div></div>' +
     '<label>Description</label><input id="ybCatalogDescription" maxlength="180" placeholder="Short customer-facing description">' +
     '<label>Included features (one per line)</label><textarea id="ybCatalogFeatures" maxlength="1200" rows="3" placeholder="Professional chauffeur&#10;Premium vehicle"></textarea>' +
