@@ -123,6 +123,7 @@ function buildCustomerCategoryTiles() {
       <button type="button" class="yb-customer-service-card" data-customer-view="preferences" data-category-art="comfort"><span class="yb-customer-service-icon">⚙</span><strong>Ride Preferences</strong><small>Your language and ride settings</small><span class="yb-card-open">EXPLORE ↗</span></button>
       <button type="button" class="yb-customer-service-card" data-customer-view="support" data-category-art="support"><span class="yb-customer-service-icon">✉</span><strong>Help &amp; Support</strong><small>Contact the YESBOSS office</small><span class="yb-card-open">EXPLORE ↗</span></button>
       <button type="button" class="yb-customer-service-card" data-customer-view="reviews" data-category-art="review"><span class="yb-customer-service-icon">★</span><strong>Reviews &amp; Ratings</strong><small>Rate your completed journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="rewards" data-category-art="rewards"><span class="yb-customer-service-icon">✧</span><strong>Loyalty &amp; Rewards</strong><small>Points wallet and redemption requests</small><span class="yb-card-open">EXPLORE ↗</span></button>
     </div>
     <section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>
     <div class="yb-customer-profile-row"><span>Full name</span><strong>${escapeText(fullName)}</strong></div>
@@ -134,6 +135,7 @@ function buildCustomerCategoryTiles() {
     <section class="yb-customer-account-panel" id="ybCustomerSupport" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">PERSONAL ASSISTANCE</p><h3>Contact YESBOSS</h3></div><button type="button" class="secondary" id="ybCustomerSupportRefresh">REFRESH</button></div><div id="ybCustomerSupportDetails"><p class="muted">Open this section to load office contact details.</p></div><p class="message" id="ybCustomerSupportMessage" role="status"></p></section>
     <section class="yb-customer-account-panel" id="ybCustomerCorporate" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL SOLUTIONS</p><h3>Corporate Account Application</h3></div><button type="button" class="secondary" id="ybCustomerCorporateRefresh">REFRESH</button></div><p class="muted">Request a business account for staff transport, airport transfers and recurring chauffeur bookings. Submission is a request only; credit terms and account activation require YESBOSS office approval.</p><form id="ybCustomerCorporateForm"><label for="ybCorporateCompany">Company legal name *</label><input id="ybCorporateCompany" required minlength="2" maxlength="160" autocomplete="organization"><label for="ybCorporateContact">Contact person *</label><input id="ybCorporateContact" required minlength="2" maxlength="120"><label for="ybCorporateEmail">Business email *</label><input id="ybCorporateEmail" required type="email" maxlength="254" autocomplete="email"><label for="ybCorporatePhone">Business phone *</label><input id="ybCorporatePhone" required type="tel" maxlength="40" autocomplete="tel"><label for="ybCorporateLicense">Trade licence number (optional)</label><input id="ybCorporateLicense" maxlength="80"><label for="ybCorporateRides">Estimated monthly rides</label><input id="ybCorporateRides" type="number" min="1" max="5000" value="10"><label for="ybCorporateAddress">Billing address (optional)</label><textarea id="ybCorporateAddress" maxlength="500"></textarea><label for="ybCorporateNotes">Additional requirements</label><textarea id="ybCorporateNotes" maxlength="1500" placeholder="Staff transport, monthly airport trips, invoicing requirements…"></textarea><button type="submit" id="ybCustomerCorporateSubmit">SUBMIT CORPORATE REQUEST</button><p class="message" id="ybCustomerCorporateMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">APPLICATION HISTORY</p><h3>Your requests</h3></div></div><div id="ybCustomerCorporateRows"><p class="muted">Open this section to load your application history.</p></div></section>
     <section class="yb-customer-account-panel yb-customer-reviews-panel" id="ybCustomerReviews" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR FEEDBACK</p><h3>Reviews &amp; Ratings</h3></div><button type="button" class="secondary" id="ybCustomerReviewsRefresh">REFRESH</button></div><p class="muted">You can rate a journey after YESBOSS marks it completed. One review is allowed per completed booking.</p><div id="ybCustomerReviewRows"><p class="muted">Open this section to load your completed journeys.</p></div><p class="message" id="ybCustomerReviewsMessage" role="status"></p></section>
+    <section class="yb-customer-account-panel yb-customer-rewards-panel" id="ybCustomerRewards" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YESBOSS PRIVILEGE PROGRAMME</p><h3>Loyalty &amp; Rewards Wallet</h3></div><button type="button" class="secondary" id="ybCustomerRewardsRefresh">REFRESH</button></div><div id="ybCustomerRewardsSummary"><p class="muted">Open this section to load your points wallet.</p></div><form id="ybCustomerRewardsForm"><label for="ybCustomerRedeemPoints">Points to redeem</label><input id="ybCustomerRedeemPoints" type="number" min="1" step="1" required placeholder="Enter points"><p id="ybCustomerRewardsEstimate" class="muted">Redemption value will appear when the programme is enabled.</p><button type="submit" id="ybCustomerRewardsSubmit">REQUEST REDEMPTION</button><p class="message" id="ybCustomerRewardsMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACTIVITY</p><h3>Points history</h3></div></div><div id="ybCustomerRewardsHistory"><p class="muted">Your points activity will appear here.</p></div><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">REDEMPTION REQUESTS</p><h3>Request history</h3></div></div><div id="ybCustomerRewardsRequests"><p class="muted">Your redemption requests will appear here.</p></div><p class="muted">Points are earned only on eligible paid invoices when YESBOSS enables the programme. Redemption requests require office approval; an approved request is handled by the office and is not an automatic card refund.</p></section>
     <div class="yb-customer-assurance"><span>✧</span><div><strong>Premium travel. Personal service.</strong><small>Your ride requests and journey updates are available securely in your account.</small></div></div>
     <nav class="yb-customer-bottom-nav" aria-label="Customer navigation"><button type="button" class="is-active" data-customer-view="home"><span>⌂</span><small>Home</small></button><button type="button" data-customer-view="book"><span>＋</span><small>Book</small></button><button type="button" data-customer-view="trips"><span>▤</span><small>Trips</small></button><button type="button" data-customer-view="billing"><span>▧</span><small>Billing</small></button><button type="button" data-customer-view="support"><span>✉</span><small>Help</small></button><button type="button" data-customer-view="profile"><span>♙</span><small>Profile</small></button></nav>`;
   hero.insertAdjacentElement("afterend", hub);
@@ -144,10 +146,11 @@ function buildCustomerCategoryTiles() {
   const supportPanel = document.getElementById("ybCustomerSupport");
   const corporatePanel = document.getElementById("ybCustomerCorporate");
   const reviewsPanel = document.getElementById("ybCustomerReviews");
-  [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel].filter(Boolean).forEach(section => section.hidden = true);
-  const views = {home:null, book:ride, airport:ride, packages:ride, trips, profile, saved:profile, preferences:profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel, reviews:reviewsPanel};
+  const rewardsPanel = document.getElementById("ybCustomerRewards");
+  [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel, rewardsPanel].filter(Boolean).forEach(section => section.hidden = true);
+  const views = {home:null, book:ride, airport:ride, packages:ride, trips, profile, saved:profile, preferences:profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel, reviews:reviewsPanel, rewards:rewardsPanel};
   const showView = view => {
-    [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
+    [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel, rewardsPanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
     const selectedPanel = views[view];
     if (selectedPanel) {
       selectedPanel.classList.add("yb-customer-view-panel");
@@ -169,6 +172,7 @@ function buildCustomerCategoryTiles() {
     if (view === "support") void loadCustomerSupport();
     if (view === "corporate") void loadCustomerCorporateRequests();
     if (view === "reviews") void loadCustomerReviews();
+    if (view === "rewards") void loadCustomerRewards();
   };
   hub.querySelector("#ybCustomerPreferencesForm")?.addEventListener("submit", saveCustomerPreferences);
   hub.querySelector("#ybCustomerPlaceForm")?.addEventListener("submit", saveCustomerSavedPlace);
@@ -178,6 +182,9 @@ function buildCustomerCategoryTiles() {
   hub.querySelector("#ybCustomerCorporateForm")?.addEventListener("submit", submitCustomerCorporateRequest);
   hub.querySelector("#ybCustomerCorporateRefresh")?.addEventListener("click", () => void loadCustomerCorporateRequests());
   hub.querySelector("#ybCustomerReviewsRefresh")?.addEventListener("click", () => void loadCustomerReviews());
+  hub.querySelector("#ybCustomerRewardsRefresh")?.addEventListener("click", () => void loadCustomerRewards());
+  hub.querySelector("#ybCustomerRewardsForm")?.addEventListener("submit", submitCustomerRewardsRedemption);
+  hub.querySelector("#ybCustomerRedeemPoints")?.addEventListener("input", updateCustomerRewardsEstimate);
   hub.querySelector("#ybCustomerReviews")?.addEventListener("click", handleCustomerReviewAction);
   hub.querySelector("#ybCustomerBilling")?.addEventListener("click", printCustomerInvoiceFromEvent);
   hub.querySelectorAll("[data-customer-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.customerView)));
@@ -484,6 +491,140 @@ async function loadYesbossCustomerServiceCatalog() {
   }
 }
 
+
+
+let yesbossCustomerRewardsWallet = null;
+let yesbossCustomerRewardsLoadVersion = 0;
+function updateCustomerRewardsEstimate() {
+  const input=document.getElementById("ybCustomerRedeemPoints");
+  const target=document.getElementById("ybCustomerRewardsEstimate");
+  if(!target)return;
+  const points=Number(input?.value||0), wallet=yesbossCustomerRewardsWallet;
+  if(!wallet?.program_active || Number(wallet.redemption_aed_per_point)<=0) {
+    target.textContent="Redemption is not currently enabled by YESBOSS.";
+    return;
+  }
+  if(!Number.isInteger(points)||points<=0) { target.textContent="Enter the points you would like to redeem."; return; }
+  target.textContent="Estimated value: AED "+(points*Number(wallet.redemption_aed_per_point)).toFixed(2)+" · subject to office approval.";
+}
+async function loadCustomerRewards() {
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const summary=document.getElementById("ybCustomerRewardsSummary");
+  const history=document.getElementById("ybCustomerRewardsHistory");
+  const requests=document.getElementById("ybCustomerRewardsRequests");
+  const message=document.getElementById("ybCustomerRewardsMessage");
+  if(!summary||!history||!requests)return;
+  const version=++yesbossCustomerRewardsLoadVersion;
+  summary.innerHTML='<p class="muted">Loading your rewards wallet…</p>';
+  try {
+    const [walletResult,ledgerResult,requestResult]=await Promise.all([
+      db.rpc("yesboss_customer_loyalty_wallet"),
+      db.from("customer_loyalty_ledger").select("id,points_delta,event_type,description,created_at").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(50),
+      db.from("customer_loyalty_redemption_requests").select("id,points_requested,estimated_aed_value,status,review_notes,created_at").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(30)
+    ]);
+    if(version!==yesbossCustomerRewardsLoadVersion||!summary.isConnected)return;
+    if(walletResult.error)throw walletResult.error;
+    if(ledgerResult.error)throw ledgerResult.error;
+    if(requestResult.error)throw requestResult.error;
+    yesbossCustomerRewardsWallet=Array.isArray(walletResult.data)?walletResult.data[0]:walletResult.data;
+    const wallet=yesbossCustomerRewardsWallet||{};
+    summary.innerHTML='<div class="yb-rewards-balance"><div><small>AVAILABLE POINTS</small><strong>'+Number(wallet.points_balance||0).toLocaleString("en-AE")+'</strong><span>points</span></div><div><small>LIFETIME EARNED</small><strong>'+Number(wallet.lifetime_earned||0).toLocaleString("en-AE")+'</strong><span>points</span></div></div><p class="yb-rewards-program-state">'+(wallet.program_active?"Rewards programme active":"Rewards programme not yet activated by YESBOSS")+'</p>'+(wallet.program_active?'<p class="muted">Earn rate: '+Number(wallet.points_per_aed||0)+' point(s) per AED 1 · Redemption value: AED '+Number(wallet.redemption_aed_per_point||0).toFixed(4)+' per point · Minimum: '+Number(wallet.minimum_redemption_points||0)+' points</p>':'<p class="muted">Your wallet is ready. Points will begin accruing on eligible paid invoices after the company activates and configures the programme.</p>');
+    const ledger=ledgerResult.data||[];
+    history.innerHTML=ledger.length?'<div class="yb-rewards-history">'+ledger.map(row=>'<article><div><strong>'+yesbossCustomerEscape(row.event_type.replaceAll("_"," ").toUpperCase())+'</strong><small>'+yesbossCustomerEscape(row.description||"Rewards activity")+' · '+yesbossCustomerEscape(new Date(row.created_at).toLocaleDateString())+'</small></div><b class="'+(Number(row.points_delta)>0?"is-positive":"is-negative")+'">'+(Number(row.points_delta)>0?"+":"")+Number(row.points_delta).toLocaleString("en-AE")+'</b></article>').join("")+'</div>':'<p class="muted">No points activity yet.</p>';
+    const rows=requestResult.data||[];
+    requests.innerHTML=rows.length?'<div class="yb-rewards-history">'+rows.map(row=>'<article><div><strong>'+Number(row.points_requested).toLocaleString("en-AE")+' points · AED '+Number(row.estimated_aed_value).toFixed(2)+'</strong><small>'+yesbossCustomerEscape(new Date(row.created_at).toLocaleDateString())+(row.review_notes?' · '+yesbossCustomerEscape(row.review_notes):"")+'</small></div><span class="yb-rewards-request-state">'+yesbossCustomerEscape(row.status.toUpperCase())+'</span></article>').join("")+'</div>':'<p class="muted">No redemption requests yet.</p>';
+    const submit=document.getElementById("ybCustomerRewardsSubmit");
+    if(submit)submit.disabled=!wallet.program_active||Number(wallet.redemption_aed_per_point)<=0;
+    const pointsInput=document.getElementById("ybCustomerRedeemPoints");
+    if(pointsInput){pointsInput.max=String(Math.max(0,Number(wallet.points_balance||0)));pointsInput.min=String(Math.max(1,Number(wallet.minimum_redemption_points||1)));}
+    updateCustomerRewardsEstimate();
+    if(message)message.textContent="Rewards wallet updated.";
+  } catch(error) {
+    if(version!==yesbossCustomerRewardsLoadVersion||!summary.isConnected)return;
+    console.error("YESBOSS customer rewards:",error);
+    summary.innerHTML='<div class="yb-customer-empty-state"><strong>Rewards wallet unavailable</strong><p>Please refresh or contact YESBOSS if the issue continues.</p></div>';
+    history.textContent="Points history could not be loaded.";
+    requests.textContent="Redemption requests could not be loaded.";
+    if(message)message.textContent=error?.message||"Could not load your rewards wallet.";
+  }
+}
+async function submitCustomerRewardsRedemption(event) {
+  event.preventDefault();
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const input=document.getElementById("ybCustomerRedeemPoints");
+  const button=document.getElementById("ybCustomerRewardsSubmit");
+  const message=document.getElementById("ybCustomerRewardsMessage");
+  const points=Number(input?.value||0);
+  if(!Number.isInteger(points)||points<=0){if(message)message.textContent="Enter a valid whole number of points.";return;}
+  if(button){button.disabled=true;button.textContent="SUBMITTING…";}
+  try {
+    const {data,error}=await db.rpc("yesboss_customer_request_loyalty_redemption",{p_points:points});
+    if(error)throw error;
+    if(input)input.value="";
+    if(message)message.textContent="Your redemption request was sent to YESBOSS for review. Points are deducted only if the office approves it.";
+    await loadCustomerRewards();
+  } catch(error) {
+    if(message)message.textContent=error?.message||"Could not submit your redemption request.";
+  } finally {
+    if(button?.isConnected){button.disabled=!yesbossCustomerRewardsWallet?.program_active;button.textContent="REQUEST REDEMPTION";}
+  }
+}
+
+
+function ensureYesbossLoyaltyManager() {
+  if(typeof isYesbossOffice!=="function"||!isYesbossOffice()||document.getElementById("yesbossLoyaltyManager"))return;
+  const host=document.getElementById("yesbossPromoCodeManager")||document.getElementById("yesbossServiceCatalogManager")||document.getElementById("customerRequestRows")?.closest(".card");
+  if(!host?.parentElement)return;
+  const panel=document.createElement("section");
+  panel.className="card yb-office-loyalty-manager";panel.id="yesbossLoyaltyManager";
+  panel.innerHTML='<div class="topline"><div><p class="eyebrow">CUSTOMER RETENTION</p><h3>Loyalty &amp; Rewards Settings</h3><p class="muted">Set company-approved earn and redemption rates. The programme stays off until you activate it.</p></div><button type="button" class="secondary" id="ybLoyaltyRefresh">REFRESH</button></div><form id="ybLoyaltySettingsForm"><div class="form-grid"><div><label>Points earned per AED 1 paid</label><input id="ybLoyaltyEarnRate" type="number" min="0" max="10000" step="0.01" value="0" required></div><div><label>Redemption value per point (AED)</label><input id="ybLoyaltyPointValue" type="number" min="0" max="100" step="0.0001" value="0" required></div><div><label>Minimum points to redeem</label><input id="ybLoyaltyMinimum" type="number" min="0" step="1" value="0" required></div></div><label><input id="ybLoyaltyActive" type="checkbox"> Activate loyalty programme</label><button type="submit" id="ybLoyaltySave">SAVE REWARDS SETTINGS</button><p class="message" id="ybLoyaltyMessage" role="status"></p></form><h4>Customer redemption requests</h4><div id="ybLoyaltyRequests" class="table-wrap">Loading requests…</div>';
+  host.insertAdjacentElement("afterend",panel);
+  panel.querySelector("#ybLoyaltySettingsForm")?.addEventListener("submit",saveYesbossLoyaltySettings);
+  panel.querySelector("#ybLoyaltyRefresh")?.addEventListener("click",loadYesbossLoyaltyManager);
+  panel.addEventListener("click",handleYesbossLoyaltyReview);
+  void loadYesbossLoyaltyManager();
+}
+async function loadYesbossLoyaltyManager() {
+  if(typeof isYesbossOffice!=="function"||!isYesbossOffice())return;
+  const rows=document.getElementById("ybLoyaltyRequests"),message=document.getElementById("ybLoyaltyMessage");
+  try {
+    const [settingsResult,requestsResult]=await Promise.all([
+      db.from("customer_loyalty_settings").select("active,points_per_aed,redemption_aed_per_point,minimum_redemption_points").eq("id",true).maybeSingle(),
+      db.rpc("yesboss_office_customer_loyalty_redemptions")
+    ]);
+    if(settingsResult.error)throw settingsResult.error;if(requestsResult.error)throw requestsResult.error;
+    const s=settingsResult.data||{};
+    const earn=document.getElementById("ybLoyaltyEarnRate"),value=document.getElementById("ybLoyaltyPointValue"),min=document.getElementById("ybLoyaltyMinimum"),active=document.getElementById("ybLoyaltyActive");
+    if(earn)earn.value=String(s.points_per_aed??0);if(value)value.value=String(s.redemption_aed_per_point??0);if(min)min.value=String(s.minimum_redemption_points??0);if(active)active.checked=!!s.active;
+    const data=requestsResult.data||[];
+    if(rows)rows.innerHTML=data.length?'<table><thead><tr><th>Customer</th><th>Points / Value</th><th>Status</th><th>Review</th></tr></thead><tbody>'+data.map(r=>'<tr><td>'+escapeText(r.customer_name||"Customer")+'<br><small>'+escapeText(new Date(r.created_at).toLocaleDateString())+'</small></td><td>'+Number(r.points_requested).toLocaleString("en-AE")+' pts<br>AED '+Number(r.estimated_aed_value).toFixed(2)+'</td><td>'+escapeText(r.status.toUpperCase())+(r.review_notes?'<br><small>'+escapeText(r.review_notes)+'</small>':"")+'</td><td>'+(r.status==="pending"?'<button type="button" data-loyalty-review="approved" data-loyalty-id="'+escapeText(r.request_id)+'">APPROVE</button> <button type="button" class="secondary" data-loyalty-review="declined" data-loyalty-id="'+escapeText(r.request_id)+'">DECLINE</button>':"—")+'</td></tr>').join("")+'</tbody></table>':'<p>No rewards redemption requests yet.</p>';
+    if(message)message.textContent="Company rewards settings loaded.";
+  }catch(error){console.error("YESBOSS loyalty manager:",error);if(rows)rows.textContent="Could not load rewards requests. Check migration and staff permissions.";if(message)message.textContent=error?.message||"Rewards settings unavailable.";}
+}
+async function saveYesbossLoyaltySettings(event) {
+  event.preventDefault();if(typeof isYesbossOffice!=="function"||!isYesbossOffice()||!currentUser)return;
+  const earn=Number(document.getElementById("ybLoyaltyEarnRate")?.value),value=Number(document.getElementById("ybLoyaltyPointValue")?.value),minimum=Number(document.getElementById("ybLoyaltyMinimum")?.value),active=!!document.getElementById("ybLoyaltyActive")?.checked;
+  const message=document.getElementById("ybLoyaltyMessage"),button=document.getElementById("ybLoyaltySave");
+  if(!Number.isFinite(earn)||earn<0||earn>10000||!Number.isFinite(value)||value<0||value>100||!Number.isInteger(minimum)||minimum<0){if(message)message.textContent="Enter valid earn, redemption and minimum values.";return;}
+  if(active&&(earn<=0||value<=0)){if(message)message.textContent="Set both an earn rate and redemption value before activating the programme.";return;}
+  if(button){button.disabled=true;button.textContent="SAVING…";}
+  try{
+    const {error}=await db.from("customer_loyalty_settings").upsert({id:true,active,points_per_aed:earn,redemption_aed_per_point:value,minimum_redemption_points:minimum,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"id"});
+    if(error)throw error;if(message)message.textContent="Rewards settings saved. New eligible paid invoices will follow these company-set rates.";
+    await loadYesbossLoyaltyManager();
+  }catch(error){if(message)message.textContent=error?.message||"Could not save rewards settings.";}
+  finally{if(button){button.disabled=false;button.textContent="SAVE REWARDS SETTINGS";}}
+}
+async function handleYesbossLoyaltyReview(event) {
+  const button=event.target.closest("[data-loyalty-review]");if(!button||typeof isYesbossOffice!=="function"||!isYesbossOffice())return;
+  const status=button.dataset.loyaltyReview,id=button.dataset.loyaltyId;
+  if(!["approved","declined"].includes(status)||!id)return;
+  button.disabled=true;
+  try{
+    const {error}=await db.rpc("yesboss_review_customer_loyalty_redemption",{p_request_id:id,p_status:status,p_review_notes:null});
+    if(error)throw error;await loadYesbossLoyaltyManager();
+  }catch(error){const m=document.getElementById("ybLoyaltyMessage");if(m)m.textContent=error?.message||"Could not review redemption request.";button.disabled=false;}
+}
 
 function ensureYesbossPromoCodeManager() {
   if (typeof isYesbossOffice !== "function" || !isYesbossOffice()) return;
@@ -1203,6 +1344,7 @@ async function loadCustomerBookingRequests() {
   const message = document.getElementById("customerRequestMessage");
   ensureYesbossServiceCatalogManager();
   ensureYesbossPromoCodeManager();
+  ensureYesbossLoyaltyManager();
   ensureYesbossChangeRequestManager();
   ensureYesbossOfficeReviewsManager();
   if (!target || !message) return;
