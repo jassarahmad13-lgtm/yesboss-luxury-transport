@@ -241,3 +241,9 @@ assert.match(customer, /loadCustomerBookingChangeRequests/, "Office must have a 
 assert.match(customer, /yesboss_review_customer_booking_change_request/, "Office approval must call the secure review RPC.");
 console.log("YESBOSS customer cancellation and reschedule workflow checks passed.");
 \nassert.match(customer, /data-customer-view="airport"/, "Airport Transfer category must open the booking form with the airport service selected.");\n
+assert.match(customer, /ensureYesbossOfficeReviewsManager\(\)/, "Office dashboard must initialize its customer review inbox.");
+assert.match(customer, /yesboss_office_customer_reviews/, "Office review inbox must load feedback through the staff-guarded RPC.");
+assert.match(customer, /Customer Reviews & Ratings/, "Office users must be able to inspect customer ratings and written feedback.");
+const officeReviewsMigration = readFileSync(new URL("../supabase/migrations/20261225220000_office_customer_review_inbox.sql", import.meta.url), "utf8");
+assert.match(officeReviewsMigration, /p\.role in \('admin','manager','office'\)[\s\S]*?p\.is_active is true/i, "Only active office roles may read customer reviews.");
+assert.match(officeReviewsMigration, /REVOKE ALL ON FUNCTION public\.yesboss_office_customer_reviews\(\) FROM public, anon/i, "Public and anonymous users must not execute the office review RPC.");
