@@ -103,21 +103,27 @@ function buildCustomerCategoryTiles() {
     '<div class="yb-customer-service-grid"><button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">↗</span><strong>Airport Transfer</strong><small>Arrivals and departures</small></button>' +
     '<button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">◷</span><strong>City &amp; Hourly Ride</strong><small>Chauffeur at your service</small></button>' +
     '<button type="button" class="yb-customer-service-card" data-customer-view="trips"><span class="yb-customer-service-icon">▤</span><strong>My Journeys</strong><small>Requests and trip progress</small></button>' +
+    '<button type="button" class="yb-customer-service-card" data-customer-view="billing"><span class="yb-customer-service-icon">▧</span><strong>Billing &amp; Receipts</strong><small>Issued invoices and paid receipts</small></button>' +
+    '<button type="button" class="yb-customer-service-card" data-customer-view="support"><span class="yb-customer-service-icon">✉</span><strong>Contact YESBOSS</strong><small>Official office contact details</small></button>' +
     '<button type="button" class="yb-customer-service-card" data-customer-view="profile"><span class="yb-customer-service-icon">♙</span><strong>My Profile</strong><small>Your registered details</small></button></div>' +
     '<section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>' +
     '<div class="yb-customer-profile-row"><span>Full name</span><strong>' + escapeText(fullName) + '</strong></div>' +
     '<div class="yb-customer-profile-row"><span>Mobile</span><strong>' + escapeText(phone) + '</strong></div>' +
     '<div class="yb-customer-profile-row"><span>Email</span><strong>' + escapeText(currentUser?.email || "Not provided") + '</strong></div><p class="yb-customer-profile-note">For changes to your registered details, please contact the YESBOSS office.</p></section>' +
+    '<section class="yb-customer-account-panel" id="ybCustomerBilling" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Billing &amp; Receipts</h3></div><button type="button" class="secondary" id="ybCustomerBillingRefresh">REFRESH</button></div><p class="muted">Only invoices linked to your verified customer account are shown. Paid invoices can be printed or saved as PDF receipts.</p><div id="ybCustomerBillingRows"><p class="muted">Open this section to load your invoices.</p></div><p class="message" id="ybCustomerBillingMessage" role="status"></p></section>' +
+    '<section class="yb-customer-account-panel" id="ybCustomerSupport" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">PERSONAL ASSISTANCE</p><h3>Contact YESBOSS</h3></div><button type="button" class="secondary" id="ybCustomerSupportRefresh">REFRESH</button></div><div id="ybCustomerSupportDetails"><p class="muted">Open this section to load office contact details.</p></div><p class="message" id="ybCustomerSupportMessage" role="status"></p></section>' +
     '<div class="yb-customer-assurance"><span>✧</span><div><strong>Premium travel. Personal service.</strong><small>Your ride requests and journey updates are available securely in your account.</small></div></div>' +
-    '<nav class="yb-customer-bottom-nav" aria-label="Customer navigation"><button type="button" class="is-active" data-customer-view="home"><span>⌂</span><small>Home</small></button><button type="button" data-customer-view="book"><span>＋</span><small>Book</small></button><button type="button" data-customer-view="trips"><span>▤</span><small>My Trips</small></button><button type="button" data-customer-view="profile"><span>♙</span><small>Profile</small></button></nav>';
+    '<nav class="yb-customer-bottom-nav" aria-label="Customer navigation"><button type="button" class="is-active" data-customer-view="home"><span>⌂</span><small>Home</small></button><button type="button" data-customer-view="book"><span>＋</span><small>Book</small></button><button type="button" data-customer-view="trips"><span>▤</span><small>Trips</small></button><button type="button" data-customer-view="billing"><span>▧</span><small>Billing</small></button><button type="button" data-customer-view="support"><span>✉</span><small>Help</small></button><button type="button" data-customer-view="profile"><span>♙</span><small>Profile</small></button></nav>';
   hero.insertAdjacentElement("afterend", hub);
   const ride = document.getElementById("customerRideSection");
   const trips = document.getElementById("customerRequestsSection");
   const profile = document.getElementById("ybCustomerProfile");
-  [ride, trips, profile].filter(Boolean).forEach(section => section.hidden = true);
-  const views = {home:null, book:ride, trips, profile};
+  const billingPanel = document.getElementById("ybCustomerBilling");
+  const supportPanel = document.getElementById("ybCustomerSupport");
+  [ride, trips, profile, billingPanel, supportPanel].filter(Boolean).forEach(section => section.hidden = true);
+  const views = {home:null, book:ride, trips, profile, billing:billingPanel, support:supportPanel};
   const showView = view => {
-    [ride, trips, profile].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
+    [ride, trips, profile, billingPanel, supportPanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
     hub.querySelectorAll("[data-customer-view]").forEach(button => {
       const active = button.dataset.customerView === view;
       button.classList.toggle("is-active", active);
@@ -125,9 +131,62 @@ function buildCustomerCategoryTiles() {
     });
     if (view !== "home" && views[view]) views[view].scrollIntoView({behavior:"smooth",block:"start"});
     else hub.scrollIntoView({behavior:"smooth",block:"start"});
+    if (view === "billing") void loadCustomerBilling();
+    if (view === "support") void loadCustomerSupport();
   };
+  hub.querySelector("#ybCustomerBillingRefresh")?.addEventListener("click", () => void loadCustomerBilling());
+  hub.querySelector("#ybCustomerSupportRefresh")?.addEventListener("click", () => void loadCustomerSupport());
+  hub.querySelector("#ybCustomerBilling")?.addEventListener("click", printCustomerInvoiceFromEvent);
   hub.querySelectorAll("[data-customer-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.customerView)));
 }
+
+let yesbossCustomerInvoices = [];
+let yesbossCustomerBillingLoadVersion = 0;
+let yesbossCustomerSupportLoadVersion = 0;
+function yesbossCustomerEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function loadCustomerBilling() {
+  const target=document.getElementById("ybCustomerBillingRows"), message=document.getElementById("ybCustomerBillingMessage");
+  if(!target||!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const version=++yesbossCustomerBillingLoadVersion; target.innerHTML='<p class="muted">Loading your invoices…</p>';
+  try {
+    const {data,error}=await db.rpc("yesboss_customer_portal_invoices");
+    if(version!==yesbossCustomerBillingLoadVersion||!target.isConnected)return;
+    if(error)throw error; yesbossCustomerInvoices=Array.isArray(data)?data:[];
+    if(!yesbossCustomerInvoices.length){target.innerHTML='<div class="yb-customer-empty-state"><strong>No invoices available yet</strong><p>Invoices appear here after the YESBOSS office issues them and links them to your verified customer account.</p></div>';if(message)message.textContent="No issued invoices were found for this account.";return;}
+    target.innerHTML='<div class="yb-customer-invoice-list">'+yesbossCustomerInvoices.map(row=>{
+      const paid=row.status==="paid";
+      return '<article class="yb-customer-invoice-card"><div class="yb-customer-invoice-top"><div><strong>'+yesbossCustomerEscape(row.invoice_number)+'</strong><small>'+yesbossCustomerEscape(row.invoice_date)+'</small></div><span class="yb-customer-invoice-status '+(paid?"is-paid":"is-due")+'">'+(paid?"PAID":"ISSUED")+'</span></div><p>'+yesbossCustomerEscape(row.description)+'</p><div class="yb-customer-invoice-total"><span>Total · '+yesbossCustomerEscape(row.currency||"AED")+'</span><strong>'+Number(row.total_amount||0).toLocaleString("en-AE",{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></div>'+(row.due_date&&!paid?'<small class="muted">Due: '+yesbossCustomerEscape(row.due_date)+'</small>':"")+'<button type="button" class="secondary full" data-customer-invoice-print="'+yesbossCustomerEscape(row.id)+'">'+(paid?"PRINT / SAVE RECEIPT":"VIEW / PRINT INVOICE")+'</button></article>';
+    }).join("")+'</div>'; if(message)message.textContent=yesbossCustomerInvoices.length+" issued invoice(s) loaded.";
+  } catch(error){if(version!==yesbossCustomerBillingLoadVersion||!target.isConnected)return;console.error("YESBOSS customer billing:",error);target.innerHTML='<div class="yb-customer-empty-state"><strong>Billing is temporarily unavailable</strong><p>Please refresh when your connection is available.</p></div>';if(message)message.textContent="Could not load your billing records.";}
+}
+function printCustomerInvoiceFromEvent(event) {
+  const button=event.target.closest("[data-customer-invoice-print]"); if(!button)return;
+  const row=yesbossCustomerInvoices.find(item=>item.id===button.dataset.customerInvoicePrint);
+  if(!row||!["sent","paid"].includes(row.status))return;
+  const popup=window.open("","_blank"); if(!popup){const m=document.getElementById("ybCustomerBillingMessage");if(m)m.textContent="Allow pop-ups to print or save this invoice.";return;}
+  const money=v=>Number(v||0).toLocaleString("en-AE",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const title=row.status==="paid"?"PAYMENT RECEIPT":"TAX INVOICE";
+  const payment=row.status==="paid"?'<section><h3>Payment details</h3><p>Method: '+yesbossCustomerEscape(row.payment_method||"Recorded by YESBOSS")+'</p><p>Reference: '+yesbossCustomerEscape(row.payment_reference||"—")+'</p><p>Paid at: '+yesbossCustomerEscape(row.paid_at||"—")+'</p></section>':'<p class="notice">Payment has not been recorded as received. This is an issued invoice, not a payment receipt.</p>';
+  const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · '+yesbossCustomerEscape(row.invoice_number)+'</title><style>body{font:14px Arial,sans-serif;color:#17212a;margin:32px;line-height:1.5}header{display:flex;justify-content:space-between;border-bottom:2px solid #b8944e;padding-bottom:16px}h1{font-size:24px;color:#8b6b2f}h2{font-size:18px}h3{font-size:15px}.muted{color:#5b6872}.total{font-size:20px;font-weight:bold;border-top:1px solid #aaa;padding-top:12px}.notice{padding:12px;background:#fff5dc;border:1px solid #e2c77f}section{margin-top:24px}.line{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:8px 0}@media print{body{margin:15mm}}</style></head><body><header><div><h1>'+yesbossCustomerEscape(row.supplier_legal_name||"YESBOSS Luxury Transport LLC")+'</h1><p>'+yesbossCustomerEscape(row.supplier_address||"")+'</p><p>'+yesbossCustomerEscape(row.supplier_phone||"")+' · '+yesbossCustomerEscape(row.supplier_email||"")+'</p>'+(row.supplier_trn?'<p>TRN: '+yesbossCustomerEscape(row.supplier_trn)+'</p>':"")+'</div><div><h2>'+title+'</h2><strong>'+yesbossCustomerEscape(row.invoice_number)+'</strong><p>Date: '+yesbossCustomerEscape(row.invoice_date)+'</p><p>Due: '+yesbossCustomerEscape(row.due_date||"—")+'</p></div></header><section><h3>Bill to</h3><p><strong>'+yesbossCustomerEscape(row.customer_name)+'</strong></p><p>'+yesbossCustomerEscape(row.billing_company||"")+'</p></section><section><h3>Service description</h3><p>'+yesbossCustomerEscape(row.description)+'</p></section><section><div class="line"><span>Subtotal</span><strong>AED '+money(row.subtotal)+'</strong></div><div class="line"><span>VAT ('+yesbossCustomerEscape(row.vat_rate)+'%)</span><strong>AED '+money(row.vat_amount)+'</strong></div><div class="line total"><span>Total</span><strong>'+yesbossCustomerEscape(row.currency||"AED")+' '+money(row.total_amount)+'</strong></div></section>'+payment+'<p class="muted">This document reflects the invoice and payment status recorded by YESBOSS.</p><script>window.onload=function(){window.focus();window.print();};<\/script></body></html>';
+  popup.document.open();popup.document.write(html);popup.document.close();
+}
+async function loadCustomerSupport() {
+  const target=document.getElementById("ybCustomerSupportDetails"),message=document.getElementById("ybCustomerSupportMessage");
+  if(!target||!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const version=++yesbossCustomerSupportLoadVersion;target.innerHTML='<p class="muted">Loading YESBOSS office contact details…</p>';
+  try {
+    const {data,error}=await db.rpc("yesboss_customer_support_contact");
+    if(version!==yesbossCustomerSupportLoadVersion||!target.isConnected)return;if(error)throw error;
+    const c=Array.isArray(data)?data[0]:data;
+    if(!c){target.innerHTML='<div class="yb-customer-empty-state"><strong>Contact details are not configured</strong><p>Please use the contact details provided with your booking confirmation.</p></div>';if(message)message.textContent="No public office contact details are configured yet.";return;}
+    const phone=String(c.phone||"").trim(),email=String(c.email||"").trim(),website=String(c.website||"").trim(),phoneHref=phone.replace(/[^+\d]/g,"");
+    target.innerHTML='<div class="yb-customer-support-card"><p><strong>'+yesbossCustomerEscape(c.legal_name||"YESBOSS Luxury Transport LLC")+'</strong></p>'+(phone?'<p>Office phone<br><a href="tel:'+yesbossCustomerEscape(phoneHref)+'">'+yesbossCustomerEscape(phone)+'</a></p>':"")+(email?'<p>Office email<br><a href="mailto:'+yesbossCustomerEscape(email)+'">'+yesbossCustomerEscape(email)+'</a></p>':"")+(website&&/^https:\/\//i.test(website)?'<p><a href="'+yesbossCustomerEscape(website)+'" target="_blank" rel="noopener noreferrer">YESBOSS website</a></p>':"")+(!phone&&!email&&!website?'<p class="muted">Office contact details have not been added yet. Please use the details on your booking confirmation.</p>':"")+'</div>';
+    if(message)message.textContent="Official office contact details loaded.";
+  }catch(error){if(version!==yesbossCustomerSupportLoadVersion||!target.isConnected)return;console.error("YESBOSS customer support:",error);target.innerHTML='<div class="yb-customer-empty-state"><strong>Contact details are temporarily unavailable</strong><p>Please refresh when your connection is available.</p></div>';if(message)message.textContent="Could not load YESBOSS contact details.";}
+}
+
 async function submitCustomerRideRequest(event) {
   event.preventDefault();
   const button = document.getElementById("customerRideSubmit");
