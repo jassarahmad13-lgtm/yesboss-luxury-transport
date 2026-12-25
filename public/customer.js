@@ -110,16 +110,16 @@ function buildCustomerCategoryTiles() {
     <button type="button" class="yb-customer-book-cta" data-customer-view="book"><span class="yb-customer-cta-icon" aria-hidden="true">✦</span><span><strong>Book your next ride</strong><small>Arrange a premium chauffeur journey</small></span><span class="yb-customer-cta-arrow" aria-hidden="true">→</span></button>
     <div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR SERVICES</p><h3>Explore YESBOSS services</h3><p class="yb-customer-section-note">Choose a category to open its dedicated services and tools.</p></div></div>
     <div class="yb-customer-service-grid">
-      <button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">✦</span><strong>Book a Ride</strong><small>Private chauffeur journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="airport"><span class="yb-customer-service-icon">✈</span><strong>Airport Transfer</strong><small>Airport pickups and drop-offs</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="packages"><span class="yb-customer-service-icon">◇</span><strong>Packages &amp; Extras</strong><small>Choose your travel experience</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="trips"><span class="yb-customer-service-icon">⌖</span><strong>My Journeys &amp; Tracking</strong><small>Trip status and shared location</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="billing"><span class="yb-customer-service-icon">▤</span><strong>Billing &amp; Receipts</strong><small>Invoices and paid receipts</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="corporate"><span class="yb-customer-service-icon">▦</span><strong>Corporate Travel</strong><small>Business rides and account request</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="saved"><span class="yb-customer-service-icon">⌂</span><strong>Saved Places</strong><small>Home, office and favourite locations</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="preferences"><span class="yb-customer-service-icon">⚙</span><strong>Ride Preferences</strong><small>Your language and ride settings</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="support"><span class="yb-customer-service-icon">✉</span><strong>Help &amp; Support</strong><small>Contact the YESBOSS office</small><span class="yb-card-open">EXPLORE ↗</span></button>
-      <button type="button" class="yb-customer-service-card" data-customer-view="reviews"><span class="yb-customer-service-icon">★</span><strong>Reviews &amp; Ratings</strong><small>Rate your completed journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="book" data-category-art="car"><span class="yb-customer-service-icon">✦</span><strong>Book a Ride</strong><small>Private chauffeur journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="airport" data-category-art="plane"><span class="yb-customer-service-icon">✈</span><strong>Airport Transfer</strong><small>Airport pickups and drop-offs</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="packages" data-category-art="luxury"><span class="yb-customer-service-icon">◇</span><strong>Packages &amp; Extras</strong><small>Choose your travel experience</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="trips" data-category-art="journey"><span class="yb-customer-service-icon">⌖</span><strong>My Journeys &amp; Tracking</strong><small>Trip status and shared location</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="billing" data-category-art="billing"><span class="yb-customer-service-icon">▤</span><strong>Billing &amp; Receipts</strong><small>Invoices and paid receipts</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="corporate" data-category-art="office"><span class="yb-customer-service-icon">▦</span><strong>Corporate Travel</strong><small>Business rides and account request</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="saved" data-category-art="location"><span class="yb-customer-service-icon">⌂</span><strong>Saved Places</strong><small>Home, office and favourite locations</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="preferences" data-category-art="comfort"><span class="yb-customer-service-icon">⚙</span><strong>Ride Preferences</strong><small>Your language and ride settings</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="support" data-category-art="support"><span class="yb-customer-service-icon">✉</span><strong>Help &amp; Support</strong><small>Contact the YESBOSS office</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="reviews" data-category-art="review"><span class="yb-customer-service-icon">★</span><strong>Reviews &amp; Ratings</strong><small>Rate your completed journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
     </div>
     <section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>
     <div class="yb-customer-profile-row"><span>Full name</span><strong>${escapeText(fullName)}</strong></div>
@@ -736,7 +736,7 @@ async function loadMyCustomerRequests() {
   let requestResult;
   try {
     requestResult = await db.from("customer_booking_requests")
-      .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, linked_booking_id, created_at")
+      .select("id, customer_name, pickup_location, dropoff_location, booking_date, pickup_time, passenger_count, vehicle_type, status, linked_booking_id, notes, created_at")
       .eq("customer_user_id", currentUser.id)
       .order("created_at", { ascending: false }).limit(100);
   } catch (loadError) {
@@ -841,7 +841,7 @@ async function loadMyCustomerRequests() {
       '<div class="customer-route"><div><small>PICK-UP</small><strong>' + escapeText(item.pickup_location) + '</strong></div><span aria-hidden="true">→</span><div><small>DROP-OFF</small><strong>' + escapeText(item.dropoff_location) + '</strong></div></div>' +
       '<div class="customer-journey-meta"><span>' + escapeText(item.vehicle_type) + '</span><span>' + Number(item.passenger_count) + ' passenger(s)</span>' +
       (booking?.booking_reference ? '<span>Ref: ' + escapeText(booking.booking_reference) + '</span>' : '') + '</div>' +
-      progressMarkup + liveLocationMarkup + changePanel + '</article>' };
+      progressMarkup + liveLocationMarkup + changePanel + (String(booking?.status || "").toLowerCase() === "completed" ? '<button type="button" class="customer-rebook-button" data-customer-rebook="' + escapeText(item.id) + '">↻ BOOK THIS JOURNEY AGAIN</button>' : "") + '</article>' };
   });
   const counts = {
     all: categorized.length,
@@ -857,6 +857,8 @@ async function loadMyCustomerRequests() {
     '<button type="button" data-trip-filter="past" aria-pressed="false">Past <span>' + counts.past + '</span></button></div>' +
     '<div class="customer-journey-list">' + cards + '</div>' +
     '<p class="customer-trip-filter-empty" hidden>No journeys in this category yet.</p>';
+  window.yesbossCustomerRebookSource = new Map(data.map(item => [String(item.id), item]));
+  target.querySelectorAll("[data-customer-rebook]").forEach(button => button.addEventListener("click", () => handleCustomerRebook(button.dataset.customerRebook)));
   target.querySelectorAll("[data-customer-change-toggle]").forEach(button => button.addEventListener("click", () => {
     const form = Array.from(target.querySelectorAll("[data-customer-change-form]"))
       .find(candidate => candidate.dataset.customerChangeForm === button.dataset.customerChangeToggle);
@@ -924,6 +926,50 @@ async function loadMyCustomerRequests() {
     const empty = target.querySelector(".customer-trip-filter-empty");
     if (empty) empty.hidden = visibleCount > 0;
   }));
+}
+
+
+function handleCustomerRebook(requestId) {
+  if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
+  const card = document.querySelector('[data-customer-request-id="' + CSS.escape(String(requestId)) + '"]');
+  const request = window.yesbossCustomerRebookSource?.get(String(requestId));
+  if (!card || !request) return;
+  const pickup = card.querySelector(".customer-route > div:first-child strong")?.textContent?.trim() || "";
+  const dropoff = card.querySelector(".customer-route > div:last-child strong")?.textContent?.trim() || "";
+  if (!pickup || !dropoff) return;
+  document.querySelector('[data-customer-view="book"]')?.click();
+  const setValue = (id, value) => { const field = document.getElementById(id); if (field && value !== undefined && value !== null) field.value = String(value); };
+  setValue("customerRidePickup", pickup);
+  setValue("customerRideDropoff", dropoff);
+  setValue("customerRidePassengers", Math.min(20, Math.max(1, Number(request.passenger_count) || 1)));
+  setValue("customerRideVehicle", ["Sedan","SUV","Van"].includes(request.vehicle_type) ? request.vehicle_type : "Sedan");
+  const tomorrow = new Date(yesbossCustomerDubaiToday() + "T12:00:00+04:00");
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  setValue("customerRideDate", new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit"}).format(tomorrow));
+  setValue("customerRideTime", "09:00");
+  const lines = String(request.notes || "").split(String.fromCharCode(10)).map(line => line.trim()).filter(Boolean);
+  const serviceLine = lines.find(line => line.startsWith("Service type:"));
+  const serviceName = serviceLine ? serviceLine.slice("Service type:".length).trim() : "";
+  const service = (window.yesbossCustomerCatalog || []).find(row => row.item_type === "service" && row.name === serviceName);
+  if (service) { setValue("customerRideService", service.code); document.getElementById("customerRideService")?.dispatchEvent(new Event("change")); }
+  const packageLine = lines.find(line => line.startsWith("YESBOSS service package:"));
+  const packageName = packageLine ? packageLine.slice("YESBOSS service package:".length).trim() : "";
+  const packageRow = (window.yesbossCustomerCatalog || []).find(row => row.item_type === "package" && row.name === packageName);
+  if (packageRow) { const input = document.querySelector('input[name="customerRidePackage"][value="' + CSS.escape(packageRow.id) + '"]'); if (input) input.checked = true; }
+  const extrasLine = lines.find(line => line.startsWith("Requested extras:"));
+  const extraNames = extrasLine ? extrasLine.slice("Requested extras:".length).split(",").map(value => value.trim()) : [];
+  document.querySelectorAll('input[name="customerRideExtra"]').forEach(input => {
+    const row = (window.yesbossCustomerCatalog || []).find(item => item.id === input.value && item.item_type === "extra");
+    input.checked = !!row && extraNames.includes(row.name);
+  });
+  const flight = lines.find(line => line.startsWith("Flight number:"));
+  setValue("customerRideFlight", flight ? flight.slice("Flight number:".length).trim() : "");
+  const stopsIndex = lines.findIndex(line => line.startsWith("Additional stops:"));
+  if (stopsIndex >= 0) setValue("customerRideStops", lines.slice(stopsIndex + 1).join(String.fromCharCode(10)));
+  setValue("customerRideNotes", "Rebooked from a previous YESBOSS journey. Please reconfirm availability and fare.");
+  updateYesbossCustomerPriceSummary();
+  document.getElementById("customerRideMessage").textContent = "Previous journey details copied. Please choose your new date and time, review the options, and send a new request.";
+  document.getElementById("customerRideSection")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 function yesbossRenderCustomerRequestServiceSummary(notes) {
