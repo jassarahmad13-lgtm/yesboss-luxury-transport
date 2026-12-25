@@ -184,3 +184,20 @@ tr:hover td { background:rgba(214,181,109,.045); }
  .yb-customer-bottom-nav button span { font-size:17px; }
  .yb-customer-bottom-nav button small { font-size:8px; }
 }
+
+
+/* Customer ride preferences and saved pickup/drop-off places */
+.yb-customer-preferences,.yb-customer-saved-places { margin-top:22px; padding-top:18px; border-top:1px solid rgba(214,181,109,.2); }
+.yb-customer-preferences form,.yb-customer-saved-places form { max-width:680px; }
+.yb-customer-place-list { display:grid; gap:10px; margin-top:14px; }
+.yb-customer-place-card { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; padding:14px; border:1px solid rgba(214,181,109,.24); border-radius:12px; background:rgba(8,17,25,.38); }
+.yb-customer-place-card strong { color:#f2d99e; }
+.yb-customer-place-card p { margin:6px 0 0; color:#c4ced5; line-height:1.45; overflow-wrap:anywhere; }
+.yb-customer-place-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.yb-customer-place-actions button { width:auto; min-height:38px; margin:0; padding:8px 10px; font-size:10px; }
+@media(max-width:640px) {
+ .yb-customer-place-card { grid-template-columns:1fr; }
+ .yb-customer-place-actions { display:grid; grid-template-columns:1fr 1fr; }
+ .yb-customer-place-actions button { width:100%; }
+ .yb-customer-place-actions button:last-child { grid-column:1/-1; }
+}
