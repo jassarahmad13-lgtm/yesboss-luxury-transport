@@ -145,3 +145,22 @@ const billingMigration = readFileSync(new URL("../supabase/migrations/2026122515
 assert.ok(billingMigration.includes("to_jsonb(p)->>'mobile'"), "Invoice matching must use the actual profiles.mobile column.");
 
 assert.ok(billingMigration.includes("Shared phone numbers are ambiguous"), "Ambiguous CRM phone matches must fail closed.");
+
+
+const customerPreferencesMigration = readFileSync(new URL("../supabase/migrations/20261225170000_customer_preferences_and_saved_places.sql", import.meta.url), "utf8");
+for (const table of ["customer_portal_preferences","customer_saved_places"]) {
+  assert.match(customerPreferencesMigration, new RegExp("create table if not exists public\\\\."+table), table + " table must be created.");
+  assert.match(customerPreferencesMigration, new RegExp("alter table public\\\\."+table+" enable row level security"), table + " must have RLS enabled.");
+  assert.match(customerPreferencesMigration, new RegExp("grant select, insert, update, delete on public\\\\.customer_portal_preferences, public\\\\.customer_saved_places to authenticated"), "Customer-owned tables must only grant authenticated CRUD.");
+}
+assert.match(customerPreferencesMigration, /user_id = \\(select auth\\.uid\\(\\)\\)/, "Customer-owned data must be scoped to the signed-in user.");
+assert.match(customerPreferencesMigration, /p\\.role='customer' and p\\.is_active=true/, "Only active customer profiles may use customer-owned preferences and places.");
+assert.match(customer, /customer_portal_preferences/, "Customer portal must load and save preferences.");
+assert.match(customer, /customer_saved_places/, "Customer portal must manage saved places.");
+assert.match(customer, /saveCustomerPreferences/, "Customer portal must expose preference saving.");
+assert.match(customer, /saveCustomerSavedPlace/, "Customer portal must expose saved-place creation.");
+assert.match(customer, /handleCustomerSavedPlaceAction/, "Customer portal must expose saved-place use and delete actions.");
+assert.match(customer, /data-customer-place-use="pickup"/, "Saved places must be reusable as pickup locations.");
+assert.match(customer, /data-customer-place-use="dropoff"/, "Saved places must be reusable as drop-off locations.");
+assert.match(customer, /if\\(bookingPassengers\\) bookingPassengers\\.value=String\\(data\\?\\.default_passengers \\|\\| 1\\)/, "Saved passenger preference must prefill future ride requests.");
+console.log("YESBOSS customer preferences and saved places checks passed.");
