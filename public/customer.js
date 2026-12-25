@@ -109,7 +109,9 @@ function buildCustomerCategoryTiles() {
     '<section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>' +
     '<div class="yb-customer-profile-row"><span>Full name</span><strong>' + escapeText(fullName) + '</strong></div>' +
     '<div class="yb-customer-profile-row"><span>Mobile</span><strong>' + escapeText(phone) + '</strong></div>' +
-    '<div class="yb-customer-profile-row"><span>Email</span><strong>' + escapeText(currentUser?.email || "Not provided") + '</strong></div><p class="yb-customer-profile-note">For changes to your registered details, please contact the YESBOSS office.</p></section>' +
+    '<div class="yb-customer-profile-row"><span>Email</span><strong>' + escapeText(currentUser?.email || "Not provided") + '</strong></div><p class="yb-customer-profile-note">For changes to your registered name or mobile number, please contact the YESBOSS office.</p>' +
+    '<div class="yb-customer-preferences"><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR EXPERIENCE</p><h3>Ride preferences</h3></div></div><form id="ybCustomerPreferencesForm"><label for="ybCustomerLanguage">Preferred language</label><select id="ybCustomerLanguage"><option value="English">English</option><option value="Arabic">Arabic</option></select><label for="ybCustomerVehicle">Default vehicle class</label><select id="ybCustomerVehicle"><option value="Any">Any available</option><option value="Sedan">Premium Sedan</option><option value="SUV">Luxury SUV</option><option value="Van">Family Van</option></select><label for="ybCustomerPassengers">Default passengers</label><input id="ybCustomerPassengers" type="number" min="1" max="20" value="1"><label for="ybCustomerTravelNotes">Travel notes (optional)</label><textarea id="ybCustomerTravelNotes" maxlength="1000" placeholder="Luggage, accessibility or other preferences"></textarea><button type="submit" id="ybCustomerPreferencesSave">SAVE PREFERENCES</button><p class="message" id="ybCustomerPreferencesMessage" role="status"></p></form></div>' +
+    '<div class="yb-customer-saved-places"><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">QUICK BOOKING</p><h3>Saved places</h3></div></div><form id="ybCustomerPlaceForm"><label for="ybCustomerPlaceLabel">Place name</label><input id="ybCustomerPlaceLabel" required maxlength="40" placeholder="Home, Office, Hotel"><label for="ybCustomerPlaceAddress">Full address</label><textarea id="ybCustomerPlaceAddress" required maxlength="300" placeholder="Building, street, area, Dubai"></textarea><button type="submit" id="ybCustomerPlaceSave">ADD SAVED PLACE</button><p class="message" id="ybCustomerPlacesMessage" role="status"></p></form><div id="ybCustomerSavedPlacesRows"><p class="muted">Your saved places will appear here.</p></div></div></section>' +
     '<section class="yb-customer-account-panel" id="ybCustomerBilling" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Billing &amp; Receipts</h3></div><button type="button" class="secondary" id="ybCustomerBillingRefresh">REFRESH</button></div><p class="muted">Only invoices linked to your verified customer account are shown. Paid invoices can be printed or saved as PDF receipts.</p><div id="ybCustomerBillingRows"><p class="muted">Open this section to load your invoices.</p></div><p class="message" id="ybCustomerBillingMessage" role="status"></p></section>' +
     '<section class="yb-customer-account-panel" id="ybCustomerSupport" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">PERSONAL ASSISTANCE</p><h3>Contact YESBOSS</h3></div><button type="button" class="secondary" id="ybCustomerSupportRefresh">REFRESH</button></div><div id="ybCustomerSupportDetails"><p class="muted">Open this section to load office contact details.</p></div><p class="message" id="ybCustomerSupportMessage" role="status"></p></section>' +
     '<div class="yb-customer-assurance"><span>✧</span><div><strong>Premium travel. Personal service.</strong><small>Your ride requests and journey updates are available securely in your account.</small></div></div>' +
@@ -131,13 +133,135 @@ function buildCustomerCategoryTiles() {
     });
     if (view !== "home" && views[view]) views[view].scrollIntoView({behavior:"smooth",block:"start"});
     else hub.scrollIntoView({behavior:"smooth",block:"start"});
+    if (view === "profile") void loadCustomerProfileTools();
     if (view === "billing") void loadCustomerBilling();
     if (view === "support") void loadCustomerSupport();
   };
+  hub.querySelector("#ybCustomerPreferencesForm")?.addEventListener("submit", saveCustomerPreferences);
+  hub.querySelector("#ybCustomerPlaceForm")?.addEventListener("submit", saveCustomerSavedPlace);
+  hub.querySelector("#ybCustomerSavedPlacesRows")?.addEventListener("click", handleCustomerSavedPlaceAction);
   hub.querySelector("#ybCustomerBillingRefresh")?.addEventListener("click", () => void loadCustomerBilling());
   hub.querySelector("#ybCustomerSupportRefresh")?.addEventListener("click", () => void loadCustomerSupport());
   hub.querySelector("#ybCustomerBilling")?.addEventListener("click", printCustomerInvoiceFromEvent);
   hub.querySelectorAll("[data-customer-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.customerView)));
+}
+
+
+
+// Customer-owned preferences and saved places. Row-level security limits every query to auth.uid().
+let yesbossCustomerPlacesLoadVersion = 0;
+async function loadCustomerProfileTools() {
+  if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
+  const preferenceMessage = document.getElementById("ybCustomerPreferencesMessage");
+  try {
+    const {data,error} = await db.from("customer_portal_preferences").select("preferred_language,preferred_vehicle,default_passengers,travel_notes").eq("user_id",currentUser.id).maybeSingle();
+    if (error) throw error;
+    const language=document.getElementById("ybCustomerLanguage");
+    const vehicle=document.getElementById("ybCustomerVehicle");
+    const passengers=document.getElementById("ybCustomerPassengers");
+    const notes=document.getElementById("ybCustomerTravelNotes");
+    if(language) language.value=data?.preferred_language || "English";
+    if(vehicle) vehicle.value=data?.preferred_vehicle || "Any";
+    if(passengers) passengers.value=String(data?.default_passengers || 1);
+    if(notes) notes.value=data?.travel_notes || "";
+    if(preferenceMessage) preferenceMessage.textContent="Your saved preferences are ready.";
+  } catch(error) {
+    console.error("YESBOSS customer preferences:",error);
+    if(preferenceMessage) preferenceMessage.textContent="Preferences could not be loaded. Please refresh and retry.";
+  }
+  await loadCustomerSavedPlaces();
+}
+async function saveCustomerPreferences(event) {
+  event.preventDefault();
+  if(!currentUser || String(currentProfile?.role || "") !== "customer") return;
+  const button=document.getElementById("ybCustomerPreferencesSave");
+  const message=document.getElementById("ybCustomerPreferencesMessage");
+  const passengers=Number(document.getElementById("ybCustomerPassengers")?.value || 1);
+  if(!Number.isInteger(passengers)||passengers<1||passengers>20) { if(message) message.textContent="Passengers must be between 1 and 20."; return; }
+  if(button) { button.disabled=true; button.textContent="SAVING..."; }
+  try {
+    const payload={user_id:currentUser.id,preferred_language:document.getElementById("ybCustomerLanguage")?.value || "English",preferred_vehicle:document.getElementById("ybCustomerVehicle")?.value || "Any",default_passengers:passengers,travel_notes:String(document.getElementById("ybCustomerTravelNotes")?.value || "").trim(),updated_at:new Date().toISOString()};
+    const {error}=await db.from("customer_portal_preferences").upsert(payload,{onConflict:"user_id"});
+    if(error) throw error;
+    if(message) message.textContent="Your ride preferences have been saved.";
+  } catch(error) {
+    console.error("YESBOSS save customer preferences:",error);
+    if(message) message.textContent="Could not save preferences. Check your connection and retry.";
+  } finally {
+    if(button?.isConnected) { button.disabled=false; button.textContent="SAVE PREFERENCES"; }
+  }
+}
+async function loadCustomerSavedPlaces() {
+  const target=document.getElementById("ybCustomerSavedPlacesRows");
+  const message=document.getElementById("ybCustomerPlacesMessage");
+  if(!target||!currentUser||String(currentProfile?.role || "")!=="customer") return;
+  const version=++yesbossCustomerPlacesLoadVersion;
+  target.innerHTML='<p class="muted">Loading saved places…</p>';
+  try {
+    const {data,error}=await db.from("customer_saved_places").select("id,label,address,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(20);
+    if(version!==yesbossCustomerPlacesLoadVersion||!target.isConnected) return;
+    if(error) throw error;
+    const places=Array.isArray(data)?data:[];
+    if(!places.length) { target.innerHTML='<div class="yb-customer-empty-state"><strong>No saved places yet</strong><p>Add your home, office or hotel to speed up future bookings.</p></div>'; return; }
+    target.innerHTML='<div class="yb-customer-place-list">'+places.map(place=>'<article class="yb-customer-place-card"><div><strong>'+yesbossCustomerEscape(place.label)+'</strong><p>'+yesbossCustomerEscape(place.address)+'</p></div><div class="yb-customer-place-actions"><button type="button" class="secondary" data-customer-place-use="pickup" data-place-id="'+yesbossCustomerEscape(place.id)+'">USE AS PICKUP</button><button type="button" class="secondary" data-customer-place-use="dropoff" data-place-id="'+yesbossCustomerEscape(place.id)+'">USE AS DROP-OFF</button><button type="button" class="secondary" data-customer-place-delete="'+yesbossCustomerEscape(place.id)+'">DELETE</button></div></article>').join("")+'</div>';
+    if(message) message.textContent=places.length+" saved place(s).";
+  } catch(error) {
+    if(version!==yesbossCustomerPlacesLoadVersion||!target.isConnected) return;
+    console.error("YESBOSS customer saved places:",error);
+    target.innerHTML='<div class="yb-customer-empty-state"><strong>Saved places unavailable</strong><p>Please refresh and try again.</p></div>';
+    if(message) message.textContent="Could not load saved places.";
+  }
+}
+async function saveCustomerSavedPlace(event) {
+  event.preventDefault();
+  if(!currentUser||String(currentProfile?.role || "")!=="customer") return;
+  const label=String(document.getElementById("ybCustomerPlaceLabel")?.value || "").trim();
+  const address=String(document.getElementById("ybCustomerPlaceAddress")?.value || "").trim();
+  const message=document.getElementById("ybCustomerPlacesMessage");
+  const button=document.getElementById("ybCustomerPlaceSave");
+  if(label.length<2||label.length>40||address.length<3||address.length>300) { if(message) message.textContent="Enter a place name and a valid address."; return; }
+  if(button) { button.disabled=true; button.textContent="ADDING..."; }
+  try {
+    const {error}=await db.from("customer_saved_places").insert({user_id:currentUser.id,label,address});
+    if(error) throw error;
+    document.getElementById("ybCustomerPlaceForm")?.reset();
+    if(message) message.textContent="Saved place added.";
+    await loadCustomerSavedPlaces();
+  } catch(error) {
+    console.error("YESBOSS add customer saved place:",error);
+    if(message) message.textContent="Could not add this place. Check your connection and retry.";
+  } finally {
+    if(button?.isConnected) { button.disabled=false; button.textContent="ADD SAVED PLACE"; }
+  }
+}
+async function handleCustomerSavedPlaceAction(event) {
+  const remove=event.target.closest("[data-customer-place-delete]");
+  if(remove) {
+    if(!currentUser||String(currentProfile?.role || "")!=="customer"||remove.disabled) return;
+    const id=remove.dataset.customerPlaceDelete;
+    remove.disabled=true;
+    try {
+      const {error}=await db.from("customer_saved_places").delete().eq("id",id).eq("user_id",currentUser.id);
+      if(error) throw error;
+      const message=document.getElementById("ybCustomerPlacesMessage");
+      if(message) message.textContent="Saved place deleted.";
+      await loadCustomerSavedPlaces();
+    } catch(error) {
+      console.error("YESBOSS delete customer saved place:",error);
+      const message=document.getElementById("ybCustomerPlacesMessage");
+      if(message) message.textContent="Could not delete this place. Please retry.";
+      if(remove.isConnected) remove.disabled=false;
+    }
+    return;
+  }
+  const use=event.target.closest("[data-customer-place-use]");
+  if(!use||!currentUser||String(currentProfile?.role || "")!=="customer") return;
+  const card=use.closest(".yb-customer-place-card");
+  const address=card?.querySelector("p")?.textContent || "";
+  const fieldId=use.dataset.customerPlaceUse==="pickup"?"customerRidePickup":"customerRideDropoff";
+  const field=document.getElementById(fieldId);
+  if(field) field.value=address;
+  document.querySelector('[data-customer-view="book"]')?.click();
 }
 
 let yesbossCustomerInvoices = [];
