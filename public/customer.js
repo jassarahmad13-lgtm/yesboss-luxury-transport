@@ -55,6 +55,7 @@ async function showCustomerDashboard(profile) {
           </section>
           <fieldset class="yb-ride-extras"><legend>Optional extras</legend><div id="ybCustomerExtraOptions"><p class="muted">Loading available extras...</p></div></fieldset>
           <section class="yb-customer-price-summary" aria-live="polite"><h3>Estimated Price</h3><div id="ybCustomerPriceSummary">Prices are loading...</div><p class="muted">This is an estimate from company-set catalogue prices. Any quote-only item requires an office quotation; final fare is confirmed by YESBOSS.</p></section>
+          <section class="yb-customer-promo-box"><p class="yb-customer-eyebrow">SPECIAL OFFER</p><label for="customerRidePromoCode">Promo code</label><div class="yb-promo-entry"><input id="customerRidePromoCode" maxlength="32" autocomplete="off" placeholder="ENTER PROMO CODE"><button type="button" class="secondary" id="customerRidePromoApply">CHECK CODE</button></div><p class="message" id="customerRidePromoMessage" role="status">Check your code here. YESBOSS office approval is required before any discount is applied to the final fare.</p></section>
           <p class="muted">Your preferred model is subject to fleet availability. The YESBOSS office will confirm the vehicle and final fare.</p>
           <label>Additional Details</label><textarea id="customerRideNotes" maxlength="1000" placeholder="Flight number, luggage or special requests"></textarea>
           <button type="submit" id="customerRideSubmit">SEND RIDE REQUEST</button>
@@ -89,6 +90,8 @@ async function showCustomerDashboard(profile) {
   dateInput?.addEventListener("change", updateServiceFields);
   updateServiceFields();
   await loadYesbossCustomerServiceCatalog();
+  document.getElementById("customerRidePromoApply")?.addEventListener("click", validateCustomerPromoCode);
+  document.getElementById("customerRidePromoCode")?.addEventListener("input", () => { window.yesbossValidatedCustomerPromo = null; const note=document.getElementById("customerRidePromoMessage"); if(note) note.textContent="Check the code again after making changes."; });
   form.addEventListener("submit", submitCustomerRideRequest);
   buildCustomerCategoryTiles();
   await loadMyCustomerRequests();
@@ -481,6 +484,140 @@ async function loadYesbossCustomerServiceCatalog() {
   }
 }
 
+
+function ensureYesbossPromoCodeManager() {
+  if (typeof isYesbossOffice !== "function" || !isYesbossOffice()) return;
+  if (document.getElementById("yesbossPromoCodeManager")) return;
+  const host = document.getElementById("yesbossServiceCatalogManager") || document.getElementById("customerRequestRows")?.closest(".card");
+  if (!host?.parentElement) return;
+  const panel = document.createElement("section");
+  panel.className = "card yb-office-promo-manager";
+  panel.id = "yesbossPromoCodeManager";
+  panel.innerHTML = '<div class="topline"><div><p class="eyebrow">CUSTOMER OFFERS</p><h3>Promo Codes & Discounts</h3><p class="muted">Create limited-use percentage or AED offers. Customer requests are pending until reviewed.</p></div><button type="button" class="secondary" id="ybPromoRefresh">REFRESH</button></div>' +
+    '<form id="ybPromoForm"><input type="hidden" id="ybPromoId"><div class="form-grid"><div><label>Promo code *</label><input id="ybPromoCode" required maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="WELCOME10"></div><div><label>Description</label><input id="ybPromoDescription" maxlength="180" placeholder="New customer offer"></div><div><label>Discount type</label><select id="ybPromoType"><option value="percentage">Percentage (%)</option><option value="fixed">Fixed AED</option></select></div><div><label>Discount value *</label><input id="ybPromoValue" type="number" min="0.01" step="0.01" required></div><div><label>Maximum discount (AED)</label><input id="ybPromoMax" type="number" min="0.01" step="0.01"></div><div><label>Minimum fare (AED)</label><input id="ybPromoMinimum" type="number" min="0" step="0.01" value="0"></div><div><label>Total usage limit</label><input id="ybPromoLimit" type="number" min="1" step="1" placeholder="Unlimited"></div><div><label>Uses per customer</label><input id="ybPromoPerCustomer" type="number" min="1" step="1" value="1" required></div><div><label>Starts</label><input id="ybPromoStarts" type="datetime-local"></div><div><label>Expires</label><input id="ybPromoExpires" type="datetime-local"></div></div><label><input id="ybPromoActive" type="checkbox" checked> Active</label><div class="topline"><button type="submit" id="ybPromoSave">SAVE PROMO CODE</button><button type="button" class="secondary" id="ybPromoClear">CLEAR</button></div><p class="message" id="ybPromoMessage" role="status"></p></form><h4>Company promo codes</h4><div class="table-wrap" id="ybPromoCodeRows">Loading promo codes…</div><h4>Customer promo requests</h4><div class="table-wrap" id="ybPromoApplicationRows">Loading promo applications…</div>';
+  host.insertAdjacentElement("afterend",panel);
+  panel.querySelector("#ybPromoRefresh")?.addEventListener("click",loadYesbossPromoCodeManager);
+  panel.querySelector("#ybPromoClear")?.addEventListener("click",resetYesbossPromoForm);
+  panel.querySelector("#ybPromoForm")?.addEventListener("submit",saveYesbossPromoCode);
+  panel.addEventListener("click",handleYesbossPromoManagerAction);
+  void loadYesbossPromoCodeManager();
+}
+function resetYesbossPromoForm() {
+  const form=document.getElementById("ybPromoForm"); if(form) form.reset();
+  const id=document.getElementById("ybPromoId"); if(id) id.value="";
+  const active=document.getElementById("ybPromoActive"); if(active) active.checked=true;
+  const per=document.getElementById("ybPromoPerCustomer"); if(per) per.value="1";
+  const save=document.getElementById("ybPromoSave"); if(save) save.textContent="SAVE PROMO CODE";
+}
+function yesbossDateTimeLocal(value) {
+  if(!value) return "";
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime())) return "";
+  const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);
+  return local.toISOString().slice(0,16);
+}
+async function loadYesbossPromoCodeManager() {
+  if(typeof isYesbossOffice!=="function"||!isYesbossOffice()) return;
+  const codesNode=document.getElementById("ybPromoCodeRows");
+  const appsNode=document.getElementById("ybPromoApplicationRows");
+  if(!codesNode||!appsNode) return;
+  codesNode.textContent="Loading promo codes…"; appsNode.textContent="Loading customer promo requests…";
+  try {
+    const [codesResult,appsResult]=await Promise.all([
+      db.from("customer_promo_codes").select("*").order("created_at",{ascending:false}).limit(300),
+      db.rpc("yesboss_office_customer_promo_applications")
+    ]);
+    if(codesResult.error) throw codesResult.error;
+    if(appsResult.error) throw appsResult.error;
+    const codes=codesResult.data||[], apps=appsResult.data||[];
+    codesNode.innerHTML=codes.length?'<table><thead><tr><th>Code</th><th>Offer</th><th>Validity / Limit</th><th>Status</th><th>Action</th></tr></thead><tbody>'+codes.map(row=>'<tr><td><strong>'+escapeText(row.code)+'</strong><br><small>'+escapeText(row.description||"")+'</small></td><td>'+escapeText(row.discount_type==="percentage"?Number(row.discount_value)+"%":"AED "+Number(row.discount_value).toFixed(2))+(row.max_discount_amount?" · cap AED "+Number(row.max_discount_amount).toFixed(2):"")+'<br><small>Min AED '+Number(row.minimum_subtotal||0).toFixed(2)+'</small></td><td><small>'+escapeText(row.starts_at||"")+' → '+escapeText(row.expires_at||"No expiry")+'</small><br><small>Limit '+escapeText(row.usage_limit??"Unlimited")+' · each '+Number(row.per_customer_limit)+'</small></td><td>'+ (row.active?"ACTIVE":"INACTIVE")+'</td><td><button type="button" class="secondary" data-promo-edit="'+escapeText(row.id)+'">EDIT</button></td></tr>').join("")+'</tbody></table>':'<p>No promo codes yet.</p>';
+    appsNode.innerHTML=apps.length?'<table><thead><tr><th>Customer / Request</th><th>Code</th><th>Offer</th><th>Status</th><th>Review</th></tr></thead><tbody>'+apps.map(row=>'<tr><td>'+escapeText(row.customer_name)+'<br><small>'+escapeText(row.booking_date)+' · '+escapeText(row.pickup_location)+' → '+escapeText(row.dropoff_location)+'</small></td><td><strong>'+escapeText(row.code)+'</strong></td><td>'+escapeText(row.discount_type==="percentage"?Number(row.discount_value)+"%":"AED "+Number(row.discount_value).toFixed(2))+'</td><td>'+escapeText(String(row.status).toUpperCase())+(row.review_notes?'<br><small>'+escapeText(row.review_notes)+'</small>':"")+'</td><td>'+(row.status==="pending"?'<button type="button" data-promo-review="approved" data-promo-id="'+escapeText(row.application_id)+'">APPROVE</button> <button type="button" class="secondary" data-promo-review="declined" data-promo-id="'+escapeText(row.application_id)+'">DECLINE</button>':"—")+'</td></tr>').join("")+'</tbody></table>':'<p>No customer promo requests yet.</p>';
+  } catch(error) {
+    console.error("YESBOSS promo manager:",error);
+    codesNode.textContent="Promo code manager could not load. Check staff permissions and migration status.";
+    appsNode.textContent=error?.message||"Promo requests could not load.";
+  }
+}
+async function saveYesbossPromoCode(event) {
+  event.preventDefault();
+  if(typeof isYesbossOffice!=="function"||!isYesbossOffice()||!currentUser) return;
+  const message=document.getElementById("ybPromoMessage"),button=document.getElementById("ybPromoSave");
+  const id=document.getElementById("ybPromoId")?.value||null;
+  const type=document.getElementById("ybPromoType")?.value;
+  const value=Number(document.getElementById("ybPromoValue")?.value);
+  const maxText=document.getElementById("ybPromoMax")?.value.trim();
+  const min=Number(document.getElementById("ybPromoMinimum")?.value||0);
+  const limitText=document.getElementById("ybPromoLimit")?.value.trim();
+  const per=Number(document.getElementById("ybPromoPerCustomer")?.value||1);
+  const starts=document.getElementById("ybPromoStarts")?.value;
+  const expires=document.getElementById("ybPromoExpires")?.value;
+  if(!["percentage","fixed"].includes(type)||!Number.isFinite(value)||value<=0||(type==="percentage"&&value>100)||!Number.isFinite(min)||min<0||!Number.isInteger(per)||per<1) {
+    if(message) message.textContent="Enter a valid discount, minimum fare and per-customer limit.";
+    return;
+  }
+  const payload={
+    code:String(document.getElementById("ybPromoCode")?.value||"").trim().toUpperCase(),
+    description:String(document.getElementById("ybPromoDescription")?.value||"").trim(),
+    discount_type:type,discount_value:value,max_discount_amount:maxText?Number(maxText):null,
+    minimum_subtotal:min,usage_limit:limitText?Number(limitText):null,per_customer_limit:per,
+    starts_at:starts?new Date(starts).toISOString():new Date().toISOString(),
+    expires_at:expires?new Date(expires).toISOString():null,
+    active:!!document.getElementById("ybPromoActive")?.checked,updated_by:currentUser.id,updated_at:new Date().toISOString()
+  };
+  if(!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(payload.code)|| (payload.max_discount_amount!==null&&(!Number.isFinite(payload.max_discount_amount)||payload.max_discount_amount<=0)) || (payload.usage_limit!==null&&(!Number.isInteger(payload.usage_limit)||payload.usage_limit<1)) || (payload.expires_at&&payload.expires_at<=payload.starts_at)) {
+    if(message) message.textContent="Check the promo code format, limits and expiry date.";
+    return;
+  }
+  if(id) payload.id=id; else payload.created_by=currentUser.id;
+  if(button) button.disabled=true;
+  try {
+    const {data,error}=await db.from("customer_promo_codes").upsert(payload,{onConflict:"id"}).select("id").maybeSingle();
+    if(error) throw error;
+    if(!data?.id) throw new Error("Promo code save was not confirmed.");
+    if(message) message.textContent=id?"Promo code updated.":"Promo code created.";
+    resetYesbossPromoForm();
+    await loadYesbossPromoCodeManager();
+  } catch(error) {
+    if(message) message.textContent="Could not save promo code: "+(error?.message||String(error));
+  } finally { if(button) button.disabled=false; }
+}
+async function handleYesbossPromoManagerAction(event) {
+  const edit=event.target.closest("[data-promo-edit]");
+  if(edit) {
+    const {data,error}=await db.from("customer_promo_codes").select("*").eq("id",edit.dataset.promoEdit).maybeSingle();
+    if(error||!data) return;
+    document.getElementById("ybPromoId").value=data.id;
+    document.getElementById("ybPromoCode").value=data.code;
+    document.getElementById("ybPromoDescription").value=data.description||"";
+    document.getElementById("ybPromoType").value=data.discount_type;
+    document.getElementById("ybPromoValue").value=data.discount_value;
+    document.getElementById("ybPromoMax").value=data.max_discount_amount??"";
+    document.getElementById("ybPromoMinimum").value=data.minimum_subtotal||0;
+    document.getElementById("ybPromoLimit").value=data.usage_limit??"";
+    document.getElementById("ybPromoPerCustomer").value=data.per_customer_limit||1;
+    document.getElementById("ybPromoStarts").value=yesbossDateTimeLocal(data.starts_at);
+    document.getElementById("ybPromoExpires").value=yesbossDateTimeLocal(data.expires_at);
+    document.getElementById("ybPromoActive").checked=!!data.active;
+    document.getElementById("ybPromoSave").textContent="UPDATE PROMO CODE";
+    document.getElementById("ybPromoForm").scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  const review=event.target.closest("[data-promo-review]");
+  if(!review||!isYesbossOffice()) return;
+  const action=review.dataset.promoReview;
+  const notes=window.prompt("Optional note for the customer:");
+  if(notes===null) return;
+  review.disabled=true;
+  try {
+    const {error}=await db.rpc("yesboss_review_customer_promo_application",{p_application_id:review.dataset.promoId,p_status:action,p_review_notes:notes});
+    if(error) throw error;
+    await loadYesbossPromoCodeManager();
+  } catch(error) {
+    review.disabled=false;
+    window.alert("Could not review promo request: "+(error?.message||String(error)));
+  }
+}
+
 function ensureYesbossServiceCatalogManager() {
   if (typeof isYesbossOffice !== "function" || !isYesbossOffice()) return;
   const requestRows = document.getElementById("customerRequestRows");
@@ -563,6 +700,35 @@ async function saveYesbossCatalogItem(event) {
   finally{button.disabled=false;}
 }
 
+
+async function validateCustomerPromoCode() {
+  if (!currentUser || String(currentProfile?.role || "") !== "customer") return false;
+  const input = document.getElementById("customerRidePromoCode");
+  const message = document.getElementById("customerRidePromoMessage");
+  const button = document.getElementById("customerRidePromoApply");
+  const code = String(input?.value || "").trim().toUpperCase();
+  if (!code) { if(message) message.textContent="Enter a promo code first."; return false; }
+  if(button) button.disabled = true;
+  if(message) message.textContent="Checking promo code…";
+  try {
+    const {data,error} = await db.rpc("yesboss_validate_customer_promo_code",{p_code:code});
+    if(error) throw error;
+    const promo = Array.isArray(data) ? data[0] : data;
+    if(!promo?.code) throw new Error("The promo code could not be verified.");
+    window.yesbossValidatedCustomerPromo = promo;
+    if(message) message.textContent = "Code accepted for review: " + promo.code + " · " +
+      (promo.discount_type === "percentage" ? Number(promo.discount_value) + "% off" : "AED " + Number(promo.discount_value).toFixed(2) + " off") +
+      ". The YESBOSS office will verify it and apply any approved discount to the final confirmed fare.";
+    return true;
+  } catch(error) {
+    window.yesbossValidatedCustomerPromo = null;
+    if(message) message.textContent = error?.message || "This promo code could not be checked. Please try again.";
+    return false;
+  } finally {
+    if(button) button.disabled = false;
+  }
+}
+
 async function submitCustomerRideRequest(event) {
   event.preventDefault();
   const button = document.getElementById("customerRideSubmit");
@@ -581,6 +747,8 @@ async function submitCustomerRideRequest(event) {
   const flightNumber = document.getElementById("customerRideFlight")?.value.trim() || "";
   const stops = document.getElementById("customerRideStops")?.value.trim() || "";
   const additionalNotes = document.getElementById("customerRideNotes").value.trim();
+  const promoCode = String(document.getElementById("customerRidePromoCode")?.value || "").trim().toUpperCase();
+  if (promoCode && window.yesbossValidatedCustomerPromo?.code !== promoCode && !(await validateCustomerPromoCode())) return;
   const combinedNotes = [
     "Service type: " + serviceType,
     serviceTypeRow ? "Service price: " + (serviceTypeRow.price_mode === "fixed" && serviceTypeRow.price_amount !== null ? serviceTypeRow.price_currency + " " + Number(serviceTypeRow.price_amount).toFixed(2) : "Quote required") : "",
@@ -594,6 +762,7 @@ async function submitCustomerRideRequest(event) {
     selectedExtras.length ? "Requested extras: " + selectedExtras.map(id => (window.yesbossCustomerCatalog || []).find(row => row.id === id)?.name || "Extra").join(", ") : "",
     selectedExtras.length ? "Extra pricing: " + selectedExtras.map(id => { const row=(window.yesbossCustomerCatalog||[]).find(item=>item.id===id); return row ? row.name + " — " + (row.price_mode==="fixed" && row.price_amount!==null ? row.price_currency+" "+Number(row.price_amount).toFixed(2) : "quote required") : ""; }).join("; ") : "",
     preferredVehicle ? "Preferred vehicle: " + preferredVehicle : "",
+    promoCode ? "Promo code requested: " + promoCode : "",
     additionalNotes
   ].filter(Boolean).join("\n");
   const payload = {
@@ -658,9 +827,14 @@ async function submitCustomerRideRequest(event) {
   button.textContent = "SENDING REQUEST...";
   message.textContent = "Sending your request securely to YESBOSS...";
   let error = null;
+  let promoApplicationError = null;
   try {
-    const result = await db.from("customer_booking_requests").insert(payload);
+    const result = await db.from("customer_booking_requests").insert(payload).select("id").single();
     error = result.error || null;
+    if (!error && promoCode && result.data?.id) {
+      const promoResult = await db.rpc("yesboss_apply_customer_promo_code",{p_request_id:result.data.id,p_code:promoCode});
+      if (promoResult.error) promoApplicationError = promoResult.error.message || "Promo code could not be attached.";
+    }
   } catch (requestError) {
     console.error("YESBOSS customer ride request failed:", requestError);
     message.textContent = "Connection problem. Your request was not confirmed. Please retry when online.";
@@ -675,7 +849,7 @@ async function submitCustomerRideRequest(event) {
       : "Could not send request: " + error.message;
     return;
   }
-  message.textContent = "Your ride request was sent to YESBOSS. The office will contact you.";
+  message.textContent = promoCode ? "Your ride request and promo code were sent. YESBOSS office approval is required before the discount is applied." : "Your ride request was sent to YESBOSS. The office will contact you.";
   document.getElementById("customerRideForm").reset();
   document.getElementById("customerRideName").value = currentProfile?.full_name || payload.customer_name;
   document.getElementById("customerRideDate").min = yesbossCustomerDubaiToday();
@@ -776,6 +950,17 @@ async function loadMyCustomerRequests() {
   }
   const changeByBooking = new Map();
   for (const change of changeRequests) if (!changeByBooking.has(change.booking_id)) changeByBooking.set(change.booking_id, change);
+  let promoApplications = [];
+  try {
+    const promoResult = await db.from("customer_promo_applications")
+      .select("request_id,code_snapshot,status,review_notes")
+      .eq("customer_user_id", currentUser.id).limit(100);
+    if (!promoResult.error) promoApplications = promoResult.data || [];
+  } catch (promoLoadError) {
+    console.warn("Customer promo application history unavailable:", promoLoadError);
+  }
+  const promoByRequest = new Map(promoApplications.map(item => [item.request_id,item]));
+
   const today = yesbossCustomerDubaiToday();
   const activeTripStatuses = new Set(["accepted","arrived","guest_received"]);
   const terminalTripStatuses = new Set(["completed","cancelled","declined","no_show"]);
@@ -795,6 +980,8 @@ async function loadMyCustomerRequests() {
     const canRequestChange = !!booking && ["pending","assigned"].includes(String(booking.status || "").toLowerCase()) &&
       tripDate >= today && (!latestChange || latestChange.status === "declined") &&
       !["cancelled","completed","rejected"].includes(String(booking.status || "").toLowerCase());
+    const promoApplication = promoByRequest.get(item.id);
+    const promoPanel = promoApplication ? '<div class="customer-change-status customer-promo-status"><strong>Promo: ' + escapeText(promoApplication.code_snapshot) + '</strong><span>' + escapeText(String(promoApplication.status || "pending").toUpperCase()) + '</span>' + (promoApplication.review_notes ? '<small>Office note: ' + escapeText(promoApplication.review_notes) + '</small>' : '<small>Any discount is applied by the office to the final confirmed fare after review.</small>') + '</div>' : "";
     const changePanel = showLatestChange
       ? '<div class="customer-change-status"><strong>Change request: ' + escapeText(String(latestChange.request_type || "").replaceAll("_"," ").toUpperCase()) + '</strong><span>' + escapeText(String(latestChange.status || "pending").toUpperCase()) + '</span>' +
         (latestChange.requested_booking_date ? '<small>Requested new pickup: ' + escapeText(latestChange.requested_booking_date) + ' · ' + escapeText(String(latestChange.requested_pickup_time || "").slice(0,5)) + '</small>' : '') +
@@ -841,7 +1028,7 @@ async function loadMyCustomerRequests() {
       '<div class="customer-route"><div><small>PICK-UP</small><strong>' + escapeText(item.pickup_location) + '</strong></div><span aria-hidden="true">→</span><div><small>DROP-OFF</small><strong>' + escapeText(item.dropoff_location) + '</strong></div></div>' +
       '<div class="customer-journey-meta"><span>' + escapeText(item.vehicle_type) + '</span><span>' + Number(item.passenger_count) + ' passenger(s)</span>' +
       (booking?.booking_reference ? '<span>Ref: ' + escapeText(booking.booking_reference) + '</span>' : '') + '</div>' +
-      progressMarkup + liveLocationMarkup + changePanel + (String(booking?.status || "").toLowerCase() === "completed" ? '<button type="button" class="customer-rebook-button" data-customer-rebook="' + escapeText(item.id) + '">↻ BOOK THIS JOURNEY AGAIN</button>' : "") + '</article>' };
+      progressMarkup + liveLocationMarkup + promoPanel + changePanel + (String(booking?.status || "").toLowerCase() === "completed" ? '<button type="button" class="customer-rebook-button" data-customer-rebook="' + escapeText(item.id) + '">↻ BOOK THIS JOURNEY AGAIN</button>' : "") + '</article>' };
   });
   const counts = {
     all: categorized.length,
@@ -1015,6 +1202,7 @@ async function loadCustomerBookingRequests() {
   const target = document.getElementById("customerRequestRows");
   const message = document.getElementById("customerRequestMessage");
   ensureYesbossServiceCatalogManager();
+  ensureYesbossPromoCodeManager();
   ensureYesbossChangeRequestManager();
   ensureYesbossOfficeReviewsManager();
   if (!target || !message) return;
