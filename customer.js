@@ -105,7 +105,8 @@ function buildCustomerCategoryTiles() {
     '<button type="button" class="yb-customer-service-card" data-customer-view="trips"><span class="yb-customer-service-icon">▤</span><strong>My Journeys</strong><small>Requests and trip progress</small></button>' +
     '<button type="button" class="yb-customer-service-card" data-customer-view="billing"><span class="yb-customer-service-icon">▧</span><strong>Billing &amp; Receipts</strong><small>Issued invoices and paid receipts</small></button>' +
     '<button type="button" class="yb-customer-service-card" data-customer-view="support"><span class="yb-customer-service-icon">✉</span><strong>Contact YESBOSS</strong><small>Official office contact details</small></button>' +
-    '<button type="button" class="yb-customer-service-card" data-customer-view="profile"><span class="yb-customer-service-icon">♙</span><strong>My Profile</strong><small>Your registered details</small></button></div>' +
+    '<button type="button" class="yb-customer-service-card" data-customer-view="profile"><span class="yb-customer-service-icon">♙</span><strong>My Profile</strong><small>Your registered details</small></button>' +
+    '<button type="button" class="yb-customer-service-card" data-customer-view="corporate"><span class="yb-customer-service-icon">▣</span><strong>Corporate Account</strong><small>Apply for business travel</small></button></div>' +
     '<section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>' +
     '<div class="yb-customer-profile-row"><span>Full name</span><strong>' + escapeText(fullName) + '</strong></div>' +
     '<div class="yb-customer-profile-row"><span>Mobile</span><strong>' + escapeText(phone) + '</strong></div>' +
@@ -114,6 +115,7 @@ function buildCustomerCategoryTiles() {
     '<div class="yb-customer-saved-places"><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">QUICK BOOKING</p><h3>Saved places</h3></div></div><form id="ybCustomerPlaceForm"><label for="ybCustomerPlaceLabel">Place name</label><input id="ybCustomerPlaceLabel" required maxlength="40" placeholder="Home, Office, Hotel"><label for="ybCustomerPlaceAddress">Full address</label><textarea id="ybCustomerPlaceAddress" required maxlength="300" placeholder="Building, street, area, Dubai"></textarea><button type="submit" id="ybCustomerPlaceSave">ADD SAVED PLACE</button><p class="message" id="ybCustomerPlacesMessage" role="status"></p></form><div id="ybCustomerSavedPlacesRows"><p class="muted">Your saved places will appear here.</p></div></div></section>' +
     '<section class="yb-customer-account-panel" id="ybCustomerBilling" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Billing &amp; Receipts</h3></div><button type="button" class="secondary" id="ybCustomerBillingRefresh">REFRESH</button></div><p class="muted">Only invoices linked to your verified customer account are shown. Paid invoices can be printed or saved as PDF receipts.</p><div id="ybCustomerBillingRows"><p class="muted">Open this section to load your invoices.</p></div><p class="message" id="ybCustomerBillingMessage" role="status"></p></section>' +
     '<section class="yb-customer-account-panel" id="ybCustomerSupport" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">PERSONAL ASSISTANCE</p><h3>Contact YESBOSS</h3></div><button type="button" class="secondary" id="ybCustomerSupportRefresh">REFRESH</button></div><div id="ybCustomerSupportDetails"><p class="muted">Open this section to load office contact details.</p></div><p class="message" id="ybCustomerSupportMessage" role="status"></p></section>' +
+    '<section class="yb-customer-account-panel" id="ybCustomerCorporate" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL SOLUTIONS</p><h3>Corporate Account Application</h3></div><button type="button" class="secondary" id="ybCustomerCorporateRefresh">REFRESH</button></div><p class="muted">Request a business account for staff transport, airport transfers and recurring chauffeur bookings. Submission is a request only; credit terms and account activation require YESBOSS office approval.</p><form id="ybCustomerCorporateForm"><label for="ybCorporateCompany">Company legal name *</label><input id="ybCorporateCompany" required minlength="2" maxlength="160" autocomplete="organization"><label for="ybCorporateContact">Contact person *</label><input id="ybCorporateContact" required minlength="2" maxlength="120"><label for="ybCorporateEmail">Business email *</label><input id="ybCorporateEmail" required type="email" maxlength="254" autocomplete="email"><label for="ybCorporatePhone">Business phone *</label><input id="ybCorporatePhone" required type="tel" maxlength="40" autocomplete="tel"><label for="ybCorporateLicense">Trade licence number (optional)</label><input id="ybCorporateLicense" maxlength="80"><label for="ybCorporateRides">Estimated monthly rides</label><input id="ybCorporateRides" type="number" min="1" max="5000" value="10"><label for="ybCorporateAddress">Billing address (optional)</label><textarea id="ybCorporateAddress" maxlength="500"></textarea><label for="ybCorporateNotes">Additional requirements</label><textarea id="ybCorporateNotes" maxlength="1500" placeholder="Staff transport, monthly airport trips, invoicing requirements…"></textarea><button type="submit" id="ybCustomerCorporateSubmit">SUBMIT CORPORATE REQUEST</button><p class="message" id="ybCustomerCorporateMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">APPLICATION HISTORY</p><h3>Your requests</h3></div></div><div id="ybCustomerCorporateRows"><p class="muted">Open this section to load your application history.</p></div></section>' +
     '<div class="yb-customer-assurance"><span>✧</span><div><strong>Premium travel. Personal service.</strong><small>Your ride requests and journey updates are available securely in your account.</small></div></div>' +
     '<nav class="yb-customer-bottom-nav" aria-label="Customer navigation"><button type="button" class="is-active" data-customer-view="home"><span>⌂</span><small>Home</small></button><button type="button" data-customer-view="book"><span>＋</span><small>Book</small></button><button type="button" data-customer-view="trips"><span>▤</span><small>Trips</small></button><button type="button" data-customer-view="billing"><span>▧</span><small>Billing</small></button><button type="button" data-customer-view="support"><span>✉</span><small>Help</small></button><button type="button" data-customer-view="profile"><span>♙</span><small>Profile</small></button></nav>';
   hero.insertAdjacentElement("afterend", hub);
@@ -122,10 +124,11 @@ function buildCustomerCategoryTiles() {
   const profile = document.getElementById("ybCustomerProfile");
   const billingPanel = document.getElementById("ybCustomerBilling");
   const supportPanel = document.getElementById("ybCustomerSupport");
-  [ride, trips, profile, billingPanel, supportPanel].filter(Boolean).forEach(section => section.hidden = true);
-  const views = {home:null, book:ride, trips, profile, billing:billingPanel, support:supportPanel};
+  const corporatePanel = document.getElementById("ybCustomerCorporate");
+  [ride, trips, profile, billingPanel, supportPanel, corporatePanel].filter(Boolean).forEach(section => section.hidden = true);
+  const views = {home:null, book:ride, trips, profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel};
   const showView = view => {
-    [ride, trips, profile, billingPanel, supportPanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
+    [ride, trips, profile, billingPanel, supportPanel, corporatePanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
     hub.querySelectorAll("[data-customer-view]").forEach(button => {
       const active = button.dataset.customerView === view;
       button.classList.toggle("is-active", active);
@@ -136,12 +139,15 @@ function buildCustomerCategoryTiles() {
     if (view === "profile") void loadCustomerProfileTools();
     if (view === "billing") void loadCustomerBilling();
     if (view === "support") void loadCustomerSupport();
+    if (view === "corporate") void loadCustomerCorporateRequests();
   };
   hub.querySelector("#ybCustomerPreferencesForm")?.addEventListener("submit", saveCustomerPreferences);
   hub.querySelector("#ybCustomerPlaceForm")?.addEventListener("submit", saveCustomerSavedPlace);
   hub.querySelector("#ybCustomerSavedPlacesRows")?.addEventListener("click", handleCustomerSavedPlaceAction);
   hub.querySelector("#ybCustomerBillingRefresh")?.addEventListener("click", () => void loadCustomerBilling());
   hub.querySelector("#ybCustomerSupportRefresh")?.addEventListener("click", () => void loadCustomerSupport());
+  hub.querySelector("#ybCustomerCorporateForm")?.addEventListener("submit", submitCustomerCorporateRequest);
+  hub.querySelector("#ybCustomerCorporateRefresh")?.addEventListener("click", () => void loadCustomerCorporateRequests());
   hub.querySelector("#ybCustomerBilling")?.addEventListener("click", printCustomerInvoiceFromEvent);
   hub.querySelectorAll("[data-customer-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.customerView)));
 }
@@ -300,6 +306,74 @@ function printCustomerInvoiceFromEvent(event) {
   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · '+yesbossCustomerEscape(row.invoice_number)+'</title><style>body{font:14px Arial,sans-serif;color:#17212a;margin:32px;line-height:1.5}header{display:flex;justify-content:space-between;border-bottom:2px solid #b8944e;padding-bottom:16px}h1{font-size:24px;color:#8b6b2f}h2{font-size:18px}h3{font-size:15px}.muted{color:#5b6872}.total{font-size:20px;font-weight:bold;border-top:1px solid #aaa;padding-top:12px}.notice{padding:12px;background:#fff5dc;border:1px solid #e2c77f}section{margin-top:24px}.line{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:8px 0}@media print{body{margin:15mm}}</style></head><body><header><div><h1>'+yesbossCustomerEscape(row.supplier_legal_name||"YESBOSS Luxury Transport LLC")+'</h1><p>'+yesbossCustomerEscape(row.supplier_address||"")+'</p><p>'+yesbossCustomerEscape(row.supplier_phone||"")+' · '+yesbossCustomerEscape(row.supplier_email||"")+'</p>'+(row.supplier_trn?'<p>TRN: '+yesbossCustomerEscape(row.supplier_trn)+'</p>':"")+'</div><div><h2>'+title+'</h2><strong>'+yesbossCustomerEscape(row.invoice_number)+'</strong><p>Date: '+yesbossCustomerEscape(row.invoice_date)+'</p><p>Due: '+yesbossCustomerEscape(row.due_date||"—")+'</p></div></header><section><h3>Bill to</h3><p><strong>'+yesbossCustomerEscape(row.customer_name)+'</strong></p><p>'+yesbossCustomerEscape(row.billing_company||"")+'</p></section><section><h3>Service description</h3><p>'+yesbossCustomerEscape(row.description)+'</p></section><section><div class="line"><span>Subtotal</span><strong>AED '+money(row.subtotal)+'</strong></div><div class="line"><span>VAT ('+yesbossCustomerEscape(row.vat_rate)+'%)</span><strong>AED '+money(row.vat_amount)+'</strong></div><div class="line total"><span>Total</span><strong>'+yesbossCustomerEscape(row.currency||"AED")+' '+money(row.total_amount)+'</strong></div></section>'+payment+'<p class="muted">This document reflects the invoice and payment status recorded by YESBOSS.</p><script>window.onload=function(){window.focus();window.print();};<\/script></body></html>';
   popup.document.open();popup.document.write(html);popup.document.close();
 }
+
+const yesbossCorporateRequestStatuses = {
+  pending:"Submitted — awaiting review",
+  under_review:"Under review by YESBOSS",
+  approved:"Approved by YESBOSS",
+  declined:"Not approved — contact YESBOSS"
+};
+async function loadCustomerCorporateRequests() {
+  const target=document.getElementById("ybCustomerCorporateRows");
+  const message=document.getElementById("ybCustomerCorporateMessage");
+  if(!target||!currentUser||String(currentProfile?.role||"")!=="customer") return;
+  target.innerHTML='<p class="muted">Loading your corporate requests…</p>';
+  try {
+    const {data,error}=await db.from("customer_corporate_account_requests")
+      .select("id,company_name,status,estimated_monthly_rides,created_at,reviewed_at,review_notes")
+      .eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(20);
+    if(error) throw error;
+    const rows=Array.isArray(data)?data:[];
+    if(!rows.length) { target.innerHTML='<div class="yb-customer-empty-state"><strong>No corporate applications yet</strong><p>Submit the form above to request a business account.</p></div>'; return; }
+    target.innerHTML='<div class="yb-customer-corporate-list">'+rows.map(row=>{
+      const status=String(row.status||"pending");
+      return '<article class="yb-customer-corporate-card"><div class="yb-customer-corporate-top"><strong>'+yesbossCustomerEscape(row.company_name)+'</strong><span class="yb-customer-status yb-customer-status-'+yesbossCustomerEscape(status)+'">'+yesbossCustomerEscape(yesbossCorporateRequestStatuses[status]||"Status unavailable")+'</span></div><p>Estimated monthly rides: '+yesbossCustomerEscape(row.estimated_monthly_rides)+'</p><small>Submitted: '+yesbossCustomerEscape(new Date(row.created_at).toLocaleDateString())+'</small>'+(row.review_notes?'<p class="yb-customer-review-note">Office note: '+yesbossCustomerEscape(row.review_notes)+'</p>':'')+'</article>';
+    }).join("")+'</div>';
+  } catch(error) {
+    console.error("YESBOSS corporate account requests:",error);
+    target.innerHTML='<div class="yb-customer-empty-state"><strong>Applications unavailable</strong><p>Please refresh and try again.</p></div>';
+    if(message) message.textContent="Could not load your applications.";
+  }
+}
+async function submitCustomerCorporateRequest(event) {
+  event.preventDefault();
+  if(!currentUser||String(currentProfile?.role||"")!=="customer") return;
+  const form=event.currentTarget;
+  const button=document.getElementById("ybCustomerCorporateSubmit");
+  const message=document.getElementById("ybCustomerCorporateMessage");
+  const email=String(document.getElementById("ybCorporateEmail")?.value||"").trim();
+  const monthly=Number(document.getElementById("ybCorporateRides")?.value||10);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if(message) message.textContent="Enter a valid business email address."; return; }
+  if(!Number.isInteger(monthly)||monthly<1||monthly>5000) { if(message) message.textContent="Monthly rides must be between 1 and 5,000."; return; }
+  const payload={
+    customer_user_id:currentUser.id,
+    company_name:String(document.getElementById("ybCorporateCompany")?.value||"").trim(),
+    contact_person:String(document.getElementById("ybCorporateContact")?.value||"").trim(),
+    business_email:email,
+    business_phone:String(document.getElementById("ybCorporatePhone")?.value||"").trim(),
+    trade_license_number:String(document.getElementById("ybCorporateLicense")?.value||"").trim()||null,
+    estimated_monthly_rides:monthly,
+    billing_address:String(document.getElementById("ybCorporateAddress")?.value||"").trim()||null,
+    additional_notes:String(document.getElementById("ybCorporateNotes")?.value||"").trim(),
+    status:"pending"
+  };
+  if(payload.company_name.length<2||payload.contact_person.length<2||payload.business_phone.length<5) { if(message) message.textContent="Complete the required company and contact details."; return; }
+  if(button) { button.disabled=true; button.textContent="SUBMITTING…"; }
+  try {
+    const {error}=await db.from("customer_corporate_account_requests").insert(payload);
+    if(error) throw error;
+    form.reset();
+    const rides=document.getElementById("ybCorporateRides"); if(rides) rides.value="10";
+    if(message) message.textContent="Your request was submitted. YESBOSS office approval is required before account activation.";
+    await loadCustomerCorporateRequests();
+  } catch(error) {
+    console.error("YESBOSS submit corporate request:",error);
+    if(message) message.textContent="Could not submit your request. Please check your connection and retry.";
+  } finally {
+    if(button?.isConnected) { button.disabled=false; button.textContent="SUBMIT CORPORATE REQUEST"; }
+  }
+}
+
 async function loadCustomerSupport() {
   const target=document.getElementById("ybCustomerSupportDetails"),message=document.getElementById("ybCustomerSupportMessage");
   if(!target||!currentUser||String(currentProfile?.role||"")!=="customer")return;
