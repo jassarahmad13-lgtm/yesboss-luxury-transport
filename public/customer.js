@@ -65,32 +65,46 @@ async function showCustomerDashboard(profile) {
 }
 
 function buildCustomerCategoryTiles() {
-  const main=document.querySelector("main.container");
-  const hero=main?.querySelector(".customer-portal-hero");
-  if(!main||!hero||document.getElementById("customerCategoryHub"))return;
-  const hub=document.createElement("section");
-  hub.id="customerCategoryHub";hub.className="yb-dashboard-hub";
-  hub.innerHTML=`
-    <div class="yb-hub-heading"><div><p class="yb-hub-eyebrow">YESBOSS CUSTOMER PORTAL</p><h2>My Dashboard</h2><p class="muted">Choose a service to continue.</p></div></div>
-    <div class="yb-category-grid">
-      <button type="button" class="yb-category-tile" data-customer-open="customerRideSection"><span class="yb-category-icon">✦</span><span class="yb-category-title">Request a Ride</span><span class="yb-category-subtitle">Book a chauffeur, select vehicle class and share trip details.</span><span class="yb-category-open">CREATE REQUEST →</span></button>
-      <button type="button" class="yb-category-tile" data-customer-open="customerRequestsSection"><span class="yb-category-icon">▤</span><span class="yb-category-title">My Ride Requests</span><span class="yb-category-subtitle">Follow confirmations, driver progress and journey updates.</span><span class="yb-category-open">VIEW REQUESTS →</span></button>
-    </div>`;
-  hero.insertAdjacentElement("afterend",hub);
-  const sections=["customerRideSection","customerRequestsSection"].map(id=>document.getElementById(id)).filter(Boolean);
-  sections.forEach(section=>section.hidden=true);
-  hub.querySelectorAll("[data-customer-open]").forEach(button=>button.addEventListener("click",()=>{
-    const target=document.getElementById(button.dataset.customerOpen);
-    sections.forEach(section=>section.hidden=section!==target);
-    target?.scrollIntoView({behavior:"smooth",block:"start"});
-  }));
-  if(!document.getElementById("ybCustomerCategoryStyles")){
-    const style=document.createElement("style");style.id="ybCustomerCategoryStyles";
-    style.textContent=".yb-dashboard-hub{background:#121e29;border:1px solid #8e7448;border-radius:16px;padding:16px;margin:14px 0 20px}.yb-hub-heading h2{margin:4px 0;color:#e4c27b}.yb-hub-eyebrow{margin:0;color:#e4c27b;font-size:11px;letter-spacing:1.5px;font-weight:700}.yb-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.yb-category-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:7px;min-height:140px;padding:14px;background:linear-gradient(145deg,#223342,#17232e);border:1px solid #74613f;border-radius:13px;color:#fff}.yb-category-icon{font-size:24px;color:#e4c27b}.yb-category-title{font-size:15px;font-weight:700;color:#f5dfb1}.yb-category-subtitle{font-size:12px;line-height:1.4;color:#c3cbd1;font-weight:400}.yb-category-open{margin-top:auto;font-size:10px;letter-spacing:.8px;color:#e4c27b}@media(max-width:390px){.yb-category-grid{gap:8px}.yb-category-tile{padding:11px;min-height:136px}.yb-category-title{font-size:13px}.yb-category-subtitle{font-size:11px}}";
-    document.head.appendChild(style);
-  }
+  const main = document.querySelector("main.container");
+  const hero = main?.querySelector(".customer-portal-hero");
+  if (!main || !hero || document.getElementById("customerCategoryHub")) return;
+  const hub = document.createElement("section");
+  hub.id = "customerCategoryHub";
+  hub.className = "yb-customer-hub";
+  const fullName = String(currentProfile?.full_name || "Customer").trim();
+  const firstName = fullName.split(/\\s+/)[0] || "Customer";
+  const phone = currentProfile?.phone || currentProfile?.phone_number || "Not provided";
+  hub.innerHTML = '<div class="yb-customer-welcome"><div class="yb-customer-welcome-copy"><p class="yb-customer-eyebrow">THE YESBOSS EXPERIENCE</p><h2>Welcome back, ' + escapeText(firstName) + '</h2><p>Your journey, elevated.</p></div><div class="yb-customer-monogram" aria-label="YESBOSS">YB</div></div>' +
+    '<button type="button" class="yb-customer-book-cta" data-customer-view="book"><span class="yb-customer-cta-icon" aria-hidden="true">✦</span><span><strong>Book your next ride</strong><small>Arrange a premium chauffeur journey</small></span><span class="yb-customer-cta-arrow" aria-hidden="true">→</span></button>' +
+    '<div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR SERVICES</p><h3>Everything in one place</h3></div></div>' +
+    '<div class="yb-customer-service-grid"><button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">↗</span><strong>Airport Transfer</strong><small>Arrivals and departures</small></button>' +
+    '<button type="button" class="yb-customer-service-card" data-customer-view="book"><span class="yb-customer-service-icon">◷</span><strong>City &amp; Hourly Ride</strong><small>Chauffeur at your service</small></button>' +
+    '<button type="button" class="yb-customer-service-card" data-customer-view="trips"><span class="yb-customer-service-icon">▤</span><strong>My Journeys</strong><small>Requests and trip progress</small></button>' +
+    '<button type="button" class="yb-customer-service-card" data-customer-view="profile"><span class="yb-customer-service-icon">♙</span><strong>My Profile</strong><small>Your registered details</small></button></div>' +
+    '<section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>' +
+    '<div class="yb-customer-profile-row"><span>Full name</span><strong>' + escapeText(fullName) + '</strong></div>' +
+    '<div class="yb-customer-profile-row"><span>Mobile</span><strong>' + escapeText(phone) + '</strong></div>' +
+    '<div class="yb-customer-profile-row"><span>Email</span><strong>' + escapeText(currentUser?.email || "Not provided") + '</strong></div><p class="yb-customer-profile-note">For changes to your registered details, please contact the YESBOSS office.</p></section>' +
+    '<div class="yb-customer-assurance"><span>✧</span><div><strong>Premium travel. Personal service.</strong><small>Your ride requests and journey updates are available securely in your account.</small></div></div>' +
+    '<nav class="yb-customer-bottom-nav" aria-label="Customer navigation"><button type="button" class="is-active" data-customer-view="home"><span>⌂</span><small>Home</small></button><button type="button" data-customer-view="book"><span>＋</span><small>Book</small></button><button type="button" data-customer-view="trips"><span>▤</span><small>My Trips</small></button><button type="button" data-customer-view="profile"><span>♙</span><small>Profile</small></button></nav>';
+  hero.insertAdjacentElement("afterend", hub);
+  const ride = document.getElementById("customerRideSection");
+  const trips = document.getElementById("customerRequestsSection");
+  const profile = document.getElementById("ybCustomerProfile");
+  [ride, trips, profile].filter(Boolean).forEach(section => section.hidden = true);
+  const views = {home:null, book:ride, trips, profile};
+  const showView = view => {
+    [ride, trips, profile].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
+    hub.querySelectorAll("[data-customer-view]").forEach(button => {
+      const active = button.dataset.customerView === view;
+      button.classList.toggle("is-active", active);
+      if (button.closest(".yb-customer-bottom-nav")) button.setAttribute("aria-current", active ? "page" : "false");
+    });
+    if (view !== "home" && views[view]) views[view].scrollIntoView({behavior:"smooth",block:"start"});
+    else hub.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  hub.querySelectorAll("[data-customer-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.customerView)));
 }
-
 async function submitCustomerRideRequest(event) {
   event.preventDefault();
   const button = document.getElementById("customerRideSubmit");
