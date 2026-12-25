@@ -61,6 +61,8 @@ assert.match(customer,/yesboss_service_catalog/,"Customer package selection must
 assert.match(customer,/loadYesbossCustomerServiceCatalog/,"Customer booking must render company-managed packages and extras.");
 assert.match(customer,/Price on request/,"Packages without a company-set price must be clearly quote-only.");
 assert.match(customer,/Package price:/,"The selected package and its company-set price or quote status must be recorded in the request.");
+assert.match(customer,/ybCustomerPriceSummary/,"Customer booking must show a company-priced estimate or quote-required state.");
+assert.match(customer,/updateYesbossCustomerPriceSummary/,"Customer estimate must update when the service, package or extras change.");
 assert.match(customer,/Booking Services, Packages & Pricing/,"Office must have a company service catalogue and pricing manager.");
 assert.match(customer,/saveYesbossCatalogItem/,"Office must be able to add and edit service packages and extras.");
 assert.match(customer,/price_mode:mode,price_amount:mode==="fixed"\?amount:null/,"Company pricing must support fixed prices or no price.");
