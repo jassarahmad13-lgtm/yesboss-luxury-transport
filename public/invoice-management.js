@@ -10,6 +10,7 @@
   let bookings = [];
   let billing = null;
   let busy = false;
+  let promoPreviewKey = null;
 
   const allowed = () => typeof currentProfile !== "undefined" &&
     currentProfile?.is_active === true &&
@@ -94,7 +95,9 @@
           <div><label for="invoiceCustomerName">Customer name *</label><input id="invoiceCustomerName" required maxlength="160"></div>
           <div><label for="invoiceCustomerPhone">Customer phone</label><input id="invoiceCustomerPhone" type="tel" maxlength="40"></div>
           <div><label for="invoiceCompany">Billing company</label><input id="invoiceCompany" maxlength="180"></div>
-          <div><label for="invoiceSubtotal">Subtotal (AED) *</label><input id="invoiceSubtotal" type="number" min="0.01" max="999999999.99" step="0.01" required></div>
+          <div><label for="invoiceSubtotal">Fare before discount (AED) *</label><input id="invoiceSubtotal" type="number" min="0.01" max="999999999.99" step="0.01" required></div>
+          <div><label for="invoicePromoCode">Approved promo code</label><div class="yb-invoice-promo-entry"><input id="invoicePromoCode" maxlength="32" placeholder="CODE"><button type="button" class="secondary" id="invoicePromoApply">VERIFY</button></div><small id="invoicePromoMessage" class="muted">Select the linked booking and verify its approved promo code.</small></div>
+          <div><label for="invoiceDiscountAmount">Promo discount (AED)</label><input id="invoiceDiscountAmount" type="number" readonly value="0.00"></div>
           <div><label for="invoiceVatRate">VAT rate (%)</label><input id="invoiceVatRate" type="number" min="0" max="100" step="0.01" value="5"></div>
           <div><label for="invoiceVatAmount">VAT amount (AED)</label><input id="invoiceVatAmount" readonly></div>
           <div><label for="invoiceTotalAmount">Total (AED)</label><input id="invoiceTotalAmount" readonly></div>
@@ -120,7 +123,10 @@
     panel.querySelector("#companyBillingForm")?.addEventListener("submit", saveBilling);
     panel.querySelector("#invoiceCustomer")?.addEventListener("change", fillCustomer);
     panel.querySelector("#invoiceBooking")?.addEventListener("change", fillBooking);
-    panel.querySelector("#invoiceSubtotal")?.addEventListener("input", updateTotals);
+    panel.querySelector("#invoiceSubtotal")?.addEventListener("input", () => { clearInvoicePromoPreview(); updateTotals(); });
+    panel.querySelector("#invoiceBooking")?.addEventListener("change", () => { clearInvoicePromoPreview(); });
+    panel.querySelector("#invoicePromoCode")?.addEventListener("input", clearInvoicePromoPreview);
+    panel.querySelector("#invoicePromoApply")?.addEventListener("click", applyInvoicePromoPreview);
     panel.querySelector("#invoiceVatRate")?.addEventListener("input", updateTotals);
     panel.querySelector("#invoiceFilterStatus")?.addEventListener("change", render);
     panel.querySelector("#invoiceSearch")?.addEventListener("input", render);
@@ -130,7 +136,9 @@
   }
 
   function updateTotals() {
-    const subtotal = Number(panel?.querySelector("#invoiceSubtotal")?.value || 0);
+    const grossSubtotal = Number(panel?.querySelector("#invoiceSubtotal")?.value || 0);
+    const discountAmount = Number(panel?.querySelector("#invoiceDiscountAmount")?.value || 0);
+    const subtotal = Math.max(0, Math.round((grossSubtotal - discountAmount) * 100) / 100);
     const rate = Number(panel?.querySelector("#invoiceVatRate")?.value || 0);
     const vat = Math.round(subtotal * rate) / 100;
     const total = Math.round((subtotal + vat) * 100) / 100;
@@ -138,7 +146,7 @@
       panel.querySelector("#invoiceVatAmount").value = Number.isFinite(vat) ? vat.toFixed(2) : "0.00";
       panel.querySelector("#invoiceTotalAmount").value = Number.isFinite(total) ? total.toFixed(2) : "0.00";
     }
-    return { subtotal: Math.round(subtotal * 100) / 100, rate, vat: Math.round(vat * 100) / 100, total };
+    return { grossSubtotal: Math.round(grossSubtotal * 100) / 100, discountAmount: Math.round(discountAmount * 100) / 100, subtotal, rate, vat: Math.round(vat * 100) / 100, total };
   }
 
   function resetForm() {
@@ -151,6 +159,10 @@
     panel.querySelector("#invoiceVatRate").value = String(billing?.default_vat_rate ?? 5);
     panel.querySelector("#invoiceFormTitle").textContent = "Create Invoice";
     panel.querySelector("#invoiceSaveButton").textContent = "SAVE DRAFT";
+    promoPreviewKey = null;
+    panel.querySelector("#invoicePromoCode").value = "";
+    panel.querySelector("#invoiceDiscountAmount").value = "0.00";
+    panel.querySelector("#invoicePromoMessage").textContent = "Select the linked booking and verify its approved promo code.";
     updateTotals();
   }
 
@@ -197,7 +209,7 @@
     const rows = [];
     for (let offset = 0; offset < MAX_INVOICES; offset += PAGE_SIZE) {
       const { data, error } = await db.from("invoices")
-        .select("id,invoice_number,invoice_date,due_date,customer_id,booking_id,customer_name,customer_phone,billing_company,description,subtotal,vat_rate,vat_amount,total_amount,currency,status,payment_method,payment_reference,paid_at,notes,supplier_legal_name,supplier_trn,supplier_address,supplier_phone,supplier_email,created_at")
+        .select("id,invoice_number,invoice_date,due_date,customer_id,booking_id,customer_name,customer_phone,billing_company,description,subtotal,gross_subtotal,discount_code,discount_amount,vat_rate,vat_amount,total_amount,currency,status,payment_method,payment_reference,paid_at,notes,supplier_legal_name,supplier_trn,supplier_address,supplier_phone,supplier_email,created_at")
         .order("invoice_date", { ascending: false }).order("id", { ascending: true })
         .range(offset, Math.min(offset + PAGE_SIZE - 1, MAX_INVOICES - 1));
       if (error) return { rows: null, error, truncated: false };
@@ -342,6 +354,48 @@
     ].map(([label, value]) => '<div class="stat"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>').join("");
   }
 
+  function clearInvoicePromoPreview() {
+    if (!panel) return;
+    promoPreviewKey = null;
+    const discount = panel.querySelector("#invoiceDiscountAmount");
+    if (discount) discount.value = "0.00";
+    const note = panel.querySelector("#invoicePromoMessage");
+    if (note) note.textContent = "Verify the approved code again after changing the booking, fare or code.";
+    updateTotals();
+  }
+
+  async function applyInvoicePromoPreview() {
+    if (!allowed() || !panel) return;
+    const code = panel.querySelector("#invoicePromoCode").value.trim().toUpperCase();
+    const bookingId = panel.querySelector("#invoiceBooking").value;
+    const gross = Number(panel.querySelector("#invoiceSubtotal").value);
+    const note = panel.querySelector("#invoicePromoMessage");
+    const button = panel.querySelector("#invoicePromoApply");
+    if (!code || !bookingId || !Number.isFinite(gross) || gross < 0) {
+      if (note) note.textContent = "Choose the linked booking, enter its approved promo code and a valid fare.";
+      return;
+    }
+    if (button) button.disabled = true;
+    if (note) note.textContent = "Verifying approved promo…";
+    try {
+      const {data,error}=await db.rpc("yesboss_preview_customer_promo_discount",{
+        p_code:code,p_booking_id:bookingId,p_gross_subtotal:gross,
+        p_invoice_id:panel.querySelector("#invoiceRecordId").value || null
+      });
+      if(error) throw error;
+      const promo=Array.isArray(data)?data[0]:data;
+      if(!promo?.code) throw new Error("No approved promo discount was returned.");
+      panel.querySelector("#invoicePromoCode").value=promo.code;
+      panel.querySelector("#invoiceDiscountAmount").value=Number(promo.discount_amount).toFixed(2);
+      promoPreviewKey=[promo.code,bookingId,gross.toFixed(2)].join("|");
+      if(note) note.textContent=promo.code+" verified · Discount AED "+Number(promo.discount_amount).toFixed(2)+" · Net fare AED "+Number(promo.net_subtotal).toFixed(2)+". Database will recheck this when the draft is saved.";
+      updateTotals();
+    } catch(error) {
+      clearInvoicePromoPreview();
+      if(note) note.textContent=error?.message||"Promo could not be verified.";
+    } finally { if(button) button.disabled=false; }
+  }
+
   async function saveDraft(event) {
     event.preventDefault();
     if (!allowed() || !currentUser) return;
@@ -353,12 +407,15 @@
     const dueDate = panel.querySelector("#invoiceDueDate").value || null;
     const customerName = panel.querySelector("#invoiceCustomerName").value.trim();
     const description = panel.querySelector("#invoiceDescription").value.trim();
+    const promoCode = panel.querySelector("#invoicePromoCode").value.trim().toUpperCase();
+    const expectedPromoKey = [promoCode,panel.querySelector("#invoiceBooking").value,totals.grossSubtotal.toFixed(2)].join("|");
+    if (promoCode && promoPreviewKey !== expectedPromoKey) { if(message) message.textContent="Verify the approved promo code again before saving this invoice."; return; }
     if (!validDate(invoiceDate) || (dueDate && (!validDate(dueDate) || dueDate < invoiceDate))) {
       if (message) message.textContent = "Choose valid invoice and due dates; due date cannot be before invoice date.";
       return;
     }
     if (customerName.length < 2 || customerName.length > 160 || description.length < 3 || description.length > 2000 ||
-        !Number.isFinite(totals.subtotal) || totals.subtotal <= 0 || totals.subtotal > 999999999.99 ||
+        !Number.isFinite(totals.grossSubtotal) || totals.grossSubtotal <= 0 || totals.grossSubtotal > 999999999.99 || !Number.isFinite(totals.discountAmount) || totals.discountAmount < 0 || totals.discountAmount > totals.grossSubtotal || !Number.isFinite(totals.subtotal) || totals.subtotal < 0 ||
         !Number.isFinite(totals.rate) || totals.rate < 0 || totals.rate > 100) {
       if (message) message.textContent = "Enter a valid customer name, description, subtotal and VAT rate.";
       return;
@@ -372,7 +429,7 @@
       customer_phone: panel.querySelector("#invoiceCustomerPhone").value.trim() || null,
       billing_company: panel.querySelector("#invoiceCompany").value.trim() || null,
       description,
-      subtotal: totals.subtotal, vat_rate: totals.rate, vat_amount: totals.vat, total_amount: totals.total,
+      subtotal: totals.subtotal, gross_subtotal: totals.grossSubtotal, discount_code: panel.querySelector("#invoicePromoCode").value.trim().toUpperCase() || null, discount_amount: totals.discountAmount, vat_rate: totals.rate, vat_amount: totals.vat, total_amount: totals.total,
       currency: "AED", status: "draft",
       notes: panel.querySelector("#invoiceNotes").value.trim() || null,
       supplier_legal_name: billing?.legal_name || "YESBOSS Luxury Transport LLC",
@@ -441,7 +498,10 @@
       panel.querySelector("#invoiceCustomerName").value = row.customer_name || "";
       panel.querySelector("#invoiceCustomerPhone").value = row.customer_phone || "";
       panel.querySelector("#invoiceCompany").value = row.billing_company || "";
-      panel.querySelector("#invoiceSubtotal").value = Number(row.subtotal || 0).toFixed(2);
+      panel.querySelector("#invoiceSubtotal").value = Number(row.gross_subtotal ?? (Number(row.subtotal || 0) + Number(row.discount_amount || 0))).toFixed(2);
+      panel.querySelector("#invoicePromoCode").value = row.discount_code || "";
+      panel.querySelector("#invoiceDiscountAmount").value = Number(row.discount_amount || 0).toFixed(2);
+      promoPreviewKey = row.discount_code ? [row.discount_code,row.booking_id,Number(panel.querySelector("#invoiceSubtotal").value).toFixed(2)].join("|") : null;
       panel.querySelector("#invoiceVatRate").value = String(row.vat_rate);
       panel.querySelector("#invoiceDescription").value = row.description || "";
       panel.querySelector("#invoiceNotes").value = row.notes || "";
