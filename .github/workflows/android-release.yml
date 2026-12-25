@@ -83,6 +83,7 @@ jobs:
           set -euo pipefail
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi android/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android/app/src/main/res/drawable-nodpi
+          python3 -m pip install --quiet pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw, ImageFont
           from pathlib import Path
