@@ -41,7 +41,7 @@ assert.match(customer, /customerRideHours[\s\S]*?Requested chauffeur duration/, 
 assert.match(customer, /customerRideFlight[\s\S]*?Flight number:/, "Airport bookings must capture flight details.");
 assert.match(customer, /customerRideStops[\s\S]*?Additional stops:/, "Multi-stop bookings must capture stop details.");
 assert.match(customer, /Return date cannot be earlier than the pickup date/, "Return date validation must reject earlier dates.");
-assert.match(customer, /data-trip-filter="upcoming"[\\s\\S]*?data-trip-filter="active"[\\s\\S]*?data-trip-filter="past"/, "Customer trips must be filterable by upcoming, active and past journeys.");
+assert.ok(customer.includes('data-trip-filter="upcoming"') && customer.includes('data-trip-filter="active"') && customer.includes('data-trip-filter="past"'), "Customer trips must be filterable by upcoming, active and past journeys.");
 assert.match(customer, /data-trip-category=/, "Each customer journey card must carry its derived category.");
 assert.match(customer, /yesbossCustomerDubaiToday\(\)/, "Customer trip date grouping must use Dubai local date.");
 assert.match(customer, /customer-trip-filter-empty/, "Customer trip filters must show a clear empty state.");
