@@ -12,7 +12,7 @@
 
   const roleAllowed = () => typeof currentProfile !== "undefined" &&
     currentProfile?.is_active === true &&
-    ["admin", "manager"].includes(String(currentProfile.role || "").toLowerCase());
+    ["admin", "manager", "staff"].includes(String(currentProfile.role || "").toLowerCase());
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -65,6 +65,13 @@
       </form>
       <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Company / Type</th><th>Language</th><th>Status</th><th>Actions</th></tr></thead><tbody id="crmCustomerRows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
       <section class="card" id="crmHistoryPanel" style="display:none;margin-top:14px"></section>
+      <section class="card" id="crmCorporateRequests" style="margin-top:16px">
+        <div class="topline"><div><p class="eyebrow">BUSINESS ACCOUNTS</p><h3>Corporate Account Applications</h3><p class="muted">Review customer-submitted business account requests. Approval status does not itself create credit terms.</p></div><button type="button" class="secondary" id="crmCorporateRefresh">REFRESH</button></div>
+        <div class="form-grid"><div><label for="crmCorporateStatus">Application status</label><select id="crmCorporateStatus"><option value="pending">Pending</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="declined">Declined</option><option value="all">All statuses</option></select></div></div>
+        <label for="crmCorporateReviewNote">Review note (used for the selected application)</label><textarea id="crmCorporateReviewNote" maxlength="1500" rows="2" placeholder="Optional note for the customer"></textarea>
+        <p class="message" id="crmCorporateMessage" role="status">Loading corporate applications…</p>
+        <div class="table-wrap"><table><thead><tr><th>Company / Contact</th><th>Business details</th><th>Expected use</th><th>Status</th><th>Actions</th></tr></thead><tbody id="crmCorporateRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+      </section>
     `;
     host.insertAdjacentElement("afterend", panel);
     panel.querySelector("#crmRefresh")?.addEventListener("click", load);
@@ -74,7 +81,11 @@
     panel.querySelector("#crmSearch")?.addEventListener("input", render);
     panel.querySelector("#customerCRMForm")?.addEventListener("submit", save);
     panel.querySelector("#crmCustomerRows")?.addEventListener("click", onTableAction);
+    panel.querySelector("#crmCorporateRefresh")?.addEventListener("click", loadCorporateRequests);
+    panel.querySelector("#crmCorporateStatus")?.addEventListener("change", loadCorporateRequests);
+    panel.querySelector("#crmCorporateRows")?.addEventListener("click", onCorporateAction);
     load();
+    loadCorporateRequests();
   }
 
   function resetForm() {
@@ -299,6 +310,67 @@
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  }
+
+
+  async function loadCorporateRequests() {
+    if (!roleAllowed()) return;
+    const target=panel?.querySelector("#crmCorporateRows");
+    const message=panel?.querySelector("#crmCorporateMessage");
+    if (!target) return;
+    target.innerHTML='<tr><td colspan="5">Loading applications…</td></tr>';
+    const filter=panel.querySelector("#crmCorporateStatus")?.value || "pending";
+    let query=db.from("customer_corporate_account_requests")
+      .select("id,customer_user_id,company_name,contact_person,business_email,business_phone,trade_license_number,estimated_monthly_rides,billing_address,additional_notes,status,created_at,review_notes")
+      .order("created_at",{ascending:false}).limit(200);
+    if(filter!=="all") query=query.eq("status",filter);
+    try {
+      const {data,error}=await query;
+      if(error) throw error;
+      const rows=Array.isArray(data)?data:[];
+      if(!rows.length) { target.innerHTML='<tr><td colspan="5">No applications in this category.</td></tr>'; if(message) message.textContent="No matching applications."; return; }
+      target.innerHTML=rows.map(row=>{
+        const details='<strong>'+esc(row.company_name)+'</strong><br>'+esc(row.contact_person)+'<br>'+esc(row.business_email)+'<br>'+esc(row.business_phone);
+        const business='Trade licence: '+esc(row.trade_license_number||"Not supplied")+'<br>Billing: '+esc(row.billing_address||"Not supplied");
+        const use='Monthly rides: '+esc(row.estimated_monthly_rides)+'<br>'+esc(row.additional_notes||"No additional requirements");
+        const status=esc(String(row.status||"pending").replace(/_/g," ").toUpperCase());
+        return '<tr data-corporate-request-row="'+esc(row.id)+'"><td>'+details+'</td><td>'+business+'</td><td>'+use+'</td><td>'+status+(row.review_notes?'<br><small>Note: '+esc(row.review_notes)+'</small>':'')+'</td><td><div class="yb-corporate-review-actions"><button type="button" class="secondary" data-corporate-status="under_review" data-id="'+esc(row.id)+'">REVIEW</button><button type="button" data-corporate-status="approved" data-id="'+esc(row.id)+'">APPROVE</button><button type="button" class="secondary" data-corporate-status="declined" data-id="'+esc(row.id)+'">DECLINE</button></div></td></tr>';
+      }).join("");
+      if(message) message.textContent=rows.length+" application(s) loaded. Select a review action to update status.";
+    } catch(error) {
+      console.error("YESBOSS corporate application inbox:",error);
+      target.innerHTML='<tr><td colspan="5">Applications could not be loaded.</td></tr>';
+      if(message) message.textContent="Could not load corporate applications. Check office permissions and retry.";
+    }
+  }
+
+  async function onCorporateAction(event) {
+    if(!roleAllowed()) return;
+    const button=event.target.closest("[data-corporate-status]");
+    if(!button||button.disabled) return;
+    const id=button.dataset.id;
+    const status=button.dataset.corporateStatus;
+    if(!["under_review","approved","declined"].includes(status)) return;
+    const row=button.closest("[data-corporate-request-row]");
+    const message=panel?.querySelector("#crmCorporateMessage");
+    const note=String(panel?.querySelector("#crmCorporateReviewNote")?.value||"").trim();
+    const labels={under_review:"mark this application under review",approved:"approve this application",declined:"decline this application"};
+    if(!window.confirm("Are you sure you want to "+labels[status]+"?")) return;
+    button.disabled=true;
+    try {
+      const {data,error}=await db.from("customer_corporate_account_requests")
+        .update({status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),review_notes:note||null,updated_at:new Date().toISOString()})
+        .eq("id",id).select("id").maybeSingle();
+      if(error) throw error;
+      if(!data?.id) throw new Error("No application was updated. Check staff permissions.");
+      if(message) message.textContent="Application status updated to "+status.replace(/_/g," ")+".";
+      const noteField=panel?.querySelector("#crmCorporateReviewNote"); if(noteField) noteField.value="";
+      await loadCorporateRequests();
+    } catch(error) {
+      console.error("YESBOSS corporate application review:",error);
+      if(message) message.textContent="Could not update application: "+(error?.message||String(error));
+      if(button.isConnected) button.disabled=false;
+    }
   }
 
   function checkDashboard() {
