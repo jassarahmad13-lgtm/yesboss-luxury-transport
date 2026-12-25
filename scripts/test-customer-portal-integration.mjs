@@ -35,6 +35,12 @@ assert.match(customer, /live_latitude[\s\S]*?live_longitude[\s\S]*?live_recorded
 assert.match(customer, /VIEW DRIVER ROUTE \+ ETA IN MAPS/, "Customer journey must expose a route/ETA map link only when a fresh location exists.");
 assert.match(customer, /window\.setInterval\(refreshCustomerIfVisible, 30000\)/, "Customer journey must refresh location and trip progress every 30 seconds.");
 assert.match(customer, /document\.hidden/, "Customer auto-refresh must pause in the background.");
+assert.match(customer, /id="customerRideService"[\s\S]*?Hourly Chauffeur[\s\S]*?Multi-stop Journey/, "Customer booking must offer core chauffeur service types.");
+assert.match(customer, /customerRideReturnDate[\s\S]*?customerRideReturnTime/, "Customer booking must capture optional return journey details.");
+assert.match(customer, /customerRideHours[\s\S]*?Requested chauffeur duration/, "Hourly bookings must capture the requested duration.");
+assert.match(customer, /customerRideFlight[\s\S]*?Flight number:/, "Airport bookings must capture flight details.");
+assert.match(customer, /customerRideStops[\s\S]*?Additional stops:/, "Multi-stop bookings must capture stop details.");
+assert.match(customer, /Return date cannot be earlier than the pickup date/, "Return date validation must reject earlier dates.");
 console.log("YESBOSS customer portal integration checks passed.");
 
 const operations = readFileSync(new URL("../public/operations.js", import.meta.url), "utf8");
