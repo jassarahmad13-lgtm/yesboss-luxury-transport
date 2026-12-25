@@ -51,7 +51,7 @@ assert.match(customer,/PRINT \/ SAVE RECEIPT/,"Paid invoices must offer a printa
 assert.match(customer,/Payment has not been recorded as received/,"Unpaid invoices must not be presented as receipts.");
 assert.match(customer,/data-customer-view="billing"/,"Customer dashboard must expose Billing.");
 assert.match(customer,/data-customer-view="support"/,"Customer dashboard must expose Support.");
-assert.match(customer,/Shared phone numbers are ambiguous/,"Ambiguous CRM phone matches must fail closed.");
+
 
 console.log("YESBOSS customer portal integration checks passed.");
 
@@ -143,3 +143,5 @@ assert.match(customer, /title="Your driver live location"/, "Customer live map m
 
 const billingMigration = readFileSync(new URL("../supabase/migrations/20261225120000_customer_billing_and_support_portal.sql", import.meta.url), "utf8");
 assert.ok(billingMigration.includes("to_jsonb(p)->>'mobile'"), "Invoice matching must use the actual profiles.mobile column.");
+
+assert.ok(billingMigration.includes("Shared phone numbers are ambiguous"), "Ambiguous CRM phone matches must fail closed.");
