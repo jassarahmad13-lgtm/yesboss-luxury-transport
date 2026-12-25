@@ -141,7 +141,7 @@ console.log("YESBOSS CRM archive action safety checks passed.");
 assert.match(customer, /maps\.google\.com\/maps\?q=/, "Customer journey must display an embedded map when a fresh driver location is available.");
 assert.match(customer, /title="Your driver live location"/, "Customer live map must have an accessible title.");
 
-const billingMigration = readFileSync(new URL("../supabase/migrations/20261225120000_customer_billing_and_support_portal.sql", import.meta.url), "utf8");
+const billingMigration = readFileSync(new URL("../supabase/migrations/20261225154807_customer_billing_and_support_portal.sql", import.meta.url), "utf8");
 assert.ok(billingMigration.includes("to_jsonb(p)->>'mobile'"), "Invoice matching must use the actual profiles.mobile column.");
 
 assert.ok(billingMigration.includes("Shared phone numbers are ambiguous"), "Ambiguous CRM phone matches must fail closed.");
