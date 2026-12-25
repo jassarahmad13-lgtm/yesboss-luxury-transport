@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v27-customer-promo";
+const CACHE_NAME = "yesboss-shell-v28-customer-promo-invoice-discounts";
 const APP_SHELL = [
   "/",
   "/index.html",
