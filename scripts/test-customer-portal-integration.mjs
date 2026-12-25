@@ -94,7 +94,8 @@ assert.match(audit, /redactAuditObject|maskPhone|maskEmail/,
 console.log("YESBOSS customer, operations and audit integration checks passed.");
 
 const photoUploadStart = app.indexOf("async function uploadBookingPhoto(bookingId) {");
-const photoUploadEnd = app.indexOf("\nasync function loadBookingPhotoGallery", photoUploadStart);
+const photoUploadEnd = app.indexOf("
+async function loadBookingPhotoGallery", photoUploadStart);
 assert.ok(photoUploadEnd > photoUploadStart, "Booking photo upload handler must exist.");
 const photoUpload = app.slice(photoUploadStart, photoUploadEnd);
 assert.match(photoUpload, /if\s*\(recordError\)[\s\S]*?db\.storage[\s\S]*?\.remove\(\[filePath\]\)/,
@@ -240,7 +241,9 @@ assert.match(customer, /The YESBOSS office must approve it before the booking ch
 assert.match(customer, /loadCustomerBookingChangeRequests/, "Office must have a booking change request inbox.");
 assert.match(customer, /yesboss_review_customer_booking_change_request/, "Office approval must call the secure review RPC.");
 console.log("YESBOSS customer cancellation and reschedule workflow checks passed.");
-\nassert.match(customer, /data-customer-view="airport"/, "Airport Transfer category must open the booking form with the airport service selected.");\n
+
+assert.match(customer, /data-customer-view="airport"/, "Airport Transfer category must open the booking form with the airport service selected.");
+
 assert.match(customer, /ensureYesbossOfficeReviewsManager\(\)/, "Office dashboard must initialize its customer review inbox.");
 assert.match(customer, /yesboss_office_customer_reviews/, "Office review inbox must load feedback through the staff-guarded RPC.");
 assert.match(customer, /Customer Reviews & Ratings/, "Office users must be able to inspect customer ratings and written feedback.");
