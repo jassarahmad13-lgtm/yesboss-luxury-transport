@@ -197,3 +197,22 @@ assert.match(customer, /submitCustomerCorporateRequest/, "Corporate application 
 assert.match(customer, /loadCustomerCorporateRequests/, "Corporate application history must be shown.");
 assert.match(customer, /office approval is required before account activation/i, "Customer must be told that submission is not account activation.");
 console.log("YESBOSS customer corporate account checks passed.");
+
+
+const customerChangeMigration = readFileSync(new URL("../supabase/migrations/20261225203000_customer_booking_change_requests.sql", import.meta.url), "utf8");
+assert.ok(customerChangeMigration.includes("customer_booking_change_requests"), "Customer booking change request table must exist.");
+assert.ok(customerChangeMigration.includes("enable row level security"), "Booking change requests must have RLS enabled.");
+assert.ok(customerChangeMigration.includes("p.role = 'customer' and p.is_active = true"), "Only active customers may submit booking change requests.");
+assert.ok(customerChangeMigration.includes("r.linked_booking_id = booking_id"), "Customers may request changes only for their own linked bookings.");
+assert.ok(customerChangeMigration.includes("create unique index if not exists customer_booking_change_requests_one_pending_per_booking"), "Only one pending change request may exist per booking.");
+assert.ok(customerChangeMigration.includes("yesboss_review_customer_booking_change_request"), "Office review must use a guarded server-side RPC.");
+assert.ok(customerChangeMigration.includes("update public.bookings set status = 'cancelled'"), "Approved cancellation must update the operational booking.");
+assert.ok(customerChangeMigration.includes("requested_booking_date = v_request.requested_booking_date"), "Approved reschedule must update the operational pickup date.");
+assert.ok(customerChangeMigration.includes("requested_pickup_time = v_request.requested_pickup_time"), "Approved reschedule must update the operational pickup time.");
+assert.ok(customerChangeMigration.includes("public.is_staff()"), "Only staff may approve or decline booking change requests.");
+assert.match(customer, /customer_booking_change_requests/, "Customer portal must load booking change request history.");
+assert.match(customer, /data-customer-change-form/, "Customer portal must provide cancellation and reschedule request forms.");
+assert.match(customer, /The YESBOSS office must approve it before the booking changes/, "Customer must be told changes require office approval.");
+assert.match(customer, /loadCustomerBookingChangeRequests/, "Office must have a booking change request inbox.");
+assert.match(customer, /yesboss_review_customer_booking_change_request/, "Office approval must call the secure review RPC.");
+console.log("YESBOSS customer cancellation and reschedule workflow checks passed.");
