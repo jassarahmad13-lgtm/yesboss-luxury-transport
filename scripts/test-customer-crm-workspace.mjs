@@ -22,4 +22,4 @@ assert.match(source, /function loadCorporateRequests\(/, "Office CRM must provid
 assert.match(source, /function onCorporateAction\(/, "Office CRM must process application review actions.");
 assert.match(source, /reviewed_by:currentUser\.id/, "Corporate application reviews must record the reviewing staff member.");
 assert.match(source, /reviewed_at:new Date\(\)\.toISOString\(\)/, "Corporate application reviews must record a review timestamp.");
-assert.match(source, /status:filter/, "Office must be able to filter corporate application status.");
+assert.match(source, /\.eq\("status",filter\)/, "Office must be able to filter corporate application status.");
