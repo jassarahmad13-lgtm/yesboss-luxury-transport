@@ -771,9 +771,11 @@ async function loadMyCustomerRequests() {
     const progress = yesbossCustomerTripProgress(tripStatus);
     const currentIndex = progress.activeIndex;
     const latestChange = item.linked_booking_id ? changeByBooking.get(item.linked_booking_id) : null;
+    const showLatestChange = latestChange && latestChange.status !== "declined";
     const canRequestChange = !!booking && ["pending","assigned"].includes(String(booking.status || "").toLowerCase()) &&
-      tripDate >= today && !["cancelled","completed","rejected"].includes(String(booking.status || "").toLowerCase());
-    const changePanel = latestChange
+      tripDate >= today && (!latestChange || latestChange.status === "declined") &&
+      !["cancelled","completed","rejected"].includes(String(booking.status || "").toLowerCase());
+    const changePanel = showLatestChange
       ? '<div class="customer-change-status"><strong>Change request: ' + escapeText(String(latestChange.request_type || "").replaceAll("_"," ").toUpperCase()) + '</strong><span>' + escapeText(String(latestChange.status || "pending").toUpperCase()) + '</span>' +
         (latestChange.requested_booking_date ? '<small>Requested new pickup: ' + escapeText(latestChange.requested_booking_date) + ' · ' + escapeText(String(latestChange.requested_pickup_time || "").slice(0,5)) + '</small>' : '') +
         (latestChange.review_notes ? '<small>Office note: ' + escapeText(latestChange.review_notes) + '</small>' : '') + '</div>'
