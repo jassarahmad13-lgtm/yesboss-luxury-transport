@@ -131,3 +131,13 @@ tr:hover td { background:rgba(214,181,109,.045); }
 @keyframes yesboss-request-focus {
   50% { box-shadow: 0 0 0 5px rgba(77, 163, 255, .16); }
 }
+
+
+/* Customer-facing trip filters */
+.customer-trip-filters { display:flex; gap:8px; overflow-x:auto; padding:4px 1px 12px; margin:2px 0 10px; scrollbar-width:thin; }
+.customer-trip-filters button { flex:0 0 auto; display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:9px 13px; border:1px solid rgba(214,181,109,.24); border-radius:999px; background:rgba(8,19,31,.72); color:#e8edf0; font-size:12px; font-weight:700; }
+.customer-trip-filters button span { display:inline-grid; place-items:center; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:rgba(255,255,255,.1); color:#f0d18a; font-size:10px; }
+.customer-trip-filters button.is-active { border-color:#f0d18a; background:linear-gradient(135deg,rgba(240,209,138,.2),rgba(214,181,109,.08)); color:#f5dca8; }
+.customer-trip-filters button:focus-visible { outline:2px solid #f0d18a; outline-offset:3px; }
+.customer-journey-card[hidden] { display:none !important; }
+.customer-trip-filter-empty { padding:18px 12px; border:1px dashed rgba(214,181,109,.28); border-radius:12px; color:#c5ced5; text-align:center; }
