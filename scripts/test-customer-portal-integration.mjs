@@ -51,6 +51,10 @@ assert.match(customer,/PRINT \/ SAVE RECEIPT/,"Paid invoices must offer a printa
 assert.match(customer,/Payment has not been recorded as received/,"Unpaid invoices must not be presented as receipts.");
 assert.match(customer,/data-customer-view="billing"/,"Customer dashboard must expose Billing.");
 assert.match(customer,/data-customer-view="support"/,"Customer dashboard must expose Support.");
+assert.match(customer,/YESBOSS Service Packages[\\s\\S]*?value="essential"[\\s\\S]*?value="business"[\\s\\S]*?value="first_class"/,"Customer booking must offer three clearly differentiated YESBOSS service packages.");
+assert.match(customer,/customerRidePackage[\\s\\S]*?selectedPackage[\\s\\S]*?YESBOSS service package:/,"Selected service package must be included in the office-visible ride request notes.");
+assert.match(customer,/customerRideExtra[\\s\\S]*?Requested extras:/,"Selected ride extras must be included in the office-visible ride request notes.");
+assert.match(customer,/Amenities and vehicle models depend on the selected fleet/,"The customer UI must not promise unverified fleet amenities.");
 
 
 console.log("YESBOSS customer portal integration checks passed.");
