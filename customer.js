@@ -124,6 +124,7 @@ function buildCustomerCategoryTiles() {
       <button type="button" class="yb-customer-service-card" data-customer-view="support" data-category-art="support"><span class="yb-customer-service-icon">✉</span><strong>Help &amp; Support</strong><small>Contact the YESBOSS office</small><span class="yb-card-open">EXPLORE ↗</span></button>
       <button type="button" class="yb-customer-service-card" data-customer-view="reviews" data-category-art="review"><span class="yb-customer-service-icon">★</span><strong>Reviews &amp; Ratings</strong><small>Rate your completed journeys</small><span class="yb-card-open">EXPLORE ↗</span></button>
       <button type="button" class="yb-customer-service-card" data-customer-view="rewards" data-category-art="rewards"><span class="yb-customer-service-icon">✧</span><strong>Loyalty &amp; Rewards</strong><small>Points wallet and redemption requests</small><span class="yb-card-open">EXPLORE ↗</span></button>
+      <button type="button" class="yb-customer-service-card" data-customer-view="lostfound" data-category-art="lostfound"><span class="yb-customer-service-icon">⌕</span><strong>Lost &amp; Found</strong><small>Report a missing or found item</small><span class="yb-card-open">EXPLORE ↗</span></button>
     </div>
     <section class="yb-customer-profile" id="ybCustomerProfile" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Personal details</h3></div></div>
     <div class="yb-customer-profile-row"><span>Full name</span><strong>${escapeText(fullName)}</strong></div>
@@ -136,6 +137,23 @@ function buildCustomerCategoryTiles() {
     <section class="yb-customer-account-panel" id="ybCustomerCorporate" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL SOLUTIONS</p><h3>Corporate Account Application</h3></div><button type="button" class="secondary" id="ybCustomerCorporateRefresh">REFRESH</button></div><p class="muted">Request a business account for staff transport, airport transfers and recurring chauffeur bookings. Submission is a request only; credit terms and account activation require YESBOSS office approval.</p><form id="ybCustomerCorporateForm"><label for="ybCorporateCompany">Company legal name *</label><input id="ybCorporateCompany" required minlength="2" maxlength="160" autocomplete="organization"><label for="ybCorporateContact">Contact person *</label><input id="ybCorporateContact" required minlength="2" maxlength="120"><label for="ybCorporateEmail">Business email *</label><input id="ybCorporateEmail" required type="email" maxlength="254" autocomplete="email"><label for="ybCorporatePhone">Business phone *</label><input id="ybCorporatePhone" required type="tel" maxlength="40" autocomplete="tel"><label for="ybCorporateLicense">Trade licence number (optional)</label><input id="ybCorporateLicense" maxlength="80"><label for="ybCorporateRides">Estimated monthly rides</label><input id="ybCorporateRides" type="number" min="1" max="5000" value="10"><label for="ybCorporateAddress">Billing address (optional)</label><textarea id="ybCorporateAddress" maxlength="500"></textarea><label for="ybCorporateNotes">Additional requirements</label><textarea id="ybCorporateNotes" maxlength="1500" placeholder="Staff transport, monthly airport trips, invoicing requirements…"></textarea><button type="submit" id="ybCustomerCorporateSubmit">SUBMIT CORPORATE REQUEST</button><p class="message" id="ybCustomerCorporateMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">APPLICATION HISTORY</p><h3>Your requests</h3></div></div><div id="ybCustomerCorporateRows"><p class="muted">Open this section to load your application history.</p></div></section>
     <section class="yb-customer-account-panel yb-customer-reviews-panel" id="ybCustomerReviews" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR FEEDBACK</p><h3>Reviews &amp; Ratings</h3></div><button type="button" class="secondary" id="ybCustomerReviewsRefresh">REFRESH</button></div><p class="muted">You can rate a journey after YESBOSS marks it completed. One review is allowed per completed booking.</p><div id="ybCustomerReviewRows"><p class="muted">Open this section to load your completed journeys.</p></div><p class="message" id="ybCustomerReviewsMessage" role="status"></p></section>
     <section class="yb-customer-account-panel yb-customer-rewards-panel" id="ybCustomerRewards" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YESBOSS PRIVILEGE PROGRAMME</p><h3>Loyalty &amp; Rewards Wallet</h3></div><button type="button" class="secondary" id="ybCustomerRewardsRefresh">REFRESH</button></div><div id="ybCustomerRewardsSummary"><p class="muted">Open this section to load your points wallet.</p></div><form id="ybCustomerRewardsForm"><label for="ybCustomerRedeemPoints">Points to redeem</label><input id="ybCustomerRedeemPoints" type="number" min="1" step="1" required placeholder="Enter points"><p id="ybCustomerRewardsEstimate" class="muted">Redemption value will appear when the programme is enabled.</p><button type="submit" id="ybCustomerRewardsSubmit">REQUEST REDEMPTION</button><p class="message" id="ybCustomerRewardsMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACTIVITY</p><h3>Points history</h3></div></div><div id="ybCustomerRewardsHistory"><p class="muted">Your points activity will appear here.</p></div><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">REDEMPTION REQUESTS</p><h3>Request history</h3></div></div><div id="ybCustomerRewardsRequests"><p class="muted">Your redemption requests will appear here.</p></div><p class="muted">Points are earned only on eligible paid invoices when YESBOSS enables the programme. Redemption requests require office approval; an approved request is handled by the office and is not an automatic card refund.</p></section>
+    <section class="yb-customer-account-panel yb-customer-lostfound-panel" id="ybCustomerLostFound" hidden>
+      <div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">PERSONAL ASSISTANCE</p><h3>Lost &amp; Found</h3></div><button type="button" class="secondary" id="ybCustomerLostFoundRefresh">REFRESH</button></div>
+      <p class="muted">Report an item lost during a YESBOSS journey or let us know if you found something. The office will review your report and contact you.</p>
+      <form id="ybCustomerLostFoundForm">
+        <label for="ybLostFoundType">Report type *</label><select id="ybLostFoundType" required><option value="lost">I lost an item</option><option value="found">I found an item</option></select>
+        <label for="ybLostFoundCategory">Item category *</label><select id="ybLostFoundCategory" required><option value="electronics">Phone / electronics</option><option value="bag_luggage">Bag / luggage</option><option value="documents">Documents / passport</option><option value="clothing">Clothing</option><option value="jewellery">Jewellery / accessories</option><option value="personal_item">Personal item</option><option value="other">Other</option></select>
+        <label for="ybLostFoundDescription">Describe the item *</label><textarea id="ybLostFoundDescription" required minlength="10" maxlength="2000" rows="3" placeholder="Colour, brand, identifying details…"></textarea>
+        <label for="ybLostFoundWhen">Date and time last seen (optional)</label><input id="ybLostFoundWhen" type="datetime-local">
+        <label for="ybLostFoundLocation">Where was it last seen / found? *</label><input id="ybLostFoundLocation" required minlength="2" maxlength="300" placeholder="Vehicle, hotel, airport or location">
+        <label for="ybLostFoundBooking">Related YESBOSS journey (optional)</label><select id="ybLostFoundBooking"><option value="">Not linked to a specific journey</option></select>
+        <label for="ybLostFoundPhone">Contact phone *</label><input id="ybLostFoundPhone" type="tel" required minlength="5" maxlength="40" autocomplete="tel" value="${escapeText(profile.phone || "")}">
+        <label for="ybLostFoundPhoto">Item photo (optional · JPG, PNG or WEBP · max 5 MB)</label><input id="ybLostFoundPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+        <button type="submit" id="ybCustomerLostFoundSubmit">SEND LOST &amp; FOUND REPORT</button><p class="message" id="ybCustomerLostFoundMessage" role="status"></p>
+      </form>
+      <div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR CASES</p><h3>Report history</h3></div></div>
+      <div id="ybCustomerLostFoundRows"><p class="muted">Your reports will appear here.</p></div>
+    </section>
     <div class="yb-customer-assurance"><span>✧</span><div><strong>Premium travel. Personal service.</strong><small>Your ride requests and journey updates are available securely in your account.</small></div></div>
     <nav class="yb-customer-bottom-nav" aria-label="Customer navigation"><button type="button" class="is-active" data-customer-view="home"><span>⌂</span><small>Home</small></button><button type="button" data-customer-view="book"><span>＋</span><small>Book</small></button><button type="button" data-customer-view="trips"><span>▤</span><small>Trips</small></button><button type="button" data-customer-view="billing"><span>▧</span><small>Billing</small></button><button type="button" data-customer-view="support"><span>✉</span><small>Help</small></button><button type="button" data-customer-view="profile"><span>♙</span><small>Profile</small></button></nav>`;
   hero.insertAdjacentElement("afterend", hub);
@@ -147,10 +165,11 @@ function buildCustomerCategoryTiles() {
   const corporatePanel = document.getElementById("ybCustomerCorporate");
   const reviewsPanel = document.getElementById("ybCustomerReviews");
   const rewardsPanel = document.getElementById("ybCustomerRewards");
-  [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel, rewardsPanel].filter(Boolean).forEach(section => section.hidden = true);
-  const views = {home:null, book:ride, airport:ride, packages:ride, trips, profile, saved:profile, preferences:profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel, reviews:reviewsPanel, rewards:rewardsPanel};
+  const lostFoundPanel = document.getElementById("ybCustomerLostFound");
+  [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel, rewardsPanel, lostFoundPanel].filter(Boolean).forEach(section => section.hidden = true);
+  const views = {home:null, book:ride, airport:ride, packages:ride, trips, profile, saved:profile, preferences:profile, billing:billingPanel, support:supportPanel, corporate:corporatePanel, reviews:reviewsPanel, rewards:rewardsPanel, lostfound:lostFoundPanel};
   const showView = view => {
-    [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel, rewardsPanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
+    [ride, trips, profile, billingPanel, supportPanel, corporatePanel, reviewsPanel, rewardsPanel, lostFoundPanel].filter(Boolean).forEach(section => section.hidden = views[view] !== section);
     const selectedPanel = views[view];
     if (selectedPanel) {
       selectedPanel.classList.add("yb-customer-view-panel");
@@ -173,6 +192,7 @@ function buildCustomerCategoryTiles() {
     if (view === "corporate") void loadCustomerCorporateRequests();
     if (view === "reviews") void loadCustomerReviews();
     if (view === "rewards") void loadCustomerRewards();
+    if (view === "lostfound") { void loadCustomerLostFoundBookings(); void loadCustomerLostFoundReports(); }
   };
   hub.querySelector("#ybCustomerPreferencesForm")?.addEventListener("submit", saveCustomerPreferences);
   hub.querySelector("#ybCustomerPlaceForm")?.addEventListener("submit", saveCustomerSavedPlace);
@@ -185,6 +205,8 @@ function buildCustomerCategoryTiles() {
   hub.querySelector("#ybCustomerRewardsRefresh")?.addEventListener("click", () => void loadCustomerRewards());
   hub.querySelector("#ybCustomerRewardsForm")?.addEventListener("submit", submitCustomerRewardsRedemption);
   hub.querySelector("#ybCustomerRedeemPoints")?.addEventListener("input", updateCustomerRewardsEstimate);
+  hub.querySelector("#ybCustomerLostFoundRefresh")?.addEventListener("click", () => { void loadCustomerLostFoundBookings(); void loadCustomerLostFoundReports(); });
+  hub.querySelector("#ybCustomerLostFoundForm")?.addEventListener("submit", submitCustomerLostFoundReport);
   hub.querySelector("#ybCustomerReviews")?.addEventListener("click", handleCustomerReviewAction);
   hub.querySelector("#ybCustomerBilling")?.addEventListener("click", printCustomerInvoiceFromEvent);
   hub.querySelectorAll("[data-customer-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.customerView)));
@@ -570,6 +592,127 @@ async function submitCustomerRewardsRedemption(event) {
   }
 }
 
+
+
+let yesbossLostFoundLoadVersion=0;
+async function loadCustomerLostFoundBookings() {
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const select=document.getElementById("ybLostFoundBooking");if(!select)return;
+  try{
+    const {data,error}=await db.from("customer_booking_requests")
+      .select("id,booking_date,pickup_location,dropoff_location,linked_booking_id")
+      .eq("customer_user_id",currentUser.id).order("booking_date",{ascending:false}).limit(100);
+    if(error)throw error;
+    const previous=select.value;
+    select.innerHTML='<option value="">Not linked to a specific journey</option>'+(data||[]).map(r=>'<option value="'+yesbossCustomerEscape(r.id)+'">'+yesbossCustomerEscape(r.booking_date+' · '+r.pickup_location+' → '+r.dropoff_location)+'</option>').join("");
+    if(previous&&Array.from(select.options).some(o=>o.value===previous))select.value=previous;
+  }catch(error){console.warn("YESBOSS Lost & Found journey list:",error);}
+}
+async function loadCustomerLostFoundReports() {
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const target=document.getElementById("ybCustomerLostFoundRows");if(!target)return;
+  const version=++yesbossLostFoundLoadVersion;
+  target.innerHTML='<p class="muted">Loading your reports…</p>';
+  try{
+    const {data,error}=await db.from("customer_lost_found_reports")
+      .select("id,report_type,item_category,item_description,last_seen_at,location_description,photo_path,status,office_notes,created_at")
+      .eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+    if(error)throw error;if(version!==yesbossLostFoundLoadVersion||!target.isConnected)return;
+    const rows=data||[];
+    const cards=await Promise.all(rows.map(async row=>{
+      let photo="";
+      if(row.photo_path){const signed=await db.storage.from("customer-lost-found").createSignedUrl(row.photo_path,900);if(!signed.error&&signed.data?.signedUrl)photo='<a class="yb-lostfound-photo-link" href="'+yesbossCustomerEscape(signed.data.signedUrl)+'" target="_blank" rel="noopener">VIEW ATTACHED PHOTO</a>';}
+      return '<article class="yb-lostfound-report"><div class="yb-lostfound-report-head"><strong>'+(row.report_type==="lost"?"ITEM LOST":"ITEM FOUND")+'</strong><span class="yb-lostfound-status status-'+yesbossCustomerEscape(row.status)+'">'+yesbossCustomerEscape(row.status.replaceAll("_"," ").toUpperCase())+'</span></div><p>'+yesbossCustomerEscape(row.item_description)+'</p><small>'+yesbossCustomerEscape(row.item_category.replaceAll("_"," "))+' · '+yesbossCustomerEscape(row.location_description)+' · '+yesbossCustomerEscape(new Date(row.created_at).toLocaleDateString())+'</small>'+photo+(row.office_notes?'<div class="yb-lostfound-office-note"><strong>YESBOSS update</strong><p>'+yesbossCustomerEscape(row.office_notes)+'</p></div>':"")+'</article>';
+    }));
+    if(version!==yesbossLostFoundLoadVersion||!target.isConnected)return;
+    target.innerHTML=cards.length?cards.join(""):'<div class="yb-customer-empty-state"><strong>No reports yet</strong><p>Use the form above to submit a Lost &amp; Found report.</p></div>';
+  }catch(error){
+    if(version!==yesbossLostFoundLoadVersion||!target.isConnected)return;
+    console.error("YESBOSS Lost & Found reports:",error);
+    target.innerHTML='<div class="yb-customer-empty-state"><strong>Reports unavailable</strong><p>Please refresh or contact the YESBOSS office.</p></div>';
+  }
+}
+async function submitCustomerLostFoundReport(event) {
+  event.preventDefault();
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const form=document.getElementById("ybCustomerLostFoundForm"),button=document.getElementById("ybCustomerLostFoundSubmit"),message=document.getElementById("ybCustomerLostFoundMessage");
+  const file=document.getElementById("ybLostFoundPhoto")?.files?.[0];
+  const reportType=document.getElementById("ybLostFoundType")?.value;
+  const itemCategory=document.getElementById("ybLostFoundCategory")?.value;
+  const description=String(document.getElementById("ybLostFoundDescription")?.value||"").trim();
+  const location=String(document.getElementById("ybLostFoundLocation")?.value||"").trim();
+  const phone=String(document.getElementById("ybLostFoundPhone")?.value||"").trim();
+  const bookingRequestId=document.getElementById("ybLostFoundBooking")?.value||null;
+  const lastSeen=document.getElementById("ybLostFoundWhen")?.value;
+  const allowedTypes=["image/jpeg","image/png","image/webp"];
+  if(!["lost","found"].includes(reportType)||!["electronics","bag_luggage","documents","clothing","jewellery","personal_item","other"].includes(itemCategory)||description.length<10||description.length>2000||location.length<2||location.length>300||phone.length<5||phone.length>40){if(message)message.textContent="Please complete the required details correctly.";return;}
+  if(file&&(!allowedTypes.includes(file.type)||file.size>5*1024*1024)){if(message)message.textContent="Choose a JPG, PNG or WEBP image up to 5 MB.";return;}
+  if(button){button.disabled=true;button.textContent="SENDING REPORT…";}
+  if(message)message.textContent="Submitting your report securely to YESBOSS…";
+  let uploadedPath=null;
+  try{
+    if(file){
+      const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+      uploadedPath=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
+      const upload=await db.storage.from("customer-lost-found").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+      if(upload.error)throw upload.error;
+    }
+    const payload={
+      customer_user_id:currentUser.id,customer_booking_request_id:bookingRequestId,
+      report_type:reportType,item_category:itemCategory,item_description:description,
+      last_seen_at:lastSeen?new Date(lastSeen).toISOString():null,
+      location_description:location,contact_phone:phone,photo_path:uploadedPath
+    };
+    const {error}=await db.from("customer_lost_found_reports").insert(payload);
+    if(error)throw error;
+    form.reset();
+    const phoneInput=document.getElementById("ybLostFoundPhone");if(phoneInput)phoneInput.value=currentProfile?.phone||"";
+    if(message)message.textContent="Your Lost & Found report has been submitted. YESBOSS office will review it and contact you.";
+    await loadCustomerLostFoundReports();await loadCustomerLostFoundBookings();
+  }catch(error){
+    if(uploadedPath){try{await db.storage.from("customer-lost-found").remove([uploadedPath]);}catch(cleanupError){console.warn("Lost & Found photo cleanup:",cleanupError);}}
+    console.error("YESBOSS Lost & Found submission:",error);
+    if(message)message.textContent=error?.message||"Your report could not be submitted. Please try again.";
+  }finally{if(button?.isConnected){button.disabled=false;button.textContent="SEND LOST & FOUND REPORT";}}
+}
+
+
+function ensureYesbossOfficeLostFoundManager() {
+  if(typeof isYesbossOffice!=="function"||!isYesbossOffice()||document.getElementById("yesbossOfficeLostFound"))return;
+  const host=document.getElementById("yesbossLoyaltyManager")||document.getElementById("yesbossPromoCodeManager")||document.getElementById("customerRequestRows")?.closest(".card");
+  if(!host?.parentElement)return;
+  const panel=document.createElement("section");panel.className="card yb-office-lostfound-panel";panel.id="yesbossOfficeLostFound";
+  panel.innerHTML='<div class="topline"><div><p class="eyebrow">CUSTOMER ASSISTANCE</p><h3>Lost &amp; Found Reports</h3><p class="muted">Review customer reports, contact details and any securely attached photos.</p></div><button type="button" class="secondary" id="ybOfficeLostFoundRefresh">REFRESH</button></div><p class="message" id="ybOfficeLostFoundMessage">Loading reports…</p><div id="ybOfficeLostFoundRows" class="yb-office-lostfound-list">Loading reports…</div>';
+  host.insertAdjacentElement("afterend",panel);
+  panel.querySelector("#ybOfficeLostFoundRefresh")?.addEventListener("click",loadYesbossOfficeLostFound);
+  panel.addEventListener("click",handleYesbossOfficeLostFoundAction);
+  void loadYesbossOfficeLostFound();
+}
+async function loadYesbossOfficeLostFound() {
+  if(typeof isYesbossOffice!=="function"||!isYesbossOffice())return;
+  const target=document.getElementById("ybOfficeLostFoundRows"),message=document.getElementById("ybOfficeLostFoundMessage");if(!target||!message)return;
+  target.textContent="Loading reports…";
+  try{
+    const {data,error}=await db.rpc("yesboss_office_customer_lost_found_reports");if(error)throw error;
+    const rows=Array.isArray(data)?data:[];
+    if(!rows.length){target.innerHTML='<p class="muted">No Lost &amp; Found reports have been submitted.</p>';message.textContent="No reports yet.";return;}
+    const cards=await Promise.all(rows.map(async r=>{
+      let photo="";
+      if(r.photo_path){const signed=await db.storage.from("customer-lost-found").createSignedUrl(r.photo_path,900);if(!signed.error&&signed.data?.signedUrl)photo='<a href="'+escapeText(signed.data.signedUrl)+'" target="_blank" rel="noopener">VIEW PRIVATE PHOTO</a>';}
+      const route=r.booking_date?'<p><strong>Journey:</strong> '+escapeText(r.booking_date)+' · '+escapeText(r.pickup_location||"Pickup")+' → '+escapeText(r.dropoff_location||"Drop-off")+(r.booking_reference?' · '+escapeText(r.booking_reference):"")+'</p>':"";
+      return '<article class="yb-office-lostfound-card" data-lostfound-card="'+escapeText(r.report_id)+'"><div class="yb-office-lostfound-head"><div><strong>'+escapeText(r.report_type.toUpperCase())+' · '+escapeText(r.item_category.replaceAll("_"," "))+'</strong><small>'+escapeText(r.customer_name)+' · '+escapeText(new Date(r.created_at).toLocaleString())+'</small></div><span>'+escapeText(r.status.replaceAll("_"," ").toUpperCase())+'</span></div><p>'+escapeText(r.item_description)+'</p><p><strong>Last seen / found:</strong> '+escapeText(r.location_description)+(r.last_seen_at?' · '+escapeText(new Date(r.last_seen_at).toLocaleString()):"")+'</p>'+route+'<p><strong>Contact:</strong> <a href="tel:'+escapeText(r.contact_phone)+'">'+escapeText(r.contact_phone)+'</a></p>'+photo+'<label>Office status</label><select data-lostfound-status><option value="reviewing"'+(r.status==="reviewing"?' selected':"")+'>Reviewing</option><option value="item_located"'+(r.status==="item_located"?' selected':"")+'>Item located</option><option value="resolved"'+(r.status==="resolved"?' selected':"")+'>Resolved</option><option value="closed"'+(r.status==="closed"?' selected':"")+'>Closed</option></select><label>Office update / notes</label><textarea data-lostfound-notes maxlength="1500" rows="2" placeholder="Add an update for the customer">'+escapeText(r.office_notes||"")+'</textarea><button type="button" data-lostfound-save="'+escapeText(r.report_id)+'">SAVE UPDATE</button></article>';
+    }));
+    target.innerHTML=cards.join("");message.textContent=rows.length+" Lost &amp; Found report(s).";
+  }catch(error){console.error("YESBOSS office Lost & Found:",error);target.textContent="Could not load reports. Check migration and staff permissions.";message.textContent=error?.message||"Lost & Found inbox unavailable.";}
+}
+async function handleYesbossOfficeLostFoundAction(event) {
+  const button=event.target.closest("[data-lostfound-save]");if(!button||typeof isYesbossOffice!=="function"||!isYesbossOffice())return;
+  const card=button.closest("[data-lostfound-card]"),id=button.dataset.lostfoundSave,status=card?.querySelector("[data-lostfound-status]")?.value,notes=card?.querySelector("[data-lostfound-notes]")?.value||"";
+  if(!id||!["reviewing","item_located","resolved","closed"].includes(status)||notes.length>1500)return;
+  button.disabled=true;button.textContent="SAVING…";
+  try{const {error}=await db.rpc("yesboss_review_customer_lost_found",{p_report_id:id,p_status:status,p_office_notes:notes});if(error)throw error;await loadYesbossOfficeLostFound();}
+  catch(error){const message=document.getElementById("ybOfficeLostFoundMessage");if(message)message.textContent=error?.message||"Could not save report update.";button.disabled=false;button.textContent="SAVE UPDATE";}
+}
 
 function ensureYesbossLoyaltyManager() {
   if(typeof isYesbossOffice!=="function"||!isYesbossOffice()||document.getElementById("yesbossLoyaltyManager"))return;
@@ -1345,6 +1488,7 @@ async function loadCustomerBookingRequests() {
   ensureYesbossServiceCatalogManager();
   ensureYesbossPromoCodeManager();
   ensureYesbossLoyaltyManager();
+  ensureYesbossOfficeLostFoundManager();
   ensureYesbossChangeRequestManager();
   ensureYesbossOfficeReviewsManager();
   if (!target || !message) return;
