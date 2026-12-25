@@ -2412,7 +2412,7 @@ async function driverBookingAction(bookingId, action) {
 }
 
 function renderYesbossBookingServiceDetails(instructions) {
-  const lines=String(instructions||"").split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+  const lines=String(instructions||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const labels=[
     ["Service type:","Booking service"],["Service price:","Service price"],
     ["YESBOSS service package:","Selected package"],["Package price:","Package price"],
