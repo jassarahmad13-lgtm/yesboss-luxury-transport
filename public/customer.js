@@ -16,7 +16,7 @@ async function showCustomerDashboard(profile) {
         <h3>Request a Ride</h3>
         <form id="customerRideForm">
           <label>Your Name *</label><input id="customerRideName" required maxlength="100" autocomplete="name" value="${escapeText(profile.full_name || "")}">
-          <label>Mobile / WhatsApp *</label><input id="customerRidePhone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${escapeText(profile.phone || profile.phone_number || "")}" placeholder="+971 5X XXX XXXX">
+          <label>Mobile / WhatsApp *</label><input id="customerRidePhone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${escapeText(profile.mobile || profile.phone || profile.phone_number || "")}" placeholder="+971 5X XXX XXXX">
           <label>Service Type *</label><select id="customerRideService"><option value="Point-to-point">Point-to-point transfer</option><option value="Airport Transfer">Airport transfer</option><option value="Hourly Chauffeur">Hourly chauffeur</option><option value="City Tour">City tour</option><option value="Multi-stop Journey">Multi-stop journey</option></select>
           <label>Pickup Location *</label><input id="customerRidePickup" required maxlength="300" autocomplete="street-address" placeholder="Hotel, airport or address">
           <label>Drop-off Location *</label><input id="customerRideDropoff" required maxlength="300" placeholder="Destination">
@@ -96,7 +96,7 @@ function buildCustomerCategoryTiles() {
   hub.className = "yb-customer-hub";
   const fullName = String(currentProfile?.full_name || "Customer").trim();
   const firstName = fullName.split(/\s+/)[0] || "Customer";
-  const phone = currentProfile?.phone || currentProfile?.phone_number || "Not provided";
+  const phone = currentProfile?.mobile || currentProfile?.phone || currentProfile?.phone_number || "Not provided";
   hub.innerHTML = '<div class="yb-customer-welcome"><div class="yb-customer-welcome-copy"><p class="yb-customer-eyebrow">THE YESBOSS EXPERIENCE</p><h2>Welcome back, ' + escapeText(firstName) + '</h2><p>Your journey, elevated.</p></div><div class="yb-customer-monogram" aria-label="YESBOSS">YB</div></div>' +
     '<button type="button" class="yb-customer-book-cta" data-customer-view="book"><span class="yb-customer-cta-icon" aria-hidden="true">✦</span><span><strong>Book your next ride</strong><small>Arrange a premium chauffeur journey</small></span><span class="yb-customer-cta-arrow" aria-hidden="true">→</span></button>' +
     '<div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR SERVICES</p><h3>Everything in one place</h3></div></div>' +
