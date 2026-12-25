@@ -79,20 +79,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi android/app/src/main/res/mipmap-anydpi-v26
-          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'XML'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="256" android:viewportHeight="256">
-            <path android:fillColor="#00000000" android:strokeColor="#E5C27B" android:strokeWidth="13" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M42,76 L88,132 L134,76 M88,132 V190"/>
-            <path android:fillColor="#00000000" android:strokeColor="#E5C27B" android:strokeWidth="12" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M150,76 H183 C220,76 220,123 183,132 C226,140 218,190 183,190 H150 Z M158,132 H184"/>
-          </vector>
-          XML
-          cat > android/app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'XML'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="256" android:viewportHeight="256">
-            <path android:fillColor="#08131F" android:pathData="M128,0 A128,128 0,1 1,127.9 0 Z"/>
-            <path android:fillColor="#00000000" android:strokeColor="#C9A45C" android:strokeWidth="5" android:pathData="M128,9 A119,119 0,1 1,127.9 9 Z"/>
-            <path android:fillColor="#00000000" android:strokeColor="#E5C27B" android:strokeWidth="13" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M42,76 L88,132 L134,76 M88,132 V190"/>
-            <path android:fillColor="#00000000" android:strokeColor="#E5C27B" android:strokeWidth="12" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M150,76 H183 C220,76 220,123 183,132 C226,140 218,190 183,190 H150 Z M158,132 H184"/>
-          </vector>
-          XML
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          from pathlib import Path
+
+          # Use the same unmistakable YB monogram in the Android 8+ adaptive icon.
+          # The previous custom vector glyph rendered ambiguously on some launchers.
+          size = 432
+          foreground = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          draw = ImageDraw.Draw(foreground)
+          font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 176)
+          text = "YB"
+          bounds = draw.textbbox((0, 0), text, font=font, stroke_width=0)
+          x = (size - (bounds[2] - bounds[0])) / 2 - bounds[0]
+          y = (size - (bounds[3] - bounds[1])) / 2 - bounds[1] - 4
+          draw.text((x, y), text, font=font, fill=(240, 209, 138, 255))
+          foreground.save("android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png", optimize=True)
+          PY
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/yesboss_icon_background"/>
