@@ -657,3 +657,28 @@ td { color:#e0eeeb !important; }
 .yb-office-loyalty-manager{border-color:rgba(190,158,232,.3)!important;background:linear-gradient(145deg,rgba(35,29,49,.98),rgba(12,22,37,.98))!important}
 .yb-office-loyalty-manager h4{margin:18px 0 8px;color:#e7d8f8}
 @media(max-width:390px){.yb-rewards-balance strong{font-size:23px}}
+
+
+.yb-customer-service-card[data-category-art="lostfound"]:after{background-image:linear-gradient(135deg,rgba(70,48,18,.24),rgba(8,17,31,.94)),url("https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80")!important}
+.yb-customer-view-panel[data-customer-view-panel="lostfound"],.yb-customer-lostfound-panel{border-color:rgba(219,166,91,.42)!important;background:linear-gradient(145deg,rgba(64,45,25,.97),rgba(17,24,37,.99))!important}
+.yb-customer-lostfound-panel{padding:18px!important}
+.yb-customer-lostfound-panel form{padding:14px;border:1px solid rgba(219,166,91,.2);border-radius:14px;background:rgba(8,17,31,.35)}
+.yb-customer-lostfound-panel input,.yb-customer-lostfound-panel select,.yb-customer-lostfound-panel textarea{width:100%;box-sizing:border-box}
+.yb-lostfound-report{margin:10px 0;padding:14px;border:1px solid rgba(219,166,91,.25);border-radius:13px;background:rgba(8,17,31,.42)}
+.yb-lostfound-report-head,.yb-office-lostfound-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.yb-lostfound-report-head>strong{color:#f4d6a3;font-size:12px;letter-spacing:.7px}
+.yb-lostfound-status,.yb-office-lostfound-head>span{padding:5px 8px;border-radius:20px;background:rgba(219,166,91,.14);color:#f2d7ad;font-size:9px;font-weight:800}
+.yb-lostfound-report>p{margin:10px 0;color:#f0ede7}
+.yb-lostfound-report>small,.yb-office-lostfound-head small{display:block;color:#b9b5ad;font-size:10px;line-height:1.5}
+.yb-lostfound-photo-link,.yb-office-lostfound-card>a{display:inline-block;margin-top:9px;color:#f0cc92;font-size:10px;font-weight:800;text-decoration:underline}
+.yb-lostfound-office-note{margin-top:10px;padding:10px;border-left:3px solid #d9a45d;background:rgba(219,166,91,.1);border-radius:6px}
+.yb-lostfound-office-note p{margin:4px 0 0;color:#f0e3d1}
+.yb-office-lostfound-panel{border-color:rgba(219,166,91,.28)!important;background:linear-gradient(145deg,rgba(48,37,25,.98),rgba(12,22,37,.98))!important}
+.yb-office-lostfound-list{display:grid;gap:12px}
+.yb-office-lostfound-card{padding:14px;border:1px solid rgba(219,166,91,.22);border-radius:12px;background:rgba(8,17,31,.38)}
+.yb-office-lostfound-card>p{margin:9px 0;font-size:12px;line-height:1.5}
+.yb-office-lostfound-card label{display:block;margin:10px 0 5px}
+.yb-office-lostfound-card select,.yb-office-lostfound-card textarea{width:100%;box-sizing:border-box}
+.yb-office-lostfound-head strong{display:block;color:#f3d8ad}
+.yb-office-lostfound-head small{margin-top:4px}
+@media(max-width:390px){.yb-lostfound-report-head,.yb-office-lostfound-head{align-items:flex-start;flex-direction:column}}
