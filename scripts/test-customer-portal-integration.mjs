@@ -319,3 +319,23 @@ assert.ok(loyaltyTheme.includes('data-category-art="rewards"'), "Rewards categor
 assert.ok(loyaltyTheme.includes('data-customer-view-panel="rewards"'), "Rewards panel must have a distinct visual theme.");
 console.log("YESBOSS customer loyalty wallet and redemption checks passed.");
 
+const lostFoundMigration = readFileSync(new URL("../supabase/migrations/20261225250000_customer_lost_found.sql", import.meta.url), "utf8");
+assert.ok(lostFoundMigration.includes("create table if not exists public.customer_lost_found_reports"), "Lost & Found reports table must exist.");
+assert.ok(lostFoundMigration.includes("alter table public.customer_lost_found_reports enable row level security"), "Lost & Found reports must use RLS.");
+assert.ok(lostFoundMigration.includes("customer_user_id=(select auth.uid())"), "Customers must only create reports for their own account.");
+assert.ok(lostFoundMigration.includes("public.is_staff()"), "Only active staff may review Lost & Found cases.");
+assert.ok(lostFoundMigration.includes("public=false"), "Lost & Found evidence must stay in a private Storage bucket.");
+assert.ok(lostFoundMigration.includes("customer_lost_found_storage_upload_own"), "Customers may upload evidence only into their own folder.");
+assert.ok(lostFoundMigration.includes("yesboss_office_customer_lost_found_reports"), "Office must have a guarded Lost & Found inbox.");
+assert.ok(lostFoundMigration.includes("yesboss_review_customer_lost_found"), "Office status and notes must use a guarded RPC.");
+assert.ok(customer.includes('data-customer-view="lostfound"'), "Customer dashboard must expose Lost & Found as a category.");
+assert.ok(customer.includes('id="ybCustomerLostFound"'), "Lost & Found must have a dedicated customer screen.");
+assert.ok(customer.includes("function submitCustomerLostFoundReport(event)"), "Customers must be able to submit Lost & Found reports.");
+assert.ok(customer.includes("function ensureYesbossOfficeLostFoundManager()"), "Office must have a Lost & Found review inbox.");
+assert.ok(customer.includes('createSignedUrl(row.photo_path,900)'), "Customer evidence must use short-lived private signed links.");
+const lostFoundTheme = readFileSync(new URL("../public/brand-theme.css", import.meta.url), "utf8");
+assert.ok(lostFoundTheme.includes('data-category-art="lostfound"'), "Lost & Found category must have its own artwork.");
+assert.ok(lostFoundTheme.includes('data-customer-view-panel="lostfound"'), "Lost & Found screen must have its own theme.");
+console.log("YESBOSS customer Lost & Found workflow checks passed.");
+
+
