@@ -101,7 +101,7 @@ returns table(
 language plpgsql
 security definer
 set search_path=''
-as $
+as $ybchat$
 begin
   if auth.uid() is null then
     raise exception 'Sign in to access YESBOSS chat.';
@@ -141,7 +141,7 @@ begin
      or (t.driver_user_id=auth.uid() and b.assigned_driver=auth.uid())
   order by coalesce(latest.created_at,t.updated_at) desc;
 end;
-$$;
+$ybchat$;
 
 revoke all on function public.yesboss_my_customer_driver_chats() from public,anon;
 grant execute on function public.yesboss_my_customer_driver_chats() to authenticated;
@@ -157,4 +157,4 @@ begin
     alter publication supabase_realtime add table public.customer_driver_chat_messages;
   end if;
 end;
-$$;
+$ybchat$;
