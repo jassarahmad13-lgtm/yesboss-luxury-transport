@@ -55,6 +55,14 @@ assert.match(customer,/YESBOSS Service Packages[\\s\\S]*?value="essential"[\\s\\
 assert.match(customer,/customerRidePackage[\\s\\S]*?selectedPackage[\\s\\S]*?YESBOSS service package:/,"Selected service package must be included in the office-visible ride request notes.");
 assert.match(customer,/customerRideExtra[\\s\\S]*?Requested extras:/,"Selected ride extras must be included in the office-visible ride request notes.");
 assert.match(customer,/Amenities and vehicle models depend on the selected fleet/,"The customer UI must not promise unverified fleet amenities.");
+assert.match(customer,/yesboss_service_catalog/,"Customer package selection must load the company-managed service catalogue.");
+assert.match(customer,/loadYesbossCustomerServiceCatalog/,"Customer booking must render company-managed packages and extras.");
+assert.match(customer,/Price on request/,"Packages without a company-set price must be clearly quote-only.");
+assert.match(customer,/Package price:/,"The selected package and its company-set price or quote status must be recorded in the request.");
+assert.match(customer,/Service Packages & Pricing/,"Office must have a company service catalogue and pricing manager.");
+assert.match(customer,/saveYesbossCatalogItem/,"Office must be able to add and edit service packages and extras.");
+assert.match(customer,/price_mode:mode,price_amount:mode==="fixed"\?amount:null/,"Company pricing must support fixed prices or no price.");
+
 
 
 console.log("YESBOSS customer portal integration checks passed.");
