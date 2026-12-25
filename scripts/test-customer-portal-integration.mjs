@@ -356,3 +356,7 @@ assert.ok(driverChatUi.includes("yesbossInstallCustomerChatUI") && driverChatUi.
 assert.ok(driverChatUi.includes("postgres_changes") && driverChatUi.includes("customer_driver_chat_messages"), "Chat messages must refresh through Realtime.");
 assert.ok(driverChatUi.includes("maxlength=\"2000\""), "Chat composer must limit message length.");
 console.log("YESBOSS customer-driver private chat checks passed.");
+
+const driverChatInvokerMigration = readFileSync(new URL("../supabase/migrations/20261225261000_customer_driver_chat_invoker_rpc.sql", import.meta.url), "utf8");
+assert.ok(driverChatInvokerMigration.includes("language sql") && driverChatInvokerMigration.includes("security invoker"), "The exposed customer-driver chat RPC must run as the caller.");
+assert.ok(driverChatInvokerMigration.includes("private.yesboss_my_customer_driver_chats_impl"), "Cross-table chat provisioning must stay behind a private helper.");
