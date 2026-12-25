@@ -965,7 +965,7 @@ function handleCustomerRebook(requestId) {
   const flight = lines.find(line => line.startsWith("Flight number:"));
   setValue("customerRideFlight", flight ? flight.slice("Flight number:".length).trim() : "");
   const stopsIndex = lines.findIndex(line => line.startsWith("Additional stops:"));
-  if (stopsIndex >= 0) setValue("customerRideStops", lines.slice(stopsIndex + 1).join(String.fromCharCode(10)));
+  if (stopsIndex >= 0) { const stopLines = []; for (const line of lines.slice(stopsIndex + 1)) { if (/^(Service type|Service price|Requested chauffeur duration|Return date|Return pickup time|Flight number|YESBOSS service package|Package price|Requested extras|Extra pricing|Preferred vehicle):/.test(line)) break; stopLines.push(line); } setValue("customerRideStops", stopLines.join(String.fromCharCode(10))); }
   setValue("customerRideNotes", "Rebooked from a previous YESBOSS journey. Please reconfirm availability and fare.");
   updateYesbossCustomerPriceSummary();
   document.getElementById("customerRideMessage").textContent = "Previous journey details copied. Please choose your new date and time, review the options, and send a new request.";
