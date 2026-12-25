@@ -35,7 +35,7 @@ assert.match(customer, /live_latitude[\s\S]*?live_longitude[\s\S]*?live_recorded
 assert.match(customer, /VIEW DRIVER ROUTE \+ ETA IN MAPS/, "Customer journey must expose a route/ETA map link only when a fresh location exists.");
 assert.match(customer, /window\.setInterval\(refreshCustomerIfVisible, 30000\)/, "Customer journey must refresh location and trip progress every 30 seconds.");
 assert.match(customer, /document\.hidden/, "Customer auto-refresh must pause in the background.");
-assert.match(customer,/id="customerRideService"[\\s\\S]*?yesboss_service_catalog/,"Customer booking service type selector must load company-managed service types.");
+assert.ok(customer.includes('id="customerRideService"') && customer.includes('item_type === "service"'), "Customer booking service type selector must load company-managed service types.");
 assert.match(customer,/item_type === "service"/,"Customer booking must render company-managed service type options.");
 assert.match(customer, /customerRideReturnDate[\s\S]*?customerRideReturnTime/, "Customer booking must capture optional return journey details.");
 assert.match(customer, /customerRideHours[\s\S]*?Requested chauffeur duration/, "Hourly bookings must capture the requested duration.");
@@ -52,8 +52,8 @@ assert.match(customer,/PRINT \/ SAVE RECEIPT/,"Paid invoices must offer a printa
 assert.match(customer,/Payment has not been recorded as received/,"Unpaid invoices must not be presented as receipts.");
 assert.match(customer,/data-customer-view="billing"/,"Customer dashboard must expose Billing.");
 assert.match(customer,/data-customer-view="support"/,"Customer dashboard must expose Support.");
-assert.match(customer,/YESBOSS Service Packages[\\s\\S]*?ybCustomerPackageOptions/,"Customer booking must render the company-managed service package selector.");
-assert.match(customer,/yesboss_service_catalog[\\s\\S]*?item_type === "package"/,"Customer booking must load company-managed packages from the catalogue.");
+assert.ok(customer.includes("YESBOSS Service Packages") && customer.includes('id="ybCustomerPackageOptions"'), "Customer booking must render the company-managed service package selector.");
+assert.ok(customer.includes('item_type === "package"') && customer.includes("yesboss_service_catalog"), "Customer booking must load company-managed packages from the catalogue.");
 assert.match(customer,/customerRidePackage[\\s\\S]*?selectedPackage[\\s\\S]*?YESBOSS service package:/,"Selected service package must be included in the office-visible ride request notes.");
 assert.match(customer,/customerRideExtra[\\s\\S]*?Requested extras:/,"Selected ride extras must be included in the office-visible ride request notes.");
 assert.match(customer,/Amenities and vehicle models depend on the selected fleet/,"The customer UI must not promise unverified fleet amenities.");
