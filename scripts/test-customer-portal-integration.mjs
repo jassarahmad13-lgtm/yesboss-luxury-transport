@@ -124,7 +124,7 @@ assert.match(customer, /yesboss_customer_reviewable_trips/, "Reviews must be loa
 assert.match(customer, /yesboss_submit_customer_review/, "Customer rating must be submitted through the guarded RPC.");
 assert.match(customer, /data-review-rating=/, "Customer review form must offer a star rating.");
 assert.match(customer, /data-review-text=/, "Customer review form must support optional written feedback.");
-assert.match(customer, /data-customer-view-panel/, "Opening a category must activate its dedicated visual panel.");
+assert.match(customer, /customerViewPanel/, "Opening a category must activate its dedicated visual panel.");
 const reviewsMigration = readFileSync(new URL("../supabase/migrations/20261225213000_customer_booking_reviews_and_ratings.sql", import.meta.url), "utf8");
 assert.match(reviewsMigration, /unique \(booking_id\)/i, "A completed booking may only receive one customer review.");
 assert.match(reviewsMigration, /b\.status = 'completed'/i, "Only completed bookings may be reviewed.");
