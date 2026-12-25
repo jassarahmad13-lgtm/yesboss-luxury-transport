@@ -715,3 +715,8 @@ td { color:#e0eeeb !important; }
 .yb-chat-back-home{margin-top:14px}
 .yb-customer-chat-panel{background:linear-gradient(145deg,rgba(19,39,57,.98),rgba(11,27,43,.98))!important;border-color:rgba(112,177,225,.35)!important}
 .yb-driver-chat-panel{background:linear-gradient(145deg,#162b40,#0d1e2e)!important;border-color:rgba(112,177,225,.35)!important}
+
+
+/* Chat category uses its own communication artwork while keeping readable luxury contrast. */
+.yb-customer-service-card[data-category-art="chat"]:after{background-image:linear-gradient(135deg,rgba(13,35,54,.18),rgba(7,17,29,.92)),url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=82")!important}
+.yb-category-tile[data-category-art="chat"]{background-image:linear-gradient(145deg,rgba(11,30,48,.28),rgba(8,19,33,.92)),url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=82")!important;background-size:cover!important;background-position:center!important}
