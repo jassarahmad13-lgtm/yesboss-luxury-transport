@@ -534,3 +534,52 @@ td { color:#e0eeeb !important; }
 #yesbossCustomerChangeRequests{margin-top:18px}
 #yesbossCustomerChangeRequests textarea{min-width:150px;min-height:64px}
 @media(max-width:620px){.customer-change-datetime{grid-template-columns:1fr}.customer-change-form{padding:11px}}
+
+
+/* Image-led Customer category hub: each tile is a distinct visual entry point. */
+.yb-customer-section-note{margin:5px 0 0;color:#aebdca;font-size:11px}
+.yb-customer-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:13px}
+.yb-customer-service-card{position:relative;isolation:isolate;overflow:hidden;min-height:158px!important;justify-content:flex-end!important;padding:13px!important;background:#111e2c!important;border:1px solid rgba(231,201,135,.24)!important}
+.yb-customer-service-card:before{position:absolute;z-index:-2;inset:0;content:"";background-size:cover;background-position:center;transform:scale(1.02);transition:transform .25s ease}
+.yb-customer-service-card:after{position:absolute;z-index:-1;inset:0;content:"";background:linear-gradient(180deg,rgba(4,11,18,.05) 0%,rgba(4,11,18,.35) 35%,rgba(4,11,18,.94) 100%)}
+.yb-customer-service-card:nth-child(1):before{background-image:url("https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(2):before{background-image:url("https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(3):before{background-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(4):before{background-image:url("https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(5):before{background-image:url("https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(6):before{background-image:url("https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(7):before{background-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(8):before{background-image:url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(9):before{background-image:url("https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:nth-child(10):before{background-image:url("https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=82")}
+.yb-customer-service-card:active:before{transform:scale(1.07)}
+.yb-customer-service-card>*{position:relative;z-index:1}
+.yb-customer-service-card .yb-customer-service-icon{margin-bottom:auto;background:rgba(5,13,22,.62);border-color:rgba(231,201,135,.55);backdrop-filter:blur(6px)}
+.yb-customer-service-card strong{font-size:13px!important;color:#fff!important;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.yb-customer-service-card small{font-size:10px!important;color:#e0e5e9!important;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.yb-card-open{margin-top:2px;color:#e7c987;font-size:8px;font-weight:800;letter-spacing:.12em}
+.yb-customer-view-panel{position:relative;overflow:hidden;padding-top:104px!important}
+.yb-customer-view-panel:before{position:absolute;top:0;left:0;right:0;height:88px;content:"";background-size:cover;background-position:center;border-radius:14px 14px 0 0}
+.yb-customer-view-panel:after{position:absolute;top:0;left:0;right:0;height:88px;content:"";background:linear-gradient(90deg,rgba(4,12,20,.82),rgba(4,12,20,.18));pointer-events:none}
+.yb-customer-view-panel>*{position:relative;z-index:1}
+.yb-customer-view-panel[data-customer-view-panel="book"]:before{background-image:url("https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=82")}
+.yb-customer-view-panel[data-customer-view-panel="trips"]:before{background-image:url("https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=82")}
+.yb-customer-view-panel[data-customer-view-panel="billing"]:before{background-image:url("https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1200&q=82")}
+.yb-customer-view-panel[data-customer-view-panel="support"]:before{background-image:url("https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1200&q=82")}
+.yb-customer-view-panel[data-customer-view-panel="corporate"]:before{background-image:url("https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=82")}
+.yb-customer-view-panel[data-customer-view-panel="profile"]:before{background-image:url("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=1200&q=82")}
+.yb-customer-view-panel[data-customer-view-panel="reviews"]:before{background-image:url("https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1200&q=82")}
+.yb-customer-reviews-panel{margin-top:16px;padding:16px;border:1px solid var(--yc-line);border-radius:15px;background:rgba(7,17,28,.48)}
+.yb-customer-review-list{display:grid;gap:12px}
+.yb-customer-review-card{padding:14px;border:1px solid rgba(231,201,135,.2);border-radius:13px;background:linear-gradient(145deg,rgba(23,39,55,.9),rgba(9,18,29,.95))}
+.yb-customer-review-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.yb-customer-review-top>div{display:grid;gap:4px}.yb-customer-review-top strong{color:#f4e8d0;font-size:13px}.yb-customer-review-top small{color:#9eafbd;font-size:10px}
+.yb-customer-review-state{color:#d8bd83;font-size:8px;font-weight:800;letter-spacing:.08em;text-align:right}
+.yb-customer-review-route{margin:12px 0;color:#e6ebef;font-size:12px;line-height:1.5}
+.yb-customer-review-form{display:grid;gap:8px;margin-top:12px}
+.yb-customer-review-form label{color:#c8d0d7;font-size:11px;font-weight:650}
+.yb-customer-review-form select,.yb-customer-review-form textarea{width:100%;min-width:0}
+.yb-customer-review-stars{margin:9px 0;color:#e7c987;font-size:22px;letter-spacing:3px}
+.yb-customer-review-text{color:#bdc8d1;font-size:12px;line-height:1.5}
+@media(max-width:380px){.yb-customer-service-grid{gap:8px}.yb-customer-service-card{min-height:146px!important;padding:10px!important}}
+@media(prefers-reduced-motion:reduce){.yb-customer-service-card:before{transition:none}}
