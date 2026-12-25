@@ -54,7 +54,7 @@ assert.match(customer,/data-customer-view="billing"/,"Customer dashboard must ex
 assert.match(customer,/data-customer-view="support"/,"Customer dashboard must expose Support.");
 assert.ok(customer.includes("YESBOSS Service Packages") && customer.includes('id="ybCustomerPackageOptions"'), "Customer booking must render the company-managed service package selector.");
 assert.ok(customer.includes('item_type === "package"') && customer.includes("yesboss_service_catalog"), "Customer booking must load company-managed packages from the catalogue.");
-assert.match(customer,/customerRidePackage[\\s\\S]*?selectedPackage[\\s\\S]*?YESBOSS service package:/,"Selected service package must be included in the office-visible ride request notes.");
+assert.ok(customer.includes("YESBOSS service package:") && customer.includes("selectedPackageRow?.name"),"Selected service package must be included in the office-visible ride request notes.");
 assert.match(customer,/customerRideExtra[\\s\\S]*?Requested extras:/,"Selected ride extras must be included in the office-visible ride request notes.");
 assert.match(customer,/Amenities and vehicle models depend on the selected fleet/,"The customer UI must not promise unverified fleet amenities.");
 assert.match(customer,/yesboss_service_catalog/,"Customer package selection must load the company-managed service catalogue.");
@@ -64,6 +64,7 @@ assert.match(customer,/Package price:/,"The selected package and its company-set
 assert.match(customer,/ybCustomerPriceSummary/,"Customer booking must show a company-priced estimate or quote-required state.");
 assert.match(customer,/updateYesbossCustomerPriceSummary/,"Customer estimate must update when the service, package or extras change.");
 assert.match(customer,/Booking Services, Packages & Pricing/,"Office must have a company service catalogue and pricing manager.");
+assert.match(customer,/function yesbossRenderCustomerRequestServiceSummary[\\s\\S]*?Selected package[\\s\\S]*?Package price[\\s\\S]*?Optional extras/,"Office request inbox must show a structured package, price and extras breakdown.");
 assert.match(customer,/saveYesbossCatalogItem/,"Office must be able to add and edit service packages and extras.");
 assert.match(customer,/price_mode:mode,price_amount:mode==="fixed"\?amount:null/,"Company pricing must support fixed prices or no price.");
 
