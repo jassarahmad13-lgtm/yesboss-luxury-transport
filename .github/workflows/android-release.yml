@@ -88,17 +88,17 @@ jobs:
           from PIL import Image, ImageDraw, ImageFont
           from pathlib import Path
 
-          # Use the same unmistakable YB monogram in the Android 8+ adaptive icon.
-          # The previous custom vector glyph rendered ambiguously on some launchers.
+          # Preferred concept 2: elegant YESBOSS wordmark with a small YB monogram.
           size = 432
           foreground = Image.new("RGBA", (size, size), (0, 0, 0, 0))
           draw = ImageDraw.Draw(foreground)
-          font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 176)
-          text = "YB"
-          bounds = draw.textbbox((0, 0), text, font=font, stroke_width=0)
-          x = (size - (bounds[2] - bounds[0])) / 2 - bounds[0]
-          y = (size - (bounds[3] - bounds[1])) / 2 - bounds[1] - 4
-          draw.text((x, y), text, font=font, fill=(240, 209, 138, 255))
+          monogram_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 132)
+          wordmark_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 48)
+          for text, font, y_offset in (("YB", monogram_font, -48), ("YESBOSS", wordmark_font, 92)):
+              bounds = draw.textbbox((0, 0), text, font=font)
+              x = (size - (bounds[2] - bounds[0])) / 2 - bounds[0]
+              y = (size - (bounds[3] - bounds[1])) / 2 - bounds[1] + y_offset
+              draw.text((x, y), text, font=font, fill=(240, 209, 138, 255))
           foreground.save("android/app/src/main/res/drawable-nodpi/yesboss_launcher_foreground.png", optimize=True)
           PY
           cat > android/app/src/main/res/mipmap-anydpi-v26/yesboss_launcher.xml <<'XML'
@@ -136,18 +136,18 @@ jobs:
           from PIL import Image, ImageDraw, ImageFont
           from pathlib import Path
 
-          font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
           source_size = 512
           base = Image.new("RGBA", (source_size, source_size), (8, 19, 31, 255))
           draw = ImageDraw.Draw(base)
           draw.rounded_rectangle((18, 18, 494, 494), radius=112, outline=(201, 164, 92, 255), width=12)
           draw.rounded_rectangle((34, 34, 478, 478), radius=94, outline=(229, 194, 123, 90), width=3)
-          font = ImageFont.truetype(font_path, 184)
-          text = "YB"
-          bounds = draw.textbbox((0, 0), text, font=font, stroke_width=0)
-          x = (source_size - (bounds[2] - bounds[0])) / 2 - bounds[0]
-          y = (source_size - (bounds[3] - bounds[1])) / 2 - bounds[1] - 4
-          draw.text((x, y), text, font=font, fill=(240, 209, 138, 255), stroke_width=1, stroke_fill=(128, 91, 37, 255))
+          for text, font_size, y_offset in (("YB", 150, -54), ("YESBOSS", 58, 112)):
+              font = ImageFont.truetype(font_path, font_size)
+              bounds = draw.textbbox((0, 0), text, font=font)
+              x = (source_size - (bounds[2] - bounds[0])) / 2 - bounds[0]
+              y = (source_size - (bounds[3] - bounds[1])) / 2 - bounds[1] + y_offset
+              draw.text((x, y), text, font=font, fill=(240, 209, 138, 255), stroke_width=1, stroke_fill=(128, 91, 37, 255))
 
           densities = {
               "mipmap-mdpi": 48,
@@ -163,7 +163,7 @@ jobs:
               icon = base.resize((size, size), Image.Resampling.LANCZOS)
               icon.save(target / "yesboss_launcher.png", optimize=True)
               icon.save(target / "yesboss_launcher_round.png", optimize=True)
-          print("Created official dark-navy and champagne-gold YESBOSS YB launcher icons at all Android densities.")
+          print("Created official dark-navy and champagne-gold YESBOSS wordmark launcher icons at all Android densities.")
           assert (root / "drawable-nodpi/yesboss_launcher_foreground.png").is_file()
           for folder in densities:
               assert (root / folder / "yesboss_launcher.png").is_file()
