@@ -343,3 +343,16 @@ const lostFoundInvokerMigration = readFileSync(new URL("../supabase/migrations/2
 assert.ok(lostFoundInvokerMigration.includes("security invoker"), "Lost & Found office RPCs must execute under caller permissions and RLS.");
 
 
+
+const driverChatMigration = readFileSync(new URL("../supabase/migrations/20261225260000_customer_driver_chat.sql", import.meta.url), "utf8");
+const driverChatUi = readFileSync(new URL("../yesboss-chat.js", import.meta.url), "utf8");
+assert.ok(driverChatMigration.includes("create table if not exists public.customer_driver_chat_threads"), "Customer-driver chat threads must be stored.");
+assert.ok(driverChatMigration.includes("create table if not exists public.customer_driver_chat_messages"), "Chat messages must be persisted.");
+assert.ok(driverChatMigration.includes("enable row level security"), "Chat tables must enforce RLS.");
+assert.ok(driverChatMigration.includes("customer_driver_chat_message_insert_sender"), "Only a conversation participant may send messages.");
+assert.ok(driverChatMigration.includes("yesboss_my_customer_driver_chats"), "The chat inbox must be scoped to the signed-in customer or assigned driver.");
+assert.ok(driverChatMigration.includes("alter publication supabase_realtime add table public.customer_driver_chat_messages"), "Chat messages must be available to Realtime.");
+assert.ok(driverChatUi.includes("yesbossInstallCustomerChatUI") && driverChatUi.includes("yesbossInstallDriverChatUI"), "Both customer and driver workspaces must expose chat.");
+assert.ok(driverChatUi.includes("postgres_changes") && driverChatUi.includes("customer_driver_chat_messages"), "Chat messages must refresh through Realtime.");
+assert.ok(driverChatUi.includes("maxlength=\"2000\""), "Chat composer must limit message length.");
+console.log("YESBOSS customer-driver private chat checks passed.");
