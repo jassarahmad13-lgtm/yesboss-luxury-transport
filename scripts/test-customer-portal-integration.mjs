@@ -261,3 +261,20 @@ assert.ok(customer.includes("selectedPanel.dataset.customerViewPanel = view"), "
 const customerTheme = readFileSync(new URL("../public/brand-theme.css", import.meta.url), "utf8");
 assert.ok(customerTheme.includes('data-category-art="plane"]:after'), "Airport category must use dedicated imagery.");
 assert.ok(customerTheme.includes('data-customer-view-panel="billing"'), "Billing panel must have a distinct palette.");
+
+const promoMigration = readFileSync(new URL("../supabase/migrations/20261225230000_customer_promo_codes_and_applications.sql", import.meta.url), "utf8");
+for (const table of ["customer_promo_codes","customer_promo_applications"]) {
+  assert.ok(promoMigration.includes("create table if not exists public." + table), table + " must exist.");
+  assert.ok(promoMigration.includes("alter table public." + table + " enable row level security"), table + " must have RLS enabled.");
+}
+assert.ok(promoMigration.includes("yesboss_validate_customer_promo_code"), "Customer promo validation must be server-side.");
+assert.ok(promoMigration.includes("yesboss_apply_customer_promo_code"), "Promo applications must be created through a guarded RPC.");
+assert.ok(promoMigration.includes("yesboss_review_customer_promo_application"), "Only office staff may review promo applications.");
+assert.ok(promoMigration.includes("public.is_staff()"), "Promo administration must be restricted to active staff.");
+assert.match(customer,/validateCustomerPromoCode\(\)/,"Customer must be able to check a promo code.");
+assert.match(customer,/yesboss_apply_customer_promo_code/,"Customer promo code must be attached to the saved ride request.");
+assert.match(customer,/customer_promo_applications/,"Customer portal must show promo application status.");
+assert.match(customer,/function ensureYesbossPromoCodeManager\(\)/,"Office must have a promo code manager.");
+assert.match(customer,/yesboss_office_customer_promo_applications/,"Office must be able to review customer promo requests.");
+assert.match(customer,/yesboss_review_customer_promo_application/,"Office promo decisions must use a guarded RPC.");
+console.log("YESBOSS customer promo code and discount request checks passed.");
