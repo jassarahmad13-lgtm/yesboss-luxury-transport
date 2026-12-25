@@ -619,3 +619,15 @@ td { color:#e0eeeb !important; }
 .yb-customer-view-panel[data-customer-view-panel="reviews"]{border-color:rgba(219,177,112,.4)!important;background:linear-gradient(145deg,rgba(58,43,27,.96),rgba(25,25,29,.98))!important}
 .customer-rebook-button{width:100%;margin-top:13px;padding:12px 14px!important;border:1px solid rgba(231,201,135,.38)!important;border-radius:11px!important;background:linear-gradient(110deg,rgba(231,201,135,.16),rgba(231,201,135,.06))!important;color:#f2dfb6!important;font-size:10px!important;font-weight:850!important;letter-spacing:.65px}
 @media(max-width:380px){.yb-customer-service-card{min-height:145px!important}}
+
+.yb-customer-promo-box{margin:14px 0;padding:15px;border:1px solid rgba(231,201,135,.28);border-radius:14px;background:linear-gradient(145deg,rgba(83,63,36,.25),rgba(14,25,37,.92))}
+.yb-customer-promo-box>label{display:block;margin:8px 0 6px;color:#f0e0bd;font-size:12px;font-weight:750}
+.yb-promo-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.yb-promo-entry input{min-width:0;text-transform:uppercase;letter-spacing:1px}
+.yb-promo-entry button{white-space:nowrap}
+.yb-customer-promo-box .message{margin:8px 0 0;color:#c9c3b3;font-size:11px;line-height:1.5}
+.customer-promo-status{border-color:rgba(231,201,135,.25)!important;background:rgba(231,201,135,.06)!important}
+.yb-office-promo-manager{border-color:rgba(231,201,135,.28)!important;background:linear-gradient(145deg,rgba(28,32,39,.98),rgba(12,23,35,.98))!important}
+.yb-office-promo-manager h4{margin:18px 0 8px;color:#ead7b3}
+.yb-office-promo-manager input,.yb-office-promo-manager select{max-width:100%}
+@media(max-width:430px){.yb-promo-entry{grid-template-columns:1fr}.yb-promo-entry button{width:100%}}
