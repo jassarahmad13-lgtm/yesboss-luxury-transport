@@ -458,3 +458,44 @@ td { color:#e0eeeb !important; }
 @keyframes yb-post-car-cinema{from{transform:scale(1.02) translateX(-1%)}to{transform:scale(1.13) translateX(1.5%)}}
 @media(max-width:600px){.yb-post-login-scene{min-height:74vh;padding:22px 16px;border-radius:18px}.yb-post-login-shade{background:linear-gradient(180deg,rgba(4,12,22,.46),rgba(4,12,22,.78))}.yb-post-login-logo{width:64px;height:64px}}
 @media(prefers-reduced-motion:reduce){.yb-post-login-car{animation:none}}
+
+
+/* YESBOSS Customer Dashboard — Stage 1 premium customer experience */
+.yb-customer-hub{--yc-gold:#e7c987;--yc-gold-soft:#f2dfb6;--yc-line:rgba(231,201,135,.24);position:relative;overflow:hidden;margin:14px 0 22px;padding:clamp(16px,4vw,25px);border:1px solid rgba(231,201,135,.34);border-radius:22px;background:radial-gradient(ellipse at 92% 0%,rgba(191,153,83,.12),transparent 36%),linear-gradient(145deg,#142334,#0a1522 76%);box-shadow:0 18px 42px rgba(0,0,0,.28)}
+.yb-customer-welcome{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:2px 0 19px}
+.yb-customer-eyebrow{margin:0 0 5px;color:#e7c987;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.yb-customer-welcome h2{margin:0;color:#fff!important;font-size:clamp(22px,5.8vw,29px);font-weight:750;letter-spacing:-.5px}
+.yb-customer-welcome-copy>p:last-child{margin:5px 0 0;color:#b8c4cf;font-size:13px}
+.yb-customer-monogram{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border:1px solid rgba(231,201,135,.62);border-radius:17px;color:#f2dfb6;font-family:Georgia,serif;font-size:23px;letter-spacing:-2px;background:linear-gradient(145deg,rgba(231,201,135,.13),rgba(8,20,33,.8));box-shadow:inset 0 0 20px rgba(231,201,135,.07)}
+.yb-customer-book-cta{display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:14px 16px!important;text-align:left!important;border:1px solid rgba(231,201,135,.68)!important;border-radius:16px!important;background:linear-gradient(110deg,#e9ce96,#c9a66c)!important;color:#101a24!important;box-shadow:0 9px 24px rgba(0,0,0,.22)!important}
+.yb-customer-cta-icon{display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border-radius:12px;background:rgba(10,22,34,.12);font-size:21px}
+.yb-customer-book-cta>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px}
+.yb-customer-book-cta strong{font-size:15px;color:#111c27!important}
+.yb-customer-book-cta small{font-size:11px;font-weight:550;color:#35404a!important}
+.yb-customer-cta-arrow{font-size:23px;color:#182535}
+.yb-customer-heading{display:flex;align-items:center;justify-content:space-between;margin:23px 0 12px}
+.yb-customer-heading h3{margin:0;color:#f4f6f8!important;font-size:17px;font-weight:700}
+.yb-customer-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.yb-customer-service-card{display:flex;min-width:0;min-height:120px;flex-direction:column;align-items:flex-start;gap:6px;padding:14px!important;text-align:left!important;border:1px solid var(--yc-line)!important;border-radius:15px!important;background:linear-gradient(145deg,#1a2b3c,#101d2b)!important;color:#f4f6f8!important;box-shadow:0 8px 20px rgba(0,0,0,.15)!important}
+.yb-customer-service-card:active{transform:scale(.985)}
+.yb-customer-service-icon{display:grid;place-items:center;width:31px;height:31px;margin-bottom:2px;border:1px solid rgba(231,201,135,.28);border-radius:10px;color:#e7c987;font-size:18px;background:rgba(231,201,135,.07)}
+.yb-customer-service-card strong{color:#f4f0e7!important;font-size:13px;font-weight:750}
+.yb-customer-service-card small{color:#aebdca!important;font-size:10px;line-height:1.4;font-weight:450}
+.yb-customer-profile{margin-top:18px;padding:16px;border:1px solid var(--yc-line);border-radius:15px;background:rgba(7,17,28,.48)}
+.yb-customer-profile-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px}
+.yb-customer-profile-row span{color:#9eafbd}
+.yb-customer-profile-row strong{max-width:62%;overflow-wrap:anywhere;text-align:right;color:#f1f3f5}
+.yb-customer-profile-note{margin:12px 0 0;color:#9eafbd;font-size:11px}
+.yb-customer-assurance{display:flex;align-items:center;gap:11px;margin:18px 0 76px;padding:13px;border:1px solid rgba(231,201,135,.16);border-radius:13px;background:rgba(231,201,135,.045)}
+.yb-customer-assurance>span{color:#e7c987;font-size:23px}
+.yb-customer-assurance div{display:flex;flex-direction:column;gap:3px}
+.yb-customer-assurance strong{color:#e9d8b5;font-size:11px}
+.yb-customer-assurance small{color:#9eafbd;font-size:10px;line-height:1.45}
+.yb-customer-bottom-nav{position:sticky;z-index:5;bottom:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 -4px;padding:7px;border:1px solid rgba(231,201,135,.3);border-radius:17px;background:rgba(8,19,31,.94);box-shadow:0 10px 28px rgba(0,0,0,.4);backdrop-filter:blur(16px)}
+.yb-customer-bottom-nav button{display:flex;min-width:0;min-height:52px;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 2px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#aebbc7!important;box-shadow:none!important}
+.yb-customer-bottom-nav button span{font-size:18px;line-height:1.1}
+.yb-customer-bottom-nav button small{font-size:9px;color:inherit!important;font-weight:650}
+.yb-customer-bottom-nav button.is-active{border-color:rgba(231,201,135,.23)!important;background:rgba(231,201,135,.1)!important;color:#f2dfb6!important}
+#customerRideSection[hidden],#customerRequestsSection[hidden],#ybCustomerProfile[hidden]{display:none!important}
+@media(max-width:380px){.yb-customer-hub{padding:14px}.yb-customer-service-grid{gap:8px}.yb-customer-service-card{padding:11px!important;min-height:112px}.yb-customer-welcome h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.yb-customer-service-card:active{transform:none}}
