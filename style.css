@@ -217,3 +217,11 @@ tr:hover td { background:rgba(214,181,109,.045); }
 .yb-customer-review-note { padding:10px; border-left:2px solid rgba(214,181,109,.6); background:rgba(214,181,109,.07); }
 #ybCustomerCorporateForm { max-width:720px; margin:16px 0 24px; }
 @media(max-width:640px) { .yb-customer-corporate-top { align-items:flex-start; flex-direction:column; } }
+
+
+/* Office corporate application review inbox */
+.yb-corporate-review-actions { display:flex; flex-wrap:wrap; gap:6px; min-width:210px; }
+.yb-corporate-review-actions button { width:auto; min-height:36px; padding:7px 10px; font-size:10px; }
+#crmCorporateRequests .table-wrap { margin-top:12px; }
+#crmCorporateRequests td { vertical-align:top; line-height:1.55; min-width:130px; }
+@media(max-width:640px) { .yb-corporate-review-actions { display:grid; grid-template-columns:1fr; min-width:0; } .yb-corporate-review-actions button { width:100%; } }
