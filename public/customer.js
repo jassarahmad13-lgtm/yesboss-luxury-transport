@@ -17,16 +17,26 @@ async function showCustomerDashboard(profile) {
         <form id="customerRideForm">
           <label>Your Name *</label><input id="customerRideName" required maxlength="100" autocomplete="name" value="${escapeText(profile.full_name || "")}">
           <label>Mobile / WhatsApp *</label><input id="customerRidePhone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${escapeText(profile.phone || profile.phone_number || "")}" placeholder="+971 5X XXX XXXX">
+          <label>Service Type *</label><select id="customerRideService"><option value="Point-to-point">Point-to-point transfer</option><option value="Airport Transfer">Airport transfer</option><option value="Hourly Chauffeur">Hourly chauffeur</option><option value="City Tour">City tour</option><option value="Multi-stop Journey">Multi-stop journey</option></select>
           <label>Pickup Location *</label><input id="customerRidePickup" required maxlength="300" autocomplete="street-address" placeholder="Hotel, airport or address">
           <label>Drop-off Location *</label><input id="customerRideDropoff" required maxlength="300" placeholder="Destination">
           <div class="form-grid">
-            <div><label>Date *</label><input id="customerRideDate" required type="date"></div>
+            <div><label>Pickup Date *</label><input id="customerRideDate" required type="date"></div>
             <div><label>Pickup Time *</label><input id="customerRideTime" required type="time"></div>
           </div>
           <div class="form-grid">
             <div><label>Passengers</label><input id="customerRidePassengers" type="number" min="1" max="20" value="1"></div>
             <div><label>Vehicle Class</label><select id="customerRideVehicle"><option value="Sedan">Premium Sedan</option><option value="SUV">Luxury SUV</option><option value="Van">Family Van</option></select></div>
           </div>
+          <div class="form-grid" id="customerHourlyFields" hidden>
+            <div><label>Chauffeur Hours</label><select id="customerRideHours"><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="5">5 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="10">10 hours</option><option value="12">12 hours</option></select></div>
+            <div><label>Return Date (optional)</label><input id="customerRideReturnDate" type="date"></div>
+          </div>
+          <div class="form-grid" id="customerReturnFields" hidden>
+            <div><label>Return Pickup Time</label><input id="customerRideReturnTime" type="time"></div>
+            <div><label>Flight Number (if airport)</label><input id="customerRideFlight" maxlength="30" placeholder="e.g. EK 502"></div>
+          </div>
+          <label>Additional Stops (optional)</label><textarea id="customerRideStops" maxlength="1000" placeholder="Add one stop per line"></textarea>
           <label>Choose Preferred Vehicle (Optional)</label>
           <select id="customerRidePreferredVehicle">
             <option value="">Any available vehicle in this class</option>
@@ -58,6 +68,19 @@ async function showCustomerDashboard(profile) {
   }
   const timeInput = document.getElementById("customerRideTime");
   if (timeInput) timeInput.value = "09:00";
+  const serviceInput = document.getElementById("customerRideService");
+  const updateServiceFields = () => {
+    const service = serviceInput?.value || "Point-to-point";
+    const hourly = document.getElementById("customerHourlyFields");
+    const returning = document.getElementById("customerReturnFields");
+    if (hourly) hourly.hidden = service !== "Hourly Chauffeur";
+    if (returning) returning.hidden = !["Airport Transfer","Point-to-point"].includes(service);
+    const returnDate = document.getElementById("customerRideReturnDate");
+    if (returnDate) returnDate.min = dateInput?.value || yesbossCustomerDubaiToday();
+  };
+  serviceInput?.addEventListener("change", updateServiceFields);
+  dateInput?.addEventListener("change", updateServiceFields);
+  updateServiceFields();
   form.addEventListener("submit", submitCustomerRideRequest);
   buildCustomerCategoryTiles();
   await loadMyCustomerRequests();
@@ -111,8 +134,19 @@ async function submitCustomerRideRequest(event) {
   const message = document.getElementById("customerRideMessage");
   if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
   const preferredVehicle = document.getElementById("customerRidePreferredVehicle")?.value || "";
+  const serviceType = document.getElementById("customerRideService")?.value || "Point-to-point";
+  const returnDate = document.getElementById("customerRideReturnDate")?.value || "";
+  const returnTime = document.getElementById("customerRideReturnTime")?.value || "";
+  const flightNumber = document.getElementById("customerRideFlight")?.value.trim() || "";
+  const stops = document.getElementById("customerRideStops")?.value.trim() || "";
   const additionalNotes = document.getElementById("customerRideNotes").value.trim();
   const combinedNotes = [
+    "Service type: " + serviceType,
+    serviceType === "Hourly Chauffeur" ? "Requested chauffeur duration: " + document.getElementById("customerRideHours").value + " hours" : "",
+    returnDate ? "Return date: " + returnDate : "",
+    returnTime ? "Return pickup time: " + returnTime : "",
+    flightNumber ? "Flight number: " + flightNumber : "",
+    stops ? "Additional stops:\n" + stops : "",
     preferredVehicle ? "Preferred vehicle: " + preferredVehicle : "",
     additionalNotes
   ].filter(Boolean).join("\n");
@@ -134,6 +168,26 @@ async function submitCustomerRideRequest(event) {
       payload.dropoff_location.length < 2 || payload.dropoff_location.length > 300 ||
       !payload.booking_date || !payload.pickup_time) {
     message.textContent = "Please complete all required fields with valid lengths.";
+    return;
+  }
+  if (returnDate && returnDate < payload.booking_date) {
+    message.textContent = "Return date cannot be earlier than the pickup date.";
+    return;
+  }
+  if (returnDate && !returnTime) {
+    message.textContent = "Please enter the return pickup time.";
+    return;
+  }
+  if (returnDate === payload.booking_date && returnTime && returnTime <= payload.pickup_time) {
+    message.textContent = "Return time must be later than the first pickup time.";
+    return;
+  }
+  if (serviceType === "Hourly Chauffeur" && ![2,3,4,5,6,8,10,12].includes(Number(document.getElementById("customerRideHours").value))) {
+    message.textContent = "Choose a valid chauffeur duration.";
+    return;
+  }
+  if (!["Point-to-point","Airport Transfer","Hourly Chauffeur","City Tour","Multi-stop Journey"].includes(serviceType)) {
+    message.textContent = "Choose a valid service type.";
     return;
   }
   if (!Number.isInteger(payload.passenger_count) || payload.passenger_count < 1 || payload.passenger_count > 20) {
