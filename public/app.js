@@ -346,7 +346,7 @@ function showLogin(message = "") {
       <section class="card yb-login-card">
         <h2 id="ybLoginTitle">Customer Login</h2>
         <div class="yb-role-grid yb-customer-login-choice" role="group" aria-label="Customer account">
-          <button type="button" class="yb-role-choice is-active" data-login-role="customer" aria-pressed="true" onclick="selectLoginRole('customer')"><span>◈</span>Customer Account</button>
+          <button type="button" class="yb-role-choice" data-login-role="customer" aria-pressed="${selectedLoginRole === "customer"}" onclick="selectLoginRole('customer')"><span>◈</span>Customer Account</button>
         </div>
         <button type="button" class="yb-staff-access-toggle secondary full" id="ybStaffAccessToggle" aria-expanded="${staffExpanded}" aria-controls="ybStaffAccess" onclick="toggleStaffLogin()">Staff &amp; Driver Login</button>
         <div id="ybStaffAccess" class="yb-staff-access" ${staffExpanded ? "" : "hidden"}>
