@@ -153,3 +153,34 @@ tr:hover td { background:rgba(214,181,109,.045); }
 .yb-staff-access .yb-role-choice { min-width:0; padding:10px 7px; font-size:12px; }
 .yb-role-choice.is-active { outline:2px solid rgba(240,209,138,.75); outline-offset:1px; }
 @media(max-width:480px) { .yb-staff-access .yb-role-grid { grid-template-columns:1fr; } }
+
+
+/* YESBOSS customer billing, printable invoices and support contact views. */
+.yb-customer-account-panel { margin:14px 0 18px; padding:16px; border:1px solid rgba(214,181,109,.22); border-radius:16px; background:linear-gradient(145deg,rgba(17,32,45,.94),rgba(8,17,27,.96)); }
+.yb-customer-invoice-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.yb-customer-invoice-card,.yb-customer-support-card { min-width:0; padding:14px; border:1px solid rgba(214,181,109,.2); border-radius:13px; background:rgba(5,13,21,.48); }
+.yb-customer-invoice-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.yb-customer-invoice-top strong,.yb-customer-invoice-top small { display:block; overflow-wrap:anywhere; }
+.yb-customer-invoice-top small { margin-top:4px; color:#9eabb5; font-size:11px; }
+.yb-customer-invoice-status { flex:0 0 auto; padding:5px 8px; border-radius:30px; font-size:10px; font-weight:800; letter-spacing:.7px; }
+.yb-customer-invoice-status.is-paid { color:#a8e6c5; background:rgba(34,111,75,.25); border:1px solid rgba(85,177,128,.45); }
+.yb-customer-invoice-status.is-due { color:#f4d28b; background:rgba(145,105,37,.2); border:1px solid rgba(214,181,109,.4); }
+.yb-customer-invoice-card p { color:#d3dce2; font-size:13px; }
+.yb-customer-invoice-total { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:12px 0; padding-top:10px; border-top:1px solid rgba(214,181,109,.16); color:#b9c5ce; font-size:12px; }
+.yb-customer-invoice-total strong { color:#f3d99e; font-size:18px; }
+.yb-customer-invoice-card button { margin-top:12px; }
+.yb-customer-empty-state { padding:20px 14px; border:1px dashed rgba(214,181,109,.28); border-radius:13px; text-align:center; color:#dce4e9; }
+.yb-customer-empty-state p { margin:8px 0 0; color:#aab8c2; font-size:13px; }
+.yb-customer-support-card a { color:#f0d18a; overflow-wrap:anywhere; }
+.yb-customer-support-card p { margin:10px 0; color:#cbd5dc; }
+.yb-customer-bottom-nav { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.yb-customer-bottom-nav button { min-width:0; padding-left:3px; padding-right:3px; }
+.yb-customer-bottom-nav button small { font-size:9px; }
+@media(max-width:560px) {
+ .yb-customer-invoice-list { grid-template-columns:1fr; }
+ .yb-customer-account-panel { padding:12px; }
+ .yb-customer-bottom-nav { gap:2px; }
+ .yb-customer-bottom-nav button { padding:7px 1px; }
+ .yb-customer-bottom-nav button span { font-size:17px; }
+ .yb-customer-bottom-nav button small { font-size:8px; }
+}
