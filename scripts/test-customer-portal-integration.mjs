@@ -35,7 +35,8 @@ assert.match(customer, /live_latitude[\s\S]*?live_longitude[\s\S]*?live_recorded
 assert.match(customer, /VIEW DRIVER ROUTE \+ ETA IN MAPS/, "Customer journey must expose a route/ETA map link only when a fresh location exists.");
 assert.match(customer, /window\.setInterval\(refreshCustomerIfVisible, 30000\)/, "Customer journey must refresh location and trip progress every 30 seconds.");
 assert.match(customer, /document\.hidden/, "Customer auto-refresh must pause in the background.");
-assert.match(customer, /id="customerRideService"[\s\S]*?Hourly Chauffeur[\s\S]*?Multi-stop Journey/, "Customer booking must offer core chauffeur service types.");
+assert.match(customer,/id="customerRideService"[\\s\\S]*?yesboss_service_catalog/,"Customer booking service type selector must load company-managed service types.");
+assert.match(customer,/item_type === "service"/,"Customer booking must render company-managed service type options.");
 assert.match(customer, /customerRideReturnDate[\s\S]*?customerRideReturnTime/, "Customer booking must capture optional return journey details.");
 assert.match(customer, /customerRideHours[\s\S]*?Requested chauffeur duration/, "Hourly bookings must capture the requested duration.");
 assert.match(customer, /customerRideFlight[\s\S]*?Flight number:/, "Airport bookings must capture flight details.");
