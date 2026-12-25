@@ -94,8 +94,7 @@ assert.match(audit, /redactAuditObject|maskPhone|maskEmail/,
 console.log("YESBOSS customer, operations and audit integration checks passed.");
 
 const photoUploadStart = app.indexOf("async function uploadBookingPhoto(bookingId) {");
-const photoUploadEnd = app.indexOf("
-async function loadBookingPhotoGallery", photoUploadStart);
+const photoUploadEnd = app.indexOf("\nasync function loadBookingPhotoGallery", photoUploadStart);
 assert.ok(photoUploadEnd > photoUploadStart, "Booking photo upload handler must exist.");
 const photoUpload = app.slice(photoUploadStart, photoUploadEnd);
 assert.match(photoUpload, /if\s*\(recordError\)[\s\S]*?db\.storage[\s\S]*?\.remove\(\[filePath\]\)/,
