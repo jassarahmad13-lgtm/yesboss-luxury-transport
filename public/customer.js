@@ -72,7 +72,7 @@ function buildCustomerCategoryTiles() {
   hub.id = "customerCategoryHub";
   hub.className = "yb-customer-hub";
   const fullName = String(currentProfile?.full_name || "Customer").trim();
-  const firstName = fullName.split(/\\s+/)[0] || "Customer";
+  const firstName = fullName.split(/\s+/)[0] || "Customer";
   const phone = currentProfile?.phone || currentProfile?.phone_number || "Not provided";
   hub.innerHTML = '<div class="yb-customer-welcome"><div class="yb-customer-welcome-copy"><p class="yb-customer-eyebrow">THE YESBOSS EXPERIENCE</p><h2>Welcome back, ' + escapeText(firstName) + '</h2><p>Your journey, elevated.</p></div><div class="yb-customer-monogram" aria-label="YESBOSS">YB</div></div>' +
     '<button type="button" class="yb-customer-book-cta" data-customer-view="book"><span class="yb-customer-cta-icon" aria-hidden="true">✦</span><span><strong>Book your next ride</strong><small>Arrange a premium chauffeur journey</small></span><span class="yb-customer-cta-arrow" aria-hidden="true">→</span></button>' +
