@@ -25,3 +25,11 @@ assert.match(source, /if \(\/\^\[\\s\\u0000-\\u001f\]\*\[=\+@-\]\/\.test\(text\)
 assert.doesNotMatch(source, /\.delete\(\)/, "Invoices must be voided, never deleted.");
 
 console.log("YESBOSS invoice VAT, lifecycle, payment, audit and CSV safety checks passed.");
+
+assert.match(source,/gross_subtotal: totals\.grossSubtotal/,"Invoice must preserve fare before discount.");
+assert.match(source,/discount_code: panel\.querySelector\("#invoicePromoCode"\)/,"Invoice must store the verified promo code.");
+assert.match(source,/yesboss_preview_customer_promo_discount/,"Invoice form must preview only office-approved promo applications.");
+assert.match(source,/promoPreviewKey !== expectedPromoKey/,"Invoice must re-verify a promo after booking or fare changes.");
+assert.match(source,/invoiceDiscountAmount/,"Invoice totals must show the promo discount separately.");
+assert.match(source,/gross_subtotal,discount_code,discount_amount/,"Invoice register must load promo discount fields.");
+console.log("YESBOSS invoice promo discount checks passed.");
