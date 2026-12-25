@@ -631,3 +631,8 @@ td { color:#e0eeeb !important; }
 .yb-office-promo-manager h4{margin:18px 0 8px;color:#ead7b3}
 .yb-office-promo-manager input,.yb-office-promo-manager select{max-width:100%}
 @media(max-width:430px){.yb-promo-entry{grid-template-columns:1fr}.yb-promo-entry button{width:100%}}
+
+.yb-invoice-promo-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center}
+.yb-invoice-promo-entry input{min-width:0;text-transform:uppercase;letter-spacing:.8px}
+.yb-customer-invoice-discount{display:block;margin:0 0 8px;color:#e7c987;font-size:10px;font-weight:750}
+@media(max-width:430px){.yb-invoice-promo-entry{grid-template-columns:1fr}.yb-invoice-promo-entry button{width:100%}}
