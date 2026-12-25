@@ -259,5 +259,5 @@ assert.ok(customer.includes('data-category-art="plane"'), "Customer category car
 assert.ok(customer.includes('data-category-art="billing"'), "Customer categories must have distinct artwork.");
 assert.ok(customer.includes("selectedPanel.dataset.customerViewPanel = view"), "Category panels must carry their own visual theme.");
 const customerTheme = readFileSync(new URL("../public/brand-theme.css", import.meta.url), "utf8");
-assert.ok(customerTheme.includes('data-category-art="plane":after'), "Airport category must use dedicated imagery.");
+assert.ok(customerTheme.includes('data-category-art="plane"]:after'), "Airport category must use dedicated imagery.");
 assert.ok(customerTheme.includes('data-customer-view-panel="billing"'), "Billing panel must have a distinct palette.");
