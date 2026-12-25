@@ -306,6 +306,8 @@ assert.ok(loyaltyMigration.includes("yesboss_customer_loyalty_wallet"), "Custome
 assert.ok(loyaltyMigration.includes("yesboss_customer_request_loyalty_redemption"), "Customers must request redemption through a guarded RPC.");
 assert.ok(loyaltyMigration.includes("yesboss_review_customer_loyalty_redemption"), "Office staff must approve or decline redemption requests through a guarded RPC.");
 assert.ok(loyaltyMigration.includes("on public.customer_loyalty_ledger(source_invoice_id,event_type)"), "Invoice point accrual must be idempotent.");
+const loyaltyGuard = readFileSync(new URL("../supabase/migrations/20261225241000_customer_loyalty_pending_request_guard.sql", import.meta.url), "utf8");
+assert.ok(loyaltyGuard.includes("where status='pending'"), "Customers must not create concurrent duplicate pending redemptions.");
 assert.ok(customer.includes('data-customer-view="rewards"'), "Customer dashboard must expose a dedicated loyalty category.");
 assert.ok(customer.includes('id="ybCustomerRewards"'), "Customer rewards must have a dedicated panel.");
 assert.ok(customer.includes("function loadCustomerRewards()"), "Customer wallet and history must load.");
