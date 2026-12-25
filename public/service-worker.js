@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v23-service-details";
+const CACHE_NAME = "yesboss-shell-v24-customer-change-requests";
 const APP_SHELL = [
   "/",
   "/index.html",
