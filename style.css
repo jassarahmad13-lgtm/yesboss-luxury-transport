@@ -141,3 +141,15 @@ tr:hover td { background:rgba(214,181,109,.045); }
 .customer-trip-filters button:focus-visible { outline:2px solid #f0d18a; outline-offset:3px; }
 .customer-journey-card[hidden] { display:none !important; }
 .customer-trip-filter-empty { padding:18px 12px; border:1px dashed rgba(214,181,109,.28); border-radius:12px; color:#c5ced5; text-align:center; }
+
+
+/* Customer-first login: staff workspaces are intentionally tucked away. */
+.yb-customer-login-choice { grid-template-columns:1fr; margin:14px 0 10px; }
+.yb-customer-login-choice .yb-role-choice { min-height:54px; border:1px solid rgba(240,209,138,.65); background:linear-gradient(135deg,rgba(240,209,138,.18),rgba(214,181,109,.06)); color:#f5dfb0; }
+.yb-staff-access-toggle { margin-top:10px; border-style:solid; }
+.yb-staff-access { margin:12px 0; padding:12px; border:1px solid rgba(122,145,161,.25); border-radius:12px; background:rgba(7,14,21,.32); }
+.yb-staff-access[hidden] { display:none !important; }
+.yb-staff-access .yb-role-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.yb-staff-access .yb-role-choice { min-width:0; padding:10px 7px; font-size:12px; }
+.yb-role-choice.is-active { outline:2px solid rgba(240,209,138,.75); outline-offset:1px; }
+@media(max-width:480px) { .yb-staff-access .yb-role-grid { grid-template-columns:1fr; } }
