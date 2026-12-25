@@ -84,16 +84,22 @@ jobs:
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi android/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android/app/src/main/res/drawable-nodpi
           python3 -m pip install --quiet pillow
+          curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/Cinzel%5Bwght%5D.ttf" -o /tmp/yesboss-cinzel.ttf
           python3 - <<'PY'
           from PIL import Image, ImageDraw, ImageFont
           from pathlib import Path
 
-          # Preferred concept 2: elegant YESBOSS wordmark with a small YB monogram.
+          def luxury_font(size, weight):
+              font = ImageFont.truetype("/tmp/yesboss-cinzel.ttf", size)
+              font.set_variation_by_axes([weight])
+              return font
+
+          # Concept 2 direction: refined classical luxury lettering, champagne gold on deep navy.
           size = 432
           foreground = Image.new("RGBA", (size, size), (0, 0, 0, 0))
           draw = ImageDraw.Draw(foreground)
-          monogram_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 132)
-          wordmark_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 48)
+          monogram_font = luxury_font(132, 700)
+          wordmark_font = luxury_font(48, 500)
           for text, font, y_offset in (("YB", monogram_font, -48), ("YESBOSS", wordmark_font, 92)):
               bounds = draw.textbbox((0, 0), text, font=font)
               x = (size - (bounds[2] - bounds[0])) / 2 - bounds[0]
@@ -132,18 +138,24 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --quiet pillow
+          curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/Cinzel%5Bwght%5D.ttf" -o /tmp/yesboss-cinzel.ttf
           python3 - <<'PY'
           from PIL import Image, ImageDraw, ImageFont
           from pathlib import Path
 
-          font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+          def luxury_font(size, weight):
+              font = ImageFont.truetype("/tmp/yesboss-cinzel.ttf", size)
+              font.set_variation_by_axes([weight])
+              return font
+
           source_size = 512
           base = Image.new("RGBA", (source_size, source_size), (8, 19, 31, 255))
           draw = ImageDraw.Draw(base)
           draw.rounded_rectangle((18, 18, 494, 494), radius=112, outline=(201, 164, 92, 255), width=12)
           draw.rounded_rectangle((34, 34, 478, 478), radius=94, outline=(229, 194, 123, 90), width=3)
           for text, font_size, y_offset in (("YB", 150, -54), ("YESBOSS", 58, 112)):
-              font = ImageFont.truetype(font_path, font_size)
+              weight = 700 if text == "YB" else 500
+              font = luxury_font(font_size, weight)
               bounds = draw.textbbox((0, 0), text, font=font)
               x = (source_size - (bounds[2] - bounds[0])) / 2 - bounds[0]
               y = (source_size - (bounds[3] - bounds[1])) / 2 - bounds[1] + y_offset
