@@ -45,6 +45,14 @@ assert.ok(customer.includes('data-trip-filter="upcoming"') && customer.includes(
 assert.match(customer, /data-trip-category=/, "Each customer journey card must carry its derived category.");
 assert.match(customer, /yesbossCustomerDubaiToday\(\)/, "Customer trip date grouping must use Dubai local date.");
 assert.match(customer, /customer-trip-filter-empty/, "Customer trip filters must show a clear empty state.");
+assert.match(customer,/yesboss_customer_portal_invoices/,"Customer billing must use the guarded invoice RPC.");
+assert.match(customer,/yesboss_customer_support_contact/,"Customer support must use the guarded contact RPC.");
+assert.match(customer,/PRINT \/ SAVE RECEIPT/,"Paid invoices must offer a printable payment receipt.");
+assert.match(customer,/Payment has not been recorded as received/,"Unpaid invoices must not be presented as receipts.");
+assert.match(customer,/data-customer-view="billing"/,"Customer dashboard must expose Billing.");
+assert.match(customer,/data-customer-view="support"/,"Customer dashboard must expose Support.");
+assert.match(customer,/Shared phone numbers are ambiguous/,"Ambiguous CRM phone matches must fail closed.");
+
 console.log("YESBOSS customer portal integration checks passed.");
 
 const operations = readFileSync(new URL("../public/operations.js", import.meta.url), "utf8");
