@@ -163,6 +163,10 @@ async function loadCustomerProfileTools() {
     if(language) language.value=data?.preferred_language || "English";
     if(vehicle) vehicle.value=data?.preferred_vehicle || "Any";
     if(passengers) passengers.value=String(data?.default_passengers || 1);
+    const bookingPassengers=document.getElementById("customerRidePassengers");
+    const bookingVehicle=document.getElementById("customerRideVehicle");
+    if(bookingPassengers) bookingPassengers.value=String(data?.default_passengers || 1);
+    if(bookingVehicle && ["Sedan","SUV","Van"].includes(data?.preferred_vehicle)) bookingVehicle.value=data.preferred_vehicle;
     if(notes) notes.value=data?.travel_notes || "";
     if(preferenceMessage) preferenceMessage.textContent="Your saved preferences are ready.";
   } catch(error) {
