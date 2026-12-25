@@ -54,6 +54,7 @@ async function showCustomerDashboard(profile) {
             <p class="yb-package-disclaimer">A displayed price is the company-set package price only. Extras, route surcharges, waiting time and final fare are confirmed by YESBOSS before booking acceptance. If no price is set, the option is quote-only.</p>
           </section>
           <fieldset class="yb-ride-extras"><legend>Optional extras</legend><div id="ybCustomerExtraOptions"><p class="muted">Loading available extras...</p></div></fieldset>
+          <section class="yb-customer-price-summary" aria-live="polite"><h3>Estimated Price</h3><div id="ybCustomerPriceSummary">Prices are loading...</div><p class="muted">This is an estimate from company-set catalogue prices. Any quote-only item requires an office quotation; final fare is confirmed by YESBOSS.</p></section>
           <p class="muted">Your preferred model is subject to fleet availability. The YESBOSS office will confirm the vehicle and final fare.</p>
           <label>Additional Details</label><textarea id="customerRideNotes" maxlength="1000" placeholder="Flight number, luggage or special requests"></textarea>
           <button type="submit" id="customerRideSubmit">SEND RIDE REQUEST</button>
@@ -404,6 +405,26 @@ function yesbossFormatCatalogPrice(row) {
     : "Price on request";
 }
 
+function updateYesbossCustomerPriceSummary() {
+  const target=document.getElementById("ybCustomerPriceSummary");
+  if(!target)return;
+  const catalog=window.yesbossCustomerCatalog||[];
+  const serviceCode=document.getElementById("customerRideService")?.value||"";
+  const service=catalog.find(row=>row.item_type==="service"&&row.code===serviceCode);
+  const packageId=document.querySelector('input[name="customerRidePackage"]:checked')?.value||"";
+  const packageRow=catalog.find(row=>row.item_type==="package"&&row.id===packageId);
+  const extraIds=Array.from(document.querySelectorAll('input[name="customerRideExtra"]:checked')).map(input=>input.value);
+  const selected=[service,packageRow,...extraIds.map(id=>catalog.find(row=>row.item_type==="extra"&&row.id===id))].filter(Boolean);
+  if(!service||!packageRow){target.textContent="Select a service and package to see the price.";return;}
+  const quoteItems=selected.filter(row=>row.price_mode!=="fixed"||row.price_amount===null);
+  if(quoteItems.length){
+    target.innerHTML='<strong>Price on request</strong><p class="muted">Company quotation required for: '+quoteItems.map(row=>escapeText(row.name)).join(", ")+'</p>';
+    return;
+  }
+  const total=selected.reduce((sum,row)=>sum+Number(row.price_amount||0),0);
+  target.innerHTML='<strong>'+escapeText(String(service.price_currency||"AED"))+' '+total.toFixed(2)+'</strong><p class="muted">Includes service, package'+(extraIds.length?' and selected extras':'')+'.</p>';
+}
+
 async function loadYesbossCustomerServiceCatalog() {
   const packages = document.getElementById("ybCustomerPackageOptions");
   const extras = document.getElementById("ybCustomerExtraOptions");
@@ -429,6 +450,9 @@ async function loadYesbossCustomerServiceCatalog() {
     extras.innerHTML = extraRows.length ? extraRows.map(row =>
       '<label><input type="checkbox" name="customerRideExtra" value="' + escapeText(row.id) + '"> ' + escapeText(row.name) + ' — ' + escapeText(yesbossFormatCatalogPrice(row)) + (row.description?' <small>('+escapeText(row.description)+')</small>':'') + '</label>'
     ).join("") : '<p class="muted">No optional extras are currently offered.</p>';
+    document.querySelectorAll('input[name="customerRidePackage"],input[name="customerRideExtra"]').forEach(input=>input.addEventListener("change",updateYesbossCustomerPriceSummary));
+    serviceSelect?.addEventListener("change",updateYesbossCustomerPriceSummary);
+    updateYesbossCustomerPriceSummary();
   } catch (error) {
     console.error("YESBOSS service catalogue:", error);
     window.yesbossCustomerCatalog = [];
