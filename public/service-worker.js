@@ -1,9 +1,10 @@
-const CACHE_NAME = "yesboss-shell-v28-customer-promo-invoice-discounts";
+const CACHE_NAME = "yesboss-shell-v29-customer-driver-chat";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/app.js",
   "/customer.js",
+  "/yesboss-chat.js",
   "/finance-operations.js",
   "/customer-crm.js",
   "/invoice-management.js",
