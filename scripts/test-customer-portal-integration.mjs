@@ -278,3 +278,14 @@ assert.match(customer,/function ensureYesbossPromoCodeManager\(\)/,"Office must 
 assert.match(customer,/yesboss_office_customer_promo_applications/,"Office must be able to review customer promo requests.");
 assert.match(customer,/yesboss_review_customer_promo_application/,"Office promo decisions must use a guarded RPC.");
 console.log("YESBOSS customer promo code and discount request checks passed.");
+
+const promoInvoiceMigration = readFileSync(new URL("../supabase/migrations/20261225231000_customer_promo_invoice_discount.sql", import.meta.url), "utf8");
+const promoTriggerFix = readFileSync(new URL("../supabase/migrations/20261225232000_customer_promo_invoice_trigger_fix.sql", import.meta.url), "utf8");
+const promoReceiptMigration = readFileSync(new URL("../supabase/migrations/20261225232500_customer_invoice_promo_receipt_fields.sql", import.meta.url), "utf8");
+assert.ok(promoInvoiceMigration.includes("create trigger invoices_apply_customer_promo_discount"), "Approved promo discounts must be calculated by the invoice database trigger.");
+assert.ok(promoTriggerFix.includes("create trigger invoices_link_customer_promo_application"), "Applied promo use must be linked to exactly one invoice.");
+assert.ok(promoTriggerFix.includes("p_invoice_id uuid"), "Invoice promo preview must support safe draft edits.");
+assert.ok(promoReceiptMigration.includes("gross_subtotal numeric") && promoReceiptMigration.includes("discount_code text") && promoReceiptMigration.includes("discount_amount numeric"), "Customer invoice RPC must return a transparent promo discount breakdown.");
+assert.match(customer,/Fare before discount/,"Customer receipts must show the fare before promo discount.");
+assert.match(customer,/Promo discount · /,"Customer receipts must show the promo discount separately.");
+console.log("YESBOSS promo-to-invoice and customer receipt integration checks passed.");
