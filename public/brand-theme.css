@@ -636,3 +636,24 @@ td { color:#e0eeeb !important; }
 .yb-invoice-promo-entry input{min-width:0;text-transform:uppercase;letter-spacing:.8px}
 .yb-customer-invoice-discount{display:block;margin:0 0 8px;color:#e7c987;font-size:10px;font-weight:750}
 @media(max-width:430px){.yb-invoice-promo-entry{grid-template-columns:1fr}.yb-invoice-promo-entry button{width:100%}}
+
+
+.yb-customer-service-card[data-category-art="rewards"]:after{background-image:linear-gradient(135deg,rgba(37,28,55,.25),rgba(8,17,31,.94)),url("https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=900&q=80")!important}
+.yb-customer-view-panel[data-customer-view-panel="rewards"],.yb-customer-rewards-panel{border-color:rgba(190,158,232,.42)!important;background:linear-gradient(145deg,rgba(48,35,70,.97),rgba(16,21,39,.99))!important}
+.yb-customer-rewards-panel{padding:18px!important}
+.yb-rewards-balance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.yb-rewards-balance>div{padding:16px;border:1px solid rgba(190,158,232,.26);border-radius:14px;background:linear-gradient(145deg,rgba(135,102,178,.18),rgba(15,24,43,.72))}
+.yb-rewards-balance small,.yb-rewards-balance span{display:block;color:#c8bddc;font-size:10px;letter-spacing:.7px}
+.yb-rewards-balance strong{display:block;margin:5px 0;color:#f1e6ff;font-size:28px;font-weight:850}
+.yb-rewards-program-state{padding:10px 12px;border-radius:10px;background:rgba(190,158,232,.1);color:#e7d9fa;font-size:12px}
+.yb-rewards-history{display:grid;gap:8px}
+.yb-rewards-history article{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px;border:1px solid rgba(190,158,232,.18);border-radius:10px;background:rgba(8,17,31,.38)}
+.yb-rewards-history article>div{min-width:0}
+.yb-rewards-history strong,.yb-rewards-history small{display:block}
+.yb-rewards-history small{margin-top:4px;color:#b8b5c5;font-size:10px;line-height:1.5}
+.yb-rewards-history b.is-positive{color:#8fe0b0}.yb-rewards-history b.is-negative{color:#f2b5a5}
+.yb-rewards-request-state{font-size:10px;font-weight:800;color:#e7d5a8}
+.yb-customer-rewards-panel form{margin:14px 0;padding:14px;border:1px solid rgba(190,158,232,.2);border-radius:12px;background:rgba(8,17,31,.35)}
+.yb-office-loyalty-manager{border-color:rgba(190,158,232,.3)!important;background:linear-gradient(145deg,rgba(35,29,49,.98),rgba(12,22,37,.98))!important}
+.yb-office-loyalty-manager h4{margin:18px 0 8px;color:#e7d8f8}
+@media(max-width:390px){.yb-rewards-balance strong{font-size:23px}}
