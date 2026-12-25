@@ -34,6 +34,8 @@ jobs:
           node --check public/service-worker.js
           node --check customer.js
           node --check public/customer.js
+          node --check yesboss-chat.js
+          node --check public/yesboss-chat.js
           node --check public/finance-operations.js
           node --check public/customer-crm.js
           node --check public/invoice-management.js
@@ -112,6 +114,7 @@ jobs:
           cmp style.css public/style.css
           cmp brand-theme.css public/brand-theme.css
           cmp customer.js public/customer.js
+          cmp yesboss-chat.js public/yesboss-chat.js
           cmp whatsapp-inbox.js public/whatsapp-inbox.js
           cmp driver-tools.js public/driver-tools.js
           cmp driver-live-location.js public/driver-live-location.js
