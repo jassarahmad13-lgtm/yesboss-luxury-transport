@@ -96,6 +96,7 @@ async function showCustomerDashboard(profile) {
   buildCustomerCategoryTiles();
   await loadMyCustomerRequests();
   startCustomerAutoRefresh();
+  if (typeof yesbossInstallCustomerChatUI === "function") yesbossInstallCustomerChatUI();
 }
 
 function buildCustomerCategoryTiles() {
