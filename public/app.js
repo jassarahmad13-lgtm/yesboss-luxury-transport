@@ -14,7 +14,8 @@ let currentProfile = null;
 let activeDrivers = [];
 let bulkParsedBookings = [];
 let isPasswordRecovery = false;
-let selectedLoginRole = null;
+const isCustomerOnlyPortal = new URLSearchParams(window.location.search).get("portal") === "customer";
+let selectedLoginRole = isCustomerOnlyPortal ? "customer" : null;
 
 const recoveryHashParams = new URLSearchParams(
   window.location.hash.replace(/^#/, "")
@@ -373,6 +374,10 @@ function showLogin(message = "") {
       </section>
     </main>
   `;
+  if (isCustomerOnlyPortal) {
+    document.getElementById("ybStaffAccessToggle")?.remove();
+    document.getElementById("ybStaffAccess")?.remove();
+  }
   document.getElementById("loginForm").addEventListener("submit", loginUser);
 }
 
@@ -387,6 +392,7 @@ function toggleStaffLogin() {
 }
 
 function selectLoginRole(role) {
+  if (isCustomerOnlyPortal && role !== "customer") return;
   if (!["customer","office","driver","admin"].includes(role)) return;
   selectedLoginRole = role;
   const staffPanel = document.getElementById("ybStaffAccess");
@@ -496,6 +502,13 @@ async function loadUserProfile(user) {
   currentProfile = profile;
 
   const role = String(profile.role || "").toLowerCase();
+  if (isCustomerOnlyPortal && role !== "customer") {
+    await db.auth.signOut();
+    currentUser = null;
+    currentProfile = null;
+    showLogin("This link is reserved for YESBOSS customer accounts.");
+    return;
+  }
   const allowedForSelection = {
     customer: ["customer"],
     driver: ["driver"],
@@ -601,7 +614,7 @@ async function sendResetEmail() {
   message.textContent = "Sending reset link...";
 
   const { error } = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: "https://yesboss-luxury-transport.jassarahmad13.workers.dev"
+    redirectTo: window.location.origin + window.location.pathname + (isCustomerOnlyPortal ? "?portal=customer" : "")
   });
 
   message.textContent = error
