@@ -720,3 +720,16 @@ td { color:#e0eeeb !important; }
 /* Chat category uses its own communication artwork while keeping readable luxury contrast. */
 .yb-customer-service-card[data-category-art="chat"]:after{background-image:linear-gradient(135deg,rgba(13,35,54,.18),rgba(7,17,29,.92)),url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=82")!important}
 .yb-category-tile[data-category-art="chat"]{background-image:linear-gradient(145deg,rgba(11,30,48,.28),rgba(8,19,33,.92)),url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=82")!important;background-size:cover!important;background-position:center!important}
+
+
+/* Customer fleet picker: real active company vehicles, with clear selected state. */
+.yb-customer-fleet-picker{margin:14px 0;padding:15px;border:1px solid rgba(201,164,92,.24);border-radius:16px;background:linear-gradient(145deg,rgba(18,34,49,.96),rgba(9,20,32,.98))}
+.yb-customer-fleet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.yb-customer-fleet-card{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:6px;padding:9px!important;border:1px solid rgba(160,180,198,.2)!important;border-radius:13px!important;background:linear-gradient(150deg,#1c3043,#101d2b)!important;color:#f4f6f8!important;text-align:left!important;box-shadow:0 8px 20px rgba(0,0,0,.18)!important}
+.yb-customer-fleet-card.is-selected{border-color:#d6b56d!important;box-shadow:0 0 0 2px rgba(214,181,109,.18),0 10px 24px rgba(0,0,0,.22)!important}
+.yb-customer-fleet-card img,.yb-customer-fleet-no-photo{display:grid;width:100%;height:105px;place-items:center;object-fit:cover;border-radius:9px;background:linear-gradient(135deg,#263d52,#111e2c);color:#e7c987;font-size:12px;font-weight:800;letter-spacing:2px}
+.yb-customer-fleet-card strong{color:#f4f0e7!important;font-size:12px}
+.yb-customer-fleet-card small{color:#aebdca!important;font-size:10px}
+.yb-customer-fleet-card>span:last-child{color:#e7c987;font-size:9px;font-weight:850;letter-spacing:.8px}
+.yb-customer-fleet-empty{padding:12px;border:1px dashed rgba(201,164,92,.28);border-radius:12px;background:rgba(201,164,92,.04);font-size:12px;line-height:1.5}
+@media(max-width:360px){.yb-customer-fleet-grid{grid-template-columns:1fr}}
