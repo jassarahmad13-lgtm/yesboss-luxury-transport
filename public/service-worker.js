@@ -1,10 +1,11 @@
-const CACHE_NAME = "yesboss-shell-v33-customer-signup-validation";
+const CACHE_NAME = "yesboss-shell-v34-service-catalog";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/app.js",
   "/customer.js",
   "/yesboss-chat.js",
+  "/service-catalog-management.js",
   "/finance-operations.js",
   "/customer-crm.js",
   "/invoice-management.js",
