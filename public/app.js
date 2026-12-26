@@ -874,6 +874,33 @@ async function showDashboard(profile) {
         <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Assigned Bookings</th><th>Completed</th><th>Cancelled</th></tr></thead><tbody id="reportDriverRows"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
       </div>
 
+      <section class="card yb-service-catalog-manager" id="customerServiceCatalog" hidden>
+        <div class="topline">
+          <div><h3>Customer Services & Pricing</h3><p class="muted">Manage the ride services, packages, optional extras and customer-visible prices.</p></div>
+          <button class="secondary" type="button" onclick="loadYesbossServiceCatalogAdmin()">REFRESH CATALOG</button>
+        </div>
+        <div id="yesbossCatalogAdminList"><p class="muted">Open this category to load the customer service catalogue.</p></div>
+        <form id="yesbossCatalogAdminForm" onsubmit="saveYesbossServiceCatalogItem(event)">
+          <input type="hidden" id="yesbossCatalogItemId">
+          <h4 id="yesbossCatalogFormTitle">Add a Customer Service Item</h4>
+          <div class="yb-catalog-form-grid">
+            <div><label for="yesbossCatalogItemType">Item Category *</label><select id="yesbossCatalogItemType" required><option value="service">Ride Service</option><option value="package">Service Package</option><option value="extra">Optional Extra</option></select></div>
+            <div><label for="yesbossCatalogCode">System Code *</label><input id="yesbossCatalogCode" required maxlength="64" pattern="[a-z0-9_]+" placeholder="e.g. airport_transfer"></div>
+            <div><label for="yesbossCatalogName">Customer Display Name *</label><input id="yesbossCatalogName" required maxlength="80" placeholder="e.g. Airport Transfer"></div>
+            <div><label for="yesbossCatalogOrder">Display Order</label><input id="yesbossCatalogOrder" type="number" min="0" max="9999" step="1" value="100"></div>
+            <div><label for="yesbossCatalogPriceMode">Price Type *</label><select id="yesbossCatalogPriceMode" required><option value="quote">Price on Request</option><option value="fixed">Fixed AED Price</option></select></div>
+            <div><label for="yesbossCatalogPriceAmount">Price (AED)</label><input id="yesbossCatalogPriceAmount" type="number" min="0.01" max="1000000" step="0.01" placeholder="Enter company-approved price"></div>
+            <div><label for="yesbossCatalogActive">Visibility</label><select id="yesbossCatalogActive"><option value="true">Active — visible to customers</option><option value="false">Inactive — hidden from customers</option></select></div>
+          </div>
+          <label for="yesbossCatalogDescription">Description</label>
+          <textarea id="yesbossCatalogDescription" maxlength="500" rows="2" placeholder="Short customer-facing description"></textarea>
+          <label for="yesbossCatalogFeatures">Included Features (one per line)</label>
+          <textarea id="yesbossCatalogFeatures" maxlength="2000" rows="4" placeholder="Meet & Greet\nComplimentary waiting time"></textarea>
+          <div class="topline"><button type="submit" id="yesbossCatalogSaveButton">SAVE CUSTOMER ITEM</button><button class="secondary" type="button" onclick="resetYesbossServiceCatalogForm()">CLEAR FORM</button></div>
+          <p class="message" id="yesbossCatalogAdminMessage" role="status"></p>
+        </form>
+      </section>
+
       <div class="card" id="financeManagement">
         <div class="topline">
           <h3>Finance & Expense Management</h3>
@@ -1319,6 +1346,7 @@ function buildDashboardCategoryTiles() {
     { id: "bulk-import", title: "Bulk Booking Import", subtitle: "Import WhatsApp or CSV bookings and dispatch", icon: "▤", sections: ["bulkBookingImport"] },
     { id: "schedule", title: "Daily Booking Schedule", subtitle: "Open the day plan, filter dates and export", icon: "▦", sections: ["dailySchedule"] },
     { id: "recent-bookings", title: "Recent Bookings", subtitle: "Search bookings and open full details", icon: "◷", sections: ["recentBookingsSection", "bookingDetails"] },
+    { id: "service-catalog", title: "Customer Services & Pricing", subtitle: "Manage ride categories, packages, extras and AED prices", icon: "✧", sections: ["customerServiceCatalog"] },
     { id: "drivers", title: "Driver Management", subtitle: "View and manage driver accounts", icon: "♙", sections: ["driverManagement"] },
     { id: "shifts", title: "Driver Shift Management", subtitle: "Schedule driver availability and shifts", icon: "◷", sections: ["driverShiftManagement"] },
     { id: "staff-access", title: "Manager Access", subtitle: "Manage staff and manager permissions", icon: "♧", sections: ["staffRoleManagement"] },
