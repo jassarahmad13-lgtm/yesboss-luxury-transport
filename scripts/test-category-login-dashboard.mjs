@@ -26,4 +26,14 @@ assert.match(customer, /buildCustomerCategoryTiles\(\)/, "Customer dashboard mus
 assert.match(customer, /Request a Ride[\s\S]*My Ride Requests/, "Customer dashboard must separate ride requests and tracking.");
 assert.match(app, /allSections\.forEach\(section => \{ section\.hidden = true; \}\)/, "Office categories must stay collapsed until selected.");
 
+
+assert.match(app, /new URLSearchParams\(window\.location\.search\)\.get\("portal"\) === "customer"/,
+  "The dedicated customer link must activate a customer-only login mode.");
+assert.match(app, /if \(isCustomerOnlyPortal\) \{[\s\S]*ybStaffAccessToggle[\s\S]*\.remove\(\)/,
+  "The customer-only login page must remove all staff and driver entry controls.");
+assert.match(app, /if \(isCustomerOnlyPortal && role !== "customer"\)[\s\S]*This link is reserved for YESBOSS customer accounts/,
+  "A staff account must not enter a customer-only portal even with a valid session.");
+assert.match(app, /isCustomerOnlyPortal \? "\?portal=customer" : ""/,
+  "Password recovery must return customers to the customer-only portal.");
+
 console.log("YESBOSS email/phone login and role-based category dashboard checks passed.");
