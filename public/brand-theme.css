@@ -733,3 +733,27 @@ td { color:#e0eeeb !important; }
 .yb-customer-fleet-card>span:last-child{color:#e7c987;font-size:9px;font-weight:850;letter-spacing:.8px}
 .yb-customer-fleet-empty{padding:12px;border:1px dashed rgba(201,164,92,.28);border-radius:12px;background:rgba(201,164,92,.04);font-size:12px;line-height:1.5}
 @media(max-width:360px){.yb-customer-fleet-grid{grid-template-columns:1fr}}
+
+
+/* Office customer service and AED pricing catalogue manager. */
+.yb-service-catalog-manager{border-color:rgba(214,181,109,.34)!important;background:linear-gradient(145deg,rgba(20,35,51,.98),rgba(9,19,31,.99))!important}
+.yb-service-catalog-manager>form{margin-top:16px;padding:16px;border:1px solid rgba(214,181,109,.25);border-radius:14px;background:rgba(5,15,27,.5)}
+.yb-service-catalog-manager h4{margin:4px 0 12px;color:#f0d18a!important}
+.yb-catalog-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.yb-catalog-form-grid>div{min-width:0}
+.yb-catalog-form-grid label,.yb-service-catalog-manager form>label{display:block;margin:8px 0 5px;font-size:11px;font-weight:750;color:#c5d3e2!important}
+.yb-service-catalog-manager form input,.yb-service-catalog-manager form select,.yb-service-catalog-manager form textarea{width:100%;box-sizing:border-box}
+.yb-catalog-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0}
+.yb-catalog-admin-item{min-width:0;padding:13px;border:1px solid rgba(138,174,205,.2);border-radius:13px;background:linear-gradient(145deg,#172b40,#0e1d2e)}
+.yb-catalog-admin-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.yb-catalog-type,.yb-catalog-state{display:inline-flex;padding:4px 7px;border-radius:20px;font-size:9px;font-weight:850;letter-spacing:.7px}
+.yb-catalog-type{background:rgba(112,177,225,.14);color:#c7e5ff}
+.yb-catalog-state.is-active{background:rgba(80,180,132,.15);color:#a6e8c4}
+.yb-catalog-state.is-inactive{background:rgba(215,144,116,.14);color:#f1c0a8}
+.yb-catalog-admin-item h4{margin:9px 0 2px;color:#f2f6fb!important;font-size:14px}
+.yb-catalog-admin-item p{margin:5px 0;color:#b9c7d5;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.yb-catalog-admin-item .yb-catalog-code{color:#89a9c7;font-size:10px}
+.yb-catalog-price{display:block;margin:8px 0;color:#f0d18a;font-size:13px}
+.yb-catalog-admin-item ul{margin:6px 0 10px;padding-left:18px;color:#c5d3e2;font-size:10px}
+.yb-catalog-admin-item button{width:100%;margin-top:8px}
+@media(max-width:560px){.yb-catalog-form-grid,.yb-catalog-admin-grid{grid-template-columns:1fr}}
