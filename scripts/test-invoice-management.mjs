@@ -41,3 +41,10 @@ assert.match(source,/promoPreviewKey !== expectedPromoKey/,"Invoice must re-veri
 const promoLinkMigration = readFileSync(new URL("../supabase/migrations/20261225232000_customer_promo_invoice_trigger_fix.sql", import.meta.url), "utf8");
 assert.ok(promoLinkMigration.includes("create trigger invoices_link_customer_promo_application"), "Database must link approved promo application to its invoice.");
 console.log("YESBOSS approved invoice promo workflow checks passed.");
+
+const triggerPrivilegeMigration = readFileSync(new URL("../supabase/migrations/20261226032200_lock_down_invoice_promo_trigger_functions.sql", import.meta.url), "utf8");
+assert.match(triggerPrivilegeMigration, /revoke all on function public\.yesboss_apply_invoice_promo_discount\(\) from public, anon, authenticated/i,
+  "Invoice discount trigger helper must not be callable directly through the client API.");
+assert.match(triggerPrivilegeMigration, /revoke all on function public\.yesboss_link_invoice_promo_application\(\) from public, anon, authenticated/i,
+  "Invoice promo-link trigger helper must not be callable directly through the client API.");
+console.log("YESBOSS invoice promo trigger RPC privilege checks passed.");
