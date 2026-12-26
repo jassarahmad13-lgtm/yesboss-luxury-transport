@@ -372,10 +372,24 @@ assert.ok(lostFoundTheme.includes('yb-category-tile[data-category-art="chat"]{ba
 
 
 assert.match(customer, /async function loadYesbossCustomerFleet\(\)/, "Customer vehicle selection must load the real YESBOSS fleet.");
-assert.match(customer, /db\.from\(["']vehicles["']\)[\s\S]*?\.eq\(["']status["'],\s*["']active["']\)/, "Customers must only see active company vehicles.");
+assert.match(customer, /db\.rpc\(["']yesboss_customer_available_vehicles["']\)/, "Customer fleet details must be fetched through the restricted customer RPC.");
 assert.match(customer, /image_url[\s\S]*?yb-customer-fleet-card/, "Customer fleet cards must use company vehicle photos when available.");
 assert.match(customer, /preferredVehicleRow\?\.make_model|preferredVehicleRow\.make_model/, "The chosen vehicle label must be preserved in the office booking request.");
 assert.doesNotMatch(customer, /<option value="Lexus ES">|<option value="BYD">|<option value="Tesla">|<option value="GMC">/,
   "Customer vehicle choices must not advertise hard-coded models outside the registered company fleet.");
 assert.match(customer, /No active [\s\S]*?vehicles are currently listed/, "An empty company fleet must show an honest empty state rather than invented vehicles.");
 console.log("YESBOSS live customer fleet selection checks passed.");
+
+
+const fleetMigration = readFileSync(new URL("../supabase/migrations/20261226032500_customer_available_fleet_rpc.sql", import.meta.url), "utf8");
+assert.match(fleetMigration, /private\.yesboss_customer_available_vehicles_impl[\s\S]*?security definer[\s\S]*?set search_path = ''/i,
+  "The internal fleet helper must be isolated in the private schema with a fixed search path.");
+assert.match(fleetMigration, /p\.role = 'customer'[\s\S]*?p\.is_active is true/i,
+  "Only active customer accounts may receive the customer fleet list.");
+assert.match(fleetMigration, /where v\.status = 'active'/i,
+  "The customer fleet RPC must return active vehicles only.");
+assert.match(fleetMigration, /returns table \([\s\S]*?id uuid,[\s\S]*?make_model text,[\s\S]*?vehicle_type text,[\s\S]*?color text,[\s\S]*?image_url text/i,
+  "The customer fleet API must expose only safe display fields, not registration or driver records.");
+assert.match(fleetMigration, /public\.yesboss_customer_available_vehicles\(\)[\s\S]*?security invoker/i,
+  "The exposed customer fleet wrapper must be SECURITY INVOKER.");
+console.log("YESBOSS customer fleet RPC security checks passed.");
