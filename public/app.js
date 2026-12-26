@@ -370,6 +370,7 @@ function showLogin(message = "") {
           <button class="full" type="submit">SIGN IN</button>
         </form>
         <p class="message" id="message">${escapeText(message)}</p>
+        <button class="secondary full" type="button" id="ybCustomerSignupButton" onclick="showCustomerSignup()" ${selectedLoginRole === "customer" ? "" : "hidden"}>CREATE CUSTOMER ACCOUNT</button>
         <button class="secondary full" type="button" onclick="showForgotForm()">Forgot Password?</button>
       </section>
     </main>
@@ -379,6 +380,111 @@ function showLogin(message = "") {
     document.getElementById("ybStaffAccess")?.remove();
   }
   document.getElementById("loginForm").addEventListener("submit", loginUser);
+}
+
+
+function showCustomerSignup(message = "") {
+  if (!isCustomerOnlyPortal && selectedLoginRole && selectedLoginRole !== "customer") {
+    showLogin();
+    return;
+  }
+  selectedLoginRole = "customer";
+  document.body.innerHTML = `
+    ${appHeader()}
+    <main class="container yb-login-layout">
+      <section class="yb-login-hero">
+        <p class="eyebrow">YESBOSS CUSTOMER ACCOUNT</p>
+        <h2>Your journey starts here.</h2>
+        <p class="muted">Create a secure account to book and manage your chauffeur journeys.</p>
+        <img class="yb-login-car" src="/yesboss-splash-car.svg" alt="YESBOSS executive vehicle">
+      </section>
+      <section class="card yb-login-card">
+        <h2>Create Customer Account</h2>
+        <form id="customerSignupForm">
+          <label for="customerSignupName">Full Name *</label>
+          <input id="customerSignupName" required minlength="2" maxlength="100" autocomplete="name" placeholder="Your full name">
+          <label for="customerSignupEmail">Email Address *</label>
+          <input id="customerSignupEmail" required type="email" maxlength="254" autocomplete="email" placeholder="name@example.com">
+          <label for="customerSignupMobile">Mobile / WhatsApp *</label>
+          <input id="customerSignupMobile" required type="tel" inputmode="tel" maxlength="30" autocomplete="tel" placeholder="+971 5X XXX XXXX">
+          <label for="customerSignupPassword">Password *</label>
+          <input id="customerSignupPassword" required type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="At least 10 characters">
+          <label for="customerSignupConfirm">Confirm Password *</label>
+          <input id="customerSignupConfirm" required type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="Re-enter your password">
+          <button class="full" type="submit" id="customerSignupSubmit">CREATE CUSTOMER ACCOUNT</button>
+        </form>
+        <p class="message" id="customerSignupMessage" role="status">${escapeText(message)}</p>
+        <button class="secondary full" type="button" onclick="showLogin()">BACK TO CUSTOMER LOGIN</button>
+      </section>
+    </main>`;
+  document.getElementById("customerSignupForm").addEventListener("submit", registerCustomer);
+}
+
+async function registerCustomer(event) {
+  event.preventDefault();
+  if (!db || (!isCustomerOnlyPortal && selectedLoginRole !== "customer")) return;
+  const message = document.getElementById("customerSignupMessage");
+  const button = document.getElementById("customerSignupSubmit");
+  const fullName = document.getElementById("customerSignupName").value.trim();
+  const email = document.getElementById("customerSignupEmail").value.trim().toLowerCase();
+  const rawMobile = document.getElementById("customerSignupMobile").value.trim();
+  const password = document.getElementById("customerSignupPassword").value;
+  const confirm = document.getElementById("customerSignupConfirm").value;
+  let mobile = rawMobile.replace(/[\\s()-]/g, "");
+  if (/^0[0-9]{9}$/.test(mobile)) mobile = "+971" + mobile.slice(1);
+  else if (/^971[0-9]{9}$/.test(mobile)) mobile = "+" + mobile;
+  if (fullName.length < 2 || fullName.length > 100) {
+    message.textContent = "Enter your full name (2–100 characters).";
+    return;
+  }
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    message.textContent = "Enter a valid email address.";
+    return;
+  }
+  if (!/^\\+[1-9]\\d{7,14}$/.test(mobile)) {
+    message.textContent = "Enter a valid mobile number, such as +971 5X XXX XXXX.";
+    return;
+  }
+  if (password.length < 10 || password.length > 72) {
+    message.textContent = "Password must contain 10–72 characters.";
+    return;
+  }
+  if (password !== confirm) {
+    message.textContent = "Passwords do not match.";
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "CREATING ACCOUNT…";
+  message.textContent = "Creating your secure customer account…";
+  try {
+    const redirectTo = window.location.origin + window.location.pathname + (isCustomerOnlyPortal ? "?portal=customer" : "");
+    const { data, error } = await db.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: redirectTo,
+        data: {
+          yesboss_signup_type: "customer",
+          full_name: fullName,
+          mobile
+        }
+      }
+    });
+    if (error) throw error;
+    if (data?.session && data?.user) {
+      await loadUserProfile(data.user);
+      return;
+    }
+    showLogin("Customer registration submitted. Check your email (including spam) for the verification link, then sign in.");
+  } catch (error) {
+    console.error("YESBOSS customer signup:", error);
+    message.textContent = error?.message || "Customer registration could not be completed. Please try again.";
+  } finally {
+    if (button?.isConnected) {
+      button.disabled = false;
+      button.textContent = "CREATE CUSTOMER ACCOUNT";
+    }
+  }
 }
 
 function toggleStaffLogin() {
@@ -407,6 +513,8 @@ function selectLoginRole(role) {
   });
   const title = document.getElementById("ybLoginTitle");
   if (title) title.textContent = role === "customer" ? "Customer Login" : ({office:"Office Login",driver:"Driver Login",admin:"Admin Login"})[role];
+  const signupButton = document.getElementById("ybCustomerSignupButton");
+  if (signupButton) signupButton.hidden = role !== "customer";
   const hint = document.getElementById("selectedRoleHint");
   if (hint) hint.textContent = ({customer:"Sign in to manage your YESBOSS journeys.",office:"Office operations workspace",driver:"Driver trips and schedule",admin:"Administrator control centre"})[role];
 }
