@@ -538,10 +538,7 @@ async function loadYesbossCustomerFleet() {
     }));
   };
   try {
-    const { data, error } = await db.from("vehicles")
-      .select("id,make_model,vehicle_type,color,image_url")
-      .eq("status", "active")
-      .order("make_model", { ascending: true });
+    const { data, error } = await db.rpc("yesboss_customer_available_vehicles");
     if (error) throw error;
     window.yesbossCustomerFleet = Array.isArray(data) ? data : [];
     render();
