@@ -12,6 +12,7 @@ assert.equal(servedApp, app, "Root and served office dashboard sources must rema
 assert.equal(fs.readFileSync("public/customer.js", "utf8"), customer, "Customer bundles must remain mirrored.");
 assert.match(app, /id: "service-catalog"[\s\S]*customerServiceCatalog/, "Office dashboard must expose a customer service and pricing category.");
 assert.match(app, /id="customerServiceCatalog"/, "The Office dashboard must contain the customer catalogue editor panel.");
+assert.match(app, /group\.id === "service-catalog"[\s\S]*loadYesbossServiceCatalogAdmin/, "Opening the pricing category must automatically load the company catalogue.");
 assert.match(manager, /\["admin", "manager", "office"\]/, "Only active Office, Manager and Admin roles may manage the catalogue.");
 assert.match(manager, /db\.from\("yesboss_service_catalog"\)/, "The manager must read the company service catalogue.");
 assert.match(manager, /\.insert\(payload\)/, "The manager must allow the company to add catalogue items.");
