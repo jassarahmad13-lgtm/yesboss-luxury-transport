@@ -262,8 +262,8 @@ jobs:
           from pathlib import Path
           version = json.loads(Path("package.json").read_text())["version"]
           version_code = 2000 + int(os.environ["GITHUB_RUN_NUMBER"])
-          if version_code <= 1829:
-              raise SystemExit("Android versionCode must be higher than the installed YESBOSS v1.2.1 build (1829).")
+          if version_code <= 2250:
+              raise SystemExit("Android versionCode must be higher than the installed YESBOSS v1.2.2 build (2250).")
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
           source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", source, count=1)
