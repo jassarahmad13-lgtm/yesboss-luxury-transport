@@ -37,3 +37,17 @@ assert.match(app, /isCustomerOnlyPortal \? "\?portal=customer" : ""/,
   "Password recovery must return customers to the customer-only portal.");
 
 console.log("YESBOSS email/phone login and role-based category dashboard checks passed.");
+
+
+assert.match(app, /function showCustomerSignup\(\)/, "Customers must have a dedicated account registration screen.");
+assert.match(app, /db\.auth\.signUp\(/, "Customer registration must use Supabase Auth signup.");
+assert.match(app, /yesboss_signup_type:\s*"customer"/, "Self-registration must request only the customer signup path.");
+assert.match(app, /id="ybCustomerSignupButton"[\s\S]*CREATE CUSTOMER ACCOUNT/, "The customer login view must expose a clear signup action.");
+assert.match(app, /if \(isCustomerOnlyPortal && role !== "customer"\)/, "The customer-only portal must reject staff profiles.");
+const signupMigration = fs.readFileSync("supabase/migrations/20261226032900_customer_self_signup_profile.sql", "utf8");
+assert.match(signupMigration, /after insert on auth\.users/i, "Auth signup must create the customer profile server-side.");
+assert.match(signupMigration, /values \(new\.id, v_full_name, v_mobile, 'customer', true\)/i,
+  "New self-registered profiles must always be active customers, never a client-selected role.");
+assert.doesNotMatch(signupMigration, /new\.raw_user_meta_data\s*->>\s*'role'/i,
+  "User-editable metadata must never select an account role.");
+console.log("YESBOSS customer self-registration and fixed-role profile trigger checks passed.");
