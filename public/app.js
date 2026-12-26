@@ -1408,6 +1408,7 @@ function buildDashboardCategoryTiles() {
     title.textContent = group.title;
     panel.hidden = false;
     allSections.forEach(section => { section.hidden = !group.sections.includes(section.id); });
+    if (group.id === "service-catalog" && typeof window.loadYesbossServiceCatalogAdmin === "function") window.loadYesbossServiceCatalogAdmin();
     hub.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   hub.querySelectorAll("[data-category]").forEach(button => {
