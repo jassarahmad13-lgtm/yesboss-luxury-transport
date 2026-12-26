@@ -39,7 +39,7 @@ assert.match(app, /isCustomerOnlyPortal \? "\?portal=customer" : ""/,
 console.log("YESBOSS email/phone login and role-based category dashboard checks passed.");
 
 
-assert.match(app, /function showCustomerSignup\(\)/, "Customers must have a dedicated account registration screen.");
+assert.match(app, /function showCustomerSignup\(/, "Customers must have a dedicated account registration screen.");
 assert.match(app, /db\.auth\.signUp\(/, "Customer registration must use Supabase Auth signup.");
 assert.match(app, /yesboss_signup_type:\s*"customer"/, "Self-registration must request only the customer signup path.");
 assert.match(app, /id="ybCustomerSignupButton"[\s\S]*CREATE CUSTOMER ACCOUNT/, "The customer login view must expose a clear signup action.");
