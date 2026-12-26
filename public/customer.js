@@ -37,17 +37,12 @@ async function showCustomerDashboard(profile) {
             <div><label>Flight Number (if airport)</label><input id="customerRideFlight" maxlength="30" placeholder="e.g. EK 502"></div>
           </div>
           <label>Additional Stops (optional)</label><textarea id="customerRideStops" maxlength="1000" placeholder="Add one stop per line"></textarea>
-          <label>Choose Preferred Vehicle (Optional)</label>
-          <select id="customerRidePreferredVehicle">
-            <option value="">Any available vehicle in this class</option>
-            <option value="Lexus ES">Lexus ES · Premium Sedan</option>
-            <option value="BYD">BYD · Premium Sedan</option>
-            <option value="Tesla">Tesla · Electric Sedan</option>
-            <option value="Mercedes-Benz">Mercedes-Benz · Luxury Sedan</option>
-            <option value="BMW">BMW · Luxury Sedan</option>
-            <option value="GMC">GMC · Luxury SUV</option>
-            <option value="Viano">Mercedes Viano · Family Van</option>
-          </select>
+          <label>Choose a specific company vehicle (optional)</label>
+          <select id="customerRidePreferredVehicle"><option value="">Any available vehicle in this class</option></select>
+          <section class="yb-customer-fleet-picker" aria-labelledby="ybCustomerFleetTitle">
+            <div class="yb-package-heading"><p class="yb-customer-eyebrow">THE YESBOSS FLEET</p><h3 id="ybCustomerFleetTitle">Available vehicles</h3><p>Only active vehicles registered by YESBOSS are shown. Your final vehicle is subject to availability.</p></div>
+            <div id="ybCustomerFleetCards"><p class="muted">Loading company fleet…</p></div>
+          </section>
           <section class="yb-ride-package-picker" aria-labelledby="ybRidePackageTitle">
             <div class="yb-package-heading"><p class="yb-customer-eyebrow">CHOOSE YOUR EXPERIENCE</p><h3 id="ybRidePackageTitle">YESBOSS Service Packages</h3><p>Packages, inclusions and prices are managed by YESBOSS.</p></div>
             <div class="yb-package-grid" id="ybCustomerPackageOptions"><p class="muted">Loading available packages...</p></div>
@@ -90,6 +85,7 @@ async function showCustomerDashboard(profile) {
   dateInput?.addEventListener("change", updateServiceFields);
   updateServiceFields();
   await loadYesbossCustomerServiceCatalog();
+  await loadYesbossCustomerFleet();
   document.getElementById("customerRidePromoApply")?.addEventListener("click", validateCustomerPromoCode);
   document.getElementById("customerRidePromoCode")?.addEventListener("input", () => { window.yesbossValidatedCustomerPromo = null; const note=document.getElementById("customerRidePromoMessage"); if(note) note.textContent="Check the code again after making changes."; });
   form.addEventListener("submit", submitCustomerRideRequest);
@@ -511,6 +507,50 @@ async function loadYesbossCustomerServiceCatalog() {
     window.yesbossCustomerCatalog = [];
     packages.innerHTML = '<p class="muted">Service packages could not be loaded. Please refresh or contact YESBOSS.</p>';
     extras.innerHTML = '<p class="muted">Optional extras are temporarily unavailable.</p>';
+  }
+}
+
+
+async function loadYesbossCustomerFleet() {
+  const select = document.getElementById("customerRidePreferredVehicle");
+  const cards = document.getElementById("ybCustomerFleetCards");
+  const classSelect = document.getElementById("customerRideVehicle");
+  if (!select || !cards) return;
+  const render = () => {
+    const currentClass = classSelect?.value || "Sedan";
+    const rows = (window.yesbossCustomerFleet || []).filter(row => String(row.vehicle_type || "").toLowerCase() === currentClass.toLowerCase());
+    const previous = select.value;
+    select.innerHTML = '<option value="">Any available vehicle in this class</option>' + rows.map(row =>
+      '<option value="' + escapeText(row.id) + '">' + escapeText(String(row.make_model || "YESBOSS vehicle").replace(/\\s*\\|\\s*/g," ")) +
+      (row.color ? ' · ' + escapeText(row.color) : '') + '</option>'
+    ).join("");
+    if (rows.some(row => row.id === previous)) select.value = previous;
+    cards.innerHTML = rows.length ? '<div class="yb-customer-fleet-grid">' + rows.map(row => {
+      const image = typeof safeVehicleImageUrl === "function" ? safeVehicleImageUrl(row.image_url) : "";
+      const name = String(row.make_model || "YESBOSS vehicle").replace(/\\s*\\|\\s*/g," ");
+      return '<button type="button" class="yb-customer-fleet-card' + (select.value === row.id ? ' is-selected' : '') + '" data-customer-fleet-id="' + escapeText(row.id) + '">' +
+        (image ? '<img src="' + escapeText(image) + '" alt="' + escapeText(name) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="yb-customer-fleet-no-photo">YESBOSS</span>') +
+        '<strong>' + escapeText(name) + '</strong><small>' + escapeText(row.color || row.vehicle_type || "Company vehicle") + '</small><span>SELECT VEHICLE</span></button>';
+    }).join("") + '</div>' : '<p class="muted yb-customer-fleet-empty">No active ' + escapeText(currentClass) + ' vehicles are currently listed. Choose “Any available vehicle” and YESBOSS will confirm the model.</p>';
+    cards.querySelectorAll("[data-customer-fleet-id]").forEach(card => card.addEventListener("click", () => {
+      select.value = card.dataset.customerFleetId || "";
+      cards.querySelectorAll(".yb-customer-fleet-card").forEach(item => item.classList.toggle("is-selected", item === card));
+    }));
+  };
+  try {
+    const { data, error } = await db.from("vehicles")
+      .select("id,make_model,vehicle_type,color,image_url")
+      .eq("status", "active")
+      .order("make_model", { ascending: true });
+    if (error) throw error;
+    window.yesbossCustomerFleet = Array.isArray(data) ? data : [];
+    render();
+    classSelect?.addEventListener("change", render);
+  } catch (error) {
+    console.error("YESBOSS customer fleet:", error);
+    window.yesbossCustomerFleet = [];
+    select.innerHTML = '<option value="">Any available vehicle in this class</option>';
+    cards.innerHTML = '<p class="muted">Company vehicle details are temporarily unavailable. YESBOSS will confirm your vehicle.</p>';
   }
 }
 
@@ -1019,7 +1059,9 @@ async function submitCustomerRideRequest(event) {
   const button = document.getElementById("customerRideSubmit");
   const message = document.getElementById("customerRideMessage");
   if (!currentUser || String(currentProfile?.role || "") !== "customer") return;
-  const preferredVehicle = document.getElementById("customerRidePreferredVehicle")?.value || "";
+  const preferredVehicleId = document.getElementById("customerRidePreferredVehicle")?.value || "";
+  const preferredVehicleRow = (window.yesbossCustomerFleet || []).find(row => row.id === preferredVehicleId);
+  const preferredVehicle = preferredVehicleRow ? [preferredVehicleRow.make_model, preferredVehicleRow.color].filter(Boolean).join(" · ") : "";
   const selectedPackage = document.querySelector('input[name="customerRidePackage"]:checked')?.value || "";
   const selectedPackageRow = (window.yesbossCustomerCatalog || []).find(row => row.id === selectedPackage && row.item_type === "package");
   const selectedExtras = Array.from(document.querySelectorAll('input[name="customerRideExtra"]:checked')).map(input => input.value);
