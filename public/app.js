@@ -430,18 +430,18 @@ async function registerCustomer(event) {
   const rawMobile = document.getElementById("customerSignupMobile").value.trim();
   const password = document.getElementById("customerSignupPassword").value;
   const confirm = document.getElementById("customerSignupConfirm").value;
-  let mobile = rawMobile.replace(/[\\s()-]/g, "");
+  let mobile = rawMobile.replace(/[\s()-]/g, "");
   if (/^0[0-9]{9}$/.test(mobile)) mobile = "+971" + mobile.slice(1);
   else if (/^971[0-9]{9}$/.test(mobile)) mobile = "+" + mobile;
   if (fullName.length < 2 || fullName.length > 100) {
     message.textContent = "Enter your full name (2–100 characters).";
     return;
   }
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     message.textContent = "Enter a valid email address.";
     return;
   }
-  if (!/^\\+[1-9]\\d{7,14}$/.test(mobile)) {
+  if (!/^\+[1-9]\d{7,14}$/.test(mobile)) {
     message.textContent = "Enter a valid mobile number, such as +971 5X XXX XXXX.";
     return;
   }
