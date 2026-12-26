@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v32-customer-signup";
+const CACHE_NAME = "yesboss-shell-v33-customer-signup-validation";
 const APP_SHELL = [
   "/",
   "/index.html",
