@@ -369,3 +369,13 @@ assert.ok(customerChatMount.includes('if (typeof yesbossInstallCustomerChatUI ==
 
 assert.ok(lostFoundTheme.includes('data-category-art="chat"]:after{background-image'), "Customer chat category must have dedicated communication artwork.");
 assert.ok(lostFoundTheme.includes('yb-category-tile[data-category-art="chat"]{background-image'), "Driver chat category must have dedicated communication artwork.");
+
+
+assert.match(customer, /async function loadYesbossCustomerFleet\(\)/, "Customer vehicle selection must load the real YESBOSS fleet.");
+assert.match(customer, /db\.from\(["']vehicles["']\)[\s\S]*?\.eq\(["']status["'],\s*["']active["']\)/, "Customers must only see active company vehicles.");
+assert.match(customer, /image_url[\s\S]*?yb-customer-fleet-card/, "Customer fleet cards must use company vehicle photos when available.");
+assert.match(customer, /preferredVehicleRow\?\.make_model|preferredVehicleRow\.make_model/, "The chosen vehicle label must be preserved in the office booking request.");
+assert.doesNotMatch(customer, /<option value="Lexus ES">|<option value="BYD">|<option value="Tesla">|<option value="GMC">/,
+  "Customer vehicle choices must not advertise hard-coded models outside the registered company fleet.");
+assert.match(customer, /No active [\s\S]*?vehicles are currently listed/, "An empty company fleet must show an honest empty state rather than invented vehicles.");
+console.log("YESBOSS live customer fleet selection checks passed.");
