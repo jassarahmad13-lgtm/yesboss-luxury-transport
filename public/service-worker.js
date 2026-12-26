@@ -1,4 +1,4 @@
-const CACHE_NAME = "yesboss-shell-v30-customer-only-portal";
+const CACHE_NAME = "yesboss-shell-v31-customer-fleet";
 const APP_SHELL = [
   "/",
   "/index.html",
