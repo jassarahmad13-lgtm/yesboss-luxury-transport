@@ -1742,50 +1742,6 @@ function editCRMCustomer(id) {
 }
 
 let yesbossCRMCustomerLoadVersion = 0;
-let yesbossCRMCustomerAccounts = [];
-
-async function linkCRMCustomerAccount(customerId) {
-  if (!isYesbossOffice() || !["admin","manager"].includes(String(currentProfile?.role || ""))) {
-    showYesbossToast("Only an active admin or manager can link a customer login.");
-    return;
-  }
-  const customer = yesbossCRMCustomers.find(item => item.id === customerId);
-  if (!customer || customer.status !== "active") return;
-  if (!yesbossCRMCustomerAccounts.length) {
-    showYesbossToast("No active Customer login accounts are available.");
-    return;
-  }
-  const choices = yesbossCRMCustomerAccounts.map((account,index) =>
-    (index+1)+". "+(account.full_name || "Customer")+" · "+(account.email || "No email")+" · "+(account.mobile || "No mobile")+
-    (account.id === customer.linked_user_id ? " [CURRENT LINK]" : "")
-  );
-  choices.unshift("0. Unlink this CRM customer");
-  const answer = window.prompt(
-    "Select the verified Customer login for "+customer.full_name+".\nOnly select an account after checking the customer's identity.\n\n"+choices.join("\n"),
-    customer.linked_user_id ? String(yesbossCRMCustomerAccounts.findIndex(x=>x.id===customer.linked_user_id)+1) : ""
-  );
-  if (answer === null) return;
-  const selected = Number(answer);
-  if (!Number.isInteger(selected) || selected < 0 || selected > yesbossCRMCustomerAccounts.length) {
-    showYesbossToast("Invalid account selection.");
-    return;
-  }
-  const accountId = selected === 0 ? null : yesbossCRMCustomerAccounts[selected-1].id;
-  if (accountId === customer.linked_user_id) return;
-  if (!window.confirm((accountId ? "Link this verified login to " : "Remove the login link from ")+customer.full_name+"?")) return;
-  try {
-    const {error} = await db.rpc("yesboss_link_customer_account", {
-      p_customer_id: customerId,
-      p_customer_user_id: accountId
-    });
-    if (error) throw error;
-    showYesbossToast(accountId ? "Customer login linked. Invoice access now follows this authenticated account." : "Customer login link removed.");
-    await loadCustomerCRM();
-  } catch(error) {
-    console.error("YESBOSS CRM account link:",error);
-    showYesbossToast(error?.message || "Could not update the customer login link.");
-  }
-}
 
 async function loadCustomerCRM() {
   if(!isYesbossOffice()) return;
@@ -1797,18 +1753,12 @@ async function loadCustomerCRM() {
   rows.innerHTML = '<tr><td colspan="7">Loading customers...</td></tr>';
   try {
     const {data,error} = await db.from("customers")
-      .select("id,full_name,phone,email,company_name,customer_type,preferred_language,notes,status,linked_user_id,created_at,updated_at")
+      .select("id,full_name,phone,email,company_name,customer_type,preferred_language,notes,status,created_at,updated_at")
       .order("updated_at",{ascending:false}).limit(1000);
     if(requestVersion !== yesbossCRMCustomerLoadVersion || !rows.isConnected || !message.isConnected) return;
     if(error) throw error;
     const customers = data || [];
     const ids = customers.map(x => x.id);
-    const accountResult = await db.from("profiles")
-      .select("id,full_name,email,mobile").eq("role","customer").eq("is_active",true)
-      .order("full_name",{ascending:true}).limit(1000);
-    if(requestVersion !== yesbossCRMCustomerLoadVersion || !rows.isConnected || !message.isConnected) return;
-    if(accountResult.error) throw accountResult.error;
-    yesbossCRMCustomerAccounts = accountResult.data || [];
     let bookingRows = [];
     let bookingLoadError = "";
     if(ids.length) {
@@ -1847,16 +1797,12 @@ async function loadCustomerCRM() {
     });
     if(!visible.length) rows.innerHTML = '<tr><td colspan="7">No matching customer records.</td></tr>';
     else rows.innerHTML = visible.map(c => '<tr>' +
-      '<td><strong>'+escapeText(c.full_name)+'</strong>'+(c.company_name?'<br><small>'+escapeText(c.company_name)+'</small>':'')+
-        '<br><small class="muted">'+(c.linked_user_id ? 'LOGIN LINKED: '+escapeText(yesbossCRMCustomerAccounts.find(a=>a.id===c.linked_user_id)?.email || 'Account linked') : 'NO CUSTOMER LOGIN LINKED')+'</small></td>' +
+      '<td><strong>'+escapeText(c.full_name)+'</strong>'+(c.company_name?'<br><small>'+escapeText(c.company_name)+'</small>':'')+'</td>' +
       '<td><a href="tel:'+escapeText(c.phone)+'">'+escapeText(c.phone)+'</a>'+(c.email?'<br><small>'+escapeText(c.email)+'</small>':'')+'</td>' +
       '<td>'+escapeText(String(c.customer_type).replaceAll("_"," ").toUpperCase())+'<br><small>'+escapeText(c.preferred_language || "English")+'</small></td>' +
       '<td>'+Number(counts[c.id] || 0)+'</td><td>'+escapeText(latest[c.id] || "—")+'</td>' +
-      '<td>'+escapeText(String(c.status).toUpperCase())+'</td><td><button type="button" class="secondary" data-crm-edit="'+escapeText(c.id)+'">EDIT</button> <button type="button" class="secondary" data-crm-history="'+escapeText(c.id)+'">HISTORY</button> '+
-      (["admin","manager"].includes(String(currentProfile?.role || "")) ? '<button type="button" class="secondary" data-crm-link="'+escapeText(c.id)+'">LINK LOGIN</button> ' : '')+
-      '<button type="button" class="secondary" data-crm-archive="'+escapeText(c.id)+'">'+(c.status==="active"?"ARCHIVE":"RESTORE")+'</button></td></tr>').join("");
+      '<td>'+escapeText(String(c.status).toUpperCase())+'</td><td><button type="button" class="secondary" data-crm-edit="'+escapeText(c.id)+'">EDIT</button> <button type="button" class="secondary" data-crm-history="'+escapeText(c.id)+'">HISTORY</button> <button type="button" class="secondary" data-crm-archive="'+escapeText(c.id)+'">'+(c.status==="active"?"ARCHIVE":"RESTORE")+'</button></td></tr>').join("");
     rows.querySelectorAll("[data-crm-edit]").forEach(b => b.addEventListener("click",() => editCRMCustomer(b.dataset.crmEdit)));
-    rows.querySelectorAll("[data-crm-link]").forEach(b => b.addEventListener("click",() => linkCRMCustomerAccount(b.dataset.crmLink)));
     rows.querySelectorAll("[data-crm-history]").forEach(b => b.addEventListener("click",() => showCRMCustomerHistory(b.dataset.crmHistory)));
     rows.querySelectorAll("[data-crm-archive]").forEach(b => b.addEventListener("click",() => toggleCRMCustomerArchive(b.dataset.crmArchive)));
     message.textContent = visible.length + " customer record(s) shown. " +
