@@ -5,6 +5,7 @@
   const PAGE_SIZE = 500;
   const MAX_CUSTOMERS = 5000;
   let customers = [];
+  let customerAccounts = [];
   let selectedCustomer = null;
   let panel = null;
   let observer = null;
@@ -102,7 +103,7 @@
     const rows = [];
     for (let offset = 0; offset < MAX_CUSTOMERS; offset += PAGE_SIZE) {
       const { data, error } = await db.from("customers")
-        .select("id,full_name,phone,email,company_name,customer_type,preferred_language,notes,status,created_at,updated_at")
+        .select("id,full_name,phone,email,company_name,customer_type,preferred_language,notes,status,linked_user_id,created_at,updated_at")
         .order("updated_at", { ascending: false }).order("id", { ascending: true })
         .range(offset, Math.min(offset + PAGE_SIZE - 1, MAX_CUSTOMERS - 1));
       if (error) return { rows: null, error, truncated: false };
@@ -132,6 +133,11 @@
         return;
       }
       customers = result.rows || [];
+      const accountResult = await db.from("profiles")
+        .select("id,full_name,email,mobile").eq("role", "customer").eq("is_active", true)
+        .order("full_name", { ascending: true }).limit(1000);
+      if (accountResult.error) throw accountResult.error;
+      customerAccounts = accountResult.data || [];
       updateStats();
       render();
       if (message) message.textContent = customers.length + " customer record(s) loaded." +
@@ -167,11 +173,14 @@
     const target = panel.querySelector("#crmCustomerRows");
     if (!target) return;
     target.innerHTML = visible.length ? visible.map(row =>
-      '<tr><td>' + esc(row.full_name) + '</td><td>' + esc(row.phone) + '</td><td>' +
+      '<tr><td>' + esc(row.full_name) + '<br><small class="muted">' +
+      (row.linked_user_id ? 'LOGIN LINKED: ' + esc(customerAccounts.find(account => account.id === row.linked_user_id)?.email || 'Customer account') : 'NO LOGIN LINKED') +
+      '</small></td><td>' + esc(row.phone) + '</td><td>' +
       esc(row.company_name || "—") + '<br><small>' + esc(row.customer_type || "individual") + '</small></td><td>' +
       esc(row.preferred_language || "English") + '</td><td>' + esc(row.status) + '</td><td>' +
       '<button type="button" class="secondary" data-crm-action="edit" data-id="' + esc(row.id) + '">EDIT</button> ' +
       '<button type="button" class="secondary" data-crm-action="history" data-id="' + esc(row.id) + '">HISTORY</button> ' +
+      (roleAllowed() ? '<button type="button" class="secondary" data-crm-action="link" data-id="' + esc(row.id) + '">LINK LOGIN</button> ' : '') +
       '<button type="button" class="secondary" data-crm-action="toggle" data-id="' + esc(row.id) + '">' +
       (row.status === "active" ? "ARCHIVE" : "RESTORE") + '</button></td></tr>'
     ).join("") : '<tr><td colspan="6">No customers match this filter.</td></tr>';
@@ -196,8 +205,55 @@
       panel.querySelector("#customerCRMForm").scrollIntoView({ behavior: "smooth", block: "start" });
     } else if (button.dataset.crmAction === "history") {
       loadHistory(row);
+    } else if (button.dataset.crmAction === "link") {
+      linkCustomerAccount(row);
     } else if (button.dataset.crmAction === "toggle") {
       toggleStatus(row);
+    }
+  }
+
+  async function linkCustomerAccount(row) {
+    if (!roleAllowed() || !row || row.status !== "active") return;
+    if (!customerAccounts.length) {
+      const message = panel.querySelector("#crmMessage");
+      if (message) message.textContent = "No active Customer login accounts are available.";
+      return;
+    }
+    const options = customerAccounts.map((account, index) =>
+      (index + 1) + ". " + (account.full_name || "Customer") + " · " +
+      (account.email || "No email") + " · " + (account.mobile || "No mobile") +
+      (account.id === row.linked_user_id ? " [CURRENT LINK]" : "")
+    );
+    options.unshift("0. Unlink this CRM customer");
+    const currentIndex = customerAccounts.findIndex(account => account.id === row.linked_user_id);
+    const answer = window.prompt(
+      "Select the verified Customer login for " + row.full_name +
+      ".\nOnly link after checking the customer's identity.\n\n" + options.join("\n"),
+      currentIndex >= 0 ? String(currentIndex + 1) : ""
+    );
+    if (answer === null) return;
+    const selected = Number(answer);
+    if (!Number.isInteger(selected) || selected < 0 || selected > customerAccounts.length) {
+      const message = panel.querySelector("#crmMessage");
+      if (message) message.textContent = "Invalid customer account selection.";
+      return;
+    }
+    const accountId = selected === 0 ? null : customerAccounts[selected - 1].id;
+    if (accountId === row.linked_user_id) return;
+    if (!window.confirm((accountId ? "Link this verified login to " : "Remove the login link from ") + row.full_name + "?")) return;
+    const message = panel.querySelector("#crmMessage");
+    try {
+      const { error } = await db.rpc("yesboss_link_customer_account", {
+        p_customer_id: row.id,
+        p_customer_user_id: accountId
+      });
+      if (error) throw error;
+      if (message) message.textContent = accountId
+        ? "Customer login linked. Invoice access is now tied to this authenticated account."
+        : "Customer login link removed.";
+      await load();
+    } catch (error) {
+      if (message) message.textContent = "Customer account link failed: " + (error?.message || String(error));
     }
   }
 
