@@ -512,3 +512,9 @@ assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\.yesbos
 assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\.yesboss_review_customer_booking_request[\s\S]*?FROM PUBLIC,anon/i,
   "Customer booking review RPC must remain unavailable to anonymous and public roles.");
 console.log("YESBOSS privileged review NULL-decision guards passed.");
+
+const loyaltyRedemptionLock = readFileSync(new URL("../supabase/migrations/20261230180000_serialize_customer_loyalty_redemptions.sql", import.meta.url), "utf8");
+assert.match(loyaltyRedemptionLock, /perform 1 from public\\.profiles[\\s\\S]*?for update;/i,
+  "Loyalty redemption requests must lock the customer's profile before checking balance and pending requests.");
+assert.match(loyaltyRedemptionLock, /where r\\.customer_user_id=v_user_id and r\\.status='pending'/i,
+  "Loyalty redemption must continue to reject a second pending request.");
