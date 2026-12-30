@@ -531,6 +531,10 @@ assert.ok(accountDeletionFunction.includes('["admin", "manager"].includes'), "On
 assert.ok(accountDeletionFunction.includes('["approved", "under_review"].includes'), "Only approved deletion requests may execute or resume.");
 assert.ok(accountDeletionFunction.includes('String(targetProfile.role).toLowerCase() !== "customer"'), "Only Customer accounts may be deleted through this workflow.");
 assert.ok(accountDeletionFunction.includes("admin.auth.admin.deleteUser"), "Execution must remove the Supabase Auth account server-side.");
+const bookingRedactionIndex = accountDeletionFunction.indexOf('pickup_location: "Redacted"');
+const crmRedactionIndex = accountDeletionFunction.indexOf('full_name: "Deleted Customer"');
+const authDeletionIndex = accountDeletionFunction.indexOf("admin.auth.admin.deleteUser");
+assert.ok(bookingRedactionIndex >= 0 && crmRedactionIndex >= 0 && authDeletionIndex > bookingRedactionIndex && authDeletionIndex > crmRedactionIndex, "Historical booking and CRM PII must be de-identified before deleting Auth so retries cannot strand PII.");
 assert.ok(accountDeletionFunction.includes("customer-lost-found"), "Customer-owned Lost & Found uploads must be removed.");
 assert.ok(accountDeletionFunction.includes("booking-photos"), "Customer-uploaded booking photos must be removed.");
 assert.ok(accountDeletionFunction.includes('full_name: "Deleted Customer"'), "CRM identity must be de-identified after Auth deletion.");
