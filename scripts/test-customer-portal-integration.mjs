@@ -507,8 +507,8 @@ for (const [fn, parameter] of [
   assert.match(nullReviewDecisionMigration, new RegExp(parameter + " is null\\s+or\\s+" + parameter + " not in", "i"),
     fn + " must reject NULL decisions explicitly.");
 }
-assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\\.yesboss_review_access_request[\\s\\S]*?FROM PUBLIC,anon/i,
+assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\.yesboss_review_access_request[\s\S]*?FROM PUBLIC,anon/i,
   "Access review RPC must remain unavailable to anonymous and public roles.");
-assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\\.yesboss_review_customer_booking_request[\\s\\S]*?FROM PUBLIC,anon/i,
+assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\.yesboss_review_customer_booking_request[\s\S]*?FROM PUBLIC,anon/i,
   "Customer booking review RPC must remain unavailable to anonymous and public roles.");
 console.log("YESBOSS privileged review NULL-decision guards passed.");
