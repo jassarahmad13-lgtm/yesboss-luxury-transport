@@ -448,3 +448,7 @@ assert.match(deletionReviewGuard, /p\.role in \('admin','manager'\)/i,
   "Only active Admin or Manager accounts may invoke the review RPC.");
 assert.match(deletionReviewGuard, /REVOKE ALL ON FUNCTION public\.yesboss_review_account_deletion_request[\s\S]*?FROM public, anon/i,
   "Anonymous and public users must not invoke the review RPC.");
+
+const deletionReviewerIndex = readFileSync(new URL("../supabase/migrations/20261230110000_index_deletion_request_reviewer.sql", import.meta.url), "utf8");
+assert.match(deletionReviewerIndex, /customer_account_deletion_requests_reviewed_by_idx/i,
+  "Deletion request reviewer foreign key must have a covering index.");
