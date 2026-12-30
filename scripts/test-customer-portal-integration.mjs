@@ -428,8 +428,8 @@ const appIndex = readFileSync(new URL("../public/index.html", import.meta.url), 
 assert.match(appIndex, /account-deletion-review\.js/, "Office workspace must load the deletion request review module.");
 assert.match(deletionReviewUi, /\["admin","manager"\]\.includes\(role\)/, "Only Admin and Manager roles may see the deletion review queue.");
 assert.match(deletionReviewUi, /customer_account_deletion_requests/, "The Office queue must read and update the deletion request table.");
-assert.match(deletionReviewUi, /reviewed_by: account\.profile\.id/, "Office review actions must record the reviewing profile.");
-assert.match(deletionReviewUi, /completed_at: now/, "Completed requests must record a completion timestamp.");
+assert.match(deletionReviewUi, /yesboss_review_account_deletion_request/, "Office review updates must use the guarded server-side RPC.");
+assert.doesNotMatch(deletionReviewUi, /\.update\(payload\)/, "Office UI must not directly update deletion review records.");
 assert.match(deletionReviewUi, /does not delete the account|No account or business data was automatically deleted/, "The Office queue must clearly state that review status does not automatically delete data.");
 assert.match(deletionReviewUi, /window\.confirm\("Confirm that the account deletion\/de-identification work was completed and verified outside this queue/, "Marking a request completed must require explicit confirmation of separately verified deletion work.");
 console.log("YESBOSS Office account deletion review UI checks passed.");
@@ -438,3 +438,13 @@ const deletionPage = readFileSync(new URL("../public/account-deletion.html", imp
 assert.match(deletionPage, /yesboss_request_account_deletion/, "Public account deletion page must submit the authenticated deletion request RPC.");
 assert.match(deletionPage, /signInWithPassword/, "Public account deletion page must require sign-in to the account being deleted.");
 assert.match(deletionPage, /does not immediately erase records/, "Public deletion page must explain that submission is not immediate erasure.");
+
+const deletionReviewGuard = readFileSync(new URL("../supabase/migrations/20261230100000_lock_down_deletion_request_reviews.sql", import.meta.url), "utf8");
+assert.match(deletionReviewGuard, /revoke update on public\.customer_account_deletion_requests from authenticated/i,
+  "Office clients must not directly rewrite deletion request records.");
+assert.match(deletionReviewGuard, /reviewed_by = auth\.uid\(\)/i,
+  "The database must record the authenticated reviewer rather than trusting a client-supplied ID.");
+assert.match(deletionReviewGuard, /p\.role in \('admin','manager'\)/i,
+  "Only active Admin or Manager accounts may invoke the review RPC.");
+assert.match(deletionReviewGuard, /REVOKE ALL ON FUNCTION public\.yesboss_review_account_deletion_request[\s\S]*?FROM public, anon/i,
+  "Anonymous and public users must not invoke the review RPC.");
