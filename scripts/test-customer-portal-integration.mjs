@@ -494,3 +494,21 @@ for (const indexName of [
 const deletionReviewerIndex = readFileSync(new URL("../supabase/migrations/20261230110000_index_deletion_request_reviewer.sql", import.meta.url), "utf8");
 assert.match(deletionReviewerIndex, /customer_account_deletion_requests_reviewed_by_idx/i,
   "Deletion request reviewer foreign key must have a covering index.");
+
+
+const nullReviewDecisionMigration = readFileSync(new URL("../supabase/migrations/20261230170000_reject_null_review_decisions.sql", import.meta.url), "utf8");
+for (const [fn, parameter] of [
+  ["yesboss_review_access_request", "p_decision"],
+  ["yesboss_review_customer_booking_change_request", "p_decision"],
+  ["yesboss_review_customer_booking_request", "p_status"],
+  ["yesboss_review_customer_loyalty_redemption", "p_status"],
+  ["yesboss_review_customer_promo_application", "p_status"]
+]) {
+  assert.match(nullReviewDecisionMigration, new RegExp(parameter + " is null\\s+or\\s+" + parameter + " not in", "i"),
+    fn + " must reject NULL decisions explicitly.");
+}
+assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\\.yesboss_review_access_request[\\s\\S]*?FROM PUBLIC,anon/i,
+  "Access review RPC must remain unavailable to anonymous and public roles.");
+assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\\.yesboss_review_customer_booking_request[\\s\\S]*?FROM PUBLIC,anon/i,
+  "Customer booking review RPC must remain unavailable to anonymous and public roles.");
+console.log("YESBOSS privileged review NULL-decision guards passed.");
