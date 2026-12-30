@@ -64,16 +64,11 @@
       button.disabled = true;
       const status = card.querySelector("#ybDeletionQueueStatus");
       try {
-        const now = new Date().toISOString();
-        const payload = {
-          status: nextStatus,
-          office_notes: tr.querySelector(".yb-deletion-notes")?.value || null,
-          reviewed_by: account.profile.id,
-          reviewed_at: now,
-          ...(nextStatus === "completed" ? { completed_at: now } : {})
-        };
-        const { error } = await db.from("customer_account_deletion_requests")
-          .update(payload).eq("id", tr.dataset.requestId);
+        const { error } = await db.rpc("yesboss_review_account_deletion_request", {
+          p_request_id: tr.dataset.requestId,
+          p_status: nextStatus,
+          p_office_notes: tr.querySelector(".yb-deletion-notes")?.value || null
+        });
         if (error) throw error;
         if (status) status.textContent = "Review saved. No account or business data was automatically deleted.";
         await loadQueue(card);
