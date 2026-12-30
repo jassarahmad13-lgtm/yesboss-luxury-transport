@@ -433,3 +433,8 @@ assert.match(deletionReviewUi, /completed_at: now/, "Completed requests must rec
 assert.match(deletionReviewUi, /does not delete the account|No account or business data was automatically deleted/, "The Office queue must clearly state that review status does not automatically delete data.");
 assert.match(deletionReviewUi, /window\.confirm\("Confirm that the account deletion\/de-identification work was completed and verified outside this queue/, "Marking a request completed must require explicit confirmation of separately verified deletion work.");
 console.log("YESBOSS Office account deletion review UI checks passed.");
+
+const deletionPage = readFileSync(new URL("../public/account-deletion.html", import.meta.url), "utf8");
+assert.match(deletionPage, /yesboss_request_account_deletion/, "Public account deletion page must submit the authenticated deletion request RPC.");
+assert.match(deletionPage, /signInWithPassword/, "Public account deletion page must require sign-in to the account being deleted.");
+assert.match(deletionPage, /does not immediately erase records/, "Public deletion page must explain that submission is not immediate erasure.");
