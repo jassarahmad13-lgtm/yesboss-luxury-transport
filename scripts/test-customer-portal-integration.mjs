@@ -455,6 +455,13 @@ assert.match(deletionReviewNullGuard, /p_status is null or p_status not in/i,
 assert.match(deletionReviewNullGuard, /REVOKE ALL ON FUNCTION public\.yesboss_review_account_deletion_request[\s\S]*?FROM public, anon/i,
   "The hardened review RPC must retain its restricted execute grants.");
 
+const serviceCatalogRlsMigration = readFileSync(new URL("../supabase/migrations/20261230160000_consolidate_service_catalog_rls.sql", import.meta.url), "utf8");
+assert.match(serviceCatalogRlsMigration, /create policy yesboss_service_catalog_select[\s\S]*active = true[\s\S]*p\.role in \('admin','manager','office'\)/i);
+assert.match(serviceCatalogRlsMigration, /create policy yesboss_service_catalog_company_update[\s\S]*using[\s\S]*with check/i,
+  "Service catalog updates must be restricted to active office roles for both old and new rows.");
+assert.match(serviceCatalogRlsMigration, /create policy yesboss_service_catalog_company_insert[\s\S]*with check/i);
+assert.match(serviceCatalogRlsMigration, /create policy yesboss_service_catalog_company_delete[\s\S]*using/i);
+
 const preventFalseDeletionCompletionMigration = readFileSync(new URL("../supabase/migrations/20261230150000_prevent_false_deletion_completion.sql", import.meta.url), "utf8");
 assert.match(preventFalseDeletionCompletionMigration, /p_status = 'completed'[\s\S]*raise exception 'Account deletion execution is not yet implemented/i,
   "Deletion requests must not be marked completed until real deletion execution exists.");
