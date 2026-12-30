@@ -455,6 +455,24 @@ assert.match(deletionReviewNullGuard, /p_status is null or p_status not in/i,
 assert.match(deletionReviewNullGuard, /REVOKE ALL ON FUNCTION public\.yesboss_review_account_deletion_request[\s\S]*?FROM public, anon/i,
   "The hardened review RPC must retain its restricted execute grants.");
 
+const customerWorkflowIndexes = readFileSync(new URL("../supabase/migrations/20261230130000_index_customer_workflow_foreign_keys.sql", import.meta.url), "utf8");
+for (const indexName of [
+  "customer_booking_change_requests_reviewed_by_idx",
+  "customer_booking_reviews_customer_user_id_idx",
+  "customer_corporate_account_requests_reviewed_by_idx",
+  "customer_driver_chat_messages_sender_user_id_idx",
+  "customer_lost_found_reports_customer_booking_request_id_idx",
+  "customer_lost_found_reports_reviewed_by_idx",
+  "customer_loyalty_redemption_requests_reviewed_by_idx",
+  "customer_loyalty_settings_updated_by_idx",
+  "customer_promo_applications_reviewed_by_idx",
+  "customer_promo_codes_created_by_idx",
+  "customer_promo_codes_updated_by_idx"
+]) {
+  assert.match(customerWorkflowIndexes, new RegExp(indexName),
+    `Customer workflow foreign key index ${indexName} must be present.`);
+}
+
 const deletionReviewerIndex = readFileSync(new URL("../supabase/migrations/20261230110000_index_deletion_request_reviewer.sql", import.meta.url), "utf8");
 assert.match(deletionReviewerIndex, /customer_account_deletion_requests_reviewed_by_idx/i,
   "Deletion request reviewer foreign key must have a covering index.");
