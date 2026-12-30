@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+assert.match(loyaltyRedemptionLock, /perform 1 from public\.profiles[\s\S]*?for update;/i,
 
-const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+assert.match(loyaltyRedemptionLock, /where r\.customer_user_id=v_user_id and r\.status='pending'/i,
 const customer = readFileSync(new URL("../public/customer.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
