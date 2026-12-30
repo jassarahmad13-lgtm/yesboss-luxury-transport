@@ -430,8 +430,8 @@ assert.match(deletionReviewUi, /\["admin","manager"\]\.includes\(role\)/, "Only 
 assert.match(deletionReviewUi, /customer_account_deletion_requests/, "The Office queue must read and update the deletion request table.");
 assert.match(deletionReviewUi, /yesboss_review_account_deletion_request/, "Office review updates must use the guarded server-side RPC.");
 assert.doesNotMatch(deletionReviewUi, /\.update\(payload\)/, "Office UI must not directly update deletion review records.");
-assert.match(deletionReviewUi, /does not delete the account|No account or business data was automatically deleted/, "The Office queue must clearly state that review status does not automatically delete data.");
-assert.match(deletionReviewUi, /window\.confirm\("Confirm that the account deletion\/de-identification work was completed and verified outside this queue/, "Marking a request completed must require explicit confirmation of separately verified deletion work.");
+assert.match(deletionReviewUi, /Approved requests can be executed here/, "The Office queue must explain that approved requests have a protected execution workflow.");
+assert.match(deletionReviewUi, /EXECUTE DELETION/, "Approved deletion requests must expose the protected server-side execution action.");
 console.log("YESBOSS Office account deletion review UI checks passed.");
 
 const deletionPage = readFileSync(new URL("../public/account-deletion.html", import.meta.url), "utf8");
