@@ -455,6 +455,12 @@ assert.match(deletionReviewNullGuard, /p_status is null or p_status not in/i,
 assert.match(deletionReviewNullGuard, /REVOKE ALL ON FUNCTION public\.yesboss_review_account_deletion_request[\s\S]*?FROM public, anon/i,
   "The hardened review RPC must retain its restricted execute grants.");
 
+const lostFoundPolicyMigration = readFileSync(new URL("../supabase/migrations/20261230140000_consolidate_lost_found_select_policy.sql", import.meta.url), "utf8");
+assert.match(lostFoundPolicyMigration, /customer_user_id = \(select auth\.uid\(\)\)[\s\S]*or public\.is_staff\(\)/i,
+  "Lost and Found read access must remain limited to the owning customer or active staff.");
+assert.match(lostFoundPolicyMigration, /drop policy if exists customer_lost_found_customer_select/i);
+assert.match(lostFoundPolicyMigration, /drop policy if exists customer_lost_found_staff_select/i);
+
 const customerWorkflowIndexes = readFileSync(new URL("../supabase/migrations/20261230130000_index_customer_workflow_foreign_keys.sql", import.meta.url), "utf8");
 for (const indexName of [
   "customer_booking_change_requests_reviewed_by_idx",
