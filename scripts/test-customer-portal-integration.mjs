@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-assert.match(loyaltyRedemptionLock, /perform 1 from public\.profiles[\s\S]*?for update;/i,
+import { readFileSync } from "node:fs";
 
-assert.match(loyaltyRedemptionLock, /where r\.customer_user_id=v_user_id and r\.status='pending'/i,
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const customer = readFileSync(new URL("../public/customer.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
@@ -514,7 +514,7 @@ assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\.yesbos
 console.log("YESBOSS privileged review NULL-decision guards passed.");
 
 const loyaltyRedemptionLock = readFileSync(new URL("../supabase/migrations/20261230180000_serialize_customer_loyalty_redemptions.sql", import.meta.url), "utf8");
-assert.match(loyaltyRedemptionLock, /perform 1 from public\\.profiles[\\s\\S]*?for update;/i,
+assert.match(loyaltyRedemptionLock, /perform 1 from public\.profiles[\s\S]*?for update;/i,
   "Loyalty redemption requests must lock the customer's profile before checking balance and pending requests.");
-assert.match(loyaltyRedemptionLock, /where r\\.customer_user_id=v_user_id and r\\.status='pending'/i,
+assert.match(loyaltyRedemptionLock, /where r\.customer_user_id=v_user_id and r\.status='pending'/i,
   "Loyalty redemption must continue to reject a second pending request.");
