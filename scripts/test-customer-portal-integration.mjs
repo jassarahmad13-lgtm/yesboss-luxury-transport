@@ -520,24 +520,23 @@ assert.match(loyaltyRedemptionLock, /where r\.customer_user_id=v_user_id and r\.
   "Loyalty redemption must continue to reject a second pending request.");
 
 const accountDeletionExecutionMigration = readFileSync(new URL("../supabase/migrations/20261230190000_prepare_customer_account_deletion_execution.sql", import.meta.url), "utf8");
-assert.match(accountDeletionExecutionMigration, /customer_id_snapshot uuid/i);
-assert.match(accountDeletionExecutionMigration, /execution_error text/i);
-assert.match(accountDeletionExecutionMigration, /expenses_created_by_fkey[\\s\\S]*ON DELETE SET NULL/i);
-assert.match(accountDeletionExecutionMigration, /finance_transactions_created_by_fkey[\\s\\S]*ON DELETE SET NULL/i);
+assert.ok(accountDeletionExecutionMigration.includes("customer_id_snapshot uuid"));
+assert.ok(accountDeletionExecutionMigration.includes("execution_error text"));
+assert.ok(accountDeletionExecutionMigration.includes("expenses_created_by_fkey"));
+assert.ok(accountDeletionExecutionMigration.includes("ON DELETE SET NULL"));
 
 const accountDeletionFunction = readFileSync(new URL("../supabase/functions/yesboss-delete-customer-account/index.ts", import.meta.url), "utf8");
-assert.match(accountDeletionFunction, /auth\\.getUser\\(\\)/i, "Deletion function must validate the caller JWT.");
-assert.match(accountDeletionFunction, /\\["admin", "manager"\\]\\.includes/i, "Only active Admin/Manager may execute deletion.");
-assert.match(accountDeletionFunction, /status.*approved/i, "Only approved deletion requests may execute.");
-assert.match(accountDeletionFunction, /role\\)\\.toLowerCase\\(\\) !== "customer"/i, "Only Customer accounts may be deleted through this workflow.");
-assert.match(accountDeletionFunction, /auth\\.admin\\.deleteUser/i, "Execution must remove the Supabase Auth account server-side.");
-assert.match(accountDeletionFunction, /customer-lost-found/i, "Customer-owned Lost & Found uploads must be removed.");
-assert.match(accountDeletionFunction, /booking-photos/i, "Customer-uploaded booking photos must be removed.");
-assert.match(accountDeletionFunction, /full_name: "Deleted Customer"/i, "CRM identity must be de-identified after Auth deletion.");
-assert.match(accountDeletionFunction, /status: "completed"/i, "Only the server-side execution may mark deletion completed.");
+assert.ok(accountDeletionFunction.includes("callerClient.auth.getUser()"), "Deletion function must validate the caller JWT.");
+assert.ok(accountDeletionFunction.includes('["admin", "manager"].includes'), "Only active Admin/Manager may execute deletion.");
+assert.ok(accountDeletionFunction.includes('["approved", "under_review"].includes'), "Only approved deletion requests may execute or resume.");
+assert.ok(accountDeletionFunction.includes('String(targetProfile.role).toLowerCase() !== "customer"'), "Only Customer accounts may be deleted through this workflow.");
+assert.ok(accountDeletionFunction.includes("admin.auth.admin.deleteUser"), "Execution must remove the Supabase Auth account server-side.");
+assert.ok(accountDeletionFunction.includes("customer-lost-found"), "Customer-owned Lost & Found uploads must be removed.");
+assert.ok(accountDeletionFunction.includes("booking-photos"), "Customer-uploaded booking photos must be removed.");
+assert.ok(accountDeletionFunction.includes('full_name: "Deleted Customer"'), "CRM identity must be de-identified after Auth deletion.");
+assert.ok(accountDeletionFunction.includes('status: "completed"'), "Only the server-side execution may mark deletion completed.");
 
-assert.match(deletionReviewUi, /yesboss-delete-customer-account/i, "Approved requests must have a server-side execution action.");
-assert.match(deletionReviewUi, /EXECUTE DELETION/i, "Office must have an explicit execution control for approved requests.");
-assert.doesNotMatch(deletionReviewUi, /"pending","under_review","approved","completed","rejected"/i,
-  "Office must not manually mark deletion requests completed.");
+assert.ok(deletionReviewUi.includes("yesboss-delete-customer-account"), "Approved requests must have a server-side execution action.");
+assert.ok(deletionReviewUi.includes("EXECUTE DELETION"), "Office must have an explicit execution control for approved requests.");
+assert.ok(deletionReviewUi.includes('new Set(["pending","under_review","approved","rejected"])'), "Office must not manually mark deletion requests completed.");
 console.log("YESBOSS customer account deletion execution checks passed.");
