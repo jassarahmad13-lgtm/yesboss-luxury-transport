@@ -22,7 +22,7 @@ function storagePath(value: unknown, bucket: string): string | null {
   return raw.startsWith(bucket + "/") ? raw.slice(bucket.length + 1) : raw.replace(/^\/+/, "");
 }
 
-async function removeStoredFiles(admin: ReturnType<typeof createClient>, bucket: string, rawPaths: unknown[]) {
+async function removeStoredFiles(admin: any, bucket: string, rawPaths: unknown[]) {
   const paths = [...new Set(rawPaths.map(value => storagePath(value, bucket)).filter((value): value is string => !!value))];
   for (let i = 0; i < paths.length; i += 100) {
     const { error } = await admin.storage.from(bucket).remove(paths.slice(i, i + 100));
