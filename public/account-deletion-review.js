@@ -25,6 +25,7 @@
           '<td>' + esc(item.email_snapshot || "Email unavailable") + '<br><small>' + esc(item.user_id || "") + '</small></td>' +
           '<td>' + esc(item.status) + '</td><td>' + esc(stamp) + '</td>' +
           '<td><select class="yb-deletion-status" aria-label="Review status">' +
+          (item.status === "completed" ? '<option value="completed" selected disabled>completed</option>' : '') +
           [...allowed].map(value => '<option value="' + value + '"' + (value === item.status ? " selected" : "") + '>' + value.replace("_"," ") + '</option>').join("") +
           '</select><textarea class="yb-deletion-notes" rows="2" maxlength="2000" placeholder="Office review notes">' + esc(item.office_notes || "") + '</textarea>' +
           '<button type="button" class="secondary yb-deletion-save">SAVE REVIEW</button>' +
@@ -78,7 +79,6 @@
       if (!button) return;
       const tr = button.closest("tr[data-request-id]");
       const nextStatus = tr?.querySelector(".yb-deletion-status")?.value;
-      if (nextStatus === "completed" && !window.confirm("Confirm that the account deletion/de-identification work was completed and verified outside this queue, and that required legal/tax records were retained?")) return;
       if (nextStatus === "approved" && !window.confirm("Approve this request for manual deletion/de-identification review? This does not delete the account.")) return;
       button.disabled = true;
       const status = card.querySelector("#ybDeletionQueueStatus");
