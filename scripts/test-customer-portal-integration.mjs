@@ -422,3 +422,14 @@ assert.match(accountDeletionMigration, /REVOKE ALL ON FUNCTION public\.yesboss_r
 assert.match(customer, /account-deletion\.html/,
   "Customer profile must provide an account deletion request route.");
 console.log("YESBOSS customer invoice identity and account deletion security checks passed.");
+
+const deletionReviewUi = readFileSync(new URL("../public/account-deletion-review.js", import.meta.url), "utf8");
+const appIndex = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+assert.match(appIndex, /account-deletion-review\.js/, "Office workspace must load the deletion request review module.");
+assert.match(deletionReviewUi, /\["admin","manager"\]\.includes\(role\)/, "Only Admin and Manager roles may see the deletion review queue.");
+assert.match(deletionReviewUi, /customer_account_deletion_requests/, "The Office queue must read and update the deletion request table.");
+assert.match(deletionReviewUi, /reviewed_by: account\.profile\.id/, "Office review actions must record the reviewing profile.");
+assert.match(deletionReviewUi, /completed_at: now/, "Completed requests must record a completion timestamp.");
+assert.match(deletionReviewUi, /does not delete the account|No account or business data was automatically deleted/, "The Office queue must clearly state that review status does not automatically delete data.");
+assert.match(deletionReviewUi, /window\.confirm\("Confirm that the account deletion\/de-identification work was completed and verified outside this queue/, "Marking a request completed must require explicit confirmation of separately verified deletion work.");
+console.log("YESBOSS Office account deletion review UI checks passed.");
