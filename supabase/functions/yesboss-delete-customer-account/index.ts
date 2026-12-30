@@ -99,17 +99,25 @@ Deno.serve(async (req: Request) => {
         .update({ customer_id_snapshot: customerId }).eq("id", requestId);
       if (snapshotError) throw new Error("Could not preserve the CRM reference for safe de-identification.");
 
+      const { data: customerRequests, error: customerRequestsError } = await admin
+        .from("customer_booking_requests").select("linked_booking_id").eq("customer_user_id", targetUserId);
+      if (customerRequestsError) throw new Error("Could not check customer booking requests.");
+      const linkedBookingIds = [...new Set((customerRequests || []).map((row: any) => row.linked_booking_id).filter(Boolean))];
+      const relatedBookings: any[] = [];
       if (customerId) {
-        const { data: activeBookings, error: bookingsError } = await admin
-          .from("bookings").select("id,status,booking_date").eq("customer_id", customerId);
-        if (bookingsError) throw new Error("Could not check booking retention requirements.");
-        const today = new Date().toISOString().slice(0, 10);
-        const blocking = (activeBookings || []).filter((booking: any) =>
-          !["completed", "cancelled", "canceled"].includes(String(booking.status).toLowerCase()) &&
-          String(booking.booking_date || "") >= today);
-        if (blocking.length) {
-          throw new Error("Deletion paused: this customer has " + blocking.length + " upcoming or active booking(s). Complete or cancel them first.");
-        }
+        const { data, error } = await admin.from("bookings").select("id,status").eq("customer_id", customerId);
+        if (error) throw new Error("Could not check CRM-linked bookings.");
+        relatedBookings.push(...(data || []));
+      }
+      if (linkedBookingIds.length) {
+        const { data, error } = await admin.from("bookings").select("id,status").in("id", linkedBookingIds);
+        if (error) throw new Error("Could not check customer-request-linked bookings.");
+        relatedBookings.push(...(data || []));
+      }
+      const blockingBookings = [...new Map(relatedBookings.map((booking: any) => [booking.id, booking])).values()]
+        .filter((booking: any) => !["completed", "cancelled", "canceled"].includes(String(booking.status).toLowerCase()));
+      if (blockingBookings.length) {
+        throw new Error("Deletion paused: this customer has " + blockingBookings.length + " active or unfinished booking(s). Complete or cancel them first.");
       }
 
       const { data: lostFound, error: lostFoundError } = await admin
