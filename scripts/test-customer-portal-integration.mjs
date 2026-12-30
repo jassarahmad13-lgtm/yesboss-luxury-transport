@@ -455,6 +455,11 @@ assert.match(deletionReviewNullGuard, /p_status is null or p_status not in/i,
 assert.match(deletionReviewNullGuard, /REVOKE ALL ON FUNCTION public\.yesboss_review_account_deletion_request[\s\S]*?FROM public, anon/i,
   "The hardened review RPC must retain its restricted execute grants.");
 
+const preventFalseDeletionCompletionMigration = readFileSync(new URL("../supabase/migrations/20261230150000_prevent_false_deletion_completion.sql", import.meta.url), "utf8");
+assert.match(preventFalseDeletionCompletionMigration, /p_status = 'completed'[\s\S]*raise exception 'Account deletion execution is not yet implemented/i,
+  "Deletion requests must not be marked completed until real deletion execution exists.");
+assert.match(preventFalseDeletionCompletionMigration, /completed_at = null/i);
+
 const lostFoundPolicyMigration = readFileSync(new URL("../supabase/migrations/20261230140000_consolidate_lost_found_select_policy.sql", import.meta.url), "utf8");
 assert.match(lostFoundPolicyMigration, /customer_user_id = \(select auth\.uid\(\)\)[\s\S]*or public\.is_staff\(\)/i,
   "Lost and Found read access must remain limited to the owning customer or active staff.");
