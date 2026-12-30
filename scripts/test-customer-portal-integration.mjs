@@ -534,6 +534,9 @@ assert.ok(accountDeletionFunction.includes("admin.auth.admin.deleteUser"), "Exec
 assert.ok(accountDeletionFunction.includes("customer-lost-found"), "Customer-owned Lost & Found uploads must be removed.");
 assert.ok(accountDeletionFunction.includes("booking-photos"), "Customer-uploaded booking photos must be removed.");
 assert.ok(accountDeletionFunction.includes('full_name: "Deleted Customer"'), "CRM identity must be de-identified after Auth deletion.");
+assert.ok(accountDeletionFunction.includes('pickup_location: "Redacted"'), "Historical completed bookings must have personal route details de-identified.");
+assert.ok(accountDeletionFunction.includes('customer_driver_chat_messages'), "Customer-authored chat messages must be removed.");
+assert.ok(accountDeletionFunction.includes("active or unfinished booking"), "Deletion must stop when any related booking remains unfinished.");
 assert.ok(accountDeletionFunction.includes('status: "completed"'), "Only the server-side execution may mark deletion completed.");
 
 assert.ok(deletionReviewUi.includes("yesboss-delete-customer-account"), "Approved requests must have a server-side execution action.");
