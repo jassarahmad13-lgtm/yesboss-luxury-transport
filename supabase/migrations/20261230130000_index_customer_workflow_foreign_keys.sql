@@ -1,0 +1,11 @@
+create index if not exists customer_booking_change_requests_reviewed_by_idx on public.customer_booking_change_requests (reviewed_by) where reviewed_by is not null;
+create index if not exists customer_booking_reviews_customer_user_id_idx on public.customer_booking_reviews (customer_user_id);
+create index if not exists customer_corporate_account_requests_reviewed_by_idx on public.customer_corporate_account_requests (reviewed_by) where reviewed_by is not null;
+create index if not exists customer_driver_chat_messages_sender_user_id_idx on public.customer_driver_chat_messages (sender_user_id);
+create index if not exists customer_lost_found_reports_customer_booking_request_id_idx on public.customer_lost_found_reports (customer_booking_request_id) where customer_booking_request_id is not null;
+create index if not exists customer_lost_found_reports_reviewed_by_idx on public.customer_lost_found_reports (reviewed_by) where reviewed_by is not null;
+create index if not exists customer_loyalty_redemption_requests_reviewed_by_idx on public.customer_loyalty_redemption_requests (reviewed_by) where reviewed_by is not null;
+create index if not exists customer_loyalty_settings_updated_by_idx on public.customer_loyalty_settings (updated_by) where updated_by is not null;
+create index if not exists customer_promo_applications_reviewed_by_idx on public.customer_promo_applications (reviewed_by) where reviewed_by is not null;
+create index if not exists customer_promo_codes_created_by_idx on public.customer_promo_codes (created_by) where created_by is not null;
+create index if not exists customer_promo_codes_updated_by_idx on public.customer_promo_codes (updated_by) where updated_by is not null;

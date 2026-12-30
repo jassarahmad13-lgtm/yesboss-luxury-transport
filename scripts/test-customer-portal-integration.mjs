@@ -393,3 +393,157 @@ assert.match(fleetMigration, /returns table \([\s\S]*?id uuid,[\s\S]*?make_model
 assert.match(fleetMigration, /public\.yesboss_customer_available_vehicles\(\)[\s\S]*?security invoker/i,
   "The exposed customer fleet wrapper must be SECURITY INVOKER.");
 console.log("YESBOSS customer fleet RPC security checks passed.");
+
+const invoiceIdentityMigration = readFileSync(new URL("../supabase/migrations/20261229120000_customer_invoice_auth_identity_link.sql", import.meta.url), "utf8");
+assert.match(invoiceIdentityMigration, /linked_user_id uuid references public\.profiles\(id\)/i,
+  "CRM customer records must link to an authenticated profile UUID.");
+assert.match(invoiceIdentityMigration, /c\.linked_user_id = auth\.uid\(\)/i,
+  "Customer invoices must be scoped to the authenticated linked profile.");
+assert.match(invoiceIdentityMigration, /i\.customer_id = v_customer_id/i,
+  "Customer invoices must be restricted to the linked CRM customer record.");
+assert.match(invoiceIdentityMigration, /p\.role = 'customer' and p\.is_active = true/i,
+  "Invoice access requires an active Customer profile.");
+assert.match(invoiceIdentityMigration, /p\.role in \('admin','manager'\)/i,
+  "Only active Admin or Manager accounts may link CRM customer identities.");
+assert.match(invoiceIdentityMigration, /REVOKE ALL ON FUNCTION public\.yesboss_customer_portal_invoices\(\) FROM PUBLIC, anon/i,
+  "Anonymous and public roles must not execute the invoice RPC.");
+assert.doesNotMatch(invoiceIdentityMigration, /where\s+[^;]*phone\s*=/i,
+  "Phone-number matching must never grant customer invoice access.");
+
+const accountDeletionMigration = readFileSync(new URL("../supabase/migrations/20261229133000_customer_account_deletion_requests.sql", import.meta.url), "utf8");
+assert.match(accountDeletionMigration, /ALTER TABLE public\.customer_account_deletion_requests ENABLE ROW LEVEL SECURITY/i,
+  "Deletion requests must have RLS enabled.");
+assert.match(accountDeletionMigration, /p\.role in \('admin','manager'\)/i,
+  "Only active Admin or Manager accounts may review deletion requests.");
+assert.match(accountDeletionMigration, /p\.role='customer' and p\.is_active=true/i,
+  "Only active Customer accounts may submit deletion requests.");
+assert.match(accountDeletionMigration, /REVOKE ALL ON FUNCTION public\.yesboss_request_account_deletion\(\) FROM PUBLIC, anon/i,
+  "Anonymous and public roles must not submit deletion requests.");
+assert.match(customer, /account-deletion\.html/,
+  "Customer profile must provide an account deletion request route.");
+console.log("YESBOSS customer invoice identity and account deletion security checks passed.");
+
+const deletionReviewUi = readFileSync(new URL("../public/account-deletion-review.js", import.meta.url), "utf8");
+const appIndex = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+assert.match(appIndex, /account-deletion-review\.js/, "Office workspace must load the deletion request review module.");
+assert.match(deletionReviewUi, /\["admin","manager"\]\.includes\(role\)/, "Only Admin and Manager roles may see the deletion review queue.");
+assert.match(deletionReviewUi, /customer_account_deletion_requests/, "The Office queue must read and update the deletion request table.");
+assert.match(deletionReviewUi, /yesboss_review_account_deletion_request/, "Office review updates must use the guarded server-side RPC.");
+assert.doesNotMatch(deletionReviewUi, /\.update\(payload\)/, "Office UI must not directly update deletion review records.");
+assert.match(deletionReviewUi, /Approved requests can be executed here/, "The Office queue must explain that approved requests have a protected execution workflow.");
+assert.match(deletionReviewUi, /EXECUTE DELETION/, "Approved deletion requests must expose the protected server-side execution action.");
+console.log("YESBOSS Office account deletion review UI checks passed.");
+
+const deletionPage = readFileSync(new URL("../public/account-deletion.html", import.meta.url), "utf8");
+assert.match(deletionPage, /yesboss_request_account_deletion/, "Public account deletion page must submit the authenticated deletion request RPC.");
+assert.match(deletionPage, /signInWithPassword/, "Public account deletion page must require sign-in to the account being deleted.");
+assert.match(deletionPage, /does not immediately erase records/, "Public deletion page must explain that submission is not immediate erasure.");
+
+const deletionReviewGuard = readFileSync(new URL("../supabase/migrations/20261230100000_lock_down_deletion_request_reviews.sql", import.meta.url), "utf8");
+assert.match(deletionReviewGuard, /revoke update on public\.customer_account_deletion_requests from authenticated/i,
+  "Office clients must not directly rewrite deletion request records.");
+assert.match(deletionReviewGuard, /reviewed_by = auth\.uid\(\)/i,
+  "The database must record the authenticated reviewer rather than trusting a client-supplied ID.");
+assert.match(deletionReviewGuard, /p\.role in \('admin','manager'\)/i,
+  "Only active Admin or Manager accounts may invoke the review RPC.");
+assert.match(deletionReviewGuard, /REVOKE ALL ON FUNCTION public\.yesboss_review_account_deletion_request[\s\S]*?FROM public, anon/i,
+  "Anonymous and public users must not invoke the review RPC.");
+
+const deletionReviewNullGuard = readFileSync(new URL("../supabase/migrations/20261230120000_reject_null_deletion_review_status.sql", import.meta.url), "utf8");
+assert.match(deletionReviewNullGuard, /p_status is null or p_status not in/i,
+  "The deletion review RPC must reject NULL statuses explicitly.");
+assert.match(deletionReviewNullGuard, /REVOKE ALL ON FUNCTION public\.yesboss_review_account_deletion_request[\s\S]*?FROM public, anon/i,
+  "The hardened review RPC must retain its restricted execute grants.");
+
+const serviceCatalogRlsMigration = readFileSync(new URL("../supabase/migrations/20261230160000_consolidate_service_catalog_rls.sql", import.meta.url), "utf8");
+assert.match(serviceCatalogRlsMigration, /create policy yesboss_service_catalog_select[\s\S]*active = true[\s\S]*p\.role in \('admin','manager','office'\)/i);
+assert.match(serviceCatalogRlsMigration, /create policy yesboss_service_catalog_company_update[\s\S]*using[\s\S]*with check/i,
+  "Service catalog updates must be restricted to active office roles for both old and new rows.");
+assert.match(serviceCatalogRlsMigration, /create policy yesboss_service_catalog_company_insert[\s\S]*with check/i);
+assert.match(serviceCatalogRlsMigration, /create policy yesboss_service_catalog_company_delete[\s\S]*using/i);
+
+const preventFalseDeletionCompletionMigration = readFileSync(new URL("../supabase/migrations/20261230150000_prevent_false_deletion_completion.sql", import.meta.url), "utf8");
+assert.match(preventFalseDeletionCompletionMigration, /p_status = 'completed'[\s\S]*raise exception 'Account deletion execution is not yet implemented/i,
+  "Deletion requests must not be marked completed until real deletion execution exists.");
+assert.match(preventFalseDeletionCompletionMigration, /completed_at = null/i);
+
+const lostFoundPolicyMigration = readFileSync(new URL("../supabase/migrations/20261230140000_consolidate_lost_found_select_policy.sql", import.meta.url), "utf8");
+assert.match(lostFoundPolicyMigration, /customer_user_id = \(select auth\.uid\(\)\)[\s\S]*or public\.is_staff\(\)/i,
+  "Lost and Found read access must remain limited to the owning customer or active staff.");
+assert.match(lostFoundPolicyMigration, /drop policy if exists customer_lost_found_customer_select/i);
+assert.match(lostFoundPolicyMigration, /drop policy if exists customer_lost_found_staff_select/i);
+
+const customerWorkflowIndexes = readFileSync(new URL("../supabase/migrations/20261230130000_index_customer_workflow_foreign_keys.sql", import.meta.url), "utf8");
+for (const indexName of [
+  "customer_booking_change_requests_reviewed_by_idx",
+  "customer_booking_reviews_customer_user_id_idx",
+  "customer_corporate_account_requests_reviewed_by_idx",
+  "customer_driver_chat_messages_sender_user_id_idx",
+  "customer_lost_found_reports_customer_booking_request_id_idx",
+  "customer_lost_found_reports_reviewed_by_idx",
+  "customer_loyalty_redemption_requests_reviewed_by_idx",
+  "customer_loyalty_settings_updated_by_idx",
+  "customer_promo_applications_reviewed_by_idx",
+  "customer_promo_codes_created_by_idx",
+  "customer_promo_codes_updated_by_idx"
+]) {
+  assert.match(customerWorkflowIndexes, new RegExp(indexName),
+    `Customer workflow foreign key index ${indexName} must be present.`);
+}
+
+const deletionReviewerIndex = readFileSync(new URL("../supabase/migrations/20261230110000_index_deletion_request_reviewer.sql", import.meta.url), "utf8");
+assert.match(deletionReviewerIndex, /customer_account_deletion_requests_reviewed_by_idx/i,
+  "Deletion request reviewer foreign key must have a covering index.");
+
+
+const nullReviewDecisionMigration = readFileSync(new URL("../supabase/migrations/20261230170000_reject_null_review_decisions.sql", import.meta.url), "utf8");
+for (const [fn, parameter] of [
+  ["yesboss_review_access_request", "p_decision"],
+  ["yesboss_review_customer_booking_change_request", "p_decision"],
+  ["yesboss_review_customer_booking_request", "p_status"],
+  ["yesboss_review_customer_loyalty_redemption", "p_status"],
+  ["yesboss_review_customer_promo_application", "p_status"]
+]) {
+  assert.match(nullReviewDecisionMigration, new RegExp(parameter + " is null\\s+or\\s+" + parameter + " not in", "i"),
+    fn + " must reject NULL decisions explicitly.");
+}
+assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\.yesboss_review_access_request[\s\S]*?FROM PUBLIC,anon/i,
+  "Access review RPC must remain unavailable to anonymous and public roles.");
+assert.match(nullReviewDecisionMigration, /REVOKE ALL ON FUNCTION public\.yesboss_review_customer_booking_request[\s\S]*?FROM PUBLIC,anon/i,
+  "Customer booking review RPC must remain unavailable to anonymous and public roles.");
+console.log("YESBOSS privileged review NULL-decision guards passed.");
+
+const loyaltyRedemptionLock = readFileSync(new URL("../supabase/migrations/20261230180000_serialize_customer_loyalty_redemptions.sql", import.meta.url), "utf8");
+assert.match(loyaltyRedemptionLock, /perform 1 from public\.profiles[\s\S]*?for update;/i,
+  "Loyalty redemption requests must lock the customer's profile before checking balance and pending requests.");
+assert.match(loyaltyRedemptionLock, /where r\.customer_user_id=v_user_id and r\.status='pending'/i,
+  "Loyalty redemption must continue to reject a second pending request.");
+
+const accountDeletionExecutionMigration = readFileSync(new URL("../supabase/migrations/20261230190000_prepare_customer_account_deletion_execution.sql", import.meta.url), "utf8");
+assert.ok(accountDeletionExecutionMigration.includes("customer_id_snapshot uuid"));
+assert.ok(accountDeletionExecutionMigration.includes("execution_error text"));
+assert.ok(accountDeletionExecutionMigration.includes("expenses_created_by_fkey"));
+assert.ok(accountDeletionExecutionMigration.includes("ON DELETE SET NULL"));
+
+const accountDeletionFunction = readFileSync(new URL("../supabase/functions/yesboss-delete-customer-account/index.ts", import.meta.url), "utf8");
+assert.ok(accountDeletionFunction.includes("callerClient.auth.getUser()"), "Deletion function must validate the caller JWT.");
+assert.ok(accountDeletionFunction.includes('["admin", "manager"].includes'), "Only active Admin/Manager may execute deletion.");
+assert.ok(accountDeletionFunction.includes('["approved", "under_review"].includes'), "Only approved deletion requests may execute or resume.");
+assert.ok(accountDeletionFunction.includes('String(targetProfile.role).toLowerCase() !== "customer"'), "Only Customer accounts may be deleted through this workflow.");
+assert.ok(accountDeletionFunction.includes("admin.auth.admin.deleteUser"), "Execution must remove the Supabase Auth account server-side.");
+const bookingRedactionIndex = accountDeletionFunction.indexOf('pickup_location: "Redacted"');
+const crmRedactionIndex = accountDeletionFunction.indexOf('full_name: "Deleted Customer"');
+const authDeletionIndex = accountDeletionFunction.indexOf("admin.auth.admin.deleteUser");
+assert.ok(bookingRedactionIndex >= 0 && crmRedactionIndex >= 0 && authDeletionIndex > bookingRedactionIndex && authDeletionIndex > crmRedactionIndex, "Historical booking and CRM PII must be de-identified before deleting Auth so retries cannot strand PII.");
+assert.ok(accountDeletionFunction.includes("customer-lost-found"), "Customer-owned Lost & Found uploads must be removed.");
+assert.ok(accountDeletionFunction.includes("booking-photos"), "Customer-uploaded booking photos must be removed.");
+assert.ok(accountDeletionFunction.includes('full_name: "Deleted Customer"'), "CRM identity must be de-identified after Auth deletion.");
+assert.ok(accountDeletionFunction.includes('pickup_location: "Redacted"'), "Historical completed bookings must have personal route details de-identified.");
+assert.ok(accountDeletionFunction.includes('customer_driver_chat_messages'), "Customer-authored chat messages must be removed.");
+assert.ok(accountDeletionFunction.includes("active or unfinished booking"), "Deletion must stop when any related booking remains unfinished.");
+assert.ok(accountDeletionFunction.includes('status: "completed"'), "Only the server-side execution may mark deletion completed.");
+
+assert.ok(deletionReviewUi.includes("yesboss-delete-customer-account"), "Approved requests must have a server-side execution action.");
+assert.ok(deletionReviewUi.includes("EXECUTE DELETION"), "Office must have an explicit execution control for approved requests.");
+assert.ok(deletionReviewUi.includes('new Set(["pending","under_review","approved","rejected"])'), "Office must not manually mark deletion requests completed.");
+console.log("YESBOSS customer account deletion execution checks passed.");
