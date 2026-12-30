@@ -83,6 +83,7 @@ Deno.serve(async (req: Request) => {
 
     let targetUserId: string | null = requestRow.user_id;
     let customerId: string | null = requestRow.customer_id_snapshot;
+    let relatedBookingIds: string[] = [];
 
     if (targetUserId) {
       const { data: targetProfile, error: targetProfileError } = await admin
@@ -114,7 +115,9 @@ Deno.serve(async (req: Request) => {
         if (error) throw new Error("Could not check customer-request-linked bookings.");
         relatedBookings.push(...(data || []));
       }
-      const blockingBookings = [...new Map(relatedBookings.map((booking: any) => [booking.id, booking])).values()]
+      const uniqueRelatedBookings = [...new Map(relatedBookings.map((booking: any) => [booking.id, booking])).values()];
+      relatedBookingIds = uniqueRelatedBookings.map((booking: any) => booking.id);
+      const blockingBookings = uniqueRelatedBookings
         .filter((booking: any) => !["completed", "cancelled", "canceled"].includes(String(booking.status).toLowerCase()));
       if (blockingBookings.length) {
         throw new Error("Deletion paused: this customer has " + blockingBookings.length + " active or unfinished booking(s). Complete or cancel them first.");
@@ -136,12 +139,43 @@ Deno.serve(async (req: Request) => {
         if (detachPhotosError) throw new Error("Could not detach customer-uploaded photo records.");
       }
 
+      // Null actor-only references so retained business/audit rows do not block Auth deletion.
+      const actorReferences: Array<[string, string]> = [
+        ["bookings", "created_by"], ["bookings", "assigned_by"],
+        ["booking_events", "actor_user_id"],
+        ["customer_booking_requests", "reviewed_by"],
+        ["customer_corporate_account_requests", "reviewed_by"],
+        ["customer_booking_change_requests", "reviewed_by"],
+        ["customer_lost_found_reports", "reviewed_by"],
+        ["customer_loyalty_redemption_requests", "reviewed_by"],
+        ["customer_promo_applications", "reviewed_by"],
+        ["customer_promo_codes", "created_by"], ["customer_promo_codes", "updated_by"],
+        ["customer_loyalty_settings", "updated_by"],
+      ];
+      for (const [table, column] of actorReferences) {
+        const { error } = await admin.from(table).update({ [column]: null }).eq(column, targetUserId);
+        if (error) throw new Error("Could not detach a retained audit actor reference in " + table + ".");
+      }
+
       const { error: chatError } = await admin.from("customer_driver_chat_messages")
         .delete().eq("sender_user_id", targetUserId);
       if (chatError) throw new Error("Could not remove customer-authored chat messages.");
 
       const { error: deleteError } = await admin.auth.admin.deleteUser(targetUserId, false);
       if (deleteError) throw new Error("Supabase Auth account deletion failed: " + deleteError.message);
+    }
+
+    if (relatedBookingIds.length) {
+      const { error: bookingPrivacyError } = await admin.from("bookings").update({
+        customer_name: "Deleted Customer",
+        guest_name: null,
+        guest_phone: null,
+        flight_number: null,
+        pickup_location: "Redacted",
+        dropoff_location: "Redacted",
+        special_instructions: null,
+      }).in("id", relatedBookingIds);
+      if (bookingPrivacyError) throw new Error("Auth account was removed, but historical booking de-identification needs a retry: " + bookingPrivacyError.message);
     }
 
     if (customerId) {
@@ -168,7 +202,7 @@ Deno.serve(async (req: Request) => {
     }).eq("id", requestId);
     if (completeError) throw new Error("Account was deleted but the deletion receipt could not be finalized. Retry this approved request.");
 
-    return json({ success: true, status: "completed", message: "Customer account removed, customer-owned uploads removed, CRM identity de-identified, and required financial records retained." });
+    return json({ success: true, status: "completed", message: "Customer account removed, customer-owned uploads and chat messages removed, CRM and historical booking contact details de-identified, and required invoice/financial records retained." });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected deletion error.";
     if (requestId) {
