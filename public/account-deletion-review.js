@@ -50,7 +50,7 @@
     card.className = "card yb-dashboard-section";
     card.id = "ybDeletionQueue";
     card.innerHTML = '<div class="topline"><h3>Customer Account Deletion Requests</h3><button type="button" class="secondary" id="ybDeletionQueueRefresh">REFRESH QUEUE</button></div>' +
-      '<p class="muted">Admin/Manager review only. Approving a request does not delete data. Complete the approved identity, retention and deletion/de-identification procedure outside this queue first. Mark COMPLETED only after that work is verified.</p>' +
+      '<p class="muted">Admin/Manager review only. Approve a request, then execute deletion using the protected server-side workflow. Required invoice and financial records are retained; active bookings must be completed or cancelled first.</p>' +
       '<p class="message" id="ybDeletionQueueStatus">Preparing queue…</p>' +
       '<div class="table-wrap"><table><thead><tr><th>Customer account</th><th>Status</th><th>Requested</th><th>Office review</th></tr></thead><tbody id="ybDeletionQueueRows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>';
     dashboard.insertAdjacentElement("afterend", card);
@@ -61,6 +61,7 @@
         const executeRow = executeButton.closest("tr[data-request-id]");
         if (!executeRow || !window.confirm("Permanently delete this approved Customer login, remove customer-owned uploads and chat messages, and de-identify the CRM profile? Required invoice and financial records will be retained. Upcoming or active bookings must be completed or cancelled first.")) return;
         executeButton.disabled = true;
+        const status = card.querySelector("#ybDeletionQueueStatus");
         try {
           const { data, error } = await db.functions.invoke("yesboss-delete-customer-account", { body: { request_id: executeRow.dataset.requestId } });
           if (error) throw error;
@@ -77,7 +78,6 @@
       if (!button) return;
       const tr = button.closest("tr[data-request-id]");
       const nextStatus = tr?.querySelector(".yb-deletion-status")?.value;
-      if (!tr || !allowed.has(nextStatus)) return;
       if (nextStatus === "completed" && !window.confirm("Confirm that the account deletion/de-identification work was completed and verified outside this queue, and that required legal/tax records were retained?")) return;
       if (nextStatus === "approved" && !window.confirm("Approve this request for manual deletion/de-identification review? This does not delete the account.")) return;
       button.disabled = true;
