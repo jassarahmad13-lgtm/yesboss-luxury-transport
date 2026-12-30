@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0b1725"><title>YESBOSS Account Deletion Request</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,sans-serif;background:#08111d;color:#eef3f7}body{margin:0;padding:28px 16px}.wrap{max-width:680px;margin:auto}.card{background:#101f30;border:1px solid #31445a;border-radius:18px;padding:24px;margin:18px 0}h1{color:#e5c47c;font-size:25px}p{line-height:1.6;color:#c7d0d9}.muted{font-size:13px;color:#9eacba}label{display:block;margin:14px 0 6px}input{width:100%;box-sizing:border-box;padding:13px;border-radius:9px;border:1px solid #52657a;background:#071321;color:white}button{margin-top:16px;padding:13px 18px;border:0;border-radius:9px;background:#d6b56d;color:#111827;font-weight:700}button.secondary{background:#30455d;color:white}.status{min-height:24px;color:#e5c47c}.hidden{display:none}a{color:#e5c47c}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script></head>
+<body><main class="wrap"><h1>YESBOSS Luxury Transport</h1><section class="card">
+<h2>Request account deletion</h2>
+<p>Sign in to the YESBOSS Customer account you want to delete. Submitting this request does not immediately erase records. The YESBOSS team will verify and review it, then remove or de-identify personal account data where legally permitted. Invoices, tax records, completed booking records and records needed for legal, safety or fraud-prevention purposes may be retained for the required period.</p>
+<label for="email">Customer account email</label><input id="email" type="email" autocomplete="username" placeholder="you@example.com">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+<button id="signin">Sign in securely</button>
+<div id="requestPanel" class="hidden"><p>Signed in as <strong id="who"></strong>.</p><p>Confirm that you want YESBOSS to review a request to delete this Customer account.</p><button id="request">Submit deletion request</button><button class="secondary" id="signout">Sign out</button></div>
+<p class="status" id="status" role="status"></p><p class="muted">If you cannot sign in, use the password recovery option in the YESBOSS Customer portal. For assistance, contact YESBOSS through the contact details provided by the company.</p>
+</section><p class="muted"><a href="/">Return to YESBOSS</a></p></main>
+<script>
+const supabaseUrl="https://dotrvdjesmwsmokyzszp.supabase.co";
+const supabaseKey="sb_publishable_HX8WxtUnOkYA6RPo8o0YyA_tVcFKLCY";
+const client=window.supabase.createClient(supabaseUrl,supabaseKey);
+const $=id=>document.getElementById(id);let session=null;
+function say(t){$("status").textContent=t}
+async function refresh(){const {data}=await client.auth.getSession();session=data.session;if(session){$("requestPanel").classList.remove("hidden");$("who").textContent=session.user.email||"Customer account";$("email").value=session.user.email||"";$("email").disabled=true;$("password").disabled=true;$("signin").classList.add("hidden")}else{$("requestPanel").classList.add("hidden")}}
+$("signin").onclick=async()=>{say("Signing in…");const {data,error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){say("Sign-in failed. Check your details and try again.");return}session=data.session;await refresh();say("Signed in. Review the deletion request before submitting.")};
+$("request").onclick=async()=>{if(!session){say("Please sign in first.");return}if(!confirm("Submit an account deletion request for "+(session.user.email||"this account")+"?"))return;say("Submitting request…");const {data,error}=await client.rpc("yesboss_request_account_deletion");if(error){say(error.message||"Request could not be submitted.");return}$("request").disabled=true;say("Your deletion request has been submitted. The YESBOSS team must review it; this page does not immediately delete your account.")};
+$("signout").onclick=async()=>{await client.auth.signOut();session=null;$("email").disabled=false;$("password").disabled=false;$("signin").classList.remove("hidden");$("request").disabled=false;await refresh();say("Signed out.")};
+refresh();
+</script></body></html>
