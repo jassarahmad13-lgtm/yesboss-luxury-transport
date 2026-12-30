@@ -5,7 +5,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[c]));
-  const allowed = new Set(["pending","under_review","approved","completed","rejected"]);
+  const allowed = new Set(["pending","under_review","approved","rejected"]);
   let loading = false;
 
   async function loadQueue(host) {
@@ -27,9 +27,11 @@
           '<td><select class="yb-deletion-status" aria-label="Review status">' +
           [...allowed].map(value => '<option value="' + value + '"' + (value === item.status ? " selected" : "") + '>' + value.replace("_"," ") + '</option>').join("") +
           '</select><textarea class="yb-deletion-notes" rows="2" maxlength="2000" placeholder="Office review notes">' + esc(item.office_notes || "") + '</textarea>' +
-          '<button type="button" class="secondary yb-deletion-save">SAVE REVIEW</button></td></tr>';
+          '<button type="button" class="secondary yb-deletion-save">SAVE REVIEW</button>' +
+          (item.status === "approved" ? '<button type="button" class="yb-deletion-execute">EXECUTE DELETION</button>' : '') +
+          '</td></tr>';
       }).join("") : '<tr><td colspan="4">No account deletion requests.</td></tr>';
-      if (status) status.textContent = (data || []).length + " request(s) loaded. Status changes are review records only.";
+      if (status) status.textContent = (data || []).length + " request(s) loaded. Approved requests can be executed here; the server finalizes completion.";
     } catch (error) {
       if (status) status.textContent = "Could not load requests: " + (error?.message || String(error));
       rows.innerHTML = '<tr><td colspan="4">Request queue unavailable.</td></tr>';
@@ -54,6 +56,23 @@
     dashboard.insertAdjacentElement("afterend", card);
     card.querySelector("#ybDeletionQueueRefresh").addEventListener("click", () => loadQueue(card));
     card.querySelector("#ybDeletionQueueRows").addEventListener("click", async event => {
+      const executeButton = event.target.closest(".yb-deletion-execute");
+      if (executeButton) {
+        const executeRow = executeButton.closest("tr[data-request-id]");
+        if (!executeRow || !window.confirm("Permanently delete this approved Customer login, remove customer-owned uploads and chat messages, and de-identify the CRM profile? Required invoice and financial records will be retained. Upcoming or active bookings must be completed or cancelled first.")) return;
+        executeButton.disabled = true;
+        try {
+          const { data, error } = await db.functions.invoke("yesboss-delete-customer-account", { body: { request_id: executeRow.dataset.requestId } });
+          if (error) throw error;
+          if (data?.error) throw new Error(data.error);
+          if (status) status.textContent = data?.message || "Customer account deletion completed.";
+          await loadQueue(card);
+        } catch (error) {
+          if (status) status.textContent = "Deletion did not complete: " + (error?.message || String(error));
+          executeButton.disabled = false;
+        }
+        return;
+      }
       const button = event.target.closest(".yb-deletion-save");
       if (!button) return;
       const tr = button.closest("tr[data-request-id]");
@@ -70,7 +89,7 @@
           p_office_notes: tr.querySelector(".yb-deletion-notes")?.value || null
         });
         if (error) throw error;
-        if (status) status.textContent = "Review saved. No account or business data was automatically deleted.";
+        if (status) status.textContent = nextStatus === "approved" ? "Request approved. Use EXECUTE DELETION to run the protected server-side workflow." : "Review saved. No account data was deleted.";
         await loadQueue(card);
       } catch (error) {
         if (status) status.textContent = "Could not save review: " + (error?.message || String(error));
