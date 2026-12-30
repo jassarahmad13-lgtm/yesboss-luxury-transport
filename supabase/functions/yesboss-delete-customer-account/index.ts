@@ -161,8 +161,6 @@ Deno.serve(async (req: Request) => {
         .delete().eq("sender_user_id", targetUserId);
       if (chatError) throw new Error("Could not remove customer-authored chat messages.");
 
-      const { error: deleteError } = await admin.auth.admin.deleteUser(targetUserId, false);
-      if (deleteError) throw new Error("Supabase Auth account deletion failed: " + deleteError.message);
     }
 
     if (relatedBookingIds.length) {
@@ -190,6 +188,13 @@ Deno.serve(async (req: Request) => {
         linked_user_id: null,
       }).eq("id", customerId);
       if (anonymizeError) throw new Error("Auth account was removed, but CRM de-identification needs a retry: " + anonymizeError.message);
+    }
+
+    // Remove Auth only after all CRM and historical booking PII has been de-identified.
+    // This makes retries safe if the Auth deletion or final receipt update fails.
+    if (targetUserId) {
+      const { error: deleteError } = await admin.auth.admin.deleteUser(targetUserId, false);
+      if (deleteError) throw new Error("Supabase Auth account deletion failed: " + deleteError.message);
     }
 
     const { error: completeError } = await admin.from("customer_account_deletion_requests").update({
