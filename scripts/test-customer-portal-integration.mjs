@@ -393,3 +393,32 @@ assert.match(fleetMigration, /returns table \([\s\S]*?id uuid,[\s\S]*?make_model
 assert.match(fleetMigration, /public\.yesboss_customer_available_vehicles\(\)[\s\S]*?security invoker/i,
   "The exposed customer fleet wrapper must be SECURITY INVOKER.");
 console.log("YESBOSS customer fleet RPC security checks passed.");
+
+const invoiceIdentityMigration = readFileSync(new URL("../supabase/migrations/20261229120000_customer_invoice_auth_identity_link.sql", import.meta.url), "utf8");
+assert.match(invoiceIdentityMigration, /linked_user_id uuid references public\.profiles\(id\)/i,
+  "CRM customer records must link to an authenticated profile UUID.");
+assert.match(invoiceIdentityMigration, /c\.linked_user_id = auth\.uid\(\)/i,
+  "Customer invoices must be scoped to the authenticated linked profile.");
+assert.match(invoiceIdentityMigration, /i\.customer_id = v_customer_id/i,
+  "Customer invoices must be restricted to the linked CRM customer record.");
+assert.match(invoiceIdentityMigration, /p\.role = 'customer' and p\.is_active = true/i,
+  "Invoice access requires an active Customer profile.");
+assert.match(invoiceIdentityMigration, /p\.role in \('admin','manager'\)/i,
+  "Only active Admin or Manager accounts may link CRM customer identities.");
+assert.match(invoiceIdentityMigration, /REVOKE ALL ON FUNCTION public\.yesboss_customer_portal_invoices\(\) FROM PUBLIC, anon/i,
+  "Anonymous and public roles must not execute the invoice RPC.");
+assert.doesNotMatch(invoiceIdentityMigration, /where\s+[^;]*phone\s*=/i,
+  "Phone-number matching must never grant customer invoice access.");
+
+const accountDeletionMigration = readFileSync(new URL("../supabase/migrations/20261229133000_customer_account_deletion_requests.sql", import.meta.url), "utf8");
+assert.match(accountDeletionMigration, /ALTER TABLE public\.customer_account_deletion_requests ENABLE ROW LEVEL SECURITY/i,
+  "Deletion requests must have RLS enabled.");
+assert.match(accountDeletionMigration, /p\.role in \('admin','manager'\)/i,
+  "Only active Admin or Manager accounts may review deletion requests.");
+assert.match(accountDeletionMigration, /p\.role='customer' and p\.is_active=true/i,
+  "Only active Customer accounts may submit deletion requests.");
+assert.match(accountDeletionMigration, /REVOKE ALL ON FUNCTION public\.yesboss_request_account_deletion\(\) FROM PUBLIC, anon/i,
+  "Anonymous and public roles must not submit deletion requests.");
+assert.match(customer, /account-deletion\.html/,
+  "Customer profile must provide an account deletion request route.");
+console.log("YESBOSS customer invoice identity and account deletion security checks passed.");
