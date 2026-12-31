@@ -242,6 +242,9 @@ assert.match(corporateActivationMigration, /v_request\.customer_user_id,'company
 assert.match(corporateActivationMigration, /revoke all on function public\.yesboss_activate_corporate_account\(uuid\) from public,anon/i);
 assert.match(crm, /data-corporate-activate/);
 assert.match(crm, /yesboss_activate_corporate_account/);
+assert.match(customer, /corporate_account_members/);
+assert.match(customer, /Corporate account active/);
+assert.match(customer, /company booking and team-management workspace/);
 console.log("YESBOSS corporate account activation and membership security checks passed.");
 
 console.log("YESBOSS customer corporate account checks passed.");
