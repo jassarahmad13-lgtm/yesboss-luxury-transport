@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const customer = readFileSync(new URL("../public/customer.js", import.meta.url), "utf8");
+const crm = readFileSync(new URL("../public/customer-crm.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
 assert.match(app, /if\s*\(role\s*===\s*["']customer["']\)[\s\S]*?showCustomerDashboard\(profile\)/,
