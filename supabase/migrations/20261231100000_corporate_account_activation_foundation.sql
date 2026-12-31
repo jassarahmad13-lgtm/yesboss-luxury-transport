@@ -184,3 +184,159 @@ $$;
 
 revoke all on function public.yesboss_activate_corporate_account(uuid) from public,anon;
 grant execute on function public.yesboss_activate_corporate_account(uuid) to authenticated;
+
+
+-- Link corporate ride requests and operational bookings to the tenant.
+alter table public.customer_booking_requests
+  add column if not exists corporate_account_id uuid
+  references public.corporate_accounts(id) on delete set null;
+alter table public.bookings
+  add column if not exists corporate_account_id uuid
+  references public.corporate_accounts(id) on delete set null;
+
+create index if not exists customer_booking_requests_corporate_idx
+  on public.customer_booking_requests(corporate_account_id,created_at desc)
+  where corporate_account_id is not null;
+create index if not exists bookings_corporate_account_idx
+  on public.bookings(corporate_account_id,booking_date desc)
+  where corporate_account_id is not null;
+
+drop policy if exists customer_requests_read_corporate_members on public.customer_booking_requests;
+create policy customer_requests_read_corporate_members
+on public.customer_booking_requests for select to authenticated
+using (
+  corporate_account_id is not null
+  and exists (
+    select 1 from public.corporate_account_members m
+    join public.profiles p on p.id=m.user_id
+    where m.account_id=customer_booking_requests.corporate_account_id
+      and m.user_id=(select auth.uid())
+      and m.status='active'
+      and p.role='customer'
+      and p.is_active is true
+  )
+);
+
+drop policy if exists customer_requests_create_own on public.customer_booking_requests;
+create policy customer_requests_create_own
+on public.customer_booking_requests for insert to authenticated
+with check (
+  customer_user_id=(select auth.uid())
+  and status='pending'
+  and reviewed_by is null
+  and reviewed_at is null
+  and linked_booking_id is null
+  and exists (
+    select 1 from public.profiles p
+    where p.id=(select auth.uid()) and p.role='customer' and p.is_active is true
+  )
+  and (
+    corporate_account_id is null
+    or exists (
+      select 1 from public.corporate_account_members m
+      join public.corporate_accounts a on a.id=m.account_id
+      where m.account_id=customer_booking_requests.corporate_account_id
+        and m.user_id=(select auth.uid())
+        and m.member_role in ('company_admin','booker')
+        and m.status='active'
+        and a.status='active'
+    )
+  )
+);
+
+drop policy if exists bookings_read_corporate_members on public.bookings;
+create policy bookings_read_corporate_members
+on public.bookings for select to authenticated
+using (
+  corporate_account_id is not null
+  and exists (
+    select 1 from public.corporate_account_members m
+    join public.profiles p on p.id=m.user_id
+    join public.corporate_accounts a on a.id=m.account_id
+    where m.account_id=bookings.corporate_account_id
+      and m.user_id=(select auth.uid())
+      and m.status='active'
+      and p.role='customer'
+      and p.is_active is true
+      and a.status='active'
+  )
+);
+
+create or replace function public.yesboss_convert_customer_request_to_booking(p_request_id uuid)
+returns table(booking_id uuid, booking_reference text)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  req public.customer_booking_requests%rowtype;
+  new_id uuid;
+  new_reference text;
+  matched_customer_id uuid;
+begin
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Only active YESBOSS office staff can convert customer requests.';
+  end if;
+
+  select * into req
+  from public.customer_booking_requests
+  where id = p_request_id
+  for update;
+
+  if not found then
+    raise exception 'Customer request not found.';
+  end if;
+
+  if req.linked_booking_id is not null then
+    return query
+      select b.id, b.booking_reference
+      from public.bookings b
+      where b.id = req.linked_booking_id;
+    return;
+  end if;
+
+  if req.status in ('declined', 'cancelled') then
+    raise exception 'Declined or cancelled requests cannot become bookings.';
+  end if;
+
+  if req.corporate_account_id is not null and not exists (
+    select 1 from public.corporate_accounts a
+    where a.id=req.corporate_account_id and a.status='active'
+  ) then
+    raise exception 'The linked corporate account is not active. Office review is required.';
+  end if;
+
+  select c.id into matched_customer_id
+  from public.customers c
+  where c.status = 'active'
+    and c.linked_user_id = req.customer_user_id;
+
+  new_reference := 'YESBOSS-' || to_char(req.booking_date, 'YYYYMMDD') || '-' ||
+    upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+
+  insert into public.bookings (
+    booking_reference, customer_id, customer_name, guest_name, guest_phone,
+    trip_type, booking_type, pickup_location, dropoff_location,
+    booking_date, pickup_time, required_vehicle_type, passenger_count,
+    special_instructions, status, created_by, assigned_by, corporate_account_id
+  ) values (
+    new_reference, matched_customer_id, req.customer_name, req.customer_name, req.customer_phone,
+    'point_to_point', 'point_to_point', req.pickup_location, req.dropoff_location,
+    req.booking_date, req.pickup_time, req.vehicle_type, req.passenger_count,
+    req.notes, 'pending', auth.uid(), null, req.corporate_account_id
+  )
+  returning id into new_id;
+
+  update public.customer_booking_requests
+  set status = 'confirmed',
+      reviewed_by = auth.uid(),
+      reviewed_at = now(),
+      linked_booking_id = new_id
+  where id = req.id;
+
+  return query select new_id, new_reference;
+end;
+$function$;
+
+revoke all on function public.yesboss_convert_customer_request_to_booking(uuid) from public,anon;
+grant execute on function public.yesboss_convert_customer_request_to_booking(uuid) to authenticated;
