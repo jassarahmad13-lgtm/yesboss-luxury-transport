@@ -1422,22 +1422,47 @@ function buildDashboardCategoryTiles() {
   const panel = hub.querySelector("#ybCategoryPanel");
   const grid = hub.querySelector("#ybCategoryGrid");
   const title = hub.querySelector("#ybPanelTitle");
+  const panelHeading = panel.querySelector(".yb-panel-heading");
+  const sectionPlaceholders = new Map();
+
+  // Keep every module in its original document position when the user returns
+  // to Overview, but render the selected module directly inside the category panel.
+  allSections.forEach(section => {
+    const placeholder = document.createComment("YESBOSS module position: " + section.id);
+    section.parentNode.insertBefore(placeholder, section);
+    sectionPlaceholders.set(section.id, placeholder);
+  });
+
+  function restoreDashboardModules() {
+    allSections.forEach(section => {
+      const placeholder = sectionPlaceholders.get(section.id);
+      if (placeholder?.parentNode) placeholder.parentNode.insertBefore(section, placeholder.nextSibling);
+      section.hidden = true;
+    });
+  }
 
   function showOverview() {
+    restoreDashboardModules();
     panel.hidden = true;
     grid.hidden = false;
     hub.querySelector(".yb-hub-search-label").hidden = false;
     hub.querySelector("#ybDashboardSearch").hidden = false;
-    allSections.forEach(section => { section.hidden = true; });
     hub.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function openCategory(group) {
+    restoreDashboardModules();
     grid.hidden = true;
     hub.querySelector(".yb-hub-search-label").hidden = true;
     hub.querySelector("#ybDashboardSearch").hidden = true;
     title.textContent = group.title;
     panel.hidden = false;
-    allSections.forEach(section => { section.hidden = !group.sections.includes(section.id); });
+    group.sections.forEach(sectionId => {
+      const section = allSections.find(item => item.id === sectionId);
+      if (section) {
+        section.hidden = false;
+        panel.appendChild(section);
+      }
+    });
     if (group.id === "service-catalog" && typeof window.loadYesbossServiceCatalogAdmin === "function") window.loadYesbossServiceCatalogAdmin();
     hub.scrollIntoView({ behavior: "smooth", block: "start" });
   }
