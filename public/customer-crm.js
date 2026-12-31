@@ -390,7 +390,7 @@
         const business='Trade licence: '+esc(row.trade_license_number||"Not supplied")+'<br>Billing: '+esc(row.billing_address||"Not supplied");
         const use='Monthly rides: '+esc(row.estimated_monthly_rides)+'<br>'+esc(row.additional_notes||"No additional requirements");
         const status=esc(String(row.status||"pending").replace(/_/g," ").toUpperCase());
-        return '<tr data-corporate-request-row="'+esc(row.id)+'"><td>'+details+'</td><td>'+business+'</td><td>'+use+'</td><td>'+status+(row.review_notes?'<br><small>Note: '+esc(row.review_notes)+'</small>':'')+'</td><td><div class="yb-corporate-review-actions"><button type="button" class="secondary" data-corporate-status="under_review" data-id="'+esc(row.id)+'">REVIEW</button><button type="button" data-corporate-status="approved" data-id="'+esc(row.id)+'">APPROVE</button><button type="button" class="secondary" data-corporate-status="declined" data-id="'+esc(row.id)+'">DECLINE</button></div></td></tr>';
+        return '<tr data-corporate-request-row="'+esc(row.id)+'" data-current-status="'+esc(row.status||"pending")+'"><td>'+details+'</td><td>'+business+'</td><td>'+use+'</td><td>'+status+(row.review_notes?'<br><small>Note: '+esc(row.review_notes)+'</small>':'')+'</td><td><div class="yb-corporate-review-actions"><button type="button" class="secondary" data-corporate-status="under_review" data-id="'+esc(row.id)+'">REVIEW</button><button type="button" data-corporate-status="approved" data-id="'+esc(row.id)+'">APPROVE</button><button type="button" class="secondary" data-corporate-status="declined" data-id="'+esc(row.id)+'">DECLINE</button></div></td></tr>';
       }).join("");
       if(message) message.textContent=rows.length+" application(s) loaded. Select a review action to update status.";
     } catch(error) {
@@ -408,15 +408,18 @@
     const status=button.dataset.corporateStatus;
     if(!["under_review","approved","declined"].includes(status)) return;
     const row=button.closest("[data-corporate-request-row]");
+    const currentStatus=String(row?.dataset.currentStatus||"");
+    if(!row||!["pending","under_review","approved","declined"].includes(currentStatus)) return;
+    const rowButtons=[...row.querySelectorAll("[data-corporate-status]")];
     const message=panel?.querySelector("#crmCorporateMessage");
     const note=String(panel?.querySelector("#crmCorporateReviewNote")?.value||"").trim();
     const labels={under_review:"mark this application under review",approved:"approve this application",declined:"decline this application"};
     if(!window.confirm("Are you sure you want to "+labels[status]+"?")) return;
-    button.disabled=true;
+    rowButtons.forEach(actionButton=>{actionButton.disabled=true;actionButton.setAttribute("aria-busy","true");});
     try {
       const {data,error}=await db.from("customer_corporate_account_requests")
         .update({status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),review_notes:note||null,updated_at:new Date().toISOString()})
-        .eq("id",id).select("id").maybeSingle();
+        .eq("id",id).eq("status",currentStatus).select("id").maybeSingle();
       if(error) throw error;
       if(!data?.id) throw new Error("No application was updated. Check staff permissions.");
       if(message) message.textContent="Application status updated to "+status.replace(/_/g," ")+".";
@@ -425,7 +428,7 @@
     } catch(error) {
       console.error("YESBOSS corporate application review:",error);
       if(message) message.textContent="Could not update application: "+(error?.message||String(error));
-      if(button.isConnected) button.disabled=false;
+      if(row.isConnected) rowButtons.forEach(actionButton=>{actionButton.disabled=false;actionButton.removeAttribute("aria-busy");});
     }
   }
 
