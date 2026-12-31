@@ -2293,6 +2293,10 @@ async function loadDriverBookings() {
       <p><strong>Flight:</strong>
         ${escapeText(booking.flight_number || "N/A")}
       </p>
+      <div class="yb-driver-trip-facts">
+        <span><small>PASSENGERS</small><strong>${Number.isInteger(Number(booking.passenger_count)) ? Number(booking.passenger_count) : 1}</strong></span>
+        <span><small>REQUIRED VEHICLE</small><strong>${escapeText(booking.required_vehicle_type || "Sedan")}</strong></span>
+      </div>
       ${renderYesbossBookingServiceDetails(booking.special_instructions)}
 
 
@@ -2640,6 +2644,7 @@ function renderYesbossBookingServiceDetails(instructions) {
     ["YESBOSS service package:","Selected package"],["Package price:","Package price"],
     ["Requested extras:","Optional extras"],["Extra pricing:","Extras price"],
     ["Requested chauffeur duration:","Chauffeur duration"],["Flight number:","Flight number"],
+    ["Corporate reference:","Corporate reference"],["Vehicle model:","Vehicle model"],["Vehicle plate:","Vehicle plate"],
     ["Return date:","Return date"],["Return pickup time:","Return time"],
     ["Preferred vehicle:","Vehicle preference"]
   ];
