@@ -83,6 +83,7 @@
     panel.querySelector("#customerCRMForm")?.addEventListener("submit", save);
     panel.querySelector("#crmCustomerRows")?.addEventListener("click", onTableAction);
     panel.querySelector("#crmCorporateRefresh")?.addEventListener("click", loadCorporateRequests);
+    panel.querySelector("#crmCorporateRows")?.addEventListener("click", onCorporateActivation);
     panel.querySelector("#crmCorporateStatus")?.addEventListener("change", loadCorporateRequests);
     panel.querySelector("#crmCorporateRows")?.addEventListener("click", onCorporateAction);
     load();
@@ -390,13 +391,41 @@
         const business='Trade licence: '+esc(row.trade_license_number||"Not supplied")+'<br>Billing: '+esc(row.billing_address||"Not supplied");
         const use='Monthly rides: '+esc(row.estimated_monthly_rides)+'<br>'+esc(row.additional_notes||"No additional requirements");
         const status=esc(String(row.status||"pending").replace(/_/g," ").toUpperCase());
-        return '<tr data-corporate-request-row="'+esc(row.id)+'" data-current-status="'+esc(row.status||"pending")+'"><td>'+details+'</td><td>'+business+'</td><td>'+use+'</td><td>'+status+(row.review_notes?'<br><small>Note: '+esc(row.review_notes)+'</small>':'')+'</td><td><div class="yb-corporate-review-actions"><button type="button" class="secondary" data-corporate-status="under_review" data-id="'+esc(row.id)+'">REVIEW</button><button type="button" data-corporate-status="approved" data-id="'+esc(row.id)+'">APPROVE</button><button type="button" class="secondary" data-corporate-status="declined" data-id="'+esc(row.id)+'">DECLINE</button></div></td></tr>';
+        const activateButton=row.status==="approved"?'<button type="button" class="secondary" data-corporate-activate data-id="'+esc(row.id)+'">ACTIVATE ACCOUNT</button>':"";
+        return '<tr data-corporate-request-row="'+esc(row.id)+'" data-current-status="'+esc(row.status||"pending")+'"><td>'+details+'</td><td>'+business+'</td><td>'+use+'</td><td>'+status+(row.review_notes?'<br><small>Note: '+esc(row.review_notes)+'</small>':"")+'</td><td><div class="yb-corporate-review-actions"><button type="button" class="secondary" data-corporate-status="under_review" data-id="'+esc(row.id)+'">REVIEW</button><button type="button" data-corporate-status="approved" data-id="'+esc(row.id)+'">APPROVE</button><button type="button" class="secondary" data-corporate-status="declined" data-id="'+esc(row.id)+'">DECLINE</button>'+activateButton+'</div></td></tr>';
       }).join("");
       if(message) message.textContent=rows.length+" application(s) loaded. Select a review action to update status.";
     } catch(error) {
       console.error("YESBOSS corporate application inbox:",error);
       target.innerHTML='<tr><td colspan="5">Applications could not be loaded.</td></tr>';
       if(message) message.textContent="Could not load corporate applications. Check office permissions and retry.";
+    }
+  }
+
+  async function onCorporateActivation(event) {
+    if(!roleAllowed()) return;
+    const button=event.target.closest("[data-corporate-activate]");
+    if(!button||button.disabled) return;
+    const id=button.dataset.id;
+    const row=button.closest("[data-corporate-request-row]");
+    const message=panel?.querySelector("#crmCorporateMessage");
+    if(!id||row?.dataset.currentStatus!=="approved") return;
+    if(!window.confirm("Activate the approved company account and make this applicant its first Company Admin?")) return;
+    button.disabled=true;
+    button.setAttribute("aria-busy","true");
+    const original=button.textContent;
+    button.textContent="ACTIVATING…";
+    try {
+      const {data,error}=await db.rpc("yesboss_activate_corporate_account",{p_request_id:id});
+      if(error) throw error;
+      const result=Array.isArray(data)?data[0]:data;
+      if(!result?.account_id||result.account_status!=="active") throw new Error("The database did not confirm an active corporate account.");
+      if(message) message.textContent=result.already_active?"Corporate account is already active and the Company Admin membership was verified.":"Corporate account activated and the applicant was added as its first Company Admin.";
+      await loadCorporateRequests();
+    } catch(error) {
+      console.error("YESBOSS corporate account activation:",error);
+      if(message) message.textContent="Could not activate corporate account: "+(error?.message||String(error));
+      if(button.isConnected) { button.disabled=false; button.removeAttribute("aria-busy"); button.textContent=original; }
     }
   }
 
