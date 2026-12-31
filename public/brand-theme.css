@@ -967,3 +967,52 @@ a { color:#e8d3a8!important; }
 .yb-price-total{padding:12px 0 2px;font-weight:700}
 .yb-price-total strong{font-size:23px}
 .yb-price-quote-note{margin:10px 0;padding:10px 12px;border-left:2px solid #d9bd83;background:rgba(217,189,131,.07);border-radius:7px;color:#e5d6b8;font-size:12px}
+
+
+/* Premium operational identity for chauffeur and office workspaces */
+.driver-hero {
+  background:radial-gradient(ellipse at 88% 8%,rgba(217,189,131,.16),transparent 42%),linear-gradient(118deg,#172a40 0%,#101d2d 58%,#0b1421 100%)!important;
+  border-color:rgba(218,190,139,.3)!important;
+}
+.driver-hero h2 { color:#f2e5c9!important; }
+.driver-role-pill,.driver-live-label {
+  border-color:rgba(218,190,139,.3)!important;background:rgba(217,189,131,.08)!important;color:#ead7ad!important;
+}
+.driver-stat {
+  background:linear-gradient(145deg,#1b2d43,#101c2c)!important;
+  border-color:rgba(218,190,139,.22)!important;border-radius:15px!important;
+}
+.driver-stat span,.driver-stat small { color:#aebbc8!important; }
+.driver-stat strong { color:#ead7ad!important; }
+.driver-tools button,.driver-action-card {
+  border-color:rgba(218,190,139,.2)!important;
+}
+.yb-driver-self-row,.yb-driver-leave-panel,.yb-driver-location,
+.yb-ops-live-row,.yb-driver-chat-panel {
+  background:linear-gradient(145deg,rgba(25,42,62,.92),rgba(11,21,34,.96))!important;
+  border-color:rgba(218,190,139,.2)!important;border-radius:13px!important;
+}
+.yb-driver-self-grid h4,.yb-driver-leave-panel h4,
+.yb-driver-self-row strong,.yb-ops-live-row strong { color:#ead7ad!important; }
+.yb-driver-self-row span,.yb-driver-self-row small,
+.yb-ops-live-row span,.yb-ops-live-row small { color:#aebbc8!important; }
+.yb-driver-state,.yb-driver-state-approved,.yb-driver-state-completed,.yb-driver-state-confirmed {
+  background:rgba(217,189,131,.12)!important;color:#ead7ad!important;
+}
+.yb-driver-location-actions button,.yb-ops-live-row a {
+  border-color:rgba(218,190,139,.32)!important;color:#ead7ad!important;
+}
+.yb-customer-fleet-card {
+  background:linear-gradient(145deg,#1b2d43,#0d1929)!important;
+  border-color:rgba(218,190,139,.22)!important;border-radius:15px!important;
+}
+.yb-customer-fleet-card.is-selected {
+  border-color:#ead7ad!important;box-shadow:0 0 0 2px rgba(218,190,139,.14)!important;
+}
+.yb-customer-fleet-card strong { color:#f2e5c9!important; }
+.yb-customer-fleet-card small { color:#aebbc8!important; }
+@media(max-width:700px) {
+  .driver-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  .driver-stat { padding:14px!important; }
+  .driver-stat strong { font-size:25px!important; }
+}
