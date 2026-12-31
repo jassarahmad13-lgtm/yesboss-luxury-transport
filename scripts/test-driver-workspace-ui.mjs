@@ -26,8 +26,8 @@ assert.match(app, /NAVIGATE FULL TRIP · ETA IN MAPS/, "Driver route navigation 
 assert.match(app, /renderTripRouteLink\(booking\.pickup_location, booking\.dropoff_location\)/, "Driver booking cards must link the complete trip route.");
 assert.ok(app.includes("uploadBookingPhoto"), "driver must retain trip photo evidence");
 assert.ok(app.includes("driverBookingAction"), "driver must retain booking lifecycle actions");
-assert.match(app, /PASSENGERS[\\s\\S]*?booking\\.passenger_count/, "Driver trip cards must show passenger count.");
-assert.match(app, /REQUIRED VEHICLE[\\s\\S]*?booking\\.required_vehicle_type/, "Driver trip cards must show the required vehicle class.");
+assert.match(app, /PASSENGERS[\s\S]*?booking\.passenger_count/, "Driver trip cards must show passenger count.");
+assert.match(app, /REQUIRED VEHICLE[\s\S]*?booking\.required_vehicle_type/, "Driver trip cards must show the required vehicle class.");
 assert.match(app, /Corporate reference/);
 assert.match(app, /Vehicle plate/);
 
