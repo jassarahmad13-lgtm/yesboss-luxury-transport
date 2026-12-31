@@ -522,6 +522,8 @@ async function loadYesbossCustomerServiceCatalog() {
     ).join("") : '<p class="muted">No optional extras are currently offered.</p>';
     document.querySelectorAll('input[name="customerRidePackage"],input[name="customerRideExtra"]').forEach(input=>input.addEventListener("change",updateYesbossCustomerPriceSummary));
     serviceSelect?.addEventListener("change",updateYesbossCustomerPriceSummary);
+    document.getElementById("customerRideHours")?.addEventListener("change",updateYesbossCustomerPriceSummary);
+    document.getElementById("customerRideReturnDate")?.addEventListener("change",updateYesbossCustomerPriceSummary);
     updateYesbossCustomerPriceSummary();
   } catch (error) {
     console.error("YESBOSS service catalogue:", error);
