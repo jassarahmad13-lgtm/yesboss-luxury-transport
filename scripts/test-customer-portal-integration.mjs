@@ -63,6 +63,18 @@ assert.match(customer,/Price on request/,"Packages without a company-set price m
 assert.match(customer,/Package price:/,"The selected package and its company-set price or quote status must be recorded in the request.");
 assert.match(customer,/ybCustomerPriceSummary/,"Customer booking must show a company-priced estimate or quote-required state.");
 assert.match(customer,/updateYesbossCustomerPriceSummary/,"Customer estimate must update when the service, package or extras change.");
+
+assert.match(customer,/const multiplier=hourly&&item\.row===service&&validDuration\?duration:1/,
+  "Hourly chauffeur estimates must multiply the company hourly rate by the selected duration.");
+assert.match(customer,/yb-price-breakdown[\s\S]*?yb-price-total/,
+  "Customer fare estimates must show a clear line-item breakdown and total.");
+assert.match(customer,/Return journey requested[\s\S]*?return fare is not included in this estimate/,
+  "Return-trip pricing must be disclosed separately rather than misleadingly included in a one-way estimate.");
+assert.match(customer,/customerRideHours[\s\S]*?addEventListener\("change",updateYesbossCustomerPriceSummary\)/,
+  "Hourly fare estimates must refresh when the customer changes the duration.");
+assert.match(customer,/customerRideReturnDate[\s\S]*?addEventListener\("change",updateYesbossCustomerPriceSummary\)/,
+  "Return fare disclosure must refresh when the customer adds or removes a return date.");
+
 assert.match(customer,/Booking Services, Packages & Pricing/,"Office must have a company service catalogue and pricing manager.");
 assert.ok(customer.includes("function yesbossRenderCustomerRequestServiceSummary") && customer.includes('["Requested extras:","Optional extras"]') && customer.includes('["Package price:","Package price"]'),"Office request inbox must show a structured package, price and extras breakdown.");
 assert.ok(app.includes("function renderYesbossBookingServiceDetails") && app.includes("Optional extras") && app.includes("Selected package"),"Operational booking details must display the service package and optional extras.");
