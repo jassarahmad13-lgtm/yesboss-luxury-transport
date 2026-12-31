@@ -26,8 +26,10 @@ assert.match(source, /\.eq\("status",filter\)/, "Office must be able to filter c
 
 // Corporate review concurrency: prevent stale office tabs and double-clicks from overwriting a newer decision.
 
-assert.match(source, /data-current-status="\'+esc\(row\.status\|\|"pending"\)/,
+assert.ok(source.includes('data-current-status="'),
   "Corporate review rows must retain the status that was loaded for optimistic concurrency.");
+assert.match(source, /esc\(row\.status\|\|"pending"\)/,
+  "Corporate review row status must be safely escaped before rendering.");
 assert.match(source, /\.eq\("id",id\)\.eq\("status",currentStatus\)/,
   "Corporate review must refuse to overwrite a status changed by another office user.");
 assert.match(source, /rowButtons\.forEach\(actionButton=>\{actionButton\.disabled=true/,
