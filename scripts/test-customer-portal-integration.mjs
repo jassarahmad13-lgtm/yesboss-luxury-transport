@@ -230,6 +230,8 @@ assert.match(customer, /customer_corporate_account_requests/, "Customer portal m
 assert.match(customer, /submitCustomerCorporateRequest/, "Corporate application form must be wired.");
 assert.match(customer, /loadCustomerCorporateRequests/, "Corporate application history must be shown.");
 assert.match(customer, /office approval is required before account activation/i, "Customer must be told that submission is not account activation.");
+assert.match(customer, /Corporate booking access is not active yet/i, "An approved application must not be presented as an activated corporate booking account.");
+assert.match(customer, /Application approved — setup pending/, "Approved corporate requests must clearly show that company setup remains pending.");
 console.log("YESBOSS customer corporate account checks passed.");
 
 

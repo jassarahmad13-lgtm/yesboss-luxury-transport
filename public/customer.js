@@ -367,7 +367,7 @@ function printCustomerInvoiceFromEvent(event) {
 const yesbossCorporateRequestStatuses = {
   pending:"Submitted — awaiting review",
   under_review:"Under review by YESBOSS",
-  approved:"Approved by YESBOSS",
+  approved:"Application approved — setup pending",
   declined:"Not approved — contact YESBOSS"
 };
 async function loadCustomerCorporateRequests() {
@@ -384,7 +384,8 @@ async function loadCustomerCorporateRequests() {
     if(!rows.length) { target.innerHTML='<div class="yb-customer-empty-state"><strong>No corporate applications yet</strong><p>Submit the form above to request a business account.</p></div>'; return; }
     target.innerHTML='<div class="yb-customer-corporate-list">'+rows.map(row=>{
       const status=String(row.status||"pending");
-      return '<article class="yb-customer-corporate-card"><div class="yb-customer-corporate-top"><strong>'+yesbossCustomerEscape(row.company_name)+'</strong><span class="yb-customer-status yb-customer-status-'+yesbossCustomerEscape(status)+'">'+yesbossCustomerEscape(yesbossCorporateRequestStatuses[status]||"Status unavailable")+'</span></div><p>Estimated monthly rides: '+yesbossCustomerEscape(row.estimated_monthly_rides)+'</p><small>Submitted: '+yesbossCustomerEscape(new Date(row.created_at).toLocaleDateString())+'</small>'+(row.review_notes?'<p class="yb-customer-review-note">Office note: '+yesbossCustomerEscape(row.review_notes)+'</p>':'')+'</article>';
+      const activationNote=status==="approved"?'<p class="yb-customer-review-note">Your application has been approved. Corporate booking access is not active yet; YESBOSS will confirm company setup with you.</p>':"";
+      return '<article class="yb-customer-corporate-card"><div class="yb-customer-corporate-top"><strong>'+yesbossCustomerEscape(row.company_name)+'</strong><span class="yb-customer-status yb-customer-status-'+yesbossCustomerEscape(status)+'">'+yesbossCustomerEscape(yesbossCorporateRequestStatuses[status]||"Status unavailable")+'</span></div><p>Estimated monthly rides: '+yesbossCustomerEscape(row.estimated_monthly_rides)+'</p><small>Submitted: '+yesbossCustomerEscape(new Date(row.created_at).toLocaleDateString())+'</small>'+activationNote+(row.review_notes?'<p class="yb-customer-review-note">Office note: '+yesbossCustomerEscape(row.review_notes)+'</p>':'')+'</article>';
     }).join("")+'</div>';
   } catch(error) {
     console.error("YESBOSS corporate account requests:",error);
