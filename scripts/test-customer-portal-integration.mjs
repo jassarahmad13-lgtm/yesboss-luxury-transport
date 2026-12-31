@@ -237,6 +237,10 @@ const corporateActivationMigration = readFileSync(new URL("../supabase/migration
 assert.match(corporateActivationMigration, /create table if not exists public\.corporate_accounts/i);
 assert.match(corporateActivationMigration, /create table if not exists public\.corporate_account_members/i);
 assert.match(corporateActivationMigration, /enable row level security/i);
+assert.match(corporateActivationMigration, /corporate_accounts_read_member_or_staff[\s\S]*?corporate_account_members m/i);
+assert.match(corporateActivationMigration, /corporate_members_read_self_or_staff[\s\S]*?user_id=\(select auth\.uid\(\)\)/i);
+assert.match(corporateActivationMigration, /corporate_members_staff_insert[\s\S]*?with check \(public\.is_staff\(\)\)/i);
+assert.doesNotMatch(corporateActivationMigration, /invoice|payment_link|payment_method|billing_cycle/i);
 assert.match(corporateActivationMigration, /p\.role in \('admin','manager'\) and p\.is_active is true/i);
 assert.match(corporateActivationMigration, /v_request\.status <> 'approved'/i);
 assert.match(corporateActivationMigration, /v_request\.customer_user_id,'company_admin','active'/i);
@@ -577,3 +581,4 @@ assert.ok(deletionReviewUi.includes("yesboss-delete-customer-account"), "Approve
 assert.ok(deletionReviewUi.includes("EXECUTE DELETION"), "Office must have an explicit execution control for approved requests.");
 assert.ok(deletionReviewUi.includes('new Set(["pending","under_review","approved","rejected"])'), "Office must not manually mark deletion requests completed.");
 console.log("YESBOSS customer account deletion execution checks passed.");
+
