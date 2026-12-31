@@ -37,6 +37,10 @@ create index if not exists corporate_account_members_user_idx
   on public.corporate_account_members(user_id,status);
 create index if not exists corporate_account_members_account_idx
   on public.corporate_account_members(account_id,status);
+create index if not exists corporate_accounts_activated_by_idx
+  on public.corporate_accounts(activated_by);
+create index if not exists corporate_account_members_invited_by_idx
+  on public.corporate_account_members(invited_by);
 
 alter table public.corporate_accounts enable row level security;
 alter table public.corporate_account_members enable row level security;
