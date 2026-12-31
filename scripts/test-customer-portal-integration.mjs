@@ -244,6 +244,13 @@ assert.doesNotMatch(corporateActivationMigration, /invoice|payment_link|payment_
 assert.match(corporateActivationMigration, /p\.role in \('admin','manager'\) and p\.is_active is true/i);
 assert.match(corporateActivationMigration, /language plpgsql\s+security invoker\s+set search_path = ''/i);
 assert.doesNotMatch(corporateActivationMigration, /security definer/i);
+assert.match(corporateActivationMigration, /add column if not exists corporate_account_id uuid[\\s\\S]*?references public\\.corporate_accounts/i);
+assert.match(corporateActivationMigration, /customer_requests_read_corporate_members/i);
+assert.match(corporateActivationMigration, /member_role in \\('company_admin','booker'\\)/i);
+assert.match(corporateActivationMigration, /bookings_read_corporate_members/i);
+assert.match(corporateActivationMigration, /req\\.corporate_account_id[\\s\\S]*?corporate_account_id\\s*\\)/i);
+assert.match(corporateActivationMigration, /Only active YESBOSS office staff can convert customer requests/i);
+
 assert.match(corporateActivationMigration, /v_request\.status <> 'approved'/i);
 assert.match(corporateActivationMigration, /v_request\.customer_user_id,'company_admin','active'/i);
 assert.match(corporateActivationMigration, /revoke all on function public\.yesboss_activate_corporate_account\(uuid\) from public,anon/i);
