@@ -1443,6 +1443,7 @@ function buildDashboardCategoryTiles() {
 
   function showOverview() {
     restoreDashboardModules();
+    allSections.forEach(section => { section.hidden = true; });
     panel.hidden = true;
     grid.hidden = false;
     hub.querySelector(".yb-hub-search-label").hidden = false;
