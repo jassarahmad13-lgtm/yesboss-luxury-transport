@@ -23,3 +23,14 @@ assert.match(source, /function onCorporateAction\(/, "Office CRM must process ap
 assert.match(source, /reviewed_by:currentUser\.id/, "Corporate application reviews must record the reviewing staff member.");
 assert.match(source, /reviewed_at:new Date\(\)\.toISOString\(\)/, "Corporate application reviews must record a review timestamp.");
 assert.match(source, /\.eq\("status",filter\)/, "Office must be able to filter corporate application status.");
+
+// Corporate review concurrency: prevent stale office tabs and double-clicks from overwriting a newer decision.
+
+assert.match(source, /data-current-status="\'+esc\(row\.status\|\|"pending"\)/,
+  "Corporate review rows must retain the status that was loaded for optimistic concurrency.");
+assert.match(source, /\.eq\("id",id\)\.eq\("status",currentStatus\)/,
+  "Corporate review must refuse to overwrite a status changed by another office user.");
+assert.match(source, /rowButtons\.forEach\(actionButton=>\{actionButton\.disabled=true/,
+  "All actions for one corporate application must lock while a review update is pending.");
+assert.match(source, /actionButton\.removeAttribute\("aria-busy"\)/,
+  "Corporate review actions must restore their accessible pending state after an update failure.");
