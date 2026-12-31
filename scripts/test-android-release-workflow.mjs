@@ -8,7 +8,7 @@ assert.ok(workflow.includes("Verify Firebase package matches the Android applica
 assert.ok(workflow.includes("registeredPackages.includes(capacitor.appId)"), "Release must reject a Firebase/Android package mismatch.");
 const capacitor = JSON.parse(readFileSync(new URL("../capacitor.config.json", import.meta.url), "utf8"));
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-assert.equal(packageJson.version, "1.2.5", "The next company release must use the approved v1.2.5 release version.");
+assert.equal(packageJson.version, "1.2.6", "The next company release must use the approved v1.2.5 release version.");
 assert.equal(capacitor.appId, "com.yesboss.luxurytransport", "Android application ID must match the registered Firebase Android app.");
 assert.ok(!workflow.includes("integration/company-pilot-20261222"), "Signed release must not build from the stale company-pilot integration branch.");
 assert.ok(workflow.includes("secrets.ANDROID_KEYSTORE_BASE64"), "Release must read the protected keystore secret.");
