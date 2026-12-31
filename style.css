@@ -225,3 +225,10 @@ tr:hover td { background:rgba(214,181,109,.045); }
 #crmCorporateRequests .table-wrap { margin-top:12px; }
 #crmCorporateRequests td { vertical-align:top; line-height:1.55; min-width:130px; }
 @media(max-width:640px) { .yb-corporate-review-actions { display:grid; grid-template-columns:1fr; min-width:0; } .yb-corporate-review-actions button { width:100%; } }
+
+
+/* Accessible password visibility control for login, signup and password reset. */
+.yb-password-field { display:flex; align-items:center; gap:8px; width:100%; margin:8px 0 15px; }
+.yb-password-field input { flex:1 1 auto; min-width:0; width:100%; margin:0; }
+.yb-password-toggle { flex:0 0 68px; min-height:44px; margin:0; padding:8px 10px; font-size:11px; letter-spacing:.6px; }
+.yb-password-toggle:focus-visible { outline:3px solid var(--yb-gold2); outline-offset:2px; }
