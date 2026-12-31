@@ -242,6 +242,8 @@ assert.match(corporateActivationMigration, /corporate_members_read_self_or_staff
 assert.match(corporateActivationMigration, /corporate_members_staff_insert[\s\S]*?with check \(public\.is_staff\(\)\)/i);
 assert.doesNotMatch(corporateActivationMigration, /invoice|payment_link|payment_method|billing_cycle/i);
 assert.match(corporateActivationMigration, /p\.role in \('admin','manager'\) and p\.is_active is true/i);
+assert.match(corporateActivationMigration, /language plpgsql\s+security invoker\s+set search_path = ''/i);
+assert.doesNotMatch(corporateActivationMigration, /security definer/i);
 assert.match(corporateActivationMigration, /v_request\.status <> 'approved'/i);
 assert.match(corporateActivationMigration, /v_request\.customer_user_id,'company_admin','active'/i);
 assert.match(corporateActivationMigration, /revoke all on function public\.yesboss_activate_corporate_account\(uuid\) from public,anon/i);
