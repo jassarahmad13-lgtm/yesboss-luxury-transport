@@ -1019,3 +1019,8 @@ a { color:#e8d3a8!important; }
 
 .yb-bulk-corporate-details{min-width:170px;max-width:260px;white-space:normal;line-height:1.55;color:#d9e1e9;font-size:12px}
 .yb-bulk-corporate-details br{display:block;content:"";margin:3px 0}
+
+.yb-driver-trip-facts{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}
+.yb-driver-trip-facts span{display:flex;flex-direction:column;gap:4px;min-width:112px;padding:10px 12px;border:1px solid rgba(205,178,126,.24);border-radius:12px;background:rgba(14,28,47,.58)}
+.yb-driver-trip-facts small{font-size:10px;letter-spacing:.09em;color:#b9a27d}
+.yb-driver-trip-facts strong{font-size:14px;color:#f4f0e8}
