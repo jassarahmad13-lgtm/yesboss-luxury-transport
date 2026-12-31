@@ -1660,13 +1660,28 @@ function parseOneBulkBooking(block) {
   const flight = bulkFindValue(block, ["flight","flight number","flight no","flight no.","flight details"]);
   const transfer = bulkFindValue(block, ["transfer","transfer type","trip type","service type","booking type","journey"]);
   const rawDate = bulkFindValue(block, ["date","booking date","pickup date","travel date","service date"]);
-  const rawTime = bulkFindValue(block, ["pickup time","pick up time","arrival time","departure time","service time","time"]);
-  const phone = bulkFindValue(block, ["phone","mobile","guest phone","contact","contact number","whatsapp"]);
-  const reference = bulkFindValue(block, ["reference","ref","booking ref","booking reference","company reference","confirmation"]);
+  const rawTime = bulkFindValue(block, ["pickup time","pick up time","arrival time","departure time","flight eta","flight estimated time","service time","time"]);
+  const driverSectionStart = block.search(/\bDriver\s*&\s*Vehicle\s*Details\s*:/i);
+  const guestInfoBlock = driverSectionStart >= 0 ? block.slice(0, driverSectionStart) : block;
+  // A company message may label the chauffeur's phone as "Mobile". Never
+  // mistake that number for the guest's phone when it appears in the driver section.
+  const phone = bulkFindValue(guestInfoBlock, ["phone","mobile","guest phone","contact","contact number","whatsapp"]);
+  const reference = bulkFindValue(block, ["booking ref","booking reference","ref","reference","company reference","confirmation"]);
+  const corporateReferenceMatch = block.match(/^\s*Reference\s*[:：=]\s*(.*?)\s*$/im);
+  const corporateReference = corporateReferenceMatch ? corporateReferenceMatch[1].trim() : "";
+  const vehiclePlate = bulkFindValue(block, ["plate no","plate number","vehicle plate","registration number"]);
+  const vehicleSection = driverSectionStart >= 0 ? block.slice(driverSectionStart) : "";
+  const vehicleModel = bulkFindValue(vehicleSection, ["vehicle model","car model","vehicle","car"]) ||
+    (vehicleSection.match(/\bDriver\s*&\s*Vehicle\s*Details\s*:\s*\r?\n\s*([A-Za-z][A-Za-z0-9 -]{1,30})/i)?.[1] || "").trim();
   const passengerText = bulkFindValue(block, ["passengers","passenger count","pax","pax count","no. of passengers"]) || "1";
   const passengerMatch = String(passengerText).match(/\d+/);
   const passengerCount = passengerMatch ? Number(passengerMatch[0]) : NaN;
-  const specialInstructions = bulkFindValue(block, ["notes","remarks","special instructions","comments","requirements"]);
+  const specialInstructions = [
+    bulkFindValue(block, ["notes","remarks","special instructions","comments","requirements"]),
+    corporateReference ? "Corporate reference: " + corporateReference : "",
+    vehicleModel ? "Vehicle model: " + vehicleModel : "",
+    vehiclePlate ? "Vehicle plate: " + vehiclePlate : ""
+  ].filter(Boolean).join("\n");
   let driverName = bulkFindValue(block, ["driver","driver name","assigned driver"]);
   if (!driverName) {
     const driverMatch = block.match(/\bDriver\s+([A-Z][A-Za-z .'-]{1,50})(?=,|;|\r?$)/m);
