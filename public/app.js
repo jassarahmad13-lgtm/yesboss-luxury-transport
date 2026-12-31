@@ -332,6 +332,33 @@ function escapeText(value) {
   })[char]);
 }
 
+function installPasswordVisibilityToggles(root = document) {
+  root.querySelectorAll('input[type="password"]:not([data-yb-password-ready])').forEach(input => {
+    input.dataset.ybPasswordReady = "true";
+    const wrapper = document.createElement("div");
+    wrapper.className = "yb-password-field";
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "yb-password-toggle secondary";
+    toggle.textContent = "SHOW";
+    toggle.setAttribute("aria-label", "Show password");
+    toggle.setAttribute("aria-pressed", "false");
+    wrapper.appendChild(toggle);
+
+    toggle.addEventListener("click", () => {
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      toggle.textContent = reveal ? "HIDE" : "SHOW";
+      toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+      toggle.setAttribute("aria-pressed", String(reveal));
+      input.focus();
+    });
+  });
+}
+
 function showLogin(message = "") {
   if (!selectedLoginRole) selectedLoginRole = "customer";
   const staffExpanded = selectedLoginRole !== "customer";
@@ -380,6 +407,7 @@ function showLogin(message = "") {
     document.getElementById("ybStaffAccess")?.remove();
   }
   document.getElementById("loginForm").addEventListener("submit", loginUser);
+  installPasswordVisibilityToggles(document);
 }
 
 
@@ -418,6 +446,7 @@ function showCustomerSignup(message = "") {
       </section>
     </main>`;
   document.getElementById("customerSignupForm").addEventListener("submit", registerCustomer);
+  installPasswordVisibilityToggles(document);
 }
 
 async function registerCustomer(event) {
@@ -750,6 +779,7 @@ function showResetForm() {
       </div>
     </div>
   `;
+  installPasswordVisibilityToggles(document);
 }
 
 async function saveNewPassword() {
