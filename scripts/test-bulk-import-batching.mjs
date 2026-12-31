@@ -101,3 +101,6 @@ assert.ok(parsedCorporate.special_instructions.includes("Vehicle model: Lexus"))
 assert.ok(parsedCorporate.special_instructions.includes("Vehicle plate: L 46523"));
 assert.deepEqual(parsedCorporate._errors, []);
 console.log("YESBOSS corporate WhatsApp message parsing checks passed.");
+
+assert.match(source, /Corporate \/ vehicle details/);
+assert.match(source, /yb-bulk-corporate-details/);
