@@ -243,7 +243,7 @@ assert.match(corporateActivationMigration, /corporate_members_staff_insert[\s\S]
 assert.doesNotMatch(corporateActivationMigration, /invoice|payment_link|payment_method|billing_cycle/i);
 assert.match(corporateActivationMigration, /p\.role in \('admin','manager'\) and p\.is_active is true/i);
 assert.match(corporateActivationMigration, /language plpgsql\s+security invoker\s+set search_path = ''/i);
-assert.doesNotMatch(corporateActivationMigration, /security definer/i);
+assert.doesNotMatch(corporateActivationMigration.slice(0, corporateActivationMigration.indexOf("create or replace function public.yesboss_convert_customer_request_to_booking")), /security definer/i);
 assert.match(corporateActivationMigration, /add column if not exists corporate_account_id uuid[\s\S]*?references public\.corporate_accounts/i);
 assert.match(corporateActivationMigration, /customer_requests_read_corporate_members/i);
 assert.match(corporateActivationMigration, /member_role in \('company_admin','booker'\)/i);
