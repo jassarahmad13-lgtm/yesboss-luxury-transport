@@ -463,15 +463,36 @@ function updateYesbossCustomerPriceSummary() {
   const packageId=document.querySelector('input[name="customerRidePackage"]:checked')?.value||"";
   const packageRow=catalog.find(row=>row.item_type==="package"&&row.id===packageId);
   const extraIds=Array.from(document.querySelectorAll('input[name="customerRideExtra"]:checked')).map(input=>input.value);
-  const selected=[service,packageRow,...extraIds.map(id=>catalog.find(row=>row.item_type==="extra"&&row.id===id))].filter(Boolean);
+  const extras=extraIds.map(id=>catalog.find(row=>row.item_type==="extra"&&row.id===id)).filter(Boolean);
   if(!service||!packageRow){target.textContent="Select a service and package to see the price.";return;}
-  const quoteItems=selected.filter(row=>row.price_mode!=="fixed"||row.price_amount===null);
-  if(quoteItems.length){
-    target.innerHTML='<strong>Price on request</strong><p class="muted">Company quotation required for: '+quoteItems.map(row=>escapeText(row.name)).join(", ")+'</p>';
+  const hourly=serviceCode==="hourly_chauffeur";
+  const duration=Number(document.getElementById("customerRideHours")?.value||0);
+  const validDuration=[2,3,4,5,6,8,10,12].includes(duration);
+  const rows=[{row:service,label:hourly?"Chauffeur hourly rate":"Service"} ,{row:packageRow,label:"Selected package"},...extras.map(row=>({row,label:row.name}))];
+  const quoteItems=rows.filter(item=>item.row.price_mode!=="fixed"||item.row.price_amount===null);
+  const fixedRows=rows.filter(item=>item.row.price_mode==="fixed"&&item.row.price_amount!==null);
+  const lines=fixedRows.map(item=>{
+    const rate=Number(item.row.price_amount);
+    const multiplier=hourly&&item.row===service&&validDuration?duration:1;
+    const amount=rate*multiplier;
+    const detail=hourly&&item.row===service?(validDuration?" · "+duration+" hours × AED "+rate.toFixed(2):" · choose a valid duration"):"";
+    return '<div class="yb-price-line"><span>'+escapeText(item.label)+detail+'</span><strong>'+escapeText(String(item.row.price_currency||"AED"))+' '+amount.toFixed(2)+'</strong></div>';
+  });
+  if(hourly&&!validDuration){
+    target.innerHTML='<strong>Choose chauffeur duration</strong><p class="muted">Select a valid hourly package duration to calculate the estimate.</p>';
     return;
   }
-  const total=selected.reduce((sum,row)=>sum+Number(row.price_amount||0),0);
-  target.innerHTML='<strong>'+escapeText(String(service.price_currency||"AED"))+' '+total.toFixed(2)+'</strong><p class="muted">Includes service, package'+(extraIds.length?' and selected extras':'')+'.</p>';
+  const total=fixedRows.reduce((sum,item)=>sum+Number(item.row.price_amount||0)*(hourly&&item.row===service?duration:1),0);
+  const currency=String(service.price_currency||"AED");
+  const quoteNote=quoteItems.length?'<p class="yb-price-quote-note"><strong>Quotation required:</strong> '+quoteItems.map(item=>escapeText(item.row.name)).join(", ")+'</p>':"";
+  const returnDate=document.getElementById("customerRideReturnDate")?.value||"";
+  const returnNote=returnDate?'<p class="yb-price-quote-note">Return journey requested. The return fare is not included in this estimate and will be confirmed by YESBOSS.</p>':"";
+  const breakdown=lines.length?'<div class="yb-price-breakdown">'+lines.join("")+'</div>':"";
+  const totalLabel=quoteItems.length?"Fixed-price items subtotal":"Estimated total";
+  target.innerHTML=breakdown+(fixedRows.length?'<div class="yb-price-total"><span>'+totalLabel+'</span><strong>'+escapeText(currency)+' '+total.toFixed(2)+'</strong></div>':"")+
+    (quoteItems.length?'<strong>Additional quotation required</strong>':"")+
+    quoteNote+returnNote+
+    '<p class="muted">Estimate based on active YESBOSS catalogue prices. Final fare and vehicle availability are confirmed by the YESBOSS office.</p>';
 }
 
 async function loadYesbossCustomerServiceCatalog() {
