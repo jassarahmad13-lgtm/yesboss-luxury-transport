@@ -103,7 +103,7 @@ grant select,insert,update,delete on public.corporate_account_members to authent
 create or replace function private.yesboss_activate_corporate_account_impl(p_request_id uuid)
 returns table(account_id uuid, account_status text, already_active boolean)
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
