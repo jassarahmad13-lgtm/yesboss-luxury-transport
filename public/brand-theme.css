@@ -960,3 +960,10 @@ a { color:#e8d3a8!important; }
   .customer-form-card { padding:14px!important; }
   .yb-customer-fleet-picker,.yb-ride-package-picker,.yb-customer-price-summary,.yb-customer-promo-box { padding:12px!important; }
 }
+
+.yb-price-breakdown{display:grid;gap:9px;margin:14px 0;padding:13px 0;border-top:1px solid rgba(218,190,139,.2);border-bottom:1px solid rgba(218,190,139,.2)}
+.yb-price-line,.yb-price-total{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;color:#dbe3ea;font-size:13px}
+.yb-price-line strong,.yb-price-total strong{color:#f1dfbb;white-space:nowrap;font-variant-numeric:tabular-nums}
+.yb-price-total{padding:12px 0 2px;font-weight:700}
+.yb-price-total strong{font-size:23px}
+.yb-price-quote-note{margin:10px 0;padding:10px 12px;border-left:2px solid #d9bd83;background:rgba(217,189,131,.07);border-radius:7px;color:#e5d6b8;font-size:12px}
