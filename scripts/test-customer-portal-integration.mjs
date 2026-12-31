@@ -232,6 +232,18 @@ assert.match(customer, /loadCustomerCorporateRequests/, "Corporate application h
 assert.match(customer, /office approval is required before account activation/i, "Customer must be told that submission is not account activation.");
 assert.match(customer, /Corporate booking access is not active yet/i, "An approved application must not be presented as an activated corporate booking account.");
 assert.match(customer, /Application approved — setup pending/, "Approved corporate requests must clearly show that company setup remains pending.");
+const corporateActivationMigration = readFileSync(new URL("../supabase/migrations/20261231100000_corporate_account_activation_foundation.sql", import.meta.url), "utf8");
+assert.match(corporateActivationMigration, /create table if not exists public\.corporate_accounts/i);
+assert.match(corporateActivationMigration, /create table if not exists public\.corporate_account_members/i);
+assert.match(corporateActivationMigration, /enable row level security/i);
+assert.match(corporateActivationMigration, /p\.role in \('admin','manager'\) and p\.is_active is true/i);
+assert.match(corporateActivationMigration, /v_request\.status <> 'approved'/i);
+assert.match(corporateActivationMigration, /v_request\.customer_user_id,'company_admin','active'/i);
+assert.match(corporateActivationMigration, /revoke all on function public\.yesboss_activate_corporate_account\(uuid\) from public,anon/i);
+assert.match(crm, /data-corporate-activate/);
+assert.match(crm, /yesboss_activate_corporate_account/);
+console.log("YESBOSS corporate account activation and membership security checks passed.");
+
 console.log("YESBOSS customer corporate account checks passed.");
 
 
