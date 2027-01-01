@@ -31,7 +31,15 @@ for (const [from, action] of [
 
 const cancel = section("async function cancelBooking(", "async function editBooking(");
 assert.match(cancel, /\["admin",\s*"manager"\]/, "Only Admin/Manager may cancel from the office UI.");
-assert.match(cancel, /\.not\("status",\s*"in",\s*'\("completed","cancelled"\)'\)/, "Completed and already-cancelled bookings must not be cancelled again.");
+assert.match(cancel, /db\.rpc\("yesboss_cancel_booking"/, "Office cancellation must use the serialized server-side RPC.");
+assert.doesNotMatch(cancel, /from\("bookings"\)\s*\.update\(/, "Office cancellation must not directly update booking status from the client.");
+
+const cancellationMigration = readFileSync(new URL("../supabase/migrations/20270101150000_yesboss_serialize_office_booking_cancellation.sql", import.meta.url), "utf8");
+assert.match(cancellationMigration, /security invoker/i, "Cancellation must respect caller RLS.");
+assert.match(cancellationMigration, /lower\(p\.role\) in \('admin', 'manager'\)/i, "Only active Admin and Manager profiles may cancel.");
+assert.match(cancellationMigration, /pg_advisory_xact_lock\(hashtext\('yesboss_bulk_dispatch'\)\)/, "Cancellation must serialize with bulk dispatch and reassignment.");
+assert.match(cancellationMigration, /for update/i, "Cancellation must lock the booking row.");
+assert.match(cancellationMigration, /v_booking\.status in \('completed','cancelled'\)/, "Completed and already-cancelled bookings must be rejected.");
 
 const activity = section("async function loadBookingActivity(", "/* YESBOSS booking photo evidence */");
 assert.match(activity, /from\("booking_events"\)/, "Booking detail must display the event history.");

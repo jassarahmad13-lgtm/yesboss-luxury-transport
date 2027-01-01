@@ -2789,11 +2789,9 @@ async function cancelBooking(bookingId) {
 
   if (!confirmed) return;
 
-  const { error } = await db
-    .from("bookings")
-    .update({ status: "cancelled" })
-    .eq("id", bookingId)
-    .not("status", "in", '("completed","cancelled")');
+  const { error } = await db.rpc("yesboss_cancel_booking", {
+    p_booking_id: bookingId
+  });
 
   if (error) {
     alert("Cancellation failed: " + error.message);

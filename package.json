@@ -66,7 +66,8 @@
     "test:driver-device-identifier-validation": "node scripts/test-driver-device-identifier-validation.mjs",
     "test:account-deletion-request-concurrency": "node scripts/test-account-deletion-request-concurrency.mjs",
     "test:customer-request-crm-link-verification": "node scripts/test-customer-request-crm-link-verification.mjs",
-    "test:password-visibility": "node scripts/test-password-visibility.mjs"
+    "test:password-visibility": "node scripts/test-password-visibility.mjs",
+    "test:corporate-invitations": "node scripts/test-corporate-invitations.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.6.11",

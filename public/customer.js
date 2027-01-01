@@ -131,7 +131,7 @@ function buildCustomerCategoryTiles() {
     <div class="yb-customer-saved-places"><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">QUICK BOOKING</p><h3>Saved places</h3></div></div><form id="ybCustomerPlaceForm"><label for="ybCustomerPlaceLabel">Place name</label><input id="ybCustomerPlaceLabel" required maxlength="40" placeholder="Home, Office, Hotel"><label for="ybCustomerPlaceAddress">Full address</label><textarea id="ybCustomerPlaceAddress" required maxlength="300" placeholder="Building, street, area, Dubai"></textarea><button type="submit" id="ybCustomerPlaceSave">ADD SAVED PLACE</button><p class="message" id="ybCustomerPlacesMessage" role="status"></p></form><div id="ybCustomerSavedPlacesRows"><p class="muted">Your saved places will appear here.</p></div></div></section>
     <section class="yb-customer-account-panel" id="ybCustomerBilling" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACCOUNT</p><h3>Billing &amp; Receipts</h3></div><button type="button" class="secondary" id="ybCustomerBillingRefresh">REFRESH</button></div><p class="muted">Only invoices linked to your verified customer account are shown. Paid invoices can be printed or saved as PDF receipts.</p><div id="ybCustomerBillingRows"><p class="muted">Open this section to load your invoices.</p></div><p class="message" id="ybCustomerBillingMessage" role="status"></p></section>
     <section class="yb-customer-account-panel" id="ybCustomerSupport" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">PERSONAL ASSISTANCE</p><h3>Contact YESBOSS</h3></div><button type="button" class="secondary" id="ybCustomerSupportRefresh">REFRESH</button></div><div id="ybCustomerSupportDetails"><p class="muted">Open this section to load office contact details.</p></div><p class="message" id="ybCustomerSupportMessage" role="status"></p></section>
-    <section class="yb-customer-account-panel" id="ybCustomerCorporate" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL SOLUTIONS</p><h3>Corporate Account Application</h3></div><button type="button" class="secondary" id="ybCustomerCorporateRefresh">REFRESH</button></div><p class="muted">Request a business account for staff transport, airport transfers and recurring chauffeur bookings. Submission is a request only; credit terms and account activation require YESBOSS office approval.</p><form id="ybCustomerCorporateForm"><label for="ybCorporateCompany">Company legal name *</label><input id="ybCorporateCompany" required minlength="2" maxlength="160" autocomplete="organization"><label for="ybCorporateContact">Contact person *</label><input id="ybCorporateContact" required minlength="2" maxlength="120"><label for="ybCorporateEmail">Business email *</label><input id="ybCorporateEmail" required type="email" maxlength="254" autocomplete="email"><label for="ybCorporatePhone">Business phone *</label><input id="ybCorporatePhone" required type="tel" maxlength="40" autocomplete="tel"><label for="ybCorporateLicense">Trade licence number (optional)</label><input id="ybCorporateLicense" maxlength="80"><label for="ybCorporateRides">Estimated monthly rides</label><input id="ybCorporateRides" type="number" min="1" max="5000" value="10"><label for="ybCorporateAddress">Billing address (optional)</label><textarea id="ybCorporateAddress" maxlength="500"></textarea><label for="ybCorporateNotes">Additional requirements</label><textarea id="ybCorporateNotes" maxlength="1500" placeholder="Staff transport, monthly airport trips, invoicing requirements…"></textarea><button type="submit" id="ybCustomerCorporateSubmit">SUBMIT CORPORATE REQUEST</button><p class="message" id="ybCustomerCorporateMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">APPLICATION HISTORY</p><h3>Your requests</h3></div></div><div id="ybCustomerCorporateRows"><p class="muted">Open this section to load your application history.</p></div></section>
+    <section class="yb-customer-account-panel" id="ybCustomerCorporate" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL SOLUTIONS</p><h3>Corporate Account Application</h3></div><button type="button" class="secondary" id="ybCustomerCorporateRefresh">REFRESH</button></div><p class="muted">Request a business account for staff transport, airport transfers and recurring chauffeur bookings. Submission is a request only; credit terms and account activation require YESBOSS office approval.</p><form id="ybCustomerCorporateForm"><label for="ybCorporateCompany">Company legal name *</label><input id="ybCorporateCompany" required minlength="2" maxlength="160" autocomplete="organization"><label for="ybCorporateContact">Contact person *</label><input id="ybCorporateContact" required minlength="2" maxlength="120"><label for="ybCorporateEmail">Business email *</label><input id="ybCorporateEmail" required type="email" maxlength="254" autocomplete="email"><label for="ybCorporatePhone">Business phone *</label><input id="ybCorporatePhone" required type="tel" maxlength="40" autocomplete="tel"><label for="ybCorporateLicense">Trade licence number (optional)</label><input id="ybCorporateLicense" maxlength="80"><label for="ybCorporateRides">Estimated monthly rides</label><input id="ybCorporateRides" type="number" min="1" max="5000" value="10"><label for="ybCorporateAddress">Billing address (optional)</label><textarea id="ybCorporateAddress" maxlength="500"></textarea><label for="ybCorporateNotes">Additional requirements</label><textarea id="ybCorporateNotes" maxlength="1500" placeholder="Staff transport, monthly airport trips, invoicing requirements…"></textarea><button type="submit" id="ybCustomerCorporateSubmit">SUBMIT CORPORATE REQUEST</button><p class="message" id="ybCustomerCorporateMessage" role="status"></p></form><div id="ybCustomerCorporateWorkspace" class="yb-customer-empty-state" hidden></div><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">APPLICATION HISTORY</p><h3>Your requests</h3></div></div><div id="ybCustomerCorporateRows"><p class="muted">Open this section to load your application history.</p></div></section>
     <section class="yb-customer-account-panel yb-customer-reviews-panel" id="ybCustomerReviews" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR FEEDBACK</p><h3>Reviews &amp; Ratings</h3></div><button type="button" class="secondary" id="ybCustomerReviewsRefresh">REFRESH</button></div><p class="muted">You can rate a journey after YESBOSS marks it completed. One review is allowed per completed booking.</p><div id="ybCustomerReviewRows"><p class="muted">Open this section to load your completed journeys.</p></div><p class="message" id="ybCustomerReviewsMessage" role="status"></p></section>
     <section class="yb-customer-account-panel yb-customer-rewards-panel" id="ybCustomerRewards" hidden><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YESBOSS PRIVILEGE PROGRAMME</p><h3>Loyalty &amp; Rewards Wallet</h3></div><button type="button" class="secondary" id="ybCustomerRewardsRefresh">REFRESH</button></div><div id="ybCustomerRewardsSummary"><p class="muted">Open this section to load your points wallet.</p></div><form id="ybCustomerRewardsForm"><label for="ybCustomerRedeemPoints">Points to redeem</label><input id="ybCustomerRedeemPoints" type="number" min="1" step="1" required placeholder="Enter points"><p id="ybCustomerRewardsEstimate" class="muted">Redemption value will appear when the programme is enabled.</p><button type="submit" id="ybCustomerRewardsSubmit">REQUEST REDEMPTION</button><p class="message" id="ybCustomerRewardsMessage" role="status"></p></form><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">YOUR ACTIVITY</p><h3>Points history</h3></div></div><div id="ybCustomerRewardsHistory"><p class="muted">Your points activity will appear here.</p></div><div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">REDEMPTION REQUESTS</p><h3>Request history</h3></div></div><div id="ybCustomerRewardsRequests"><p class="muted">Your redemption requests will appear here.</p></div><p class="muted">Points are earned only on eligible paid invoices when YESBOSS enables the programme. Redemption requests require office approval; an approved request is handled by the office and is not an automatic card refund.</p></section>
     <section class="yb-customer-account-panel yb-customer-lostfound-panel" id="ybCustomerLostFound" hidden>
@@ -371,6 +371,7 @@ const yesbossCorporateRequestStatuses = {
   declined:"Not approved — contact YESBOSS"
 };
 async function loadCustomerCorporateRequests() {
+  await acceptCustomerCorporateInvitationFromUrl();
   const target=document.getElementById("ybCustomerCorporateRows");
   const message=document.getElementById("ybCustomerCorporateMessage");
   if(!target||!currentUser||String(currentProfile?.role||"")!=="customer") return;
@@ -381,10 +382,83 @@ async function loadCustomerCorporateRequests() {
       .eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(20);
     if(error) throw error;
     const rows=Array.isArray(data)?data:[];
+    let activeCorporateAccounts=[];
+    const workspace=document.getElementById("ybCustomerCorporateWorkspace");
+    if(workspace) {
+      try {
+        const {data:members,error:memberError}=await db.from("corporate_account_members")
+          .select("member_role,status,corporate_accounts(id,company_name,status,activated_at)")
+          .eq("user_id",currentUser.id).eq("status","active").limit(5);
+        if(memberError) throw memberError;
+        activeCorporateAccounts=(Array.isArray(members)?members:[])
+          .filter(member=>member.corporate_accounts?.status==="active")
+          .map(member=>({id:member.corporate_accounts.id,company_name:member.corporate_accounts.company_name,member_role:member.member_role}));
+        workspace.hidden=!activeCorporateAccounts.length;
+        if(activeCorporateAccounts.length) {
+          const companyPanels=await Promise.all(activeCorporateAccounts.map(async account=>{
+            const [bookingResult,requestResult]=await Promise.all([
+              db.from("bookings")
+                .select("id,booking_reference,booking_date,pickup_time,pickup_location,dropoff_location,status")
+                .eq("corporate_account_id",account.id)
+                .order("booking_date",{ascending:false}).limit(25),
+              db.from("customer_booking_requests")
+                .select("id,customer_name,booking_date,pickup_time,pickup_location,dropoff_location,status,passenger_count,vehicle_type,linked_booking_id")
+                .eq("corporate_account_id",account.id)
+                .order("created_at",{ascending:false}).limit(25)
+            ]);
+            if(bookingResult.error) throw bookingResult.error;
+            if(requestResult.error) throw requestResult.error;
+            const bookingRows=Array.isArray(bookingResult.data)?bookingResult.data:[];
+            const requestRows=Array.isArray(requestResult.data)?requestResult.data:[];
+            const tripRows=bookingRows.length?bookingRows.map(booking=>{
+              const date=booking.booking_date?new Date(booking.booking_date).toLocaleDateString():"—";
+              return '<tr><td><strong>'+yesbossCustomerEscape(booking.booking_reference||"YESBOSS Trip")+'</strong><small>'+yesbossCustomerEscape(date)+' · '+yesbossCustomerEscape(booking.pickup_time||"")+'</small></td><td>'+yesbossCustomerEscape(booking.pickup_location||"—")+' → '+yesbossCustomerEscape(booking.dropoff_location||"—")+'</td><td>'+yesbossCustomerEscape(String(booking.status||"pending").replace(/_/g," "))+'</td></tr>';
+            }).join(""):'<tr><td colspan="3">No confirmed company journeys yet.</td></tr>';
+            const requestRowsHtml=requestRows.length?requestRows.map(request=>{
+              const date=request.booking_date?new Date(request.booking_date).toLocaleDateString():"—";
+              return '<tr><td><strong>'+yesbossCustomerEscape(date)+' · '+yesbossCustomerEscape(request.pickup_time||"")+'</strong><small>'+yesbossCustomerEscape(request.customer_name||"Company traveller")+'</small></td><td>'+yesbossCustomerEscape(request.pickup_location||"—")+' → '+yesbossCustomerEscape(request.dropoff_location||"—")+'</td><td>'+yesbossCustomerEscape(String(request.status||"pending").replace(/_/g," "))+'</td></tr>';
+            }).join(""):'<tr><td colspan="3">No company booking requests yet.</td></tr>';
+            const canBook=["company_admin","booker"].includes(String(account.member_role||""));
+            const isCompanyAdmin=String(account.member_role||"")==="company_admin";
+            let teamPanel="";
+            if(isCompanyAdmin){
+              const teamResult=await db.rpc("yesboss_corporate_team_list",{p_account_id:account.id});
+              if(teamResult.error)throw teamResult.error;
+              const team=Array.isArray(teamResult.data)?teamResult.data:[];
+              const teamRows=team.length?team.map(member=>{
+                const isSelf=member.user_id===currentUser?.id;
+                return '<tr><td><strong>'+yesbossCustomerEscape(member.full_name||"YESBOSS Customer")+'</strong><small>'+yesbossCustomerEscape(member.email||"")+'</small></td><td><select data-team-role '+(isSelf?'disabled':'')+'><option value="company_admin" '+(member.member_role==="company_admin"?"selected":"")+'>Company Admin</option><option value="booker" '+(member.member_role==="booker"?"selected":"")+'>Booker</option><option value="viewer" '+(member.member_role==="viewer"?"selected":"")+'>Viewer</option></select></td><td><select data-team-status '+(isSelf?'disabled':'')+'><option value="active" '+(member.member_status==="active"?"selected":"")+'>Active</option><option value="suspended" '+(member.member_status==="suspended"?"selected":"")+'>Suspended</option></select></td><td><button type="button" class="secondary" data-team-update data-account-id="'+yesbossCustomerEscape(account.id)+'" data-member-id="'+yesbossCustomerEscape(member.member_id)+'" '+(isSelf?'disabled':'')+'>SAVE</button></td></tr>';
+              }).join(""):'<tr><td colspan="4">No company members found.</td></tr>';
+              teamPanel='<section class="yb-customer-corporate-card"><h4>Company team</h4><p class="muted">Add an existing YESBOSS customer by registered email, or send a secure invitation to a new colleague.</p><form data-team-add data-account-id="'+yesbossCustomerEscape(account.id)+'"><div class="form-grid"><div><label>Registered customer email *</label><input name="member_email" type="email" required maxlength="254" placeholder="name@company.com"></div><div><label>Company role</label><select name="member_role"><option value="booker">Booker</option><option value="viewer">Viewer</option><option value="company_admin">Company Admin</option></select></div></div><button type="submit">ADD EXISTING CUSTOMER</button><p class="message" data-team-message role="status"></p></form><form data-team-invite data-account-id="'+yesbossCustomerEscape(account.id)+'"><h5>Invite a new colleague</h5><div class="form-grid"><div><label>Full name *</label><input name="invite_full_name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Colleague full name"></div><div><label>Work email *</label><input name="invite_email" type="email" required maxlength="254" placeholder="colleague@company.com"></div></div><div class="form-grid"><div><label>Mobile number (international format) *</label><input name="invite_mobile" type="tel" required pattern="\\+[1-9][0-9]{7,14}" maxlength="16" placeholder="+9715XXXXXXXX"></div><div><label>Company role</label><select name="invite_role"><option value="booker">Booker</option><option value="viewer">Viewer</option><option value="company_admin">Company Admin</option></select></div></div><button type="submit">SEND EMAIL INVITATION</button><p class="message" data-invite-message role="status"></p></form><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>'+teamRows+'</tbody></table></div><p class="muted">At least one active Company Admin must remain. Your own administrator access cannot be changed here.</p></section>';
+            }
+            const today=yesbossCustomerDubaiToday();
+            const customerPhone=currentProfile?.mobile||currentProfile?.phone||currentProfile?.phone_number||"";
+            const bookingForm=canBook
+              ?'<form class="yb-customer-corporate-booking-form" data-corporate-booking-form data-account-id="'+yesbossCustomerEscape(account.id)+'"><h4>Request a company journey</h4><div class="form-grid"><div><label>Booked by *</label><input name="customer_name" required minlength="2" maxlength="100" value="'+yesbossCustomerEscape(currentProfile?.full_name||"")+'"></div><div><label>Contact number *</label><input name="customer_phone" required type="tel" minlength="5" maxlength="30" value="'+yesbossCustomerEscape(customerPhone)+'"></div></div><label>Pickup location *</label><input name="pickup_location" required minlength="2" maxlength="300" placeholder="Airport, hotel or address"><label>Drop-off location *</label><input name="dropoff_location" required minlength="2" maxlength="300" placeholder="Destination"><div class="form-grid"><div><label>Pickup date *</label><input name="booking_date" required type="date" min="'+today+'" value="'+today+'"></div><div><label>Pickup time *</label><input name="pickup_time" required type="time" value="09:00"></div></div><div class="form-grid"><div><label>Passengers</label><input name="passenger_count" type="number" min="1" max="20" value="1"></div><div><label>Vehicle class</label><select name="vehicle_type"><option value="Sedan">Premium Sedan</option><option value="SUV">Luxury SUV</option><option value="Van">Family Van</option></select></div></div><label>Journey notes (optional)</label><textarea name="notes" maxlength="1000" placeholder="Flight number, luggage or guest details"></textarea><button type="submit">SUBMIT COMPANY BOOKING REQUEST</button><p class="message" data-corporate-booking-message role="status"></p></form>'
+              :'<p class="muted">Your company role is view-only. Ask a Company Admin to arrange a booking or update your access.</p>';
+            return '<section class="yb-customer-corporate-card"><div class="yb-customer-corporate-top"><strong>'+yesbossCustomerEscape(account.company_name)+'</strong><span class="yb-customer-status yb-customer-status-approved">ACTIVE</span></div><p class="muted">Your company role: '+yesbossCustomerEscape(String(account.member_role||"member").replace(/_/g," "))+'</p><div class="yb-customer-corporate-summary"><strong>'+requestRows.length+'</strong><span>Company booking requests</span></div><h4>Company booking requests</h4><div class="table-wrap"><table><thead><tr><th>Pickup</th><th>Route</th><th>Status</th></tr></thead><tbody>'+requestRowsHtml+'</tbody></table></div><h4>Confirmed company journeys</h4><div class="table-wrap"><table><thead><tr><th>Journey</th><th>Route</th><th>Status</th></tr></thead><tbody>'+tripRows+'</tbody></table></div>'+bookingForm+teamPanel+'<p class="muted">Company booking requests are reviewed by YESBOSS before becoming confirmed journeys.</p></section>';
+          }));
+          workspace.innerHTML='<div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL</p><h3>Corporate workspace</h3></div></div>'+companyPanels.join("");
+          workspace.onsubmit=event=>{
+            if(event.target.closest("[data-team-add]")) return submitCustomerCorporateTeamMember(event);
+            if(event.target.closest("[data-team-invite]")) return submitCustomerCorporateTeamInvitation(event);
+            return submitCustomerCorporateBookingRequest(event);
+          };
+          workspace.onclick=handleCustomerCorporateTeamAction;
+        } else {
+          workspace.innerHTML="";
+        }
+      } catch(memberError) {
+        workspace.hidden=true;
+        workspace.innerHTML="";
+        if(memberError?.code!=="42P01" && !/corporate_account_members|does not exist/i.test(memberError?.message||"")) console.warn("YESBOSS corporate membership:",memberError);
+      }
+    }
     if(!rows.length) { target.innerHTML='<div class="yb-customer-empty-state"><strong>No corporate applications yet</strong><p>Submit the form above to request a business account.</p></div>'; return; }
     target.innerHTML='<div class="yb-customer-corporate-list">'+rows.map(row=>{
       const status=String(row.status||"pending");
-      const activationNote=status==="approved"?'<p class="yb-customer-review-note">Your application has been approved. Corporate booking access is not active yet; YESBOSS will confirm company setup with you.</p>':"";
+      const hasActiveAccount=activeCorporateAccounts.some(account=>account.company_name===row.company_name);
+      const activationNote=status==="approved"&&!hasActiveAccount?'<p class="yb-customer-review-note">Your application has been approved. Corporate booking access is not active yet; YESBOSS will confirm company setup with you.</p>':"";
       return '<article class="yb-customer-corporate-card"><div class="yb-customer-corporate-top"><strong>'+yesbossCustomerEscape(row.company_name)+'</strong><span class="yb-customer-status yb-customer-status-'+yesbossCustomerEscape(status)+'">'+yesbossCustomerEscape(yesbossCorporateRequestStatuses[status]||"Status unavailable")+'</span></div><p>Estimated monthly rides: '+yesbossCustomerEscape(row.estimated_monthly_rides)+'</p><small>Submitted: '+yesbossCustomerEscape(new Date(row.created_at).toLocaleDateString())+'</small>'+activationNote+(row.review_notes?'<p class="yb-customer-review-note">Office note: '+yesbossCustomerEscape(row.review_notes)+'</p>':'')+'</article>';
     }).join("")+'</div>';
   } catch(error) {
@@ -393,6 +467,174 @@ async function loadCustomerCorporateRequests() {
     if(message) message.textContent="Could not load your applications.";
   }
 }
+async function submitCustomerCorporateTeamMember(event) {
+  const form=event.target.closest("[data-team-add]");
+  if(!form)return;
+  event.preventDefault();
+  const accountId=String(form.dataset.accountId||"");
+  const email=String(form.elements.namedItem("member_email")?.value||"").trim().toLowerCase();
+  const role=String(form.elements.namedItem("member_role")?.value||"booker");
+  const message=form.querySelector("[data-team-message]");
+  const button=form.querySelector('button[type="submit"]');
+  if(!accountId||email.length<5||email.length>254||!email.includes("@")||
+     !["company_admin","booker","viewer"].includes(role)){
+    if(message)message.textContent="Enter a valid registered customer email and company role.";
+    return;
+  }
+  if(button){button.disabled=true;button.textContent="ADDING MEMBER…";}
+  if(message)message.textContent="Checking the customer account and company permissions…";
+  try{
+    const {error}=await db.rpc("yesboss_corporate_team_add",{
+      p_account_id:accountId,p_member_email:email,p_member_role:role
+    });
+    if(error)throw error;
+    await loadCustomerCorporateRequests();
+  }catch(error){
+    console.error("YESBOSS corporate team add:",error);
+    if(message)message.textContent=error?.message||"The team member could not be added.";
+    if(button?.isConnected){button.disabled=false;button.textContent="ADD COMPANY MEMBER";}
+  }
+}
+
+async function submitCustomerCorporateTeamInvitation(event) {
+  const form=event.target.closest("[data-team-invite]");
+  if(!form)return;
+  event.preventDefault();
+  const accountId=String(form.dataset.accountId||"");
+  const email=String(form.elements.namedItem("invite_email")?.value||"").trim().toLowerCase();
+  const role=String(form.elements.namedItem("invite_role")?.value||"booker");
+  const fullName=String(form.elements.namedItem("invite_full_name")?.value||"").trim();
+  const mobile=String(form.elements.namedItem("invite_mobile")?.value||"").trim();
+  const message=form.querySelector("[data-invite-message]");
+  const button=form.querySelector('button[type="submit"]');
+  if(!accountId||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254||
+     fullName.length<2||fullName.length>100||!/^\\+[1-9][0-9]{7,14}$/.test(mobile)||
+     !["company_admin","booker","viewer"].includes(role)){
+    if(message)message.textContent="Enter a valid email address and company role.";
+    return;
+  }
+  if(button){button.disabled=true;button.textContent="SENDING INVITATION…";}
+  if(message)message.textContent="Checking company permissions and sending the secure invitation…";
+  try{
+    const {data,error}=await db.functions.invoke("yesboss-corporate-invitations",{
+      body:{action:"create",account_id:accountId,email,member_role:role,full_name:fullName,mobile}
+    });
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    if(message)message.textContent="Invitation email sent. The invitation expires in one hour and must be accepted using this email address.";
+    form.reset();
+    await loadCustomerCorporateRequests();
+  }catch(error){
+    console.error("YESBOSS corporate invitation:",error);
+    if(message)message.textContent=error?.message||"The invitation could not be sent. Check Auth email configuration.";
+  }finally{
+    if(button?.isConnected){button.disabled=false;button.textContent="SEND EMAIL INVITATION";}
+  }
+}
+
+async function acceptCustomerCorporateInvitationFromUrl() {
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  let token="";
+  try{token=new URL(window.location.href).searchParams.get("corporate_invite")||"";}catch{return;}
+  if(!token)return;
+  const url=new URL(window.location.href);
+  url.searchParams.delete("corporate_invite");
+  window.history.replaceState({},document.title,url.toString());
+  if(!/^[0-9a-f]{64}$/i.test(token)) {
+    window.alert("This YESBOSS company invitation link is invalid.");
+    return;
+  }
+  try{
+    const {data,error}=await db.functions.invoke("yesboss-corporate-invitations",{
+      body:{action:"accept",token}
+    });
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    window.alert("Your YESBOSS corporate invitation has been accepted. Company access is now active.");
+  }catch(error){
+    console.error("YESBOSS corporate invitation acceptance:",error);
+    window.alert(error?.message||"The company invitation could not be accepted. Sign in with the invited email and try again.");
+  }
+}
+
+async function handleCustomerCorporateTeamAction(event) {
+  const button=event.target.closest("[data-team-update]");
+  if(!button)return;
+  const accountId=String(button.dataset.accountId||"");
+  const memberId=String(button.dataset.memberId||"");
+  const row=button.closest("tr");
+  const role=row?.querySelector("[data-team-role]")?.value;
+  const status=row?.querySelector("[data-team-status]")?.value;
+  if(!accountId||!memberId||!["company_admin","booker","viewer"].includes(role)||
+     !["active","suspended"].includes(status))return;
+  button.disabled=true;
+  button.textContent="SAVING…";
+  try{
+    const {error}=await db.rpc("yesboss_corporate_team_update_member",{
+      p_account_id:accountId,p_member_id:memberId,p_member_role:role,p_member_status:status
+    });
+    if(error)throw error;
+    await loadCustomerCorporateRequests();
+  }catch(error){
+    console.error("YESBOSS corporate team update:",error);
+    button.disabled=false;
+    button.textContent="SAVE";
+    window.alert(error?.message||"The company member could not be updated.");
+  }
+}
+
+async function submitCustomerCorporateBookingRequest(event) {
+  const form=event.target.closest("[data-corporate-booking-form]");
+  if(!form)return;
+  event.preventDefault();
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const field=name=>String(form.elements.namedItem(name)?.value||"").trim();
+  const accountId=String(form.dataset.accountId||"");
+  const payload={
+    customer_user_id:currentUser.id,
+    customer_name:field("customer_name"),
+    customer_phone:field("customer_phone"),
+    pickup_location:field("pickup_location"),
+    dropoff_location:field("dropoff_location"),
+    booking_date:field("booking_date"),
+    pickup_time:field("pickup_time"),
+    passenger_count:Number(field("passenger_count")||1),
+    vehicle_type:field("vehicle_type"),
+    notes:field("notes")||null,
+    corporate_account_id:accountId,
+    status:"pending",
+    reviewed_by:null,
+    reviewed_at:null,
+    linked_booking_id:null
+  };
+  const message=form.querySelector("[data-corporate-booking-message]");
+  const button=form.querySelector('button[type="submit"]');
+  const requestedPickup=new Date(payload.booking_date+"T"+payload.pickup_time+":00+04:00");
+  if(!accountId||payload.customer_name.length<2||payload.customer_name.length>100||payload.customer_phone.length<5||payload.customer_phone.length>30||
+     payload.pickup_location.length<2||payload.pickup_location.length>300||payload.dropoff_location.length<2||payload.dropoff_location.length>300||
+     !payload.booking_date||!payload.pickup_time||!Number.isInteger(payload.passenger_count)||payload.passenger_count<1||payload.passenger_count>20||
+     !["Sedan","SUV","Van"].includes(payload.vehicle_type)||payload.notes?.length>1000) {
+    if(message)message.textContent="Please complete the company journey details correctly.";
+    return;
+  }
+  if(payload.booking_date<yesbossCustomerDubaiToday()||!Number.isFinite(requestedPickup.getTime())||requestedPickup.getTime()<=Date.now()) {
+    if(message)message.textContent="Choose a future pickup date and time in Dubai.";
+    return;
+  }
+  if(button){button.disabled=true;button.textContent="SUBMITTING…";}
+  if(message)message.textContent="Sending the company booking request securely to YESBOSS…";
+  try{
+    const {error}=await db.from("customer_booking_requests").insert(payload).select("id").single();
+    if(error)throw error;
+    if(message)message.textContent="Company booking request submitted. YESBOSS office will review and confirm it.";
+    await Promise.all([loadMyCustomerRequests(),loadCustomerCorporateRequests()]);
+  }catch(error){
+    console.error("YESBOSS corporate booking request:",error);
+    if(message)message.textContent=error?.message||"Could not submit the company booking request. Please retry.";
+    if(button?.isConnected){button.disabled=false;button.textContent="SUBMIT COMPANY BOOKING REQUEST";}
+  }
+}
+
 async function submitCustomerCorporateRequest(event) {
   event.preventDefault();
   if(!currentUser||String(currentProfile?.role||"")!=="customer") return;

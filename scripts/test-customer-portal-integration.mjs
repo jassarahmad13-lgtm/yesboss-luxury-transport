@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const customer = readFileSync(new URL("../public/customer.js", import.meta.url), "utf8");
+const crm = readFileSync(new URL("../public/customer-crm.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
 assert.match(app, /if\s*\(role\s*===\s*["']customer["']\)[\s\S]*?showCustomerDashboard\(profile\)/,
@@ -232,6 +233,56 @@ assert.match(customer, /loadCustomerCorporateRequests/, "Corporate application h
 assert.match(customer, /office approval is required before account activation/i, "Customer must be told that submission is not account activation.");
 assert.match(customer, /Corporate booking access is not active yet/i, "An approved application must not be presented as an activated corporate booking account.");
 assert.match(customer, /Application approved — setup pending/, "Approved corporate requests must clearly show that company setup remains pending.");
+const corporateActivationMigration = readFileSync(new URL("../supabase/migrations/20261231100000_corporate_account_activation_foundation.sql", import.meta.url), "utf8");
+const corporateTeamMigration = readFileSync(new URL("../supabase/migrations/20270101090000_corporate_team_management.sql", import.meta.url), "utf8");
+assert.match(corporateActivationMigration, /create table if not exists public\.corporate_accounts/i);
+assert.match(corporateActivationMigration, /create table if not exists public\.corporate_account_members/i);
+assert.match(corporateActivationMigration, /enable row level security/i);
+assert.match(corporateActivationMigration, /corporate_accounts_read_member_or_staff[\s\S]*?corporate_account_members m/i);
+assert.match(corporateActivationMigration, /corporate_members_read_self_or_staff[\s\S]*?user_id=\(select auth\.uid\(\)\)/i);
+assert.match(corporateActivationMigration, /corporate_members_staff_insert[\s\S]*?with check \(public\.is_staff\(\)\)/i);
+assert.doesNotMatch(corporateActivationMigration, /invoice|payment_link|payment_method|billing_cycle/i);
+assert.match(corporateActivationMigration, /p\.role in \('admin','manager'\) and p\.is_active is true/i);
+assert.match(corporateActivationMigration, /language plpgsql\s+security invoker\s+set search_path = ''/i);
+assert.doesNotMatch(corporateActivationMigration.slice(0, corporateActivationMigration.indexOf("create or replace function public.yesboss_convert_customer_request_to_booking")), /security definer/i);
+assert.match(corporateActivationMigration, /add column if not exists corporate_account_id uuid[\s\S]*?references public\.corporate_accounts/i);
+assert.match(corporateActivationMigration, /customer_requests_read_corporate_members/i);
+assert.match(corporateActivationMigration, /member_role in \('company_admin','booker'\)/i);
+assert.match(corporateActivationMigration, /bookings_read_corporate_members/i);
+assert.match(corporateActivationMigration, /req\.corporate_account_id[\s\S]*?corporate_account_id\s*\)/i);
+assert.match(corporateActivationMigration, /Only active YESBOSS office staff can convert customer requests/i);
+
+assert.match(corporateActivationMigration, /v_request\.status <> 'approved'/i);
+assert.match(corporateActivationMigration, /v_request\.customer_user_id,'company_admin','active'/i);
+assert.match(corporateActivationMigration, /revoke all on function public\.yesboss_activate_corporate_account\(uuid\) from public,anon/i);
+assert.match(crm, /data-corporate-activate/);
+assert.match(crm, /yesboss_activate_corporate_account/);
+assert.match(customer, /corporate_account_members/);
+assert.match(customer, /Corporate workspace/);
+assert.match(customer, /Company booking requests/);
+assert.match(customer, /data-corporate-booking-form/);
+assert.match(customer, /submitCustomerCorporateBookingRequest/);
+assert.match(customer, /corporate_account_id:accountId/);
+assert.match(customer, /member_role/);
+assert.match(corporateActivationMigration, /customer_requests_read_corporate_members[\s\S]*?a\.status='active'/i);
+assert.match(corporateActivationMigration, /member_role in \('company_admin','booker'\)/i);
+assert.match(customer, /corporate_accounts\(id,company_name,status,activated_at\)/);
+assert.match(customer, /\.eq\("corporate_account_id",account\.id\)/);
+assert.match(customer, /Confirmed company journeys/);
+assert.match(customer, /yesboss_corporate_team_list/);
+assert.match(customer, /yesboss_corporate_team_add/);
+assert.match(customer, /yesboss_corporate_team_update_member/);
+assert.match(customer, /data-team-add/);
+assert.match(customer, /data-team-update/);
+assert.match(customer, /At least one active Company Admin must remain/);
+assert.match(corporateTeamMigration, /yesboss_corporate_team_list[\s\S]*?security definer[\s\S]*?set search_path = ''/i);
+assert.match(corporateTeamMigration, /yesboss_corporate_team_add[\s\S]*?auth\.users[\s\S]*?profile\.role='customer'[\s\S]*?profile\.is_active is true/i);
+assert.match(corporateTeamMigration, /yesboss_corporate_team_update_member[\s\S]*?You cannot change your own Company Admin access/i);
+assert.match(corporateTeamMigration, /A company must keep at least one active Company Admin/i);
+assert.match(corporateTeamMigration, /revoke all on function public\.yesboss_corporate_team_add\(uuid,text,text\) from public,anon/i);
+assert.doesNotMatch(corporateTeamMigration, /invoice|payment_link|payment_method|billing_cycle/i);
+console.log("YESBOSS corporate account activation, tenant journey overview and membership security checks passed.");
+
 console.log("YESBOSS customer corporate account checks passed.");
 
 
@@ -561,3 +612,31 @@ assert.ok(deletionReviewUi.includes("yesboss-delete-customer-account"), "Approve
 assert.ok(deletionReviewUi.includes("EXECUTE DELETION"), "Office must have an explicit execution control for approved requests.");
 assert.ok(deletionReviewUi.includes('new Set(["pending","under_review","approved","rejected"])'), "Office must not manually mark deletion requests completed.");
 console.log("YESBOSS customer account deletion execution checks passed.");
+
+
+const corporateFoundation = readFileSync(new URL("../supabase/migrations/20261231100000_corporate_account_activation_foundation.sql", import.meta.url), "utf8");
+const requestConversion = corporateFoundation.slice(
+  corporateFoundation.indexOf("create or replace function public.yesboss_convert_customer_request_to_booking"),
+  corporateFoundation.indexOf("$function$;", corporateFoundation.indexOf("create or replace function public.yesboss_convert_customer_request_to_booking")) + "$function$;".length
+);
+assert.match(requestConversion, /p\.role in \('admin','manager'\) and p\.is_active is true/i,
+  "Corporate request conversion must be restricted to active Admin and Manager profiles.");
+assert.doesNotMatch(requestConversion, /public\.is_staff\(\)/i,
+  "Broad staff access must not authorize corporate request conversion.");
+assert.match(requestConversion, /for update/i,
+  "Corporate request conversion must lock the request to prevent duplicate booking creation.");
+assert.match(requestConversion, /linked_booking_id is not null[\s\S]*?return query[\s\S]*?return;/i,
+  "Retrying a converted request must return its existing booking rather than create a duplicate.");
+assert.match(requestConversion, /corporate_account_id[\s\S]*?req\.corporate_account_id/i,
+  "The corporate tenant must be preserved when a request becomes an operational booking.");
+console.log("YESBOSS corporate request conversion authorization and idempotency checks passed.");
+
+const cancellationMigration = readFileSync(new URL("../supabase/migrations/20270101150000_yesboss_serialize_office_booking_cancellation.sql", import.meta.url), "utf8");
+assert.match(cancellationMigration, /yesboss_bulk_dispatch/i, "Office cancellation must serialize with bulk dispatch and reassignment.");
+assert.match(cancellationMigration, /for update/i, "Office cancellation must lock the booking row.");
+assert.match(cancellationMigration, /lower\(p\.role\) in \('admin','manager'\)/i, "Only Admin and Manager roles may cancel bookings.");
+assert.match(cancellationMigration, /v_booking\.status in \('completed','cancelled'\)/i, "Completed and already cancelled bookings must be protected.");
+const cancelUi = app.slice(app.indexOf("async function cancelBooking"), app.indexOf("async function editBooking", app.indexOf("async function cancelBooking")));
+assert.match(cancelUi, /db\.rpc\("yesboss_cancel_booking"/, "Office UI must use the serialized cancellation RPC.");
+assert.doesNotMatch(cancelUi, /\.from\("bookings"\)[\s\S]*?\.update\(/, "Office UI must not bypass the serialized cancellation RPC.");
+console.log("YESBOSS serialized office cancellation checks passed.");
