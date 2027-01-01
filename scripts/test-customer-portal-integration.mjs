@@ -257,7 +257,7 @@ assert.match(corporateActivationMigration, /revoke all on function public\.yesbo
 assert.match(crm, /data-corporate-activate/);
 assert.match(crm, /yesboss_activate_corporate_account/);
 assert.match(customer, /corporate_account_members/);
-assert.match(customer, /Corporate account active/);
+assert.match(customer, /Corporate workspace/);
 assert.match(customer, /Company booking requests/);
 assert.match(customer, /data-corporate-booking-form/);
 assert.match(customer, /submitCustomerCorporateBookingRequest/);
