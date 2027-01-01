@@ -20,6 +20,10 @@ create index if not exists corporate_invites_account_created_idx
   on public.corporate_account_invitations(account_id,created_at desc);
 create index if not exists corporate_invites_email_status_idx
   on public.corporate_account_invitations(lower(email),status,expires_at);
+create index if not exists corporate_invites_inviter_created_idx
+  on public.corporate_account_invitations(invited_by,created_at desc);
+create index if not exists corporate_invites_email_created_idx
+  on public.corporate_account_invitations(lower(email),created_at desc);
 
 create unique index if not exists corporate_invites_one_pending_email_per_account
   on public.corporate_account_invitations(account_id,lower(email))
