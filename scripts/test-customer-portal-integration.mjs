@@ -259,7 +259,12 @@ assert.match(crm, /yesboss_activate_corporate_account/);
 assert.match(customer, /corporate_account_members/);
 assert.match(customer, /Corporate account active/);
 assert.match(customer, /company booking and team-management workspace/);
-console.log("YESBOSS corporate account activation and membership security checks passed.");
+assert.match(customer, /Corporate workspace/);
+assert.match(customer, /corporate_accounts\(id,company_name,status,activated_at\)/);
+assert.match(customer, /\.eq\("corporate_account_id",account\.id\)/);
+assert.match(customer, /Recent company journeys/);
+assert.match(customer, /Company booking creation and team administration are being prepared/);
+console.log("YESBOSS corporate account activation, tenant journey overview and membership security checks passed.");
 
 console.log("YESBOSS customer corporate account checks passed.");
 
