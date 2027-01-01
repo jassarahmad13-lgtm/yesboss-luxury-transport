@@ -208,10 +208,12 @@ using (
   corporate_account_id is not null
   and exists (
     select 1 from public.corporate_account_members m
+    join public.corporate_accounts a on a.id=m.account_id
     join public.profiles p on p.id=m.user_id
     where m.account_id=customer_booking_requests.corporate_account_id
       and m.user_id=(select auth.uid())
       and m.status='active'
+      and a.status='active'
       and p.role='customer'
       and p.is_active is true
   )
