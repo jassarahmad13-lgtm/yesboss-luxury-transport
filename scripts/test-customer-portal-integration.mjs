@@ -613,3 +613,20 @@ assert.ok(deletionReviewUi.includes("EXECUTE DELETION"), "Office must have an ex
 assert.ok(deletionReviewUi.includes('new Set(["pending","under_review","approved","rejected"])'), "Office must not manually mark deletion requests completed.");
 console.log("YESBOSS customer account deletion execution checks passed.");
 
+
+const corporateFoundation = readFileSync(new URL("../supabase/migrations/20261231100000_corporate_account_activation_foundation.sql", import.meta.url), "utf8");
+const requestConversion = corporateFoundation.slice(
+  corporateFoundation.indexOf("create or replace function public.yesboss_convert_customer_request_to_booking"),
+  corporateFoundation.indexOf("$function$;", corporateFoundation.indexOf("create or replace function public.yesboss_convert_customer_request_to_booking")) + "$function$;".length
+);
+assert.match(requestConversion, /p\.role in \('admin','manager'\) and p\.is_active is true/i,
+  "Corporate request conversion must be restricted to active Admin and Manager profiles.");
+assert.doesNotMatch(requestConversion, /public\.is_staff\(\)/i,
+  "Broad staff access must not authorize corporate request conversion.");
+assert.match(requestConversion, /for update/i,
+  "Corporate request conversion must lock the request to prevent duplicate booking creation.");
+assert.match(requestConversion, /linked_booking_id is not null[\s\S]*?return query[\s\S]*?return;/i,
+  "Retrying a converted request must return its existing booking rather than create a duplicate.");
+assert.match(requestConversion, /corporate_account_id[\s\S]*?req\.corporate_account_id/i,
+  "The corporate tenant must be preserved when a request becomes an operational booking.");
+console.log("YESBOSS corporate request conversion authorization and idempotency checks passed.");
