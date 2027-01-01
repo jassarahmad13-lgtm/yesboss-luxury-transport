@@ -465,6 +465,61 @@ async function loadCustomerCorporateRequests() {
     if(message) message.textContent="Could not load your applications.";
   }
 }
+async function submitCustomerCorporateTeamMember(event) {
+  const form=event.target.closest("[data-team-add]");
+  if(!form)return;
+  event.preventDefault();
+  const accountId=String(form.dataset.accountId||"");
+  const email=String(form.elements.namedItem("member_email")?.value||"").trim().toLowerCase();
+  const role=String(form.elements.namedItem("member_role")?.value||"booker");
+  const message=form.querySelector("[data-team-message]");
+  const button=form.querySelector('button[type="submit"]');
+  if(!accountId||email.length<5||email.length>254||!email.includes("@")||
+     !["company_admin","booker","viewer"].includes(role)){
+    if(message)message.textContent="Enter a valid registered customer email and company role.";
+    return;
+  }
+  if(button){button.disabled=true;button.textContent="ADDING MEMBER…";}
+  if(message)message.textContent="Checking the customer account and company permissions…";
+  try{
+    const {error}=await db.rpc("yesboss_corporate_team_add",{
+      p_account_id:accountId,p_member_email:email,p_member_role:role
+    });
+    if(error)throw error;
+    await loadCustomerCorporateRequests();
+  }catch(error){
+    console.error("YESBOSS corporate team add:",error);
+    if(message)message.textContent=error?.message||"The team member could not be added.";
+    if(button?.isConnected){button.disabled=false;button.textContent="ADD COMPANY MEMBER";}
+  }
+}
+
+async function handleCustomerCorporateTeamAction(event) {
+  const button=event.target.closest("[data-team-update]");
+  if(!button)return;
+  const accountId=String(button.dataset.accountId||"");
+  const memberId=String(button.dataset.memberId||"");
+  const row=button.closest("tr");
+  const role=row?.querySelector("[data-team-role]")?.value;
+  const status=row?.querySelector("[data-team-status]")?.value;
+  if(!accountId||!memberId||!["company_admin","booker","viewer"].includes(role)||
+     !["active","suspended"].includes(status))return;
+  button.disabled=true;
+  button.textContent="SAVING…";
+  try{
+    const {error}=await db.rpc("yesboss_corporate_team_update_member",{
+      p_account_id:accountId,p_member_id:memberId,p_member_role:role,p_member_status:status
+    });
+    if(error)throw error;
+    await loadCustomerCorporateRequests();
+  }catch(error){
+    console.error("YESBOSS corporate team update:",error);
+    button.disabled=false;
+    button.textContent="SAVE";
+    window.alert(error?.message||"The company member could not be updated.");
+  }
+}
+
 async function submitCustomerCorporateBookingRequest(event) {
   const form=event.target.closest("[data-corporate-booking-form]");
   if(!form)return;
