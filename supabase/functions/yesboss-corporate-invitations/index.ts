@@ -107,70 +107,39 @@ Deno.serve(async (request: Request) => {
     const portalUrl = safePortalUrl(Deno.env.get("YESBOSS_CUSTOMER_PORTAL_URL"));
     if (!portalUrl) return json({ error: "Set YESBOSS_CUSTOMER_PORTAL_URL to the HTTPS customer portal URL and allow-list it in Supabase Auth redirects." }, 503);
 
-    // Bound invitation email volume per company, inviter and recipient.
-    const windowStart = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const [accountRate, inviterRate, recipientRate] = await Promise.all([
-      admin.from("corporate_account_invitations").select("id", { count: "exact", head: true })
-        .eq("account_id", accountId).gte("created_at", windowStart),
-      admin.from("corporate_account_invitations").select("id", { count: "exact", head: true })
-        .eq("invited_by", authData.user.id).gte("created_at", windowStart),
-      admin.from("corporate_account_invitations").select("id", { count: "exact", head: true })
-        .eq("email", email).gte("created_at", windowStart),
-    ]);
-    const rateErrors = [accountRate.error, inviterRate.error, recipientRate.error].filter(Boolean);
-    if (rateErrors.length) return json({ error: "Could not verify invitation sending limits. Please retry shortly." }, 503);
-    if ((accountRate.count || 0) >= 20) {
-      return json({ error: "This company has reached its invitation limit of 20 emails per hour. Please try again later." }, 429);
-    }
-    if ((inviterRate.count || 0) >= 10) {
-      return json({ error: "You have reached your invitation limit of 10 emails per hour. Please try again later." }, 429);
-    }
-    if ((recipientRate.count || 0) >= 3) {
-      return json({ error: "This email address has received the maximum of 3 YESBOSS invitations in the last hour. Please try again later." }, 429);
-    }
-
+    // Rate-limit checks, pending-invite replacement and row creation are serialized in one DB transaction.
     const token = newToken();
     const tokenHash = await sha256(token);
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-
-    const { data: priorInvites, error: priorError } = await admin.from("corporate_account_invitations")
-      .select("id").eq("account_id", accountId).eq("email", email).eq("status", "pending");
-    if (priorError) return json({ error: "Could not check existing invitations." }, 500);
-    if (priorInvites?.length) {
-      const { error: revokeError } = await admin.from("corporate_account_invitations")
-        .update({ status: "revoked", updated_at: new Date().toISOString() })
-        .in("id", priorInvites.map((row: { id: string }) => row.id));
-      if (revokeError) return json({ error: "Could not replace the previous pending invitation." }, 500);
+    const { data: invitationId, error: reserveError } = await admin.rpc("yesboss_reserve_corporate_invitation", {
+      p_account_id: accountId,
+      p_email: email,
+      p_member_role: memberRole,
+      p_token_hash: tokenHash,
+      p_invited_by: authData.user.id,
+      p_expires_at: expiresAt,
+    });
+    if (reserveError || !invitationId) {
+      const reason = reserveError?.message || "Could not reserve the invitation.";
+      if (/invitation limit/i.test(reason)) return json({ error: reason }, 429);
+      return json({ error: "Could not safely reserve the invitation. Please retry shortly." }, 503);
     }
-
-    const { data: inviteRow, error: insertError } = await admin.from("corporate_account_invitations")
-      .insert({
-        account_id: accountId,
-        email,
-        member_role: memberRole,
-        token_hash: tokenHash,
-        invited_by: authData.user.id,
-        expires_at: expiresAt,
-        status: "pending",
-      })
-      .select("id").single();
-    if (insertError || !inviteRow) return json({ error: "Could not create the invitation record." }, 500);
 
     const redirect = new URL(portalUrl.toString());
     redirect.searchParams.set("corporate_invite", token);
     const { error: mailError } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo: redirect.toString(),
-      data: { yesboss_signup_type: "customer", full_name: fullName, mobile, yesboss_invitation_id: inviteRow.id },
+      data: { yesboss_signup_type: "customer", full_name: fullName, mobile, yesboss_invitation_id: invitationId },
     });
     if (mailError) {
       await admin.from("corporate_account_invitations")
-        .update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", inviteRow.id);
+        .update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", invitationId);
       return json({ error: "Supabase could not send the invitation email. Check the project's Auth email/SMTP configuration, then create a new invitation." }, 502);
     }
 
     return json({
       ok: true,
-      invitation_id: inviteRow.id,
+      invitation_id: invitationId,
       email,
       member_role: memberRole,
       expires_at: expiresAt,
