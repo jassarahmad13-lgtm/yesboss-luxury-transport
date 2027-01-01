@@ -68,6 +68,8 @@ Deno.serve(async (request: Request) => {
     const accountId = String(body?.account_id || "").trim();
     const email = String(body?.email || "").trim().toLowerCase();
     const memberRole = String(body?.member_role || "booker").trim().toLowerCase();
+    const fullName = String(body?.full_name || "").trim();
+    const mobile = String(body?.mobile || "").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(accountId)) {
       return json({ error: "A valid company account is required." }, 400);
     }
@@ -76,6 +78,12 @@ Deno.serve(async (request: Request) => {
     }
     if (!["company_admin", "booker", "viewer"].includes(memberRole)) {
       return json({ error: "Choose a valid company role." }, 400);
+    }
+    if (fullName.length < 2 || fullName.length > 100) {
+      return json({ error: "Enter the colleague's full name (2–100 characters)." }, 400);
+    }
+    if (!/^\\+[1-9][0-9]{7,14}$/.test(mobile)) {
+      return json({ error: "Enter the colleague's mobile number in international format, for example +9715XXXXXXXX." }, 400);
     }
     if (email === String(authData.user.email || "").trim().toLowerCase()) {
       return json({ error: "You are already a Company Admin of this account." }, 409);
@@ -130,7 +138,7 @@ Deno.serve(async (request: Request) => {
     redirect.searchParams.set("corporate_invite", token);
     const { error: mailError } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo: redirect.toString(),
-      data: { yesboss_invitation_id: inviteRow.id },
+      data: { yesboss_signup_type: "customer", full_name: fullName, mobile, yesboss_invitation_id: inviteRow.id },
     });
     if (mailError) {
       await admin.from("corporate_account_invitations")
