@@ -2377,11 +2377,22 @@ async function loadDriverBookings() {
           if (!panel.open || panel.dataset.loaded === "true") return;
           panel.dataset.loaded = "true";
           const bookingId = panel.dataset.bookingId;
-          if (panel.dataset.lazyKind === "activity") {
-            loadBookingActivity(bookingId, "driverActivity-" + bookingId);
-          } else if (panel.dataset.lazyKind === "photos") {
-            loadBookingPhotoGallery(bookingId, "photoList-" + bookingId);
-          }
+          const targetId = (panel.dataset.lazyKind === "activity" ? "driverActivity-" : "photoList-") + bookingId;
+          const loadResult = panel.dataset.lazyKind === "activity"
+            ? loadBookingActivity(bookingId, targetId)
+            : loadBookingPhotoGallery(bookingId, targetId);
+          Promise.resolve(loadResult).then(loaded => {
+            if (loaded === false) {
+              panel.dataset.loaded = "false";
+              const target = document.getElementById(targetId);
+              if (target) target.textContent += " Close and reopen this panel to retry.";
+            }
+          }).catch(error => {
+            console.warn("YESBOSS lazy trip evidence load:", error);
+            panel.dataset.loaded = "false";
+            const target = document.getElementById(targetId);
+            if (target) target.textContent = "Could not load this section. Close and reopen this panel to retry.";
+          });
         });
       });
     })
@@ -2424,12 +2435,12 @@ async function loadBookingActivity(bookingId, targetId) {
 
   if (error) {
     target.textContent = "Activity log unavailable: " + error.message;
-    return;
+    return false;
   }
 
   if (!events || events.length === 0) {
     target.textContent = "No activity recorded for this booking yet.";
-    return;
+    return true;
   }
 
   const profileIds = [...new Set(events.flatMap(event =>
@@ -2467,6 +2478,7 @@ async function loadBookingActivity(bookingId, targetId) {
       driverText +
       '</div>';
   }).join("");
+  return true;
 }
 
 
@@ -2577,12 +2589,12 @@ async function loadBookingPhotoGallery(bookingId, targetId) {
 
   if (error) {
     target.textContent = "Photo records unavailable: " + error.message;
-    return;
+    return false;
   }
 
   if (!data || data.length === 0) {
     target.textContent = "No trip photos uploaded yet.";
-    return;
+    return true;
   }
 
   const photos = await Promise.all(data.map(async photo => {
@@ -2608,6 +2620,7 @@ async function loadBookingPhotoGallery(bookingId, targetId) {
       </div>
     `;
   }).join("");
+  return true;
 }
 
 const yesbossDriverActionsInProgress = new Set();
