@@ -258,7 +258,7 @@ assert.match(crm, /data-corporate-activate/);
 assert.match(crm, /yesboss_activate_corporate_account/);
 assert.match(customer, /corporate_account_members/);
 assert.match(customer, /Corporate account active/);
-assert.match(customer, /company booking and team-management workspace/);
+assert.match(customer, /Company booking creation and team administration are being prepared/);
 assert.match(customer, /Corporate workspace/);
 assert.match(customer, /corporate_accounts\(id,company_name,status,activated_at\)/);
 assert.match(customer, /\.eq\("corporate_account_id",account\.id\)/);
