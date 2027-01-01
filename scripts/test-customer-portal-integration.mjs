@@ -630,3 +630,12 @@ assert.match(requestConversion, /linked_booking_id is not null[\s\S]*?return que
 assert.match(requestConversion, /corporate_account_id[\s\S]*?req\.corporate_account_id/i,
   "The corporate tenant must be preserved when a request becomes an operational booking.");
 console.log("YESBOSS corporate request conversion authorization and idempotency checks passed.");
+
+const cancellationMigration = readFileSync(new URL("../supabase/migrations/20270101150000_yesboss_serialize_office_booking_cancellation.sql", import.meta.url), "utf8");
+assert.match(cancellationMigration, /yesboss_bulk_dispatch/i, "Office cancellation must serialize with bulk dispatch and reassignment.");
+assert.match(cancellationMigration, /for update/i, "Office cancellation must lock the booking row.");
+assert.match(cancellationMigration, /p\.role in \('admin','manager'\)/i, "Only Admin and Manager roles may cancel bookings.");
+assert.match(cancellationMigration, /v_booking\.status in \('completed','cancelled'\)/i, "Completed and already cancelled bookings must be protected.");
+assert.match(app, /db\.rpc\("yesboss_cancel_booking"/, "Office UI must use the guarded cancellation RPC.");
+assert.doesNotMatch(app, /\.from\("bookings"\)[\s\S]{0,100}\.update\(\{ status: "cancelled" \}\)/, "Office UI must not bypass the serialized cancellation RPC.");
+console.log("YESBOSS serialized office cancellation checks passed.");
