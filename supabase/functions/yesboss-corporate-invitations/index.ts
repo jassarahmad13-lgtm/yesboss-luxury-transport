@@ -109,7 +109,7 @@ Deno.serve(async (request: Request) => {
 
     const token = newToken();
     const tokenHash = await sha256(token);
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
     const { data: priorInvites, error: priorError } = await admin.from("corporate_account_invitations")
       .select("id").eq("account_id", accountId).eq("email", email).eq("status", "pending");
