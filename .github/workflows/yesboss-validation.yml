@@ -64,6 +64,8 @@ jobs:
         run: npm run test:passenger-rpc-patch
       - name: Check operations Dubai timezone handling
         run: npm run test:ops-timezone
+      - name: Check paginated operations intelligence datasets
+        run: npm run test:ops-pagination
       - name: Check WhatsApp webhook signature and extraction
         run: npm run test:whatsapp-webhook
       # Bounded FCM retry regression test.

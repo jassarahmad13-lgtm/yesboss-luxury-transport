@@ -144,6 +144,26 @@
     return Number.isNaN(value.getTime()) ? null : value;
   }
 
+  async function fetchAllRows(buildQuery, pageSize = 500, maxRows = 10000) {
+    const rows = [];
+    for (let offset = 0; offset < maxRows; offset += pageSize) {
+      const { data, error } = await buildQuery().range(offset, offset + pageSize - 1);
+      if (error) return { data: null, error };
+      const page = data || [];
+      rows.push(...page);
+      if (page.length < pageSize) return { data: rows, error: null };
+    }
+    const { data: overflow, error: overflowError } = await buildQuery().range(maxRows, maxRows);
+    if (overflowError) return { data: null, error: overflowError };
+    if ((overflow || []).length) {
+      return {
+        data: null,
+        error: new Error("Operational dataset exceeded the safe 10,000-row analysis window. Narrow the date range before refreshing.")
+      };
+    }
+    return { data: rows, error: null };
+  }
+
   function labelOf(driver, profiles) {
     const p = profiles.get(driver);
     return p ? (p.full_name || p.driver_id || "Driver") : "Driver";
@@ -164,13 +184,21 @@
       const week = localDate(7);
       const locationSince = new Date(Date.now()-15*60*1000).toISOString();
       const [bookingResult, driverResult, vehicleResult, maintenanceResult, fuelOdometerResult, importedOdometerResult, serviceOdometerResult, locationResult] = await Promise.all([
-        db.from("bookings").select("id,booking_reference,guest_name,customer_name,booking_date,pickup_time,assigned_driver,assigned_vehicle_id,required_vehicle_type,status").gte("booking_date", yesterday).lte("booking_date", horizon).order("booking_date",{ascending:true}).order("pickup_time",{ascending:true}).limit(1500),
+        fetchAllRows(() => db.from("bookings")
+          .select("id,booking_reference,guest_name,customer_name,booking_date,pickup_time,assigned_driver,assigned_vehicle_id,required_vehicle_type,status")
+          .gte("booking_date", yesterday).lte("booking_date", horizon)
+          .order("booking_date",{ascending:true}).order("pickup_time",{ascending:true}).order("id",{ascending:true})),
         db.from("profiles").select("id,full_name,driver_id,is_active,role").eq("role","driver").eq("is_active",true),
         db.from("vehicles").select("id,make_model,plate_number,vehicle_type,color,status,registration_expiry,insurance_expiry,driver_id").eq("status","active"),
-        db.from("maintenance_records").select("id,vehicle_id,service_date,service_type,next_service_date,next_service_odometer_km,odometer_km,vehicles(make_model,plate_number)").order("service_date",{ascending:false}).limit(1000),
-        db.from("fuel_logs").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
-        db.from("fuel_transactions").select("vehicle_id,plate_number,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
-        db.from("maintenance_records").select("vehicle_id,odometer_km").not("odometer_km","is",null).order("odometer_km",{ascending:false}).limit(5000),
+        fetchAllRows(() => db.from("maintenance_records")
+          .select("id,vehicle_id,service_date,service_type,next_service_date,next_service_odometer_km,odometer_km,vehicles(make_model,plate_number)")
+          .order("service_date",{ascending:false}).order("id",{ascending:false})),
+        fetchAllRows(() => db.from("fuel_logs").select("id,vehicle_id,odometer_km")
+          .not("odometer_km","is",null).order("odometer_km",{ascending:false}).order("id",{ascending:false})),
+        fetchAllRows(() => db.from("fuel_transactions").select("id,vehicle_id,plate_number,odometer_km")
+          .not("odometer_km","is",null).order("odometer_km",{ascending:false}).order("id",{ascending:false})),
+        fetchAllRows(() => db.from("maintenance_records").select("id,vehicle_id,odometer_km")
+          .not("odometer_km","is",null).order("odometer_km",{ascending:false}).order("id",{ascending:false})),
         db.from("driver_live_locations").select("driver_user_id,booking_id,latitude,longitude,accuracy_m,recorded_at,bookings(booking_reference,guest_name,customer_name,pickup_location,dropoff_location)").eq("sharing_active",true).gte("recorded_at",locationSince).order("recorded_at",{ascending:false}).limit(100)
       ]);
       if (requestVersion !== loadVersion) return;
