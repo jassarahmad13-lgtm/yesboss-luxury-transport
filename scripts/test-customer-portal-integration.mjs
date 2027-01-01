@@ -267,7 +267,7 @@ assert.match(corporateActivationMigration, /customer_requests_read_corporate_mem
 assert.match(corporateActivationMigration, /member_role in \('company_admin','booker'\)/i);
 assert.match(customer, /corporate_accounts\(id,company_name,status,activated_at\)/);
 assert.match(customer, /\.eq\("corporate_account_id",account\.id\)/);
-assert.match(customer, /Recent company journeys/);
+assert.match(customer, /Confirmed company journeys/);
 assert.match(customer, /Company team administration will be enabled separately/);
 console.log("YESBOSS corporate account activation, tenant journey overview and membership security checks passed.");
 
