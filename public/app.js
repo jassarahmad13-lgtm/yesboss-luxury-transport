@@ -2241,15 +2241,34 @@ async function loadDriverBookings() {
   const container = document.getElementById("driverBookings");
   if (!container || !currentUser) return;
   container.innerHTML = '<div class="driver-loading"><span class="driver-spinner"></span><span>Loading your assigned trips…</span></div>';
-  return db.from("bookings")
-    .select("*")
-    .eq("assigned_driver", currentUser.id)
-    .order("booking_date", { ascending: true })
-    .then(async ({ data, error }) => {
-      if (error) {
-        container.textContent = "Booking Error: " + error.message;
-        return;
-      }
+  const loadAllAssignedBookings = async () => {
+    const pageSize = 250;
+    const maxRows = 10000;
+    const rows = [];
+    for (let offset = 0; offset < maxRows; offset += pageSize) {
+      const { data: page, error } = await db.from("bookings")
+        .select("*")
+        .eq("assigned_driver", currentUser.id)
+        .order("booking_date", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      rows.push(...(page || []));
+      if (!page || page.length < pageSize) return rows;
+    }
+    const { data: overflow, error: overflowError } = await db.from("bookings")
+      .select("id")
+      .eq("assigned_driver", currentUser.id)
+      .order("booking_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(maxRows, maxRows);
+    if (overflowError) throw overflowError;
+    if (overflow?.length) throw new Error("Your trip history exceeds the 10,000-record safety limit. Please contact YESBOSS support.");
+    return rows;
+  };
+
+  return loadAllAssignedBookings()
+    .then(async data => {
       updateDriverTripSummary(data || []);
       if (!data || data.length === 0) {
         container.innerHTML = '<div class="driver-empty"><span class="driver-empty-icon">✦</span><h3>No trips assigned yet</h3><p>Your new YESBOSS assignments will appear here. Keep notifications enabled and refresh this page when needed.</p></div>';
@@ -2304,19 +2323,19 @@ async function loadDriverBookings() {
         <span class="status">${escapeText(booking.status || "")}</span>
       </p>
 
-      <div class="card">
-        <h3>Booking Activity</h3>
-        <div id="driverActivity-${escapeText(booking.id)}" class="muted">Loading activity...</div>
-      </div>
+      <details class="driver-lazy-panel" data-lazy-kind="activity" data-booking-id="${escapeText(booking.id)}">
+        <summary>Booking Activity · Open to view</summary>
+        <div id="driverActivity-${escapeText(booking.id)}" class="muted">Open this panel to load activity.</div>
+      </details>
 
-      <div class="photo-panel">
-        <h3>Trip Photo Evidence</h3>
+      <details class="driver-lazy-panel photo-panel" data-lazy-kind="photos" data-booking-id="${escapeText(booking.id)}">
+        <summary>Trip Photo Evidence · Open to view</summary>
         <p class="muted">${booking.trip_type === "departure" ? "Upload a clear photo of the hotel pickup / meeting point." : "Upload a clear photo of the airport terminal / meeting point."}</p>
         <input id="photoFile-${escapeText(booking.id)}" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
         <button type="button" onclick="uploadBookingPhoto('${escapeText(booking.id)}')">UPLOAD TRIP PHOTO</button>
         <p class="message" id="photoMessage-${escapeText(booking.id)}"></p>
-        <div id="photoList-${escapeText(booking.id)}" class="muted">Loading uploaded photos...</div>
-      </div>
+        <div id="photoList-${escapeText(booking.id)}" class="muted">Open this panel to load uploaded photos.</div>
+      </details>
 
       ${
         booking.status === "assigned"
@@ -2353,10 +2372,18 @@ async function loadDriverBookings() {
   `).join("") + '<p id="driverFilterEmpty" class="driver-empty" hidden>No trips match this filter.</p>';
       setDriverBookingFilter("all");
 
-      await Promise.all(data.flatMap(booking => [
-        loadBookingPhotoGallery(booking.id, "photoList-" + booking.id),
-        loadBookingActivity(booking.id, "driverActivity-" + booking.id)
-      ]));
+      container.querySelectorAll(".driver-lazy-panel").forEach(panel => {
+        panel.addEventListener("toggle", () => {
+          if (!panel.open || panel.dataset.loaded === "true") return;
+          panel.dataset.loaded = "true";
+          const bookingId = panel.dataset.bookingId;
+          if (panel.dataset.lazyKind === "activity") {
+            loadBookingActivity(bookingId, "driverActivity-" + bookingId);
+          } else if (panel.dataset.lazyKind === "photos") {
+            loadBookingPhotoGallery(bookingId, "photoList-" + bookingId);
+          }
+        });
+      });
     })
     .catch(error => {
       console.error("YESBOSS driver trip list failed:", error);
