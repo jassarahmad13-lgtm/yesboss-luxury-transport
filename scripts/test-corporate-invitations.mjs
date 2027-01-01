@@ -14,7 +14,7 @@ assert.match(migration,/security definer\s+set search_path = ''/i);
 assert.match(migration,/auth\.uid\(\) is null/i);
 assert.match(migration,/u\.email_confirmed_at is not null/i);
 assert.match(migration,/lower\(trim\(v_invite\.email\)\)<>v_email/i);
-assert.match(migration,/v_invite\.expires_at<=now\(\)/i);
+assert.match(migration,/v_invite\.expires_at<=now\(\) then[\s\S]*?raise exception 'This invitation has expired/i);
 assert.match(migration,/where i\.token_hash=p_token_hash\s+for update/i);
 assert.match(migration,/set status='accepted',accepted_by=auth\.uid\(\),accepted_at=now\(\)/i);
 assert.match(migration,/grant execute on function public\.yesboss_accept_corporate_invitation\(text\) to authenticated/i);
