@@ -107,6 +107,28 @@ Deno.serve(async (request: Request) => {
     const portalUrl = safePortalUrl(Deno.env.get("YESBOSS_CUSTOMER_PORTAL_URL"));
     if (!portalUrl) return json({ error: "Set YESBOSS_CUSTOMER_PORTAL_URL to the HTTPS customer portal URL and allow-list it in Supabase Auth redirects." }, 503);
 
+    // Bound invitation email volume per company, inviter and recipient.
+    const windowStart = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const [accountRate, inviterRate, recipientRate] = await Promise.all([
+      admin.from("corporate_account_invitations").select("id", { count: "exact", head: true })
+        .eq("account_id", accountId).gte("created_at", windowStart),
+      admin.from("corporate_account_invitations").select("id", { count: "exact", head: true })
+        .eq("invited_by", authData.user.id).gte("created_at", windowStart),
+      admin.from("corporate_account_invitations").select("id", { count: "exact", head: true })
+        .eq("email", email).gte("created_at", windowStart),
+    ]);
+    const rateErrors = [accountRate.error, inviterRate.error, recipientRate.error].filter(Boolean);
+    if (rateErrors.length) return json({ error: "Could not verify invitation sending limits. Please retry shortly." }, 503);
+    if ((accountRate.count || 0) >= 20) {
+      return json({ error: "This company has reached its invitation limit of 20 emails per hour. Please try again later." }, 429);
+    }
+    if ((inviterRate.count || 0) >= 10) {
+      return json({ error: "You have reached your invitation limit of 10 emails per hour. Please try again later." }, 429);
+    }
+    if ((recipientRate.count || 0) >= 3) {
+      return json({ error: "This email address has received the maximum of 3 YESBOSS invitations in the last hour. Please try again later." }, 429);
+    }
+
     const token = newToken();
     const tokenHash = await sha256(token);
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
