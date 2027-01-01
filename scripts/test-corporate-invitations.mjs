@@ -26,6 +26,7 @@ assert.match(edge,/member_role.*company_admin/i);
 assert.match(edge,/YESBOSS_CUSTOMER_PORTAL_URL/i);
 assert.match(edge,/Date\.now\(\) \+ 60 \* 60 \* 1000/);
 assert.match(edge,/yesboss_signup_type: "customer"/i);
+assert.ok(edge.includes('if (!/^\\+[1-9][0-9]{7,14}$/.test(mobile))'),"E.164 mobile validation must accept a literal leading plus sign");
 assert.match(edge,/full_name: fullName, mobile/i);
 assert.match(migration,/email_confirmed_at is not null/i);
 assert.match(edge,/redirect\.searchParams\.set\("corporate_invite", token\)/i);
