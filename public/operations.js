@@ -153,10 +153,15 @@
       rows.push(...page);
       if (page.length < pageSize) return { data: rows, error: null };
     }
-    return {
-      data: null,
-      error: new Error("Operational dataset exceeded the safe 10,000-row analysis window. Narrow the date range before refreshing.")
-    };
+    const { data: overflow, error: overflowError } = await buildQuery().range(maxRows, maxRows);
+    if (overflowError) return { data: null, error: overflowError };
+    if ((overflow || []).length) {
+      return {
+        data: null,
+        error: new Error("Operational dataset exceeded the safe 10,000-row analysis window. Narrow the date range before refreshing.")
+      };
+    }
+    return { data: rows, error: null };
   }
 
   function labelOf(driver, profiles) {
