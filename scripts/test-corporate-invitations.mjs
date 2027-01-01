@@ -26,7 +26,7 @@ assert.match(edge,/member_role.*company_admin/i);
 assert.match(edge,/YESBOSS_CUSTOMER_PORTAL_URL/i);
 assert.match(edge,/yesboss_signup_type: "customer"/i);
 assert.match(edge,/full_name: fullName, mobile/i);
-assert.match(edge,/email_confirmed_at is not null/i);
+assert.match(migration,/email_confirmed_at is not null/i);
 assert.match(edge,/redirect\.searchParams\.set\("corporate_invite", token\)/i);
 assert.match(edge,/action === "accept"/i);
 assert.doesNotMatch(edge,/console\.(log|error)\([^\n]*(token|serviceKey|authHeader)/i);
