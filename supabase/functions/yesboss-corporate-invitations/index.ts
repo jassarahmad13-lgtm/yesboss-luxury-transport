@@ -82,7 +82,7 @@ Deno.serve(async (request: Request) => {
     if (fullName.length < 2 || fullName.length > 100) {
       return json({ error: "Enter the colleague's full name (2–100 characters)." }, 400);
     }
-    if (!/^\\+[1-9][0-9]{7,14}$/.test(mobile)) {
+    if (!/^\+[1-9][0-9]{7,14}$/.test(mobile)) {
       return json({ error: "Enter the colleague's mobile number in international format, for example +9715XXXXXXXX." }, 400);
     }
     if (email === String(authData.user.email || "").trim().toLowerCase()) {
