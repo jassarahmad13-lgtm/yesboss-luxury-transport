@@ -78,7 +78,7 @@ begin
     raise exception 'Only an active Company Admin can manage this company team.';
   end if;
 
-  if p_member_role not in ('company_admin','booker','viewer') then
+  if p_member_role is null or p_member_role not in ('company_admin','booker','viewer') then
     raise exception 'Choose a valid company role.';
   end if;
   if length(v_email) not between 5 and 254 or position('@' in v_email)=0 then
@@ -155,8 +155,8 @@ begin
     raise exception 'Only an active Company Admin can manage this company team.';
   end if;
 
-  if p_member_role not in ('company_admin','booker','viewer')
-     or p_member_status not in ('active','suspended') then
+  if p_member_role is null or p_member_role not in ('company_admin','booker','viewer')
+     or p_member_status is null or p_member_status not in ('active','suspended') then
     raise exception 'Choose a valid company role and membership status.';
   end if;
 
