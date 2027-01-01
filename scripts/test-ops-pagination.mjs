@@ -30,7 +30,11 @@ const failed = await helper(queryFor(rows, 1000), 500, 10000);
 assert.equal(failed.data, null);
 assert.match(failed.error.message, /simulated database error/);
 
-const capped = await helper(queryFor(Array.from({ length: 10000 }, (_, id) => ({ id }))), 500, 10000);
+const exactCap = await helper(queryFor(Array.from({ length: 10000 }, (_, id) => ({ id }))), 500, 10000);
+assert.equal(exactCap.error, null, "Exactly 10,000 rows should be accepted when the overflow probe confirms there are no more rows.");
+assert.equal(exactCap.data.length, 10000);
+
+const capped = await helper(queryFor(Array.from({ length: 10001 }, (_, id) => ({ id }))), 500, 10000);
 assert.equal(capped.data, null, "A hard cap must fail visibly rather than silently report incomplete operational data.");
 assert.match(capped.error.message, /10,000-row analysis window/);
 
