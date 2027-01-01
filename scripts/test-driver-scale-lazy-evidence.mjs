@@ -16,4 +16,4 @@ assert.match(source, /panel\.addEventListener\("toggle"/);
 assert.match(source, /panel\.dataset\.loaded === "true"/);
 assert.doesNotMatch(source, /await Promise\.all\(data\.flatMap\(booking => \[/);
 
-console.log("YESBOSS driver scale/lazy-evidence contract passed.");
+assert.match(source, /panel\\.dataset\\.loaded = "false"/);\nassert.match(source, /Close and reopen this panel to retry/);\nassert.match(source, /return false;/);\nassert.match(source, /return true;/);\n\nconsole.log("YESBOSS driver scale/lazy-evidence contract passed.");
