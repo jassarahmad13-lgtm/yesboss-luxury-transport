@@ -391,11 +391,26 @@ async function loadCustomerCorporateRequests() {
         if(memberError) throw memberError;
         activeCorporateAccounts=(Array.isArray(members)?members:[])
           .filter(member=>member.corporate_accounts?.status==="active")
-          .map(member=>({company_name:member.corporate_accounts.company_name,member_role:member.member_role}));
+          .map(member=>({id:member.corporate_accounts.id,company_name:member.corporate_accounts.company_name,member_role:member.member_role}));
         workspace.hidden=!activeCorporateAccounts.length;
-        workspace.innerHTML=activeCorporateAccounts.length
-          ?'<strong>Corporate account active</strong>'+activeCorporateAccounts.map(account=>'<p>'+yesbossCustomerEscape(account.company_name)+' · '+yesbossCustomerEscape(String(account.member_role||"member").replace(/_/g," "))+'</p><p>Your company account is active. YESBOSS is preparing the company booking and team-management workspace; contact the office for booking assistance until those tools are enabled.</p>').join("")
-          :"";
+        if(activeCorporateAccounts.length) {
+          const companyPanels=await Promise.all(activeCorporateAccounts.map(async account=>{
+            const {data:bookings,error:bookingError}=await db.from("bookings")
+              .select("id,booking_reference,booking_date,pickup_time,pickup_location,dropoff_location,status,passenger_count,required_vehicle_type")
+              .eq("corporate_account_id",account.id)
+              .order("booking_date",{ascending:false}).limit(25);
+            if(bookingError) throw bookingError;
+            const rows=Array.isArray(bookings)?bookings:[];
+            const tripRows=rows.length?rows.map(booking=>{
+              const date=booking.booking_date?new Date(booking.booking_date).toLocaleDateString():"—";
+              return '<tr><td><strong>'+yesbossCustomerEscape(booking.booking_reference||"YESBOSS Trip")+'</strong><small>'+yesbossCustomerEscape(date)+' · '+yesbossCustomerEscape(booking.pickup_time||"")+'</small></td><td>'+yesbossCustomerEscape(booking.pickup_location||"—")+' → '+yesbossCustomerEscape(booking.dropoff_location||"—")+'</td><td>'+yesbossCustomerEscape(String(booking.status||"pending").replace(/_/g," "))+'</td></tr>';
+            }).join(""):'<tr><td colspan="3">No company journeys are available yet.</td></tr>';
+            return '<section class="yb-customer-corporate-workspace-card"><div class="yb-customer-corporate-top"><strong>'+yesbossCustomerEscape(account.company_name)+'</strong><span class="yb-customer-status yb-customer-status-approved">ACTIVE</span></div><p class="muted">Your company role: '+yesbossCustomerEscape(String(account.member_role||"member").replace(/_/g," "))+'</p><div class="yb-customer-corporate-summary"><strong>'+rows.length+'</strong><span>Recent company journeys</span></div><div class="table-wrap"><table><thead><tr><th>Journey</th><th>Route</th><th>Status</th></tr></thead><tbody>'+tripRows+'</tbody></table></div><p class="muted">Company booking creation and team administration are being prepared. Until those controls are enabled, contact the YESBOSS office for new company bookings or team changes.</p></section>';
+          }));
+          workspace.innerHTML='<div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL</p><h3>Corporate workspace</h3></div></div>'+companyPanels.join("");
+        } else {
+          workspace.innerHTML="";
+        }
       } catch(memberError) {
         workspace.hidden=true;
         workspace.innerHTML="";
