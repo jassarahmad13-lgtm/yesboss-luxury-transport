@@ -276,8 +276,11 @@ declare
   new_reference text;
   matched_customer_id uuid;
 begin
-  if auth.uid() is null or not public.is_staff() then
-    raise exception 'Only active YESBOSS office staff can convert customer requests.';
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles p
+    where p.id=auth.uid() and p.role in ('admin','manager') and p.is_active is true
+  ) then
+    raise exception 'Only active YESBOSS Admin or Manager accounts may convert customer requests.';
   end if;
 
   select * into req
