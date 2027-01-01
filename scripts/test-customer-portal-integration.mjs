@@ -234,6 +234,7 @@ assert.match(customer, /office approval is required before account activation/i,
 assert.match(customer, /Corporate booking access is not active yet/i, "An approved application must not be presented as an activated corporate booking account.");
 assert.match(customer, /Application approved — setup pending/, "Approved corporate requests must clearly show that company setup remains pending.");
 const corporateActivationMigration = readFileSync(new URL("../supabase/migrations/20261231100000_corporate_account_activation_foundation.sql", import.meta.url), "utf8");
+const corporateTeamMigration = readFileSync(new URL("../supabase/migrations/20270101090000_corporate_team_management.sql", import.meta.url), "utf8");
 assert.match(corporateActivationMigration, /create table if not exists public\.corporate_accounts/i);
 assert.match(corporateActivationMigration, /create table if not exists public\.corporate_account_members/i);
 assert.match(corporateActivationMigration, /enable row level security/i);
@@ -268,7 +269,18 @@ assert.match(corporateActivationMigration, /member_role in \('company_admin','bo
 assert.match(customer, /corporate_accounts\(id,company_name,status,activated_at\)/);
 assert.match(customer, /\.eq\("corporate_account_id",account\.id\)/);
 assert.match(customer, /Confirmed company journeys/);
-assert.match(customer, /Company team administration will be enabled separately/);
+assert.match(customer, /yesboss_corporate_team_list/);
+assert.match(customer, /yesboss_corporate_team_add/);
+assert.match(customer, /yesboss_corporate_team_update_member/);
+assert.match(customer, /data-team-add/);
+assert.match(customer, /data-team-update/);
+assert.match(customer, /At least one active Company Admin must remain/);
+assert.match(corporateTeamMigration, /yesboss_corporate_team_list[\\s\\S]*?security definer[\\s\\S]*?set search_path = ''/i);
+assert.match(corporateTeamMigration, /yesboss_corporate_team_add[\\s\\S]*?auth\.users[\\s\\S]*?profile\.role='customer'[\\s\\S]*?profile\.is_active is true/i);
+assert.match(corporateTeamMigration, /yesboss_corporate_team_update_member[\\s\\S]*?You cannot change your own Company Admin access/i);
+assert.match(corporateTeamMigration, /A company must keep at least one active Company Admin/i);
+assert.match(corporateTeamMigration, /revoke all on function public\.yesboss_corporate_team_add\(uuid,text,text\) from public,anon/i);
+assert.doesNotMatch(corporateTeamMigration, /invoice|payment_link|payment_method|billing_cycle/i);
 console.log("YESBOSS corporate account activation, tenant journey overview and membership security checks passed.");
 
 console.log("YESBOSS customer corporate account checks passed.");
