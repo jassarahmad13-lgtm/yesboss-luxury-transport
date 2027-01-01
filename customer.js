@@ -386,7 +386,7 @@ async function loadCustomerCorporateRequests() {
     if(workspace) {
       try {
         const {data:members,error:memberError}=await db.from("corporate_account_members")
-          .select("member_role,status,corporate_accounts(company_name,status,activated_at)")
+          .select("member_role,status,corporate_accounts(id,company_name,status,activated_at)")
           .eq("user_id",currentUser.id).eq("status","active").limit(5);
         if(memberError) throw memberError;
         activeCorporateAccounts=(Array.isArray(members)?members:[])
