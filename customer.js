@@ -449,6 +449,58 @@ async function loadCustomerCorporateRequests() {
     if(message) message.textContent="Could not load your applications.";
   }
 }
+async function submitCustomerCorporateBookingRequest(event) {
+  const form=event.target.closest("[data-corporate-booking-form]");
+  if(!form)return;
+  event.preventDefault();
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  const field=name=>String(form.elements.namedItem(name)?.value||"").trim();
+  const accountId=String(form.dataset.accountId||"");
+  const payload={
+    customer_user_id:currentUser.id,
+    customer_name:field("customer_name"),
+    customer_phone:field("customer_phone"),
+    pickup_location:field("pickup_location"),
+    dropoff_location:field("dropoff_location"),
+    booking_date:field("booking_date"),
+    pickup_time:field("pickup_time"),
+    passenger_count:Number(field("passenger_count")||1),
+    vehicle_type:field("vehicle_type"),
+    notes:field("notes")||null,
+    corporate_account_id:accountId,
+    status:"pending",
+    reviewed_by:null,
+    reviewed_at:null,
+    linked_booking_id:null
+  };
+  const message=form.querySelector("[data-corporate-booking-message]");
+  const button=form.querySelector('button[type="submit"]');
+  const requestedPickup=new Date(payload.booking_date+"T"+payload.pickup_time+":00+04:00");
+  if(!accountId||payload.customer_name.length<2||payload.customer_name.length>100||payload.customer_phone.length<5||payload.customer_phone.length>30||
+     payload.pickup_location.length<2||payload.pickup_location.length>300||payload.dropoff_location.length<2||payload.dropoff_location.length>300||
+     !payload.booking_date||!payload.pickup_time||!Number.isInteger(payload.passenger_count)||payload.passenger_count<1||payload.passenger_count>20||
+     !["Sedan","SUV","Van"].includes(payload.vehicle_type)||payload.notes?.length>1000) {
+    if(message)message.textContent="Please complete the company journey details correctly.";
+    return;
+  }
+  if(payload.booking_date<yesbossCustomerDubaiToday()||!Number.isFinite(requestedPickup.getTime())||requestedPickup.getTime()<=Date.now()) {
+    if(message)message.textContent="Choose a future pickup date and time in Dubai.";
+    return;
+  }
+  if(button){button.disabled=true;button.textContent="SUBMITTING…";}
+  if(message)message.textContent="Sending the company booking request securely to YESBOSS…";
+  try{
+    const {error}=await db.from("customer_booking_requests").insert(payload).select("id").single();
+    if(error)throw error;
+    if(message)message.textContent="Company booking request submitted. YESBOSS office will review and confirm it.";
+    await Promise.all([loadMyCustomerRequests(),loadCustomerCorporateRequests()]);
+  }catch(error){
+    console.error("YESBOSS corporate booking request:",error);
+    if(message)message.textContent=error?.message||"Could not submit the company booking request. Please retry.";
+    if(button?.isConnected){button.disabled=false;button.textContent="SUBMIT COMPANY BOOKING REQUEST";}
+  }
+}
+
 async function submitCustomerCorporateRequest(event) {
   event.preventDefault();
   if(!currentUser||String(currentProfile?.role||"")!=="customer") return;
