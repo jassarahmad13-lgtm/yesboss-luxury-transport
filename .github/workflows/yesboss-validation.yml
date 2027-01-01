@@ -162,6 +162,8 @@ jobs:
         run: npm run test:login-resilience && npm run test:category-login-dashboard
       - name: Validate driver and customer experience
         run: npm run test:driver-workspace
+      - name: Validate driver trip pagination and lazy evidence loading
+        run: npm run test:driver-scale-lazy-evidence
       - name: Validate office live location monitor
         run: npm run test:office-live-location
       - name: Validate driver live location
