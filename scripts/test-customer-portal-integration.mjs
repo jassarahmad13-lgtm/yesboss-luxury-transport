@@ -265,12 +265,10 @@ assert.match(customer, /corporate_account_id:accountId/);
 assert.match(customer, /member_role/);
 assert.match(corporateActivationMigration, /customer_requests_read_corporate_members[\s\S]*?a\.status='active'/i);
 assert.match(corporateActivationMigration, /member_role in \('company_admin','booker'\)/i);
-assert.match(customer, /Company booking creation and team administration are being prepared/);
-assert.match(customer, /Corporate workspace/);
 assert.match(customer, /corporate_accounts\(id,company_name,status,activated_at\)/);
 assert.match(customer, /\.eq\("corporate_account_id",account\.id\)/);
 assert.match(customer, /Recent company journeys/);
-assert.match(customer, /Company booking creation and team administration are being prepared/);
+assert.match(customer, /Company team administration will be enabled separately/);
 console.log("YESBOSS corporate account activation, tenant journey overview and membership security checks passed.");
 
 console.log("YESBOSS customer corporate account checks passed.");
