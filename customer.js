@@ -371,6 +371,7 @@ const yesbossCorporateRequestStatuses = {
   declined:"Not approved — contact YESBOSS"
 };
 async function loadCustomerCorporateRequests() {
+  await acceptCustomerCorporateInvitationFromUrl();
   const target=document.getElementById("ybCustomerCorporateRows");
   const message=document.getElementById("ybCustomerCorporateMessage");
   if(!target||!currentUser||String(currentProfile?.role||"")!=="customer") return;
@@ -428,7 +429,7 @@ async function loadCustomerCorporateRequests() {
                 const isSelf=member.user_id===currentUser?.id;
                 return '<tr><td><strong>'+yesbossCustomerEscape(member.full_name||"YESBOSS Customer")+'</strong><small>'+yesbossCustomerEscape(member.email||"")+'</small></td><td><select data-team-role '+(isSelf?'disabled':'')+'><option value="company_admin" '+(member.member_role==="company_admin"?"selected":"")+'>Company Admin</option><option value="booker" '+(member.member_role==="booker"?"selected":"")+'>Booker</option><option value="viewer" '+(member.member_role==="viewer"?"selected":"")+'>Viewer</option></select></td><td><select data-team-status '+(isSelf?'disabled':'')+'><option value="active" '+(member.member_status==="active"?"selected":"")+'>Active</option><option value="suspended" '+(member.member_status==="suspended"?"selected":"")+'>Suspended</option></select></td><td><button type="button" class="secondary" data-team-update data-account-id="'+yesbossCustomerEscape(account.id)+'" data-member-id="'+yesbossCustomerEscape(member.member_id)+'" '+(isSelf?'disabled':'')+'>SAVE</button></td></tr>';
               }).join(""):'<tr><td colspan="4">No company members found.</td></tr>';
-              teamPanel='<section class="yb-customer-corporate-card"><h4>Company team</h4><p class="muted">Add an existing active YESBOSS customer by their registered email. New users must register first. You can assign Company Admin, Booker or Viewer access.</p><form data-team-add data-account-id="'+yesbossCustomerEscape(account.id)+'"><div class="form-grid"><div><label>Registered customer email *</label><input name="member_email" type="email" required maxlength="254" placeholder="name@company.com"></div><div><label>Company role</label><select name="member_role"><option value="booker">Booker</option><option value="viewer">Viewer</option><option value="company_admin">Company Admin</option></select></div></div><button type="submit">ADD COMPANY MEMBER</button><p class="message" data-team-message role="status"></p></form><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>'+teamRows+'</tbody></table></div><p class="muted">At least one active Company Admin must remain. Your own administrator access cannot be changed here.</p></section>';
+              teamPanel='<section class="yb-customer-corporate-card"><h4>Company team</h4><p class="muted">Add an existing YESBOSS customer by registered email, or send a secure invitation to a new colleague.</p><form data-team-add data-account-id="'+yesbossCustomerEscape(account.id)+'"><div class="form-grid"><div><label>Registered customer email *</label><input name="member_email" type="email" required maxlength="254" placeholder="name@company.com"></div><div><label>Company role</label><select name="member_role"><option value="booker">Booker</option><option value="viewer">Viewer</option><option value="company_admin">Company Admin</option></select></div></div><button type="submit">ADD EXISTING CUSTOMER</button><p class="message" data-team-message role="status"></p></form><form data-team-invite data-account-id="'+yesbossCustomerEscape(account.id)+'"><h5>Invite a new colleague</h5><div class="form-grid"><div><label>Work email *</label><input name="invite_email" type="email" required maxlength="254" placeholder="colleague@company.com"></div><div><label>Company role</label><select name="invite_role"><option value="booker">Booker</option><option value="viewer">Viewer</option><option value="company_admin">Company Admin</option></select></div></div><button type="submit">SEND EMAIL INVITATION</button><p class="message" data-invite-message role="status"></p></form><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>'+teamRows+'</tbody></table></div><p class="muted">At least one active Company Admin must remain. Your own administrator access cannot be changed here.</p></section>';
             }
             const today=yesbossCustomerDubaiToday();
             const customerPhone=currentProfile?.mobile||currentProfile?.phone||currentProfile?.phone_number||"";
@@ -440,6 +441,7 @@ async function loadCustomerCorporateRequests() {
           workspace.innerHTML='<div class="yb-customer-heading"><div><p class="yb-customer-eyebrow">BUSINESS TRAVEL</p><h3>Corporate workspace</h3></div></div>'+companyPanels.join("");
           workspace.onsubmit=event=>{
             if(event.target.closest("[data-team-add]")) return submitCustomerCorporateTeamMember(event);
+            if(event.target.closest("[data-team-invite]")) return submitCustomerCorporateTeamInvitation(event);
             return submitCustomerCorporateBookingRequest(event);
           };
           workspace.onclick=handleCustomerCorporateTeamAction;
@@ -491,6 +493,64 @@ async function submitCustomerCorporateTeamMember(event) {
     console.error("YESBOSS corporate team add:",error);
     if(message)message.textContent=error?.message||"The team member could not be added.";
     if(button?.isConnected){button.disabled=false;button.textContent="ADD COMPANY MEMBER";}
+  }
+}
+
+async function submitCustomerCorporateTeamInvitation(event) {
+  const form=event.target.closest("[data-team-invite]");
+  if(!form)return;
+  event.preventDefault();
+  const accountId=String(form.dataset.accountId||"");
+  const email=String(form.elements.namedItem("invite_email")?.value||"").trim().toLowerCase();
+  const role=String(form.elements.namedItem("invite_role")?.value||"booker");
+  const message=form.querySelector("[data-invite-message]");
+  const button=form.querySelector('button[type="submit"]');
+  if(!accountId||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254||
+     !["company_admin","booker","viewer"].includes(role)){
+    if(message)message.textContent="Enter a valid email address and company role.";
+    return;
+  }
+  if(button){button.disabled=true;button.textContent="SENDING INVITATION…";}
+  if(message)message.textContent="Checking company permissions and sending the secure invitation…";
+  try{
+    const {data,error}=await db.functions.invoke("yesboss-corporate-invitations",{
+      body:{action:"create",account_id:accountId,email,member_role:role}
+    });
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    if(message)message.textContent="Invitation email sent. It expires in 7 days and must be accepted using this email address.";
+    form.reset();
+    await loadCustomerCorporateRequests();
+  }catch(error){
+    console.error("YESBOSS corporate invitation:",error);
+    if(message)message.textContent=error?.message||"The invitation could not be sent. Check Auth email configuration.";
+  }finally{
+    if(button?.isConnected){button.disabled=false;button.textContent="SEND EMAIL INVITATION";}
+  }
+}
+
+async function acceptCustomerCorporateInvitationFromUrl() {
+  if(!currentUser||String(currentProfile?.role||"")!=="customer")return;
+  let token="";
+  try{token=new URL(window.location.href).searchParams.get("corporate_invite")||"";}catch{return;}
+  if(!token)return;
+  const url=new URL(window.location.href);
+  url.searchParams.delete("corporate_invite");
+  window.history.replaceState({},document.title,url.toString());
+  if(!/^[0-9a-f]{64}$/i.test(token)) {
+    window.alert("This YESBOSS company invitation link is invalid.");
+    return;
+  }
+  try{
+    const {data,error}=await db.functions.invoke("yesboss-corporate-invitations",{
+      body:{action:"accept",token}
+    });
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    window.alert("Your YESBOSS corporate invitation has been accepted. Company access is now active.");
+  }catch(error){
+    console.error("YESBOSS corporate invitation acceptance:",error);
+    window.alert(error?.message||"The company invitation could not be accepted. Sign in with the invited email and try again.");
   }
 }
 
