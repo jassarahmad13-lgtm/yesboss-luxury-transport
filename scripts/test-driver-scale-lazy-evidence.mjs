@@ -14,6 +14,10 @@ assert.match(source, /data-lazy-kind="activity"/);
 assert.match(source, /data-lazy-kind="photos"/);
 assert.match(source, /panel\.addEventListener\("toggle"/);
 assert.match(source, /panel\.dataset\.loaded === "true"/);
+assert.match(source, /panel\.dataset\.loaded = "false"/);
+assert.match(source, /Close and reopen this panel to retry/);
+assert.match(source, /return false;/);
+assert.match(source, /return true;/);
 assert.doesNotMatch(source, /await Promise\.all\(data\.flatMap\(booking => \[/);
 
-assert.match(source, /panel\\.dataset\\.loaded = "false"/);\nassert.match(source, /Close and reopen this panel to retry/);\nassert.match(source, /return false;/);\nassert.match(source, /return true;/);\n\nconsole.log("YESBOSS driver scale/lazy-evidence contract passed.");
+console.log("YESBOSS driver scale/lazy-evidence contract passed.");
