@@ -521,7 +521,7 @@ async function submitCustomerCorporateTeamInvitation(event) {
     });
     if(error)throw error;
     if(data?.error)throw new Error(data.error);
-    if(message)message.textContent="Invitation email sent. It expires in 7 days and must be accepted using this email address.";
+    if(message)message.textContent="Invitation email sent. The invitation expires in one hour and must be accepted using this email address.";
     form.reset();
     await loadCustomerCorporateRequests();
   }catch(error){
