@@ -67,8 +67,8 @@ begin
     raise exception 'This invitation is no longer active.';
   end if;
   if v_invite.expires_at<=now() then
-    update public.corporate_account_invitations set status='expired',updated_at=now()
-    where id=v_invite.id;
+    -- Raising an exception rolls back this transaction, so do not attempt a status update here.
+    -- Expiry is enforced by expires_at; the next invite request revokes any pending predecessor.
     raise exception 'This invitation has expired. Ask your Company Admin to send a new one.';
   end if;
   if lower(trim(v_invite.email))<>v_email then
